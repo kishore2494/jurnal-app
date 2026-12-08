@@ -4,7 +4,7 @@
   compare and improve; the switch stays in Settings until testing is done. Goal: retention by value, no
   addictive mechanics. Worktree branch `worktree-agent-a60ca17aeb7544a15`, commits `8af7394` (round 1)
   and `2b064e0` (round 2), then docs + wiki. Not merged, not deployed, no native change.
-- Baseline (`docs/retention/baseline.md`): headless Chrome at 360×800, five personas with a shifted clock and a
+- Baseline (`~/Documents/p/daylog/docs/retention/baseline.md`): headless Chrome at 360×800, five personas with a shifted clock and a
   fake Play shell. Top findings: a normal log reads 10–40 % every day; untrue patterns for new users (blind spot
   from before install, 7-day trend, 3-vs-4-day habit gaps, "protect the streak"); a first week with no rhythm
   (same card 4 days, full-screen "Keep the chain alive" on days 3 and 5); a month in, nothing the data says is on
@@ -14,11 +14,11 @@
   quiet 3/5-day milestones, "+ Sleep" chips for never-used tiles. `dp.labsNew` per phone, excluded from backups.
 - Round 1 → round 2 was driven by the measurements: the round-1 week card pushed the check-in to 1055 px on
   day 8 (now 745, the current version 750); day 2 check-in back in full view (613 → 533); 3 full-screen popups in
-  week 1 → 1; 3 untrue day-7 patterns → 0. Numbers: `docs/retention/compare.md`.
+  week 1 → 1; 3 untrue day-7 patterns → 0. Numbers: `~/Documents/p/daylog/docs/retention/compare.md`.
 - Tests: 93 "nv:" checks; `DAYLOG_LABS=1 node tools/run-unit-tests.mjs` runs the whole suite with the switch on.
   4 timezones pass with the switch off and on (3007 checks in UTC); every tools/check-*.mjs passes.
 - Open for Kishore: ship the honest-pattern fixes to everyone (they are bugs); make the new version the default for
-  new installs only, to measure with Play cohorts; `docs/retention/*.md` would be public on GitHub Pages after a
+  new installs only, to measure with Play cohorts; `~/Documents/p/daylog/docs/retention/*.md` would be public on GitHub Pages after a
   deploy (they quote install numbers).
 
 ## 2026-12-08 — v289 LIVE: share a trip as a picture; installs by country for the trader decision

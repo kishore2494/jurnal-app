@@ -18,4 +18,4 @@ One-line catalog of every page. Start here.
 - **[strava-build.md](strava-build.md)** — the 12 ranked research items, what each shipped as, and the rules they are bound by
 - **[distribution.md](distribution.md)** — how people find Daylog: install referrers, in-app share loops, web → Play, SEO pages, and pointers to the ASO proposal and launch drafts
 - **[behaviour-audit.md](behaviour-audit.md)** — the six-dimension audit, its scores, what got fixed, and what is still open
-- **[../docs/retention/](../docs/retention/)** (outside the wiki) — `baseline.md` and `compare.md`: the five-persona retention study behind the new-version switch (2026-12-08); the feature itself is in features.md ▸ New version switch
+- **[~/Documents/p/daylog/docs/retention/](../../docs/retention/)** (outside the wiki) — `baseline.md` and `compare.md`: the five-persona retention study behind the new-version switch (2026-12-08); the feature itself is in features.md ▸ New version switch

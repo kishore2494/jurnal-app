@@ -15810,7 +15810,7 @@ document.addEventListener('click', (ev) => {
    humans, then build the new version and compare… the switch is only in Settings until we finish
    testing". The aim is that people come back because Daylog helps them, so the new version earns
    the next visit with their own data, never with pull. Each change answers something the five
-   simulated people met in the current app (docs/retention/baseline.md):
+   simulated people met in the current app (~/Documents/p/daylog/docs/retention/ (outside the repo) baseline.md):
      1. One tap logs the day, and the Log says so. The current ring counts ten things (sleep, deep
         work, two task counts, every habit, a line), so a whole check-in read "10%" and a regular's
         usual log "30%", every day, against the app's own promise ("two taps and today is logged").
@@ -15828,7 +15828,7 @@ document.addEventListener('click', (ev) => {
      Plus honest patterns: "<weekday>s are your blind spot" no longer counts days from before the
      first log (on day 7 it told every new user they had missed 4 of 4 Mondays), the mood trend
      waits for 10 days with a mood, and no "protect / keep the streak" lines.
-   Round 2 (after measuring round 1 against the same personas, docs/retention/compare.md): the
+   Round 2 (after measuring round 1 against the same personas, ~/Documents/p/daylog/docs/retention/ (outside the repo) compare.md): the
    3- and 5-day milestones are a toast instead of a full-screen popup (nvQuietMilestone).
    Rules: no guilt or shame, no urgency, no loss framing, no random rewards, nothing new that
    notifies. dp.labsNew = '1' is this phone only (not synced, not in backups: testing is per

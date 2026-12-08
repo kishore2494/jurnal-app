@@ -259,8 +259,8 @@ Kishore, 2026-12-08: "build a 'new version' switch … run the current version t
 then build the new version and compare… the switch is only in Settings until we finish testing". Retention by
 value: no guilt, urgency, loss framing, random rewards or new notifications. Code: app.js `NEW VERSION` block
 (after the first-insight / day-5 question block) plus one-line `labsNew()` hooks marked `// NEW VERSION`; CSS
-block "New version" at the end of styles.css. Evidence and numbers: `docs/retention/baseline.md`,
-`docs/retention/compare.md`.
+block "New version" at the end of styles.css. Evidence and numbers: `~/Documents/p/daylog/docs/retention/baseline.md`,
+`~/Documents/p/daylog/docs/retention/compare.md`.
 
 - **Switch:** Settings home ▸ **Labs** ▸ "Try the new version (testing)" (`#set-labs`, a row with a switch).
   `dp.labsNew = '1'`, this phone only: not in the Sheet sync, in `BACKUP_EXCLUDED` with its state keys
