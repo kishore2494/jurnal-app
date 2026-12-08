@@ -1,3 +1,11 @@
+## 2026-12-08 — v289 LIVE: share a trip as a picture; installs by country for the trader decision
+
+- Kishore said "deploy". v289 (tag web-v289), all checks + 4-timezone tests passed. Live smoke test: a seeded
+  trip ▸ Share opens the sheet (Dark preview, looks, Hide start and end), no console errors, offline reload 1 s.
+- New read-only `node daylog-native-backup/play.mjs countries` (bulk installs reports, last 6 months).
+  2026-08-05 → 2026-12-03: 303 user installs, 129 active devices; India 161 installs / 80 active.
+  EEA + UK: 19 installs (6%), 9 active (7%: DE 3, NL 2, ES 2, FR 1, IT 1). Input for trader vs non-trader.
+
 ## 2026-12-08 — v288 LIVE: Screen time by app (web side) + "fingerprint or face" wording
 
 - Kishore said "deploy". v288 (tag web-v288), all checks + 4-timezone tests passed. Live smoke test at 360x800
