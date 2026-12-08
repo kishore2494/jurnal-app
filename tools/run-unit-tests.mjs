@@ -57,7 +57,7 @@ if (!process.env.DAYLOG_TZ) {
     });
     const line = (r.stdout || "").trim().split("\n").filter(Boolean).pop() || "";
     if (r.status === 0) {
-      console.log(`unit tests [${tz}]: ${line.replace(/^unit tests: /, "")}`);
+      console.log(`unit tests [${tz}]${process.env.DAYLOG_LABS === "1" ? " [new version on]" : ""}: ${line.replace(/^unit tests: /, "")}`);
     } else {
       failed++;
       console.error(`\n\x1b[31m✗ unit tests failed under TZ=${tz}\x1b[0m`);
@@ -88,11 +88,21 @@ const vc = new VirtualConsole();
 // jsdom does not implement canvas or scrolling; neither is under test here.
 vc.on("jsdomError", (e) => { const m = String(e.message); if (!/getContext|scrollTo/.test(m)) noise.push(m.slice(0, 160)); });
 
+// DAYLOG_LABS=1 runs the whole suite with Settings ▸ Labs ▸ "Try the new version" switched on, the way a
+// tester's phone has it: dp.labsNew is set before app.js loads, and put back after the one test that
+// empties localStorage (a backup round trip), so the rest of the run stays on the new version.
+const LABS = process.env.DAYLOG_LABS === "1";
 const dom = new JSDOM(readFileSync(join(ROOT, "index.html"), "utf8"), {
   url: ORIGIN,
   runScripts: "dangerously",
   pretendToBeVisual: true,
   virtualConsole: vc,
+  beforeParse(win) {
+    if (!LABS) return;
+    win.localStorage.setItem("dp.labsNew", "1");
+    const clear = win.Storage.prototype.clear;
+    win.Storage.prototype.clear = function () { clear.call(this); this.setItem("dp.labsNew", "1"); };
+  },
   resources: {
     interceptors: [requestInterceptor((request) => {
       const path = new URL(request.url).pathname.replace(/^\//, "");

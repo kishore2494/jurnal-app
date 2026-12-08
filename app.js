@@ -2214,7 +2214,7 @@ function glanceTileHTML(f) {
   const v = draft[f.key], has = v !== '' && v != null;
   const ico = f.bedwake ? 'moon' : f.key === 'deepWorkHours' ? 'target' : 'clock';
   return `<button type="button" class="gl-tile${_glanceOpen === f.key ? ' on' : ''}${has ? '' : ' empty'}" data-gl="${f.key}" aria-expanded="${_glanceOpen === f.key}">
-    <span class="gl-l">${icon(ico, 15)}${escapeHtml(f.label)}${f.req && !has ? ' <span class="req">*</span>' : ''}</span>
+    <span class="gl-l">${icon(ico, 15)}${escapeHtml(f.label)}${f.req && !has && !labsNew() ? ' <span class="req">*</span>' : ''}</span>
     <span class="gl-v" data-gl-v="${f.key}">${glanceValHTML(v)}</span>
     <span class="gl-s">${glanceSource(f.key)}</span></button>`;
 }
@@ -2823,6 +2823,7 @@ function todayCompletion(entry, day) {   // day: so a habit resting today counts
 }
 function todayRingHTML() {
   if (logSecHidden('ring')) return '';
+  if (labsNew()) return nvRingHTML();   // NEW VERSION: "Today logged ✓", not a percentage
   const c = todayCompletion(draft, logDate);
   const R = 34, C = 2 * Math.PI * R;
   const off = C * (1 - c.pct / 100);
@@ -2871,6 +2872,9 @@ function weekLineHTML(short) {
 function logHeroFootHTML() {
   if (logDate !== todayStr()) return '';
   const st = loggedStreak();
+  if (labsNew()) return (logSecHidden('ring') ? '' : nvWeekHTML())   // NEW VERSION: this week as dots
+    + (st > 1 ? `<span class="ring-streak lh-streak">${icon('flame', 14)}${st}-day streak</span>` : '')
+    + (logSecHidden('ring') ? '' : weekLineHTML(true));
   return (st > 1 ? `<span class="ring-streak lh-streak">${icon('flame', 14)}${st}-day streak</span>` : '')
     + (logSecHidden('ring') ? '' : weekLineHTML(true));
 }
@@ -2894,7 +2898,7 @@ function refreshTodayRing() {
     if (c.getAttribute('stroke-dashoffset') === was) return;
     c.style.strokeDashoffset = was + 'px'; c.getBoundingClientRect(); c.style.strokeDashoffset = '';
   });
-  if (nowFull && !_ringWasFull) { buzz(28); toast('🎉 Today fully logged'); }
+  if (nowFull && !_ringWasFull) { buzz(28); toast(labsNew() ? 'Today is logged ✓' : '🎉 Today fully logged'); }
   _ringWasFull = nowFull;
 }
 
@@ -3488,6 +3492,7 @@ function renderToday() {
     </div>
     <div style="height:14px"></div>
   `;
+  if (labsNew()) _ringWasFull = nvLogged(draft, logDate);   // NEW VERSION: "Today is logged ✓" only when it becomes true
   logHeroWatch();
 }
 
@@ -6066,9 +6071,13 @@ function computePatterns() {
   const mdays = dates.filter(d => d <= todayStr() && num(d, 'mood') != null).slice(-14);
   const seq = mdays.map(d => num(d, 'mood'));
   const sl = dpSlope(seq, mdays.map(d => Math.round((new Date(d + 'T12:00:00') - new Date(mdays[0] + 'T12:00:00')) / 864e5)));
-  if (sl != null && Math.abs(sl * 7) >= 0.3) out.push({ ico: 'trending', w: 4,
+  /* NEW VERSION: 10 days with a mood first (7 noisy days read as "−4.5/week, sliding for about two
+     weeks" to a one-week-old user), the real span in the words, and no "keep the streak". */
+  const nvTr = labsNew();
+  if (sl != null && Math.abs(sl * 7) >= 0.3 && (!nvTr || mdays.length >= 10)) out.push({ ico: 'trending', w: 4,
     head: `Mood trending ${sl > 0 ? 'up' : 'down'} ${Math.abs(sl * 7).toFixed(1)}/week`,
-    sub: sl > 0 ? 'Whatever you changed recently — it\'s working. Keep the streak.' : 'Sliding for about two weeks — check your sleep window and screen time.' });
+    sub: nvTr ? `Over your last ${mdays.length} days with a mood. ${sl > 0 ? 'Whatever changed lately seems to help.' : 'Sleep and screen time are worth a look.'}`
+      : sl > 0 ? 'Whatever you changed recently — it\'s working. Keep the streak.' : 'Sliding for about two weeks — check your sleep window and screen time.' });
 
   // 4 — natural bed → wake time + consistency (from ended sleep segments)
   const wakes = [], beds = [];
@@ -6207,13 +6216,16 @@ function computePatterns() {
   // 7 — your logging blind spot (weekday you most often miss, last 28 days)
   if (dates.length >= 7) {
     const missByWd = Array(7).fill(0), possByWd = Array(7).fill(0);
-    for (let i = 1; i <= 28; i++) { const d = addDays(todayStr(), -i); const wd = new Date(d + 'T00:00:00').getDay(); possByWd[wd]++; if (!entryHasContent(e[d])) missByWd[wd]++; }   // a ghost day is a missed one
+    // NEW VERSION: only days since the first log can be "missed" (before, every new user had a blind spot)
+    const nvFrom = labsNew() ? (contentDates(e)[0] || todayStr()) : '';
+    for (let i = 1; i <= 28; i++) { const d = addDays(todayStr(), -i); if (nvFrom && d < nvFrom) continue; const wd = new Date(d + 'T00:00:00').getDay(); possByWd[wd]++; if (!entryHasContent(e[d])) missByWd[wd]++; }   // a ghost day is a missed one
     let worst = -1, rate = 0;
     for (let w = 0; w < 7; w++) { const r = possByWd[w] ? missByWd[w] / possByWd[w] : 0; if (missByWd[w] >= 3 && r > rate) { rate = r; worst = w; } }
     const totMiss = missByWd.reduce((a, b) => a + b, 0);
     if (worst >= 0 && rate >= 0.6 && totMiss < 25) { const names = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
       out.push({ ico: 'calendar', w: 2, head: `${names[worst]} are your blind spot`,
-        sub: `You missed logging ${missByWd[worst]} of the last ${possByWd[worst]} ${names[worst]} — a reminder on that day could protect the streak.` }); } }
+        sub: nvFrom ? `Nothing logged on ${missByWd[worst]} of the last ${possByWd[worst]} ${names[worst]}. If that day runs differently, a reminder on it may help.`
+          : `You missed logging ${missByWd[worst]} of the last ${possByWd[worst]} ${names[worst]} — a reminder on that day could protect the streak.` }); } }
 
   // 8 — sleep regularity score
   const sh = dates.map(d => num(d, 'sleepHours')).filter(v => v != null);
@@ -11823,6 +11835,7 @@ function renderSettings() {
           </div>
           <button class="rem-mode" data-rem-mode="${r.id}" title="tap to switch">${(r.mode||'alarm')==='alarm'?'⏰ Full-screen alarm':'🔔 Just a notification'}</button>
         </div>`).join('') + `</div>` : '<div class="empty">No reminders yet — add your first one below 👇</div>'}
+      ${nvRemNoteHTML()}
       ${/* This heading is load-bearing, not decoration. A saved reminder row (time + name + ×)
              and the blank add-row (time + placeholder + Add) look almost identical, and the
              add-row defaults to 21:00 — the same time onboarding sets. A user who set a
@@ -11970,6 +11983,7 @@ function renderSettings() {
     ${group('Support',
       row('id="open-invite"', 'share', 'Tell a friend', 'A card or a link · how people find Daylog') +
       (tipPlugin() ? row('id="open-tip"', 'heart', 'Support Daylog', 'An optional tip · unlocks nothing', 'set-tip') : ''))}
+    ${group('Labs', labsRowHTML())}
     <p class="set-about">Daylog ${APP_VERSION} · Your data stays on this phone${s.syncUrl ? ' and your Google Sheet' : ''} · <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>`;
   if (settingsPage === 'storage') storageMeasure();
 }
@@ -14292,6 +14306,10 @@ const BACKUP_EXCLUDED = [
   'errlog',                            // crash log for the feedback mail, not user data
   'onboarded', 'toured', 'whatsnew',   // one-shot "seen it" flags for THIS install
   'firstSeen', 'insightSeen', 'checkin',   // v269: first open here, first-pattern card seen, day-5 question answered
+  /* The new version (testing, Settings ▸ Labs) is switched on per phone: a restore onto another phone
+     must not turn it on there. Its card dismissals, reminder switch and the record of when each
+     "Log my day" was due describe this install too. */
+  'labsNew', 'nvFirst', 'nvWeek', 'nvRemAuto', 'nvRang',
   'filmSeen',                          // v270: which month's film the Log already offered here
   'yrSeen',                            // v281: which year's review the Log already offered here
   'backSeen',                          // v281: the day the welcome-back card was last dismissed here
@@ -15556,6 +15574,7 @@ function freshHTML() {
   if (logDate !== todayStr()) return '';
   const lm = freshLandmark();
   if (!lm || freshSeen()[lm.k]) return '';
+  if (lm.kind === 'week' && labsNew() && nvWeekDue()) return '';   // NEW VERSION: the week card says more
 
   const c = goalCtx();
   const sum = (k, ds) => { const m = goalMetric(k); return m ? m.sum(c, ds) : 0; };
@@ -15674,6 +15693,7 @@ function firstInsight(e) {
 function nudgeCardKind() {
   if (logDate !== todayStr()) return '';
   if (localStorage.getItem('dp.onboarded') !== '1' || tourIdx !== -1) return '';
+  if (labsNew()) return nvCardKind();                                   // NEW VERSION: its own order
   if (freshLandmark() && !freshSeen()[freshLandmark().k]) return '';   // a landmark card owns today
   try { if (notifAskKind()) return ''; } catch (e) {}
   try { if (filmCardYM()) return 'film'; } catch (e) {}                 // last month's film, first week only
@@ -15690,6 +15710,8 @@ function nudgeCardKind() {
 let _ciDraft = '';   // the half-written answer survives a Log re-render
 function nudgeCardHTML() {
   const k = nudgeCardKind();
+  if (k === 'week') return nvWeekCardHTML();     // NEW VERSION
+  if (k === 'first') return nvFirstCardHTML();   // NEW VERSION
   if (k === 'film') {
     const ym = filmCardYM(), mon = MR_MON[+ym.slice(5, 7) - 1];
     return `<div class="card fresh-card film-card">
@@ -15772,6 +15794,344 @@ document.addEventListener('click', (ev) => {
   if (c) c.innerHTML = '<div class="fresh-t">Thank you 💛</div><div class="fresh-l">Your email app should open with your answer. Every answer gets read.</div>';
   _ciDraft = ''; buzz(12);
 });
+
+/* ============================================================
+   NEW VERSION (testing) — Settings ▸ Labs ▸ "Try the new version" (built 2026-12-08)
+
+   Kishore: "build a 'new version' switch… run the current version to see how it is for real
+   humans, then build the new version and compare… the switch is only in Settings until we finish
+   testing". The aim is that people come back because Daylog helps them, so the new version earns
+   the next visit with their own data, never with pull. Each change answers something the five
+   simulated people met in the current app (docs/retention/baseline.md):
+     1. One tap logs the day, and the Log says so. The current ring counts ten things (sleep, deep
+        work, two task counts, every habit, a line), so a whole check-in read "10%" and a regular's
+        usual log "30%", every day, against the app's own promise ("two taps and today is logged").
+        Here the ring closes once anything is logged by hand: "Today logged ✓" and what is in it.
+     2. This week as seven dots in the Log's top panel, each in that day's mood colour. Day 2
+        shows yesterday. Nothing red: a day off is an empty dot. A logged dot opens that day.
+     3. Your first week: on days 2–7 one card that follows your data (days so far, the first
+        pattern once there is one) and says plainly what Daylog can show next. Real thresholds.
+     4. A weekly "what your data says" card on the first three days of a week, after a week with
+        3+ logged days: days, mood against the week before, best day, most-kept habit, one pattern.
+     5. "Log my day" at your usual time: learned from the days you logged BY YOURSELF (a log in
+        the half hour after the reminder rang was prompted by it and does not count, so the time
+        cannot creep later). Still at most one log notification a day, only with permission, and
+        a switch in Settings ▸ Reminders.
+     Plus honest patterns: "<weekday>s are your blind spot" no longer counts days from before the
+     first log (on day 7 it told every new user they had missed 4 of 4 Mondays), the mood trend
+     waits for 10 days with a mood, and no "protect / keep the streak" lines.
+   Rules: no guilt or shame, no urgency, no loss framing, no random rewards, nothing new that
+   notifies. dp.labsNew = '1' is this phone only (not synced, not in backups: testing is per
+   device). Off is the current app exactly: every hook outside this block is `labsNew() ? new : old`.
+   ============================================================ */
+function labsNew() { try { return localStorage.getItem('dp.labsNew') === '1'; } catch (e) { return false; } }
+const nvD = d => new Date(d + 'T12:00:00');   // fmtDate takes a Date
+function labsSet(on) {
+  try { if (on) safeSet('dp.labsNew', '1'); else localStorage.removeItem('dp.labsNew'); } catch (e) {}
+  try { scheduleInactivityReminder(); } catch (e) {}   // "Log my day" follows the switch at once
+}
+
+/* ---------- 1. Logged, not "10%" ---------- */
+/* Anything typed or tapped by hand into a day: the same test as the streak (entryHasContent), minus
+   the auto-filled fields and the sleep / deep work that loadDraft pre-filled from the Time tracker. */
+function nvLogged(d, day) {
+  const own = Object.assign({}, d || {});
+  ENTRY_AUTO.forEach(k => { delete own[k]; });
+  const st = DB.entry(day) || {}, ti = day === logDate ? trackedInfo : null;
+  const pre = (k, t) => { if (t != null && own[k] === t && (st[k] == null || st[k] === '')) delete own[k]; };
+  if (ti) { pre('sleepHours', ti.sleep); pre('deepWorkHours', ti.work); }
+  return entryHasContent(own);
+}
+/* What the day holds, in a few words: "mood · 2 habits · a line". */
+function nvLoggedWhat(d) {
+  d = d || {};
+  const out = [], has = v => v != null && v !== '';
+  if (has(d.mood)) out.push('mood');
+  const n = HABITS.filter(h => hVal(d, h.key) === H_DONE).length;
+  if (n) out.push(n + ' habit' + (n === 1 ? '' : 's'));
+  if (has(d.sleepHours) && +d.sleepHours) out.push('sleep');
+  if (['journal', 'wentWell', 'win', 'improve'].some(k => String(d[k] || '').trim())) out.push('a line');
+  return out.join(' · ');
+}
+function nvRingHTML() {
+  const past = logDate !== todayStr(), logged = nvLogged(draft, logDate);
+  const R = 34, C = 2 * Math.PI * R, off = logged ? 0 : C;
+  const col = logged ? 'var(--good)' : 'var(--accent)';
+  const arc = cls => `<circle cx="40" cy="40" r="${R}" class="${cls}" stroke="${col}"
+        stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>`;
+  const what = logged ? nvLoggedWhat(draft) : '';
+  const head = logged ? (past ? 'This day is logged' : 'Today is logged') : (past ? 'Not logged yet' : 'Not logged yet');
+  return `<div class="ring-card nv-ring${logged ? ' ring-full' : ''}">
+    <div class="ring-wrap"><svg class="ring" viewBox="0 0 80 80" aria-label="${escapeHtml(head)}">
+      <defs><linearGradient id="ring-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="rg0"/><stop offset="1" class="rg1"/></linearGradient>
+        <filter id="ring-blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter></defs>
+      <circle cx="40" cy="40" r="${R}" class="ring-bg"/>
+      ${logged ? arc('ring-glow') : ''}
+      ${arc('ring-fg')}
+      ${logged ? '<path class="nv-tick" transform="rotate(90 40 40)" d="M27 41 l9 9 l17 -19"/>' : ''}
+    </svg></div>
+    <div class="ring-side">
+      <div class="ring-head">${head}</div>
+      <div class="ring-cap">${logged ? `<b>${past ? 'Logged' : 'Today logged'}</b>` : 'Not logged yet'}</div>
+      <div class="nv-what">${logged ? escapeHtml(what) : 'one tap below'}</div>
+    </div>
+  </div>`;
+}
+
+/* ---------- 2. This week, as seven dots ---------- */
+function nvWeekHTML() {
+  const today = todayStr(), ws = weekStart(today), e = DB.entriesRO(), L = weekLetters();
+  let n = 0;
+  const dots = L.map((l, i) => {
+    const d = addDays(ws, i), fut = d > today, isT = d === today;
+    const en = d === logDate ? draft : e[d];
+    const logged = !fut && !!en && !en.sample && (d === logDate ? nvLogged(draft, d) : entryHasContent(en));
+    if (logged) n++;
+    const m = logged && en.mood != null && en.mood !== '' && !isNaN(+en.mood) ? +en.mood : null;
+    const c = m != null ? moodColor(m) : null;
+    const lbl = escapeHtml(fmtDate(nvD(d), { weekday: 'long', day: 'numeric', month: 'short' }) + (logged ? (m != null ? ', mood ' + m : ', logged') : fut ? '' : ', not logged'));
+    const cls = 'nv-day' + (isT ? ' t' : '') + (fut ? ' f' : '') + (logged ? ' on' : '') + (c ? ' m' : '');
+    const st = c ? ` style="--nvc:${c}"` : '';
+    return logged && !isT
+      ? `<button type="button" class="${cls}"${st} data-nv-day="${d}" aria-label="${lbl}"><i></i><b>${l}</b></button>`
+      : `<span class="${cls}"${st} aria-label="${lbl}"><i></i><b>${l}</b></span>`;
+  }).join('');
+  return `<div class="nv-week" role="group" aria-label="This week: ${n} of 7 days logged">${dots}</div>`;
+}
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest && ev.target.closest('[data-nv-day]');
+  if (!b) return;
+  try { flushAutosave(); } catch (e) {}
+  dayOpen(b.dataset.nvDay); buzz(8);
+});
+
+/* ---------- 3. Your first week ---------- */
+function nvHandDays(e) {
+  e = e || DB.entriesRO();
+  const t = todayStr();
+  return Object.keys(e).filter(d => ISO_DAY.test(d) && d <= t && e[d] && !e[d].sample && loggedByHand(e[d])).sort();
+}
+function nvDayNo() {   // 1 = the day Daylog was first opened on this phone
+  return Math.round((Date.parse(todayStr() + 'T12:00:00') - Date.parse(firstSeenDate() + 'T12:00:00')) / 864e5) + 1;
+}
+function nvFirstWeekShows() {
+  if (!labsNew() || localStorage.getItem('dp.nvFirst')) return false;
+  const n = nvDayNo();
+  return n >= 2 && n <= 7 && nvHandDays().length >= 1;
+}
+/* The card's content, pure enough to test: { n, k, faces, ins, next }. */
+function nvFirstWeek() {
+  const e = DB.entriesRO(), days = nvHandDays(e), k = days.length, n = nvDayNo();
+  const faces = days.slice(-7).map(d => moodFace(e[d].mood)).filter(Boolean).join(' ');
+  let ins = null;
+  try { const fi = firstInsight(); if (fi && fi.kind === 'best') ins = fi; } catch (x) {}
+  const ws = weekStart(todayStr()), inWeek = days.filter(d => d >= ws).length;
+  const nextFirst = fmtDate(nvD(addDays(ws, 7)), { weekday: 'long' });
+  let next;
+  if (k < 3) next = `After ${3 - k} more logged day${3 - k === 1 ? '' : 's'}, your first pattern shows up here.`;
+  else if (k < 6) next = 'After about a week of days, Stats starts finding links between your habits, sleep and mood, and says how sure it is.';
+  else if (inWeek >= 3) next = `On ${nextFirst}: your week in one card, here.`;
+  else next = 'Once a week has 3 logged days, its next week opens with a card about it, here.';
+  return { n, k, faces, ins, next };
+}
+function nvFirstCardHTML() {
+  const f = nvFirstWeek();
+  const ins = f.ins ? `<div class="nv-first-ins">${f.ins.lines.join('<br>')}</div>` : '';
+  return `<div class="card fresh-card nv-first">
+    <div class="fresh-body">
+      <div class="fresh-ico">🌱</div>
+      <div class="fresh-txt"><div class="fresh-t">Your first week · day ${f.n} of 7</div>
+        <div class="fresh-l">${f.k} day${f.k === 1 ? '' : 's'} logged so far${f.faces ? `: <span class="nv-faces">${f.faces}</span>` : ''}</div>
+        ${ins}
+        <div class="nv-next">${escapeHtml(f.next)}</div></div>
+      <button type="button" class="fresh-x" data-nv-first-x aria-label="Dismiss">✕</button>
+    </div>
+  </div>`;
+}
+
+/* ---------- 4. Your week, in one card ---------- */
+/* Pure: the week before the one `today` is in. null under 3 days logged by hand. */
+function nvWeekSummary(e, today) {
+  const ws = weekStart(today), from = addDays(ws, -7), days = [];
+  for (let i = 0; i < 7; i++) days.push(addDays(from, i));
+  const hand = d => !!e[d] && !e[d].sample && loggedByHand(e[d]);
+  const num = (d, k) => { const v = e[d] && e[d][k]; return v != null && v !== '' && !isNaN(+v) ? +v : null; };
+  const logged = days.filter(hand);
+  if (logged.length < 3) return null;
+  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const moods = logged.filter(d => num(d, 'mood') != null);
+  const mood = moods.length >= 2 ? avg(moods.map(d => num(d, 'mood'))) : null;
+  const prevDays = []; for (let i = 0; i < 7; i++) prevDays.push(addDays(from, i - 7));
+  const pm = prevDays.filter(d => hand(d) && num(d, 'mood') != null).map(d => num(d, 'mood'));
+  const moodPrev = pm.length >= 3 ? avg(pm) : null;
+  let best = null;
+  if (moods.length >= 2) {
+    const top = Math.max(...moods.map(d => num(d, 'mood'))), low = Math.min(...moods.map(d => num(d, 'mood')));
+    if (top > low) best = moods.filter(d => num(d, 'mood') === top).pop();
+  }
+  let habit = null;
+  habitCfg().filter(h => !h.hidden).forEach(h => {
+    const c = days.filter(d => e[d] && hVal(e[d], h.key, d, e) === H_DONE).length;
+    if (c >= 2 && (!habit || c > habit.n)) habit = { key: h.key, label: h.label, emoji: h.emoji || '', n: c };
+  });
+  const sl = logged.map(d => num(d, 'sleepHours')).filter(v => v != null && v > 0);
+  return { from, to: addDays(ws, -1), n: logged.length, mood, moodPrev, best, bestMood: best ? num(best, 'mood') : null,
+           habit, sleep: sl.length >= 3 ? avg(sl) : null };
+}
+function nvWeekSeen() { const v = localStorage.getItem('dp.nvWeek') || ''; const [k, at] = v.split('|'); return { k: k || '', at: at || '' }; }
+function nvWeekDue() {
+  if (!labsNew()) return false;
+  const t = todayStr();
+  if (wdIndex(t) > 2) return false;                    // the week's first three days
+  if (nvWeekSeen().k === weekStart(t)) return false;   // dismissed for this week
+  return !!nvWeekSummary(DB.entriesRO(), t);
+}
+/* The one pattern the card quotes: the strongest from Stats ▸ Your patterns (the honest version). */
+function nvTopPattern() {
+  let ps = [];
+  try { ps = computePatterns(); } catch (e) {}
+  const p = ps.find(x => x.w >= 4);
+  const plain = h => String(h || '').replace(/<[^>]*>/g, '');
+  return p ? { head: plain(p.head), sub: plain(p.sub) } : null;
+}
+function nvWeekCardHTML() {
+  const s = nvWeekSummary(DB.entriesRO(), todayStr()); if (!s) return '';
+  const r1 = x => (Math.round(x * 10) / 10).toFixed(1);
+  const range = fmtDate(nvD(s.from), { month: 'short', day: 'numeric' }) + ' – ' + fmtDate(nvD(s.to), s.from.slice(5, 7) === s.to.slice(5, 7) ? { day: 'numeric' } : { month: 'short', day: 'numeric' });
+  const tiles = [`<div class="nv-wt"><b>${s.n}<small>/7</small></b><span>days logged</span></div>`];
+  if (s.mood != null) {
+    const dl = s.moodPrev != null ? s.mood - s.moodPrev : null;
+    const arrow = dl == null || Math.abs(dl) < 0.3 ? '' : `<em class="${dl > 0 ? 'up' : 'dn'}">${dl > 0 ? '▲' : '▼'} ${r1(Math.abs(dl))}</em>`;
+    tiles.push(`<div class="nv-wt"><b>${r1(s.mood)}${arrow}</b><span>mood on average${s.moodPrev != null ? ' (vs ' + r1(s.moodPrev) + ')' : ''}</span></div>`);
+  }
+  if (s.best) tiles.push(`<div class="nv-wt"><b>${escapeHtml(fmtDate(nvD(s.best), { weekday: 'short' }))}</b><span>best day · mood ${s.bestMood}</span></div>`);
+  if (s.habit) tiles.push(`<div class="nv-wt"><b>${s.habit.n}×</b><span>${escapeHtml(stripLeadEmoji(s.habit.label))}, most kept</span></div>`);
+  else if (s.sleep != null) tiles.push(`<div class="nv-wt"><b>${r1(s.sleep)}<small>h</small></b><span>sleep on average</span></div>`);
+  const pat = nvTopPattern();
+  return `<div class="card fresh-card nv-wk">
+    <div class="fresh-body">
+      <div class="fresh-ico">📊</div>
+      <div class="fresh-txt"><div class="fresh-t">Your week · ${escapeHtml(range)}</div>
+        <div class="fresh-l">What your days say, worked out on this phone.</div></div>
+      <button type="button" class="fresh-x" data-nv-wk-x aria-label="Dismiss">✕</button>
+    </div>
+    <div class="nv-wtiles">${tiles.join('')}</div>
+    ${pat ? `<div class="nv-wpat"><span>From all your days</span>${escapeHtml(pat.head)}<small>${escapeHtml(pat.sub)}</small></div>` : ''}
+    <button type="button" class="btn btn-primary btn-sm film-go" data-nv-wk-go>See your patterns</button>
+  </div>`;
+}
+document.addEventListener('click', (ev) => {
+  const t = ev.target.closest && ev.target.closest('[data-nv-first-x],[data-nv-wk-x],[data-nv-wk-go]');
+  if (!t) return;
+  if (t.hasAttribute('data-nv-first-x')) {
+    try { safeSet('dp.nvFirst', todayStr()); safeSet('dp.insightSeen', todayStr()); } catch (e) {}
+    const c = t.closest('.nv-first'); if (c) c.remove(); buzz(6); return;
+  }
+  try { safeSet('dp.nvWeek', weekStart(todayStr()) + '|' + todayStr()); } catch (e) {}
+  const c = t.closest('.nv-wk'); if (c) c.remove(); buzz(6);
+  if (t.hasAttribute('data-nv-wk-go')) { dashTab = 'overview'; navigateTo('dash'); }
+});
+/* The Log's top slot in the new version (nudgeCardKind hands over here). One card at a time,
+   and after one is dismissed nothing else takes its place that day. */
+function nvCardKind() {
+  const t = todayStr(), lm = freshLandmark(), wk = nvWeekDue();
+  if (lm && !freshSeen()[lm.k] && !(lm.kind === 'week' && wk)) return '';   // a landmark owns today
+  try { if (notifAskKind()) return ''; } catch (e) {}
+  try { if (filmCardYM()) return 'film'; } catch (e) {}
+  try { if (yrCardY()) return 'year'; } catch (e) {}
+  try { if (backGap() && localStorage.getItem('dp.backSeen') !== t) return 'back'; } catch (e) {}
+  if (wk) return 'week';
+  if (nvWeekSeen().at === t || localStorage.getItem('dp.nvFirst') === t) return '';   // one card a day
+  if (nvFirstWeekShows()) return 'first';
+  const ci = localStorage.getItem('dp.checkin') || '';
+  if (!ci && addDays(firstSeenDate(), 4) <= t) return 'ask';
+  try { if (intentOfferShows(ci)) return 'intent'; } catch (e) {}
+  return '';
+}
+
+/* ---------- 5. "Log my day" at your usual time ---------- */
+const NV_PROMPTED_MIN = 30;   // a log this soon after the reminder rang was prompted by it
+const NV_MIN_DAYS = 5;        // days logged by yourself before the time is learned
+function nvRemAuto() { return localStorage.getItem('dp.nvRemAuto') !== '0'; }
+/* When this day was first logged: the earliest by-hand stamp (fields, habits, habit notes). */
+function nvFirstStamp(en) {
+  let t = Infinity;
+  const fa = objOf(en && en.fieldAt);
+  Object.keys(fa).forEach(k => { if (!ENTRY_AUTO.includes(k) && +fa[k] > 0) t = Math.min(t, +fa[k]); });
+  [objOf(en && en.habitsAt), objOf(en && en.hnotesAt)].forEach(o => Object.keys(o).forEach(k => { if (+o[k] > 0) t = Math.min(t, +o[k]); }));
+  return isFinite(t) ? t : null;
+}
+const nvHM = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : null; };
+const nvHMs = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+/* Pure: the learned time or null. ents = entries, rang = { day: minute the reminder was set to ring }.
+   The 75th percentile of the minute each of the last 21 days was first logged on that same day,
+   leaving out logs in the half hour after that day's reminder; rounded up to a quarter hour,
+   kept between 07:00 and 23:30. So it rings only on a day that is later than usual. */
+function nvUsualTime(ents, today, rang) {
+  rang = objOf(rang);
+  const mins = [];
+  for (let i = 1; i <= 21; i++) {
+    const d = addDays(today, -i), en = ents[d];
+    if (!en || en.sample || !loggedByHand(en)) continue;
+    const ts = nvFirstStamp(en); if (!ts) continue;
+    const dt = new Date(ts); if (todayStr(dt) !== d) continue;   // filled in later: says nothing about the evening
+    const m = dt.getHours() * 60 + dt.getMinutes(), r = +rang[d];
+    if (rang[d] != null && m >= r && m < r + NV_PROMPTED_MIN) continue;
+    mins.push(m);
+  }
+  if (mins.length < NV_MIN_DAYS) return null;
+  mins.sort((a, b) => a - b);
+  const p = mins[Math.ceil(mins.length * 0.75) - 1];
+  return nvHMs(Math.max(7 * 60, Math.min(23 * 60 + 30, Math.ceil(p / 15) * 15)));
+}
+function nvRang() { return objOf(safeParse(localStorage.getItem('dp.nvRang'), {})); }
+/* The time "Log my day" uses: learned in the new version (switch on, enough days), else the one set. */
+function nvRemTime(set) {
+  if (!labsNew() || !nvRemAuto()) return set;
+  return nvUsualTime(DB.entriesRO(), todayStr(), nvRang()) || set;
+}
+/* Remember when each day's reminder is due, so a log right after it can be told apart. */
+function nvNoteRang(plan) {
+  const r = nvRang(), keep = addDays(todayStr(), -30);
+  (plan || []).forEach(n => { if (n.id >= LOGREM_ID && n.id < LOGREM_ID + 7) r[n.day] = n.at.getHours() * 60 + n.at.getMinutes(); });
+  Object.keys(r).forEach(d => { if (d < keep) delete r[d]; });
+  try { safeSet('dp.nvRang', JSON.stringify(sortedKeys(r))); } catch (e) {}
+}
+function nvRemNoteHTML() {
+  if (!labsNew()) return '';
+  const lr = DB.reminders().find(isLogReminder); if (!lr) return '';
+  const learned = nvUsualTime(DB.entriesRO(), todayStr(), nvRang()), on = nvRemAuto();
+  const sub = !on ? `Off: "Log my day" rings at ${escapeHtml(lr.time)}, the time you set.`
+    : learned ? `"Log my day" rings at about <b>${learned}</b>, when you usually have logged by now, and only if today is not logged yet. Learned on this phone from when you log by yourself.`
+    : `After ${NV_MIN_DAYS} days you log by yourself, "Log my day" moves to your usual time. Until then: ${escapeHtml(lr.time)}.`;
+  return `<div class="at-row nv-rem">
+      <div class="at-txt"><div class="at-lbl">At my usual time <span class="nv-tag">new version</span></div><div class="at-sub">${sub}</div></div>
+      <button class="at-tog ${on ? 'on' : ''}" ${togAria(on, 'At my usual time')} data-nv-remauto><span class="at-knob"></span></button>
+    </div>`;
+}
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest && ev.target.closest('[data-nv-remauto]'); if (!b) return;
+  if (nvRemAuto()) safeSet('dp.nvRemAuto', '0'); else localStorage.removeItem('dp.nvRemAuto');
+  scheduleInactivityReminder();
+  renderSettingsIfShown();
+  toast(nvRemAuto() ? 'Log my day follows your usual time' : 'Log my day rings at the time you set');
+});
+/* Settings ▸ Labs */
+function labsRowHTML() {
+  const on = labsNew();
+  return `<button class="set-row set-labs" id="set-labs" ${togAria(on, 'Try the new version (testing)')}>
+      <span class="set-ico">${icon('sparkle', 21)}</span>
+      <span class="set-txt"><span class="set-lbl">Try the new version (testing)</span>
+        <span class="set-sub">${on ? 'On · ' : ''}One tap logs your day, your week as dots, a weekly summary, the reminder at your usual time. Switch back any time, nothing is lost.</span></span>
+      <span class="at-tog ${on ? 'on' : ''}" aria-hidden="true"><span class="at-knob"></span></span></button>`;
+}
+document.addEventListener('click', (ev) => {
+  if (!ev.target.closest || !ev.target.closest('#set-labs')) return;
+  const on = !labsNew();
+  labsSet(on); renderSettingsIfShown(); buzz(12);
+  toast(on ? 'New version on. The Log shows it now; switch back here any time.' : 'Back to the current version. Nothing was lost.');
+});
+/* ===================== end NEW VERSION ===================== */
 
 /* ============================================================
    SEALED LETTERS (v270) — write to future you.
@@ -20966,6 +21326,7 @@ function logReminderCopy(day, o) {
   if (o.logDays >= INSIGHT_DAYS && isWeekEnd(day)) { const r = weekRecapCopy(day, o); if (r) return r; }
   if (o.logDays < INSIGHT_DAYS) {
     const n = INSIGHT_DAYS - o.logDays;
+    if (o.noSleep) return { t: 'How was today?', b: `${n} more logged day${n === 1 ? '' : 's'} and Stats can start comparing your days.` };   // NEW VERSION
     return { t: 'How was today?', b: `${n} more logged day${n === 1 ? '' : 's'} and Stats can show how your sleep shapes your mood.` };
   }
   const i = Math.round(Date.parse(day + 'T12:00:00Z') / 864e5) % LOGREM_COPY.length;
@@ -21023,9 +21384,14 @@ function nudgeInput() {
   const hand = Object.keys(ents).filter(d => ents[d] && !ents[d].sample && loggedByHand(ents[d]));   // demo rows aren't logs
   const recent = {}, from = addDays(today, -14);
   hand.filter(d => d >= from).forEach(d => { const m = ents[d].mood; recent[d] = m == null || m === '' || isNaN(+m) ? null : +m; });
-  return { now: Date.now(), today, last: lastActiveDay(), loggedToday: loggedByHand(ents[today]), recent,
+  const o = { now: Date.now(), today, last: lastActiveDay(), loggedToday: loggedByHand(ents[today]), recent,
            logDays: hand.length, logTime: lr ? lr.time : null,
            off: localStorage.getItem('dp.nudgeOff') === '1' };
+  if (labsNew()) {   // NEW VERSION: the usual time, and no sleep promise to someone who never logs sleep
+    if (lr) o.logTime = nvRemTime(lr.time);
+    o.noSleep = !hand.some(d => { const s = ents[d].sleepHours; return s != null && s !== '' && +s > 0; });
+  }
+  return o;
 }
 /* Kept under its old name: every save, every app open and the Settings switch call it. Never asks
    for notification permission (checkPermissions only): onboarding's reminder step asks for it. */
@@ -21040,6 +21406,7 @@ async function scheduleInactivityReminder() {
     const perm = LN.checkPermissions ? await LN.checkPermissions() : null;
     if (perm && perm.display !== 'granted') return;
     const plan = nudgePlan(nudgeInput());
+    if (labsNew()) nvNoteRang(plan);   // NEW VERSION: when each reminder is due, so a log right after it is known as prompted
     if (!plan.length) return;
     await LN.schedule({ notifications: plan.map(n => ({
       id: n.id, smallIcon: NOTIF_ICON, title: n.title, body: n.body, actionTypeId: 'dp_log',
