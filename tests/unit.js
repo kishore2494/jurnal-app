@@ -1918,11 +1918,10 @@
       const ndp = computePatterns().map(p => p.head);
       ok('Patterns: days with no checklist do not count as "habit not done" for next-day mood', !ndp.some(h => /Read today/.test(h)), ndp);
       // Your patterns ▸ mood trend per real week: someone who logs once a week, +1 a week
-      const sp = {}; for (let i = 0; i < 6; i++) sp[addDays(T, -7 * (5 - i))] = { mood: 3 + i, habits: {} };
+      // (since 2026-12-08 a trend needs 10+ days with a mood, so ten weekly logs)
+      const sp = {}; for (let i = 0; i < 10; i++) sp[addDays(T, -7 * (9 - i))] = { mood: 1 + i, habits: {} };
       setE(sp);
-      const trLabs = localStorage.getItem('dp.labsNew'); localStorage.removeItem('dp.labsNew');   // the current version's rule (new version: 10 days first)
       const tr = computePatterns().find(p => /Mood trending/.test(p.head));
-      if (trLabs != null) localStorage.setItem('dp.labsNew', trLabs);
       ok('Patterns: mood trend is per week of days, not per entry', !!tr && /up 1\.0\/week/.test(tr.head), tr && tr.head);
       ok('dpSlope takes x positions', approx(dpSlope([1, 2, 3, 4, 5], [0, 2, 4, 6, 8]), 0.5));
       // Calendar: a ghost day says nothing was logged; sleep reads in hours and minutes
@@ -8377,7 +8376,7 @@
       localStorage.setItem('dp.entries', JSON.stringify(P));
       labsSet(false);
       const p0 = computePatterns().map(p => p.head + ' ' + p.sub).join(' | ');
-      ok('nv: (the current version counts days before the first log as missed: the bug the new version fixes)', /blind spot/.test(p0), p0);
+      ok('patterns, switch off too: no blind spot from days before the first log', !/blind spot/.test(p0), p0);
       labsSet(true);
       const p1 = computePatterns().map(p => p.head + ' ' + p.sub).join(' | ');
       ok('nv: no blind spot from days before the first log', !/blind spot/.test(p1), p1);
@@ -8397,7 +8396,7 @@
       localStorage.setItem('dp.entries', JSON.stringify(Z));
       labsSet(false);
       const z0 = computePatterns().map(p => p.head).join(' | ');
-      ok('nv: (the current version reads a trend into 14 days of ups and downs)', /trending up/.test(z0), z0);
+      ok('patterns, switch off too: no trend read into 14 days of ups and downs', !/trending/.test(z0), z0);
       labsSet(true);
       const z1 = computePatterns().map(p => p.head).join(' | ');
       ok('nv: the new version does not: +0.6/week is inside the noise (±1.6)', !/trending/.test(z1), z1);
@@ -8407,7 +8406,7 @@
       localStorage.setItem('dp.entries', JSON.stringify(H));
       labsSet(false);
       const h0 = computePatterns().map(p => p.head).join(' | ');
-      ok('nv: (the current version: "mood runs 1.5 lower on Workout days" from 3 days against 4)', /1\.5 lower on .*Workout/.test(h0), h0);
+      ok('patterns, switch off too: no "1.5 lower on Workout days" from 3 days against 4', !/1\.5 lower on .*Workout/.test(h0), h0);
       labsSet(true);
       const h1 = computePatterns().map(p => p.head).join(' | ');
       ok('nv: the new version holds it back', !/lower on|lifts your mood/.test(h1), h1);

@@ -6057,7 +6057,7 @@ function computePatterns() {
   nextDay.sort((a, b) => Math.abs(b.lift) - Math.abs(a.lift));
   /* One habit must not show up as both "→ mood +1.8 tomorrow" and "drags your mood by 2.0":
      when the same-day and next-day effects disagree, neither line is shown for it. */
-  const liftsOk = labsNew() ? lifts.filter(x => nvBeatsNoise(x.lift, x.se)) : lifts;   // NEW VERSION: bigger than its noise
+  const liftsOk = lifts.filter(x => nvBeatsNoise(x.lift, x.se));   // honest patterns for everyone (2026-12-08): bigger than its noise
   const L0 = liftsOk.length && Math.abs(liftsOk[0].lift) >= 0.5 ? liftsOk[0] : null;
   const N0 = nextDay.length && Math.abs(nextDay[0].lift) >= 0.4 && nextDay[0].conf !== 'Low' ? nextDay[0] : null;
   const mixed = L0 && N0 && L0.h.key === N0.h.key && Math.sign(L0.lift) !== Math.sign(N0.lift);
@@ -6081,7 +6081,7 @@ function computePatterns() {
   /* NEW VERSION: 10 days with a mood first (7 noisy days read as "−4.5/week, sliding for about two
      weeks" to a one-week-old user), a slope bigger than its noise (round 2: a month of moods with
      no trend at all read "trending up 0.5/week"), the real span in the words, no "keep the streak". */
-  const nvTr = labsNew();
+  const nvTr = true;   // honest patterns for everyone (2026-12-08; was the new version only)
   if (sl != null && Math.abs(sl * 7) >= 0.3 && (!nvTr || (mdays.length >= 10 && nvBeatsNoise(sl, nvSlopeSE(seq, mxs))))) out.push({ ico: 'trending', w: 4,
     head: `Mood trending ${sl > 0 ? 'up' : 'down'} ${Math.abs(sl * 7).toFixed(1)}/week`,
     sub: nvTr ? `Over your last ${mdays.length} days with a mood. ${sl > 0 ? 'Whatever changed lately seems to help.' : 'Sleep and screen time are worth a look.'}`
@@ -6225,7 +6225,7 @@ function computePatterns() {
   if (dates.length >= 7) {
     const missByWd = Array(7).fill(0), possByWd = Array(7).fill(0);
     // NEW VERSION: only days since the first log can be "missed" (before, every new user had a blind spot)
-    const nvFrom = labsNew() ? (contentDates(e)[0] || todayStr()) : '';
+    const nvFrom = contentDates(e)[0] || todayStr();   // for everyone since 2026-12-08
     for (let i = 1; i <= 28; i++) { const d = addDays(todayStr(), -i); if (nvFrom && d < nvFrom) continue; const wd = new Date(d + 'T00:00:00').getDay(); possByWd[wd]++; if (!entryHasContent(e[d])) missByWd[wd]++; }   // a ghost day is a missed one
     let worst = -1, rate = 0;
     for (let w = 0; w < 7; w++) { const r = possByWd[w] ? missByWd[w] / possByWd[w] : 0; if (missByWd[w] >= 3 && r > rate) { rate = r; worst = w; } }

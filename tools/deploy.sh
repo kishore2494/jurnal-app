@@ -50,7 +50,7 @@ gitp() { git -c credential.helper= -c credential.helper="$HELPER" "$@"; }
 # the push — a guard placed after it cannot stop anything, which is a mistake this script
 # has already made once.
 echo "==> release consistency check"
-node tools/run-unit-tests.mjs
+node tools/run-unit-tests.mjs || { echo "!! unit tests failed — refusing to deploy"; exit 1; }
 node tools/check-release.mjs || { echo "!! release check failed — refusing to deploy"; exit 1; }
 node tools/check-backup-keys.mjs || { echo "!! a stored key is neither backed up nor excluded — refusing to deploy"; exit 1; }
 node tools/check-readme.mjs || { echo "!! README and tools/ disagree — refusing to deploy"; exit 1; }
@@ -64,10 +64,20 @@ node tools/check-sync-fuzz.mjs || { echo "!! two phones syncing lost, resurrecte
 node tools/check-export.mjs || { echo "!! the CSV escaper is broken — refusing to deploy"; exit 1; }
 node tools/check-sheet-script.mjs || { echo "!! the Google Sheet script changes what it stores, or the setup page has a stale copy — refusing to deploy"; exit 1; }
 
-for R in origin prod; do
-  echo "==> push $R"
-  gitp push "$R" HEAD:main || { echo "!! push to $R failed"; exit 1; }
-done
+# Private notes never go to the public site (Kishore, 2026-12-08). origin (private mirror) gets
+# HEAD as it is; prod (public, GitHub Pages) gets HEAD's tree MINUS these top-level entries, as a
+# new commit on top of prod/main. Names are separated by |.
+PRIVATE_TOP="LLM wiki from karpathy"
+gitp fetch -q prod main || { echo "!! could not fetch prod"; exit 1; }
+PROD_BASE=$(git rev-parse FETCH_HEAD)
+PTREE=$(git ls-tree -z HEAD | PRIV="$PRIVATE_TOP" perl -0 -ne 'chomp; my ($m, $n) = split /\t/, $_, 2; print "$_\0" unless grep { $_ eq $n } split /\|/, $ENV{PRIV}' | git mktree -z)
+[ -z "$PTREE" ] && { echo "!! could not build the public tree"; exit 1; }
+git ls-tree --name-only "$PTREE" | grep -qx 'app.js' || { echo "!! public tree has no app.js — refusing to deploy"; exit 1; }
+PCOMMIT=$(git commit-tree "$PTREE" -p "$PROD_BASE" -m "$VER: $(git log -1 --format=%s HEAD)" -m "source: jurnal-app $(git rev-parse --short HEAD); private notes ($PRIVATE_TOP) left out")
+echo "==> push origin"
+gitp push origin HEAD:main || { echo "!! push to origin failed"; exit 1; }
+echo "==> push prod (public tree, private notes left out)"
+gitp push prod "$PCOMMIT:refs/heads/main" || { echo "!! push to prod failed"; exit 1; }
 
 if [ "$WANT_TAG" = "1" ]; then
   TAG="web-$VER"
@@ -75,7 +85,8 @@ if [ "$WANT_TAG" = "1" ]; then
     echo "==> tag $TAG already exists, leaving it alone"
   else
     git tag -a "$TAG" -m "web $VER — deployed $(date -u +%Y-%m-%dT%H:%MZ)"
-    for R in origin prod; do gitp push "$R" "$TAG" >/dev/null 2>&1 && echo "==> tag $TAG -> $R"; done
+    gitp push origin "$TAG" >/dev/null 2>&1 && echo "==> tag $TAG -> origin"
+    gitp push prod "$PCOMMIT:refs/tags/$TAG" >/dev/null 2>&1 && echo "==> tag $TAG -> prod (public commit)"
   fi
 fi
 
@@ -111,6 +122,8 @@ for i in $(seq 1 20); do
     # ./tools/... and not $(dirname "$0"), because line 23 already cd'd to the repo root —
     # a relative $0 would then resolve against the wrong directory when this script is invoked
     # by a relative path from somewhere else.
+    W=$(curl -s -o /dev/null -w '%{http_code}' --max-time 25 "$LIVE/LLM%20wiki%20from%20karpathy/log.md?cb=$RANDOM")
+    if [ "$W" = "200" ]; then echo "!! the private wiki is still served on the public site — check the prod tree"; else echo "   private wiki not on the public site (HTTP $W)"; fi
     exec ./tools/verify-live.sh "$VER"
   fi
   sleep 15

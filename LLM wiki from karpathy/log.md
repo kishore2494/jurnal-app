@@ -1,3 +1,18 @@
+## 2026-12-08 — Honest patterns for everyone; the wiki leaves the public site; deploy.sh stops on failed tests
+
+- Kishore: "yes to both". (1) The new version's pattern fixes now apply with the switch OFF too: no "blind
+  spot" from days before the first log, a mood trend needs 10+ days with a mood and must beat its noise (2 SE),
+  a habit link must beat its noise. Four tests that pinned the old behaviour now assert the fix.
+- (2) The wiki was public: GitHub Pages served `LLM wiki from karpathy/*.md` (install numbers, revenue, notes).
+  `tools/deploy.sh` now pushes HEAD unchanged to origin (private) and, to prod (public), a new commit on top of
+  prod/main whose tree is HEAD's minus `PRIVATE_TOP` (the wiki). The web-vN tag on prod points at that public
+  commit. After the live check it prints whether the wiki URL still answers. NOTE: older prod commits/tags
+  still contain the wiki in the public repo's git history; removing that needs a history rewrite (ask first).
+  Other internal docs are still public: store/, REPORT.md, DAYLOG-*.md, RECORDER-SPEC.md, tests/, tools/.
+- deploy.sh ran the unit tests without checking the result (`set -uo pipefail`, no `-e`): a failing suite
+  would have deployed. Now it refuses.
+- Retention notes moved out of the repo to `~/Documents/p/daylog/docs/retention/` (they quote install numbers).
+
 ## 2026-12-08 — "New version" switch (Settings ▸ Labs, testing): built, measured against five personas, NOT merged or deployed
 
 - Kishore asked for a "new version" switch: run the current version as real people would, build the new one,
