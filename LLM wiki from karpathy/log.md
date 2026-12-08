@@ -1,3 +1,17 @@
+## 2026-12-08 — New version round 3: the "story look" for the whole app (agent worktree branch, NOT merged or deployed)
+
+- Kishore: "there is no change in UI/UX to attract people" → full-app redesign behind the Labs switch.
+  Today's colour (`--nv-day`, the mood colour or the time of day) paints the Log's top card and tints the app;
+  5 faces in the top card = one-tap check-in (785 px under the dock → 168 px, in view); 3 swipeable story cards
+  (yesterday, a pattern, this week); Bricolage / Fraunces / DM Sans; one set of controls (ink pills, chips,
+  dark dock, ink toasts, 32 px sheets, coloured setting tiles) on every screen; day page card in the day's colour.
+  The new version has its own look (the chosen style is kept for when it is off). Details: features.md "New
+  version switch" ▸ Round 3; gotchas "Story look: colour cards and AA"; pictures and critique in
+  `~/Documents/p/daylog/docs/redesign/` (private).
+- Contrast pass: dark card had 3.3:1 for faint text on mood 4; toned down to ≥ 5.0:1 for all 11 colours.
+- Tests: +17 "nv:" checks (faces, colour, story cards, Settings note, switch off keeps the entry); the v256
+  style tests now pin the switch off; the hero-foot test follows the dots into the week card.
+
 ## 2026-12-08 — v290 LIVE: new-version switch (Settings ▸ Labs, off) + honest patterns for everyone; wiki off the site
 
 - Kishore said "deploy". First deploy with the public-tree push: prod commit 52f38a6 = HEAD minus the wiki.

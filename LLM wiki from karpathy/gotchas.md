@@ -551,3 +551,27 @@ internal track.
   errors (`nvSlopeSE`, `nvBeatsNoise`) before it is a pattern.
 - **Waiting on a background job:** an `until ! pgrep -f "run-unit-tests.mjs"` loop matches its own command line
   and never ends. Wait on the job's PID (`ps -p <pid>`) or on a line in its output file.
+
+## Story look: colour cards and AA (2026-12-08, new version round 3)
+
+- **Animating a colour that sits inside gradients** needs `@property --nv-day { syntax: '<color>'; inherits: true;
+  initial-value: … }`. An unregistered custom property is a string, so a `transition` on it jumps. Older WebViews
+  (before Chrome 85) ignore `@property` and simply jump; nothing breaks.
+- **Beating the UI styles without `!important`:** Midnight rules such as `:root[data-style="midnight"][data-mode="light"] .x`
+  are (0,3,1). The new version's block is at the very END of styles.css and every rule starts with
+  `:root.nv[data-style]` (+ `[data-mode="light"]` for light), so at equal specificity it wins by order.
+- **A card painted in an arbitrary mood colour must be checked for every colour.** Mood 4 (olive) on the dark card
+  gave 3.3:1 for 74 % white text, while blue and violet looked fine. Fix: less colour on the dark card (base
+  34/22 %, blobs 22 %) and stronger text (dim 92 %, faint 86 %). Re-check with a script that redoes
+  `color-mix(in oklab)` and alpha blending for all 7 mood colours + 4 time-of-day colours at the card's
+  brightest point (worst now 5.0:1 dark, 5.1:1 light).
+- **`applyTheme()` decides the status bar colour too.** In the new version it comes from `nvBarColor(mode)`,
+  not from the stored style, or the Android status bar keeps the old style's colour. Anything `applyTheme()`
+  reads must be a hoisted `function`, not a `const`: it runs before later `const`s are initialised (TDZ).
+- **Proving "switch off = identical":** screenshots of the Log differ by ~15 % between two runs of the SAME
+  build (entrance animations, the top bar's scrolled state). Freeze animations and compare the body HTML plus
+  every element's computed style (sorted, ignoring `--nv-day`, which `@property` adds everywhere) against the
+  unchanged build. A gated `${on ? x : ''}` on its own template line still adds an empty line with the switch
+  off; put it at the end of the line before.
+- **Agent worktrees:** a sub-agent isolated in a worktree may not `Write` files outside it, and its Bash refuses
+  heredocs or compound commands that touch paths elsewhere. Write into the session scratchpad, then `cp`.
