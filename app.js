@@ -2872,6 +2872,7 @@ function weekLineHTML(short) {
 function logHeroFootHTML() {
   if (logDate !== todayStr()) return '';
   const st = loggedStreak();
+  if (labsNew() && nvStoryOn()) return st > 1 ? `<span class="ring-streak lh-streak">${icon('flame', 14)}${st}-day streak</span>` : '';   // NEW VERSION round 3: the week has its own card below
   if (labsNew()) return (logSecHidden('ring') ? '' : nvWeekHTML())   // NEW VERSION: this week as dots
     + (st > 1 ? `<span class="ring-streak lh-streak">${icon('flame', 14)}${st}-day streak</span>` : '')
     + (logSecHidden('ring') ? '' : weekLineHTML(true));
@@ -2900,6 +2901,7 @@ function refreshTodayRing() {
   });
   if (nowFull && !_ringWasFull) { buzz(28); toast(labsNew() ? 'Today is logged ✓' : '🎉 Today fully logged'); }
   _ringWasFull = nowFull;
+  if (labsNew()) nvHeroSync();   // NEW VERSION round 3: the day's colour and the faces follow
 }
 
 /* ---------- Year in Pixels ----------
@@ -3480,7 +3482,7 @@ function renderToday() {
 
   document.getElementById('s-today').innerHTML = `
     ${logHeroHTML(wideNums)}
-    ${glOpen ? `<div class="card gl-edit" data-gl-for="${glOpen.key}">${numCell(glOpen)}</div>` : ''}
+    ${glOpen ? `<div class="card gl-edit" data-gl-for="${glOpen.key}">${numCell(glOpen)}</div>` : ''}${labsNew() ? nvStoryHTML() : ''}
     ${whatsNewHTML()}
     ${playNudgeHTML()}
     ${intentSlotHTML()}
@@ -3492,7 +3494,7 @@ function renderToday() {
     </div>
     <div style="height:14px"></div>
   `;
-  if (labsNew()) _ringWasFull = nvLogged(draft, logDate);   // NEW VERSION: "Today is logged ✓" only when it becomes true
+  if (labsNew()) { _ringWasFull = nvLogged(draft, logDate); nvStoryWire(); }   // NEW VERSION: "Today is logged ✓" only when it becomes true
   logHeroWatch();
 }
 
@@ -3525,8 +3527,10 @@ function logHeroHTML(tiles) {
     greet = `Editing <span class="lh-name">${escapeHtml(when)}</span>`;
   }
   const ring = todayRingHTML();   // '' when the ring section is hidden
-  const cls = ['lhero', ring ? 'has-ring' : 'no-ring', tiles.length ? 'has-tiles' : 'no-tiles', isToday ? '' : 'lh-past'].filter(Boolean).join(' ');
-  return `<section class="${cls}" aria-label="${isToday ? 'Today' : 'Editing ' + escapeHtml(prettyDate(logDate))}">
+  const nv = labsNew();   // NEW VERSION round 3: the day's colour, five faces, a "Saved" pill
+  const cls = ['lhero', ring ? 'has-ring' : 'no-ring', tiles.length ? 'has-tiles' : 'no-tiles', isToday ? '' : 'lh-past',
+    nv ? 'nv-hero' : '', nv && nvLogged(draft, logDate) ? 'nv-logged' : ''].filter(Boolean).join(' ');
+  return `<section class="${cls}" aria-label="${isToday ? 'Today' : 'Editing ' + escapeHtml(prettyDate(logDate))}"${nv ? ` style="--nv-day:${nvDayColor(logDate)}"` : ''}>
     <div class="lh-in">
       <div class="lh-head">
         <div class="lh-date">${eyebrow}</div>
@@ -3534,7 +3538,7 @@ function logHeroHTML(tiles) {
           <input type="date" id="log-date" value="${logDate}" max="${today}" aria-label="Change day"></label>
       </div>
       <div class="lh-greet" role="heading" aria-level="2">${greet}</div>
-      ${isToday ? '' : `<div class="lh-pastline"><span>Changes save to this day.</span><button type="button" class="lh-back" data-lh-today>Back to today</button></div>`}
+      ${isToday ? '' : `<div class="lh-pastline"><span>Changes save to this day.</span><button type="button" class="lh-back" data-lh-today>Back to today</button></div>`}${nv ? nvFacesHTML() : ''}
       ${(ring || tiles.length) ? `<div class="lh-body">${ring}${tiles.length ? `<div class="gl-tiles lh-tiles">${tiles.map(glanceTileHTML).join('')}${_nvHero.chips.map(nvChipHTML).join('')}</div>` : ''}</div>` : ''}
       ${!ring && !tiles.length && _nvHero.chips.length ? `<div class="nv-chips">${_nvHero.chips.map(nvChipHTML).join('')}</div>` : ''}
       <div class="lh-foot">${logHeroFootHTML()}</div>
@@ -4049,6 +4053,7 @@ function saveDraftNow(date, d) {
   // did not. safeSet has already shown the storage-full warning.
   const dot = document.getElementById('autosave-dot');
   if (dot && wrote !== false) { dot.textContent = 'Saved ✓'; dot.classList.add('show'); setTimeout(() => dot.classList.remove('show'), 1400); }
+  if (wrote !== false && labsNew()) nvSavedPulse();   // NEW VERSION round 3: "Saved" in the day's card
   return wrote;
 }
 document.addEventListener('change', (ev) => {
@@ -7632,7 +7637,7 @@ function historyDayHTML(d) {
   const tags = tagsIn(en && en.journal);   // audit 4: whole tags, as their Threads pages read them
   const words = tags.filter(t => allWords.includes(t.slice(1)));
   const meter = (lbl, v) => v == null ? '' : `<div class="hd-m"><span class="hd-ml">${lbl}</span><b>${v}</b><span class="hd-mbar"><i style="width:${Math.max(0, Math.min(10, v)) * 10}%"></i></span></div>`;
-  const hero = `<div class="hd-hero" style="--hd-h:${hue}">
+  const hero = `<div class="hd-hero" style="--hd-h:${hue}${labsNew() ? ';--nv-day:' + (mood != null ? moodColor(mood) : '#8f95a8') : ''}">
     <div class="hd-top">
       <div class="hd-face" aria-hidden="true">${mood != null ? moodFace(mood) : `<span class="hd-dnum">${+d.slice(8)}</span>`}</div>
       <div class="hd-when"><div class="hd-wd">${escapeHtml(weekdayLong(d))}</div><div class="hd-date">${escapeHtml(longDate(d))}</div><div class="hd-rel">${escapeHtml(relDay(d))}</div></div>
@@ -8722,6 +8727,14 @@ function cfgSectionHTML(page) {
     const curAccent = DB.settings().accent || 'indigo';
     const curMode = DB.settings().mode || 'auto';
     const st = uiStyle();
+    if (labsNew()) return `<div class="card nv-style-note"><h2>✨ Style</h2>   ${/* NEW VERSION round 3: its own look */''}
+      <p class="hint" style="margin:-4px 0 0">The new version has its own look: today’s colour, bold type and the dark dock, in light or dark. Your style, <b>${escapeHtml(st.name)}</b>, is kept and comes back when you turn the new version off in Settings ▸ Labs.</p></div>
+      <div class="card"><h2>🌗 Light or dark</h2>
+      <div class="mode-row">${THEME_MODES.map(m => `<button class="mode-btn ${m.id === curMode ? 'on' : ''}" data-thememode="${m.id}">
+        <span class="mode-chip" style="background:${m.chip}"></span>${m.label}</button>`).join('')}</div></div>
+      <div class="card"><h2>🎨 Accent colour</h2><p class="hint" style="margin:-4px 0 12px">For links, switches and charts. Today’s colour comes from your mood.</p>
+      <div class="theme-row">${THEMES.map(t => `<button class="theme-sw ${t.id === curAccent ? 'on' : ''}" data-theme="${t.id}"
+        style="background:linear-gradient(135deg,${t.a},${t.b})"></button>`).join('')}</div></div>`;
     return `<div class="card"><h2>✨ Style</h2>
       <p class="hint" style="margin:-4px 0 12px">The whole look of the app: type, cards, colours and the bottom bar. Tap one to try it.</p>
       ${stylePickerHTML()}</div>
@@ -11969,7 +11982,7 @@ function renderSettings() {
     ? `<button class="back-btn set-back" id="set-back">← All settings</button>${pg.html}`
     : `${C.alarmHealth}
     ${group('Make it yours',
-      row('id="open-style"', 'palette', 'Style &amp; appearance', `${uiStyle().name} · tap to change the look`) +
+      row('id="open-style"', 'palette', 'Style &amp; appearance', labsNew() ? 'The new version’s own look · light or dark' : `${uiStyle().name} · tap to change the look`) +
       row('id="open-custom"', 'sparkle', 'Customize', 'Tabs, habits, log fields, gym, theme') +
       row('data-set-page="widgets"', 'layers', 'Log screen', 'Show or hide the ring, mood grid and more') +
       row('id="set-weekstart"', 'calendar', 'Week starts on', `${weekFirst() ? 'Monday' : 'Sunday'} · tap to switch to ${weekFirst() ? 'Sunday' : 'Monday'}`))}
@@ -15839,6 +15852,7 @@ const nvD = d => new Date(d + 'T12:00:00');   // fmtDate takes a Date
 function labsSet(on) {
   try { if (on) safeSet('dp.labsNew', '1'); else localStorage.removeItem('dp.labsNew'); } catch (e) {}
   try { scheduleInactivityReminder(); } catch (e) {}   // "Log my day" follows the switch at once
+  try { applyTheme(); } catch (e) {}                   // round 3: the new look comes and goes with it
 }
 
 /* ---------- 1. Logged, not "10%" ---------- */
@@ -15883,7 +15897,7 @@ function nvRingHTML() {
     <div class="ring-side">
       <div class="ring-head">${head}</div>
       <div class="ring-cap">${logged ? `<b>${past ? 'Logged' : 'Today logged'}</b>` : 'Not logged yet'}</div>
-      <div class="nv-what">${logged ? escapeHtml(what) : 'one tap below'}</div>
+      <div class="nv-what">${logged ? escapeHtml(what) : coreCfg().some(f => f.key === 'mood') ? 'one face above logs it' : 'one tap below'}</div>
       ${_nvHero && _nvHero.inRing && _nvHero.chips.length ? `<div class="nv-chips">${_nvHero.chips.map(nvChipHTML).join('')}</div>` : ''}
     </div>
   </div>`;
@@ -16195,6 +16209,208 @@ document.addEventListener('click', (ev) => {
   labsSet(on); renderSettingsIfShown(); buzz(12);
   toast(on ? 'New version on. The Log shows it now; switch back here any time.' : 'Back to the current version. Nothing was lost.');
 });
+
+/* ---------- Round 3: the new look — "your day as a story" (2026-12-08) ----------
+   Kishore: "there is no change in UI/UX to attract people". Rounds 1–2 changed what the Log says;
+   this round changes how the whole app looks and feels, still behind the same switch.
+   - Its own look on every screen: html.nv (applyTheme) gates the CSS block "New version: the
+     story look" at the end of styles.css. Bold Bricolage titles, Fraunces for your own words,
+     warm paper (light) or ink (dark), roomy cards, ink buttons, a dark floating dock. It builds
+     on Midnight's base; the UI style someone chose waits unchanged and comes back with the
+     switch off (Settings ▸ Style says so).
+   - Today is a colour: the mood you logged (moodColor), or the time of day until you have.
+     It is --nv-day on <html>: the Log's top card is painted in it and every screen carries a
+     soft glow of it. A past day on the Log, or a day's page, wears its own colour.
+   - One tap logs the day: five faces in the top card (mood 1/3/5/7/9, as the home-screen
+     widget). A face that already holds a finer mood (8 on 🙂) keeps it. The card's colour
+     flows to the new mood, a ripple goes out from the face, the tick draws, and "Saved" shows
+     when it is on the phone. A gentle haptic on the first log of the day only.
+   - Three cards to swipe under it: yesterday (its colour, its line, open the day), one
+     pattern from your days (honest, the noise-checked ones; it changes by the day, not at
+     random), and this week as dots. Three, never a feed.
+   Same rules: nothing pulls, nothing shames; off = the current app, pixel for pixel. */
+const NV_FACES = [[1, '😣', 'rough'], [3, '😕', 'low'], [5, '😐', 'okay'], [7, '🙂', 'good'], [9, '😄', 'great']];
+/* Pure: the face a mood value sits on (moodFace's buckets: 1–2, 3–4, 5–6, 7–8, 9–10). */
+function nvFaceOf(m) {
+  if (m == null || m === '' || isNaN(+m) || +m < 1) return null;
+  m = +m; return m <= 2 ? 1 : m <= 4 ? 3 : m <= 6 ? 5 : m <= 8 ? 7 : 9;
+}
+/* Pure: the time-of-day colour a day wears before it has a mood. */
+function nvHourColor(h) {
+  return h >= 5 && h < 11 ? '#f59e5b' : h >= 11 && h < 17 ? '#4fa3e3' : h >= 17 && h < 21 ? '#8b7cf6' : '#5b6ee8';
+}
+function nvBarColor(mode) { return { light: '#f5f3ee', navy: '#0e0f13', black: '#000000' }[mode] || '#f5f3ee'; }
+function nvDayColor(day) {
+  const en = day === logDate ? draft : DB.entry(day);
+  const m = en && en.mood;
+  return m != null && m !== '' && !isNaN(+m) && +m >= 1 ? moodColor(+m) : nvHourColor(new Date().getHours());
+}
+function nvDaySync() {
+  const r = document.documentElement.style;
+  if (!labsNew()) { r.removeProperty('--nv-day'); return; }
+  r.setProperty('--nv-day', nvDayColor(todayStr()));
+}
+function nvQText() {
+  const past = logDate !== todayStr(), f = nvFaceOf(draft.mood);
+  if (f) { const w = NV_FACES.find(x => x[0] === f)[2]; return `${past ? 'Felt' : 'Feeling'} <b>${w}</b> · tap to change`; }
+  return past ? `How was ${escapeHtml(weekdayLong(logDate))}?` : 'How’s today going?';
+}
+function nvFacesHTML() {
+  if (!coreCfg().some(f => f.key === 'mood')) return '';
+  const cur = nvFaceOf(draft.mood);
+  return `<div class="nv-qrow"><span class="nv-q">${nvQText()}</span><span class="nv-saved" role="status">${icon('check', 13)}Saved</span></div>
+    <div class="nv-faces" role="radiogroup" aria-label="Mood">${NV_FACES.map(([v, f, w]) =>
+      `<button type="button" class="nv-face${cur === v ? ' on' : ''}" data-nvq="${v}" role="radio" aria-checked="${cur === v}" aria-label="${w}"><span class="nv-fe" aria-hidden="true">${f}</span><span class="nv-fw">${w}</span></button>`).join('')}</div>`;
+}
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest && ev.target.closest('[data-nvq]');
+  if (!b || !document.getElementById('s-today').classList.contains('on')) return;
+  const v = +b.dataset.nvq, first = !nvLogged(draft, logDate);
+  if (nvFaceOf(draft.mood) !== v) draft.mood = v;   // the same face keeps a finer value (8 stays 8)
+  nvRipple(b);
+  b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+  autosaveDraft();   // → refreshTodayRing → nvHeroSync (colour, faces, week)
+  const card = document.querySelector('#s-today .mm-card');   // the mood grid says the same
+  if (card) { const t = document.createElement('div'); t.innerHTML = moodMeterHTML(); if (t.firstElementChild) card.replaceWith(t.firstElementChild); }
+  if (first) buzzPattern([12, 60, 22]); else buzz(8);
+});
+function nvRipple(btn) {
+  const host = btn.closest('.lh-in'); if (!host) return;
+  const r = host.getBoundingClientRect(), b = btn.getBoundingClientRect();
+  const s = document.createElement('span'); s.className = 'nv-ripple'; s.setAttribute('aria-hidden', 'true');
+  s.style.left = (b.left + b.width / 2 - r.left) + 'px'; s.style.top = (b.top + b.height / 2 - r.top) + 'px';
+  s.style.setProperty('--rc', moodColor(draft.mood) || 'currentColor');
+  host.appendChild(s); setTimeout(() => s.remove(), 1000);
+}
+/* After any edit on the Log (refreshTodayRing): the colour, the faces and the week card follow,
+   in place, so the colour change animates instead of the card being redrawn. */
+function nvHeroSync() {
+  const hero = document.querySelector('#s-today .lhero.nv-hero'); if (!hero) return;
+  const c = nvDayColor(logDate);
+  hero.style.setProperty('--nv-day', c);
+  if (logDate === todayStr()) document.documentElement.style.setProperty('--nv-day', c);
+  const cur = nvFaceOf(draft.mood);
+  hero.querySelectorAll('[data-nvq]').forEach(b => { const on = +b.dataset.nvq === cur; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  const q = hero.querySelector('.nv-q'); if (q) q.innerHTML = nvQText();
+  hero.classList.toggle('nv-logged', nvLogged(draft, logDate));
+  const wk = document.querySelector('#s-today .nv-sc-w');
+  if (wk) { const t = document.createElement('div'); t.innerHTML = nvStoryWeek(); if (t.firstElementChild) wk.replaceWith(t.firstElementChild); }
+}
+function nvSavedPulse() {
+  const s = document.querySelector('#s-today .nv-saved'); if (!s) return;
+  s.classList.remove('show'); void s.offsetWidth; s.classList.add('show');
+  clearTimeout(nvSavedPulse._t); nvSavedPulse._t = setTimeout(() => s.classList.remove('show'), 1600);
+}
+
+/* ---------- the three cards under today ---------- */
+function nvStoryOn() { return labsNew() && logDate === todayStr() && !logSecHidden('ring'); }
+function nvStoryHTML() {
+  if (!nvStoryOn()) return '';
+  const cards = [nvStoryYesterday(), nvStoryInsight(), nvStoryWeek()].filter(Boolean);
+  if (!cards.length) return '';
+  return `<section class="nv-story" aria-label="Yesterday, your patterns and this week">
+    <div class="nv-strip">${cards.join('')}</div>
+    ${cards.length > 1 ? `<div class="nv-pager" aria-hidden="true">${cards.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
+  </section>`;
+}
+const nvHas = v => v != null && v !== '' && !(typeof v === 'number' && isNaN(v));
+function nvStoryYesterday() {
+  const y = addDays(todayStr(), -1), en = DB.entry(y), hand = !!en && !en.sample && loggedByHand(en);
+  if (!hand && firstSeenDate() > y) return '';   // nothing to say before the first day
+  const wd = escapeHtml(weekdayLong(y));
+  if (!hand) return `<div class="nv-sc nv-sc-y blank" data-nv-go="edit:${y}">
+      <span class="nv-sc-k">Yesterday · ${wd}</span>
+      <span class="nv-sc-t">A blank page. If you remember how it went, a face is enough.</span>
+      <button type="button" class="nv-sc-go" data-nv-go="edit:${y}">Add yesterday ›</button></div>`;
+  const m = nvHas(en.mood) ? +en.mood : null, c = m != null ? moodColor(m) : null;
+  const line = String(en.win || en.journal || en.wentWell || '').replace(/\s+/g, ' ').trim();
+  const nH = HABITS.filter(h => hVal(en, h.key, y) === H_DONE).length;
+  const facts = [];
+  if (m != null) facts.push(`mood <b>${m}</b>`);
+  if (HABITS.length && nH) facts.push(`<b>${nH}</b>/${HABITS.length} habits`);
+  if (+en.sleepHours > 0) facts.push(`<b>${escapeHtml(fmtHours(en.sleepHours))}</b> sleep`);
+  return `<div class="nv-sc nv-sc-y${c ? ' tint' : ''}" data-nv-go="day:${y}"${c ? ` style="--sc:${c}"` : ''}>
+      <span class="nv-sc-k">Yesterday · ${wd}</span>
+      ${m != null ? `<span class="nv-sc-face" aria-hidden="true">${moodFace(m)}</span>` : ''}
+      <span class="nv-sc-h">${m != null ? `Felt ${NV_FACES.find(x => x[0] === nvFaceOf(m))[2]}` : 'Logged'}</span>
+      ${line ? `<span class="nv-sc-q">“${escapeHtml(line.slice(0, 140))}${line.length > 140 ? '…' : ''}”</span>` : ''}
+      ${facts.length ? `<span class="nv-sc-facts">${facts.map(f => `<span>${f}</span>`).join('')}</span>` : ''}
+      <button type="button" class="nv-sc-go" data-nv-go="day:${y}" aria-label="Open yesterday">${icon('chevR', 22)}</button></div>`;
+}
+let _nvPatMemo = null;
+function nvPatterns() {   // the honest patterns, worked out once per entries object and day
+  const e = DB.entriesRO(), t = todayStr();
+  if (_nvPatMemo && _nvPatMemo.e === e && _nvPatMemo.t === t) return _nvPatMemo.v;
+  let v = []; try { v = computePatterns().filter(p => p.w >= 4); } catch (x) {}
+  _nvPatMemo = { e, t, v };
+  return v;
+}
+/* Pure: which of the top patterns a day shows. Steps one a day through the strongest three, so
+   the card is new each morning and never a slot machine. */
+function nvPatternPick(n, day) {
+  if (!n) return -1;
+  const k = Math.min(3, n), dn = Math.floor(Date.parse(day + 'T12:00:00Z') / 864e5);
+  return ((dn % k) + k) % k;
+}
+function nvStoryInsight() {
+  const ps = nvPatterns(), i = nvPatternPick(ps.length, todayStr());
+  if (i >= 0) { const p = ps[i];
+    return `<div class="nv-sc nv-sc-i" data-nv-go="stats">
+      <span class="nv-sc-k">${icon(p.ico || 'sparkle', 14)}From your days</span>
+      <span class="nv-sc-h">${p.head}</span>
+      <span class="nv-sc-s">${p.sub}</span>
+      <button type="button" class="nv-sc-go" data-nv-go="stats" aria-label="${ps.length > 1 ? `All ${ps.length} patterns, in Stats` : 'See it in Stats'}">${icon('chevR', 22)}</button></div>`; }
+  const n = contentDates(DB.entriesRO()).length;
+  return `<div class="nv-sc nv-sc-i quiet" data-nv-go="stats">
+      <span class="nv-sc-k">${icon('sparkle', 14)}From your days</span>
+      <span class="nv-sc-h">${n < 7 ? 'Patterns come after about a week' : 'Nothing stands out yet'}</span>
+      <span class="nv-sc-s">${n < 7 ? `${n} day${n === 1 ? '' : 's'} so far. Then Daylog looks for what goes with your better days, on this phone only.`
+        : 'A pattern shows here once a difference is bigger than chance alone would make it.'}</span>
+      <button type="button" class="nv-sc-go" data-nv-go="stats" aria-label="Stats">${icon('chevR', 22)}</button></div>`;
+}
+function nvStoryWeek() {
+  const t = todayStr(), ws = weekStart(t), e = DB.entriesRO();
+  const so = wdIndex(t) + 1, moods = [];
+  let n = 0;
+  for (let i = 0; i < so; i++) {
+    const d = addDays(ws, i), en = d === logDate ? draft : e[d];
+    const ok = !!en && !en.sample && (d === logDate ? nvLogged(draft, d) : loggedByHand(en));
+    if (ok) { n++; if (nvHas(en.mood) && !isNaN(+en.mood)) moods.push(+en.mood); }
+  }
+  const pm = [];
+  for (let i = 1; i <= 7; i++) { const en = e[addDays(ws, -i)]; if (en && !en.sample && loggedByHand(en) && nvHas(en.mood) && !isNaN(+en.mood)) pm.push(+en.mood); }
+  const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const mo = moods.length >= 2 ? avg(moods) : null, prev = pm.length >= 3 ? avg(pm) : null;
+  const dl = mo != null && prev != null ? mo - prev : null;
+  return `<div class="nv-sc nv-sc-w" data-nv-go="stats">
+      <span class="nv-sc-k">This week</span>
+      <span class="nv-sc-big">${n}<small> of ${so} day${so === 1 ? '' : 's'} logged</small></span>
+      ${nvWeekHTML()}
+      <span class="nv-sc-s">${mo != null ? `Mood <b>${(Math.round(mo * 10) / 10).toFixed(1)}</b> on average${dl != null && Math.abs(dl) >= 0.3 ? `, ${dl > 0 ? 'up' : 'down'} ${Math.abs(dl).toFixed(1)} on last week` : ''}.` : 'Each logged day fills a dot in its mood colour.'}</span>
+      <button type="button" class="nv-sc-go" data-nv-go="stats" aria-label="This week in Stats">${icon('chevR', 22)}</button>
+    </div>`;
+}
+/* Taps on the cards: the whole card is the target (the button inside is for the keyboard);
+   a week dot opens its own day (handled by nvWeekHTML's listener). */
+document.addEventListener('click', (ev) => {
+  const c = ev.target.closest && ev.target.closest('.nv-sc[data-nv-go], .nv-sc-go[data-nv-go]');
+  if (!c || ev.target.closest('[data-nv-day]')) return;
+  const go = c.dataset.nvGo || '', arg = go.slice(go.indexOf(':') + 1);
+  try { flushAutosave(); } catch (e) {}
+  buzz(6);
+  if (go === 'stats') { dashTab = 'overview'; navigateTo('dash'); return; }
+  if (go.startsWith('day:')) { dayOpen(arg); return; }
+  if (go.startsWith('edit:')) { const ld = document.getElementById('log-date'); if (!ld) return; ld.value = arg; ld.dispatchEvent(new Event('change', { bubbles: true })); window.scrollTo(0, 0); }
+});
+function nvStoryWire() {
+  const s = document.querySelector('#s-today .nv-strip'), pg = document.querySelector('#s-today .nv-pager');
+  if (!s || !pg) return;
+  s.addEventListener('scroll', () => {
+    const w = s.firstElementChild ? s.firstElementChild.offsetWidth + 10 : s.clientWidth;
+    const i = Math.max(0, Math.min(pg.children.length - 1, Math.round(s.scrollLeft / w)));
+    [...pg.children].forEach((d, k) => d.classList.toggle('on', k === i));
+  }, { passive: true });
+}
 /* ===================== end NEW VERSION ===================== */
 
 /* ============================================================
@@ -25728,15 +25944,20 @@ function applyTheme() {
   // dimming/force-darkening a light page while the system is in dark mode.
   const _pref = DB.settings().mode || 'auto';
   const _sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const _st = uiStyle();
+  // NEW VERSION: its own look (html.nv, styles.css ▸ "the story look") on Midnight's base; the chosen style waits, unchanged
+  const _nv = labsNew();
+  document.documentElement.classList.toggle('nv', _nv);
+  const _st = _nv ? UI_STYLES[0] : uiStyle();
   let _mode = _pref === 'auto' ? (_sysDark ? 'navy' : 'light') : _pref;
   if (_st.mode === 'dark' && _mode === 'light') _mode = 'navy';       // the style decides
   if (_st.mode === 'light') _mode = 'light';
   document.documentElement.setAttribute('data-mode', _mode);
   document.documentElement.setAttribute('data-style', _st.id);
   // keep the Android status bar in step with the theme
-  const _tc = _st.id !== 'midnight' ? (_mode === 'light' ? _st.tc.light : _st.tc.dark) || '#f4f6fb'
+  const _tc = _nv ? nvBarColor(_mode)   // NEW VERSION
+    : _st.id !== 'midnight' ? (_mode === 'light' ? _st.tc.light : _st.tc.dark) || '#f4f6fb'
     : { light: '#f4f6fb', navy: '#070b14', black: '#000000' }[_mode] || '#f4f6fb';
+  try { nvDaySync(); } catch (e) {}   // NEW VERSION: today's colour, for the whole app
   const _meta = document.querySelector('meta[name="theme-color"]'); if (_meta) _meta.setAttribute('content', _tc);
   // Tell the WebView we handle theming ourselves — otherwise system dark mode
   // force-darkens the light theme (auto-inversion; found on MIUI/POCO).
@@ -25800,6 +26021,7 @@ function show(name) {
   const sec = document.getElementById('s-' + name);
   if (sec) sec.classList.add('on');
   document.documentElement.classList.remove('lh-top');   // only the Log's hero hides the top bar title
+  if (labsNew()) try { nvDaySync(); } catch (e) {}       // NEW VERSION round 3: today's colour, on every screen
   // Staggered entrance, only when a screen actually opens (not on re-renders inside it).
   const entering = !!sec && (leaving || !show._once);
   if (entering) show._once = true;

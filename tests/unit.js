@@ -6353,6 +6353,7 @@
   (function () {
     const stSnap = localStorage.getItem('dp.settings');
     const tSnap = window.toast; window.toast = () => {};
+    const lbSnap = localStorage.getItem('dp.labsNew'); localStorage.removeItem('dp.labsNew');   // the current version's styles (the new version has its own look: tests ▸ "nv:")
     try {
       const root = document.documentElement;
       ok('eight styles, Midnight first (the look nobody chose stays the default)', UI_STYLES.length === 8 && UI_STYLES[0].id === 'midnight' && uiStyle().id === (DB.settings().style || 'midnight'));
@@ -6395,6 +6396,7 @@
     } finally {
       window.toast = tSnap;
       if (stSnap != null) localStorage.setItem('dp.settings', stSnap); else localStorage.removeItem('dp.settings');
+      if (lbSnap != null) localStorage.setItem('dp.labsNew', lbSnap);
       applyTheme(); navigateTo('today');
     }
   })();
@@ -8262,7 +8264,7 @@
       ok('nv: today is marked', /class="nv-day t/.test(wk));
       if (ws < T) ok('nv: a logged day is a button in its mood colour that opens the day', new RegExp('data-nv-day="' + ws + '"').test(wk) && wk.includes('--nvc:' + moodColor(8)));
       ok('nv: no red and no "missed" words for a day off', !/missed|broke|lost/i.test(wk));
-      ok('nv: the strip is in the hero foot only when on', /nv-week/.test(logHeroFootHTML()) && (labsSet(false), !/nv-week/.test(logHeroFootHTML())));
+      ok('nv: round 3: the week dots are in the This week card, not twice in the hero foot', nvStoryOn() && /nv-week/.test(nvStoryWeek()) && !/nv-week/.test(logHeroFootHTML()) && (labsSet(false), !/nv-week/.test(logHeroFootHTML())));
       labsSet(true);
 
       // 3. your first week
@@ -8475,6 +8477,41 @@
       ok('nv: quiet only under 7', nvQuietMilestone(3) && nvQuietMilestone(5) && !nvQuietMilestone(7) && !nvQuietMilestone(10));
       labsSet(false);
       ok('nv: the current version keeps its 3-day popup', !nvQuietMilestone(3));
+      labsSet(true);
+
+      // round 3: the story look (today's colour, one-tap faces, swipeable cards)
+      const buckets = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(nvFaceOf).join();
+      ok('nv: nvFaceOf puts a 1-10 mood on one of five faces', buckets === '1,1,3,3,5,5,7,7,9,9', buckets);
+      ok('nv: …and no face for no mood', [null, undefined, '', 0, 'x'].every(v => nvFaceOf(v) === null));
+      ok('nv: before a mood, today\'s colour follows the hour (4 colours)', nvHourColor(6) === nvHourColor(10) && nvHourColor(11) === nvHourColor(16) && nvHourColor(17) === nvHourColor(20) && nvHourColor(21) === nvHourColor(3) && new Set([6, 12, 18, 23].map(nvHourColor)).size === 4);
+      ok('nv: nvPatternPick: -1 with none, else one of the top three, the same all day', nvPatternPick(0, T) === -1 && [1, 2, 5].every(n => { const i = nvPatternPick(n, T); return i >= 0 && i < Math.min(3, n) && i === nvPatternPick(n, T); }) && nvPatternPick(1, T) === 0);
+      ok('nv: the bar colour follows light or dark', nvBarColor('light') === '#f5f3ee' && nvBarColor('navy') === '#0e0f13' && nvBarColor('black') === '#000000');
+      labsSet(false);
+      const offCls = document.documentElement.classList.contains('nv');
+      labsSet(true);
+      ok('nv: the switch puts class "nv" on <html>; off takes it away', !offCls && document.documentElement.classList.contains('nv'));
+      const E3 = {}; for (let i = 1; i <= 3; i++) E3[ago(i)] = day(ago(i), { mood: 5, journal: 'a calm walk' });
+      localStorage.setItem('dp.entries', JSON.stringify(E3)); show('today'); openToday();
+      const hero3 = document.querySelector('#s-today .lhero');
+      ok('nv: the Log hero: five faces, none chosen yet', !!hero3 && hero3.classList.contains('nv-hero') && hero3.querySelectorAll('.nv-face[data-nvq]').length === 5 && !hero3.querySelector('.nv-face.on'));
+      ok('nv: the story strip: yesterday, an insight, this week', document.querySelectorAll('#s-today .nv-story .nv-sc').length === 3 && !!document.querySelector('#s-today .nv-sc-y.tint') && !!document.querySelector('#s-today .nv-sc-w'));
+      const yTxt = (document.querySelector('#s-today .nv-sc-y') || {}).textContent || '';
+      ok('nv: yesterday reads in words: how it felt and its line', /Felt okay/.test(yTxt) && /a calm walk/.test(yTxt), yTxt.slice(0, 160));
+      ok('nv: no guilt copy on the cards', !/miss|lost|broke|don.t lose|hurry/i.test(document.querySelector('#s-today .nv-story').textContent));
+      document.querySelector('#s-today .nv-face[data-nvq="7"]').click();
+      const f7 = document.querySelector('#s-today .nv-face[data-nvq="7"]');
+      ok('nv: one face tap sets the mood and marks that face', draft.mood === 7 && f7.classList.contains('on') && f7.getAttribute('aria-checked') === 'true');
+      flushAutosave();
+      ok('nv: …and the day is saved', !!DB.entry(T) && DB.entry(T).mood === 7);
+      ok('nv: today\'s colour is now the mood\'s', nvDayColor(T) === moodColor(7));
+      draft.mood = 8; f7.click();
+      ok('nv: tapping the face that holds a finer mood keeps it (8 stays 8)', draft.mood === 8);
+      flushAutosave();
+      ok('nv: Settings ▸ Style says the new version has its own look', /nv-style-note/.test(cfgSectionHTML('theme')));
+      labsSet(false);
+      ok('nv: …the current version keeps the style picker, no note', !/nv-style-note/.test(cfgSectionHTML('theme')));
+      show('today');
+      ok('nv: switched off: no faces, no story, the entry kept', !document.querySelector('#s-today .nv-faces') && !document.querySelector('#s-today .nv-story') && DB.entry(T).mood === 8);
       labsSet(true);
     } catch (e) { fail++; R.push('FAIL new version tests threw: ' + (e && e.stack || e)); }
     finally {

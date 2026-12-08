@@ -310,7 +310,36 @@ block "New version" at the end of styles.css. Evidence and numbers: `~/Documents
   pushed the check-in to 1055 px); Sleep / Deep work with no value in the last 14 days are slim "+ Sleep" /
   "+ Deep work" chips (`nvHeroSplit`, `nvTileUsed`, `nvChipHTML`, `_nvHero` is a `var` so nvRingHTML can read
   it), which open the same editor and turn back into tiles once used.
-- **Tests:** tests/unit.js "nv:" (93 checks). `DAYLOG_LABS=1 node tools/run-unit-tests.mjs` runs the WHOLE suite
+- **Round 3: the story look, for the whole app (2026-12-08, worktree branch, NOT merged or deployed).** Kishore:
+  "there is no change in UI/UX to attract people". Notes, pictures and the honest critique:
+  `~/Documents/p/daylog/docs/redesign/` (`notes.md`, `overview.png`, `compare-*.png`; private, not in the repo).
+  - **Its own look:** with the switch on, `applyTheme()` puts class `nv` on `<html>` and uses Midnight as the
+    base whatever style is chosen (the chosen style is kept and returns when the switch is off; Settings ▸
+    Style says so in an `nv-style-note` card; light/dark and accent still work). All CSS is in the block "New
+    version: the story look (round 3)" at the END of styles.css, every rule prefixed `:root.nv[data-style]`
+    (light: `…[data-mode="light"]`) so it beats the Midnight rules. Bricolage Grotesque = display
+    (`--nv-display`), Fraunces = your own words (`--nv-serif`), DM Sans = UI; all from `fonts/self/`.
+  - **Today's colour** `--nv-day` (`nvDayColor`, `nvDaySync`, `nvHourColor`): today's `moodColor`, or before a
+    mood the time of day. Set on `<html>` (whole-app glow, dock ring) and per hero / day-page card.
+    `@property --nv-day { syntax:'<color>' }` so it fades. `nvBarColor(mode)` = the status bar colour.
+  - **One-tap check-in** (`NV_FACES`, `nvFaceOf`, `nvFacesHTML`, `nvQText`): 5 faces in the hero (1/3/5/7/9).
+    A tap sets `draft.mood` (a finer value on the same face is kept), ripple (`nvRipple`), pop, `autosaveDraft()`,
+    `buzzPattern([12,60,22])` the first time that day else `buzz(8)`. `nvHeroSync()` updates the hero in place
+    after any edit (colour, faces, question, logged state, week card); `nvSavedPulse()` flashes a "Saved" pill
+    from `saveDraftNow`. Check-in moved from 785 px (under the dock) to 168 px.
+  - **Story strip** (`nvStoryHTML`, only on today with the ring section shown, `nvStoryOn`): 3 scroll-snap cards
+    and a pager (`nvStoryWire`): Yesterday (`nvStoryYesterday`: face, "Felt okay", first line in serif, fact
+    chips; empty = "A blank page…" + "Add yesterday"), From your days (`nvStoryInsight`: a top pattern
+    (w ≥ 4), `nvPatternPick(n, day)` = same pick all day), This week (`nvStoryWeek`: n of so-far days, dots,
+    mood vs last week when |Δ| ≥ 0.3). Card taps: `data-nv-go` = `stats` / `day:<d>` / `edit:y`. With the
+    story on, the hero foot shows only a 2+ day streak (the dots moved into the week card).
+  - **Everywhere else:** ink pill buttons, chip second buttons, ink segmented controls, 24 px corners, dark
+    floating dock with a white active pill, ink spring toasts, 32 px sheets, coloured icon tiles (Settings,
+    menu), day page card in the day's colour, Time dashed idle card, Trips ink kind pills. Reduced motion
+    turns off ripple, pop, tick drawing and the fade.
+  - **Contrast:** worst faint text 5.1:1 (light) and 5.0:1 (dark) over all 11 day colours, computed in oklab;
+    see gotchas "Story look: colour cards and AA".
+- **Tests:** tests/unit.js "nv:" (93 checks + 17 for round 3). `DAYLOG_LABS=1 node tools/run-unit-tests.mjs` runs the WHOLE suite
   with the switch on (the harness sets `dp.labsNew` before app.js loads and again after the backup test's
   `localStorage.clear()`; zone lines say "[new version on]"). Three older tests of the current version's own
   behaviour pin the switch off; three hero tests accept a "+" chip where a tile was.
