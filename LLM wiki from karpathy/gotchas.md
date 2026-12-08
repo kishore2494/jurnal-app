@@ -531,3 +531,23 @@ internal track.
   background) is ~0.3 MB. Both are fine for the share bridge (base64 through `shareFile`).
 - Seed tracks with white noise per fix look like a shaky hand; a phone's fixes drift slowly. Synthetic routes
   need correlated wander (`e = e * 0.95 + noise`) to look real.
+
+## New version switch and the persona runs (2026-12-08)
+
+- **A feature flag doubles the test surface.** `DAYLOG_LABS=1 node tools/run-unit-tests.mjs` runs the whole suite
+  with `dp.labsNew` on. Tests of the CURRENT version's own behaviour (its first-pattern card, its 7-day trend, its
+  landmark order) must pin the switch off, or they fail with it on for the right reason. The harness sets the key
+  before app.js parses and again after the backup test's `localStorage.clear()`.
+- **The Log ring's SVG is rotated −90°** (so the arc starts at 12 o'clock). Anything drawn inside it, like the
+  tick, must be rotated back (`transform="rotate(90 40 40)"`) or a ✓ comes out as a chevron.
+- **The ring's SVG filter has `x="-30%"`**, so a test like `/\d+%/` on the ring HTML always matches. Test for the
+  label (`\d+% of`) or a class, not for a bare percent sign.
+- **Simulated days in headless Chrome:** a `Date` subclass injected with `evaluateOnNewDocument` (only the no-arg
+  constructor and `Date.now()` shift). A fake Capacitor `LocalNotifications` must behave like the real one:
+  `schedule` replaces by id and `cancel` removes, or the record shows every plan the app ever made, not what is
+  pending.
+- **"Bigger than its noise":** 14 days of moods that only go up and down read "trending up 0.5/week" with a
+  fixed 0.3/week threshold; the noise on that slope is ±1.6/week. A trend or a habit gap needs ≥ 2 standard
+  errors (`nvSlopeSE`, `nvBeatsNoise`) before it is a pattern.
+- **Waiting on a background job:** an `until ! pgrep -f "run-unit-tests.mjs"` loop matches its own command line
+  and never ends. Wait on the job's PID (`ps -p <pid>`) or on a line in its output file.
