@@ -315,7 +315,8 @@ block "New version" at the end of styles.css. Evidence and numbers: `docs/retent
   `localStorage.clear()`; zone lines say "[new version on]"). Three older tests of the current version's own
   behaviour pin the switch off; three hero tests accept a "+" chip where a tile was.
 - **Persona driver** (headless Chrome, shifted clock, fake Play shell that records scheduled notifications):
-  session scratchpad `retention/persona.mjs` + `summarize.mjs`; copy them into `tools/` if they should live on.
+  `~/Documents/p/daylog/docs/retention/driver/` (`persona.mjs`, `summarize.mjs`, `styles-shot.mjs`, results JSON;
+  not in the repo). Move it into `tools/` (and the README) if it should run in CI.
 
 ## Trips — GPS walks, runs and rides (web side LIVE in v287, 2026-12-08; the Play app needs native build 125; share picture built 2026-12-08, NOT deployed)
 

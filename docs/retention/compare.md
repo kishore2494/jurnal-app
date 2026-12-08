@@ -10,7 +10,8 @@
 Raw numbers: `results-base.json`, `results-new1.json`, `results-new.json` (+ `results-basep5.json`,
 `results-newp5.json` for persona 5's reminders) in `/private/tmp/claude-501/s/855826598686/scratchpad/retention/`;
 `node summarize.mjs base new1 new` there prints the table. Screenshots: `…/scratchpad/shots/ret-base-*.png`,
-`ret-new1-*.png`, `ret-new-*.png`; key ones copied to `~/Documents/p/daylog/docs/retention/shots/`.
+`ret-new1-*.png`, `ret-new-*.png`. Lasting copies: screenshots in `~/Documents/p/daylog/docs/retention/shots/`,
+the driver and all results files in `~/Documents/p/daylog/docs/retention/driver/`.
 
 ## What the new version changes (all behind the switch, this phone only)
 

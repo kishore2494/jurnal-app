@@ -15,8 +15,10 @@ The side-by-side with the new version is in [compare.md](compare.md).
   permission is granted. The service worker is bypassed, so every open runs the current code.
 - "In view" = inside the first 800 px above the tab bar (the tab bar starts at about 730 px).
 - Driver: `persona.mjs` in the session scratchpad (`/private/tmp/claude-501/s/855826598686/scratchpad/retention/`);
-  raw numbers in `results-base.json` there. Screenshots: `…/scratchpad/shots/ret-base-*.png` (copies of the key
-  ones in `~/Documents/p/daylog/docs/retention/shots/`).
+  raw numbers in `results-base.json` there. Screenshots: `…/scratchpad/shots/ret-base-*.png`. The scratchpad is
+  temporary: copies of the screenshots are in `~/Documents/p/daylog/docs/retention/shots/`, and the driver,
+  `summarize.mjs` and every results file in `~/Documents/p/daylog/docs/retention/driver/` (it imports
+  puppeteer-core by a scratchpad path; point that line at any puppeteer-core install).
 - What a regular logs each day: one mood square, 0–3 habit ticks, sometimes a line of journal.
 
 ## Play numbers (the real people)
