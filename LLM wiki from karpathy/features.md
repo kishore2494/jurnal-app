@@ -253,6 +253,71 @@ Contract with the Android side: `RECORDER-SPEC.md`. Code: app.js `SCREEN: RECORD
   3 h (`cap`) and on low storage (`storage`).
 - **Open:** run in the Play app with build 123; History's day page could list that day's recordings.
 
+## New version switch — Settings ▸ Labs (built 2026-12-08, testing, NOT merged or deployed)
+
+Kishore, 2026-12-08: "build a 'new version' switch … run the current version to see how it is for real humans,
+then build the new version and compare… the switch is only in Settings until we finish testing". Retention by
+value: no guilt, urgency, loss framing, random rewards or new notifications. Code: app.js `NEW VERSION` block
+(after the first-insight / day-5 question block) plus one-line `labsNew()` hooks marked `// NEW VERSION`; CSS
+block "New version" at the end of styles.css. Evidence and numbers: `docs/retention/baseline.md`,
+`docs/retention/compare.md`.
+
+- **Switch:** Settings home ▸ **Labs** ▸ "Try the new version (testing)" (`#set-labs`, a row with a switch).
+  `dp.labsNew = '1'`, this phone only: not in the Sheet sync, in `BACKUP_EXCLUDED` with its state keys
+  (`nvFirst`, `nvWeek`, `nvRemAuto`, `nvRang`), so a restore never turns it on elsewhere. Off = the current app
+  exactly; nothing is stored differently, so switching either way loses nothing. `labsSet(on)` re-plans
+  "Log my day" at once.
+- **1. Logged, not a percentage** (`nvRingHTML`, `nvLogged`, `nvLoggedWhat`): the hero ring closes with a tick as
+  soon as anything is logged by hand ("Today is logged" + "mood · 2 habits · a line"); empty ring + "one tap
+  below" before. `nvLogged` = `entryHasContent` minus ENTRY_AUTO and minus sleep / deep work that loadDraft
+  pre-filled from the Time tracker. Toast "Today is logged ✓" once when it turns true (`_ringWasFull` set at
+  render). Hero tiles lose the "required" star.
+- **2. This week as dots** (`nvWeekHTML`, hero foot, only while the ring section is shown): 7 days from the
+  week's first day, a logged day filled with `moodColor(mood)` (no mood: neutral), today outlined, future faint,
+  a day off just empty (never red). A logged past dot is a button → `dayOpen(d)`.
+- **3. Your first week** (`nvFirstWeekShows`, `nvFirstWeek`, `nvFirstCardHTML`, kind `first`): days 2–7 after
+  `firstSeen`, with ≥1 day logged by hand. "Your first week · day N of 7", days so far with mood faces, the first
+  pattern (`firstInsight`, kind best) once there is one, and one honest "next" line (3 days → first pattern;
+  then "over the next weeks" for Stats links; then the week card). ✕ = `dp.nvFirst` + `dp.insightSeen`. It
+  replaces the old first-pattern card in the new version.
+- **4. Your week in one card** (`nvWeekSummary` pure, `nvWeekDue`, `nvWeekCardHTML`, kind `week`): first three
+  days of a week, after a week with ≥3 days logged by hand (samples never count). One row of up to four small
+  figures: days /7, average mood (▲▼ vs the week before when it had ≥3 moods and |Δ| ≥ 0.3), best day (top mood,
+  latest of ties, only when moods differ), most-kept habit (≥2 days) or average sleep; then the strongest
+  pattern from `computePatterns()` (w ≥ 4) with its caveat, as the link to Stats ▸ Overview ("See your patterns"
+  when there is none). Dismiss/open = `dp.nvWeek = '<weekStart>|<day>'`. On the week's first day it replaces
+  the "New week" landmark card.
+- **Top-slot order in the new version** (`nvCardKind`): landmark (except a week landmark when the week card is
+  due) → notification ask → film → year → welcome back → week card → first-week card → day-5 question →
+  morning intention. After a ✕ nothing else takes the slot that day.
+- **5. "Log my day" at your usual time** (`nvUsualTime` pure, `nvRemTime`, `nvNoteRang`, `nvRemNoteHTML`): the
+  75th percentile of the minute each of the last 21 days was first logged ON that day (`nvFirstStamp`: earliest
+  `fieldAt` (not ENTRY_AUTO) / `habitsAt` / `hnotesAt`), leaving out logs in the 30 minutes after that day's
+  reminder was due (`dp.nvRang` {day: minute}, written from the plan in scheduleInactivityReminder, 30 days
+  kept), needs 5 such days, rounded up to a quarter hour, 07:00–23:30. So it rings only on a day later than
+  usual and cannot creep later. `nudgeInput().logTime` uses it; nudgePlan's one-a-day rule is untouched.
+  Settings ▸ Reminders shows "At my usual time" with a switch (`dp.nvRemAuto = '0'` = off). Early reminders no
+  longer promise a sleep insight to someone who never logs sleep (`o.noSleep`).
+- **Honest patterns** (computePatterns, new version only): the blind spot counts only days since the first log
+  (before: every new user on day 7 read "You missed logging 4 of the last 4 Mondays"); the mood trend needs 10
+  days with a mood AND a slope of at least two standard errors (`nvSlopeSE`, `nvBeatsNoise`); a same-day habit
+  link needs its gap to be two standard errors (`se` on each `lifts` item); the span is in the words ("Over your
+  last 12 days with a mood"); no "protect / keep the streak". The empty card says "N days logged, and nothing
+  stands out from the everyday ups and downs yet…" after a week (`nvPatternsEmpty`). **Recommended for
+  everyone**: these are bugs, not a design choice.
+- **Round 2 (after measuring round 1):** the 3- and 5-day milestones are a toast, not the full-screen
+  "Momentum! Keep the chain alive." (`nvQuietMilestone`; 7+ still celebrate); the week card went compact (it
+  pushed the check-in to 1055 px); Sleep / Deep work with no value in the last 14 days are slim "+ Sleep" /
+  "+ Deep work" chips (`nvHeroSplit`, `nvTileUsed`, `nvChipHTML`, `_nvHero` is a `var` so nvRingHTML can read
+  it), which open the same editor and turn back into tiles once used.
+- **Tests:** tests/unit.js "nv:" (93 checks). `DAYLOG_LABS=1 node tools/run-unit-tests.mjs` runs the WHOLE suite
+  with the switch on (the harness sets `dp.labsNew` before app.js loads and again after the backup test's
+  `localStorage.clear()`; zone lines say "[new version on]"). Three older tests of the current version's own
+  behaviour pin the switch off; three hero tests accept a "+" chip where a tile was.
+- **Persona driver** (headless Chrome, shifted clock, fake Play shell that records scheduled notifications):
+  `~/Documents/p/daylog/docs/retention/driver/` (`persona.mjs`, `summarize.mjs`, `styles-shot.mjs`, results JSON;
+  not in the repo). Move it into `tools/` (and the README) if it should run in CI.
+
 ## Trips — GPS walks, runs and rides (web side LIVE in v287, 2026-12-08; the Play app needs native build 125; share picture built 2026-12-08, NOT deployed)
 
 Kishore, 2026-12-08: "record trips with phone GPS", "route shape only" (no map tiles, nothing leaves the phone).
