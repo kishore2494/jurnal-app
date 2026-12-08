@@ -6649,7 +6649,7 @@
       const sc = document.getElementById('s-today');
       // round 2: the date pill and the figures live in the Log hero, not a card of their own
       ok('the Log shows the date as a pill, not a full-width field', !!sc.querySelector('.lhero .gl-date #log-date'));
-      ok('sleep and deep work are big figures, pickers closed', sc.querySelectorAll('.lhero .gl-tile').length >= 1 && !sc.querySelector('.lhero [data-bed]') && !sc.querySelector('.lhero [data-dur-h]') && !sc.querySelector('.gl-edit'));
+      ok('sleep and deep work are big figures, pickers closed', sc.querySelectorAll('.lhero .gl-tile, .lhero .nv-chip').length >= 1 && !sc.querySelector('.lhero [data-bed]') && !sc.querySelector('.lhero [data-dur-h]') && !sc.querySelector('.gl-edit'));
       const t = sc.querySelector('[data-gl]'); const k = t.dataset.gl; t.click();
       ok('tapping a figure opens its pickers', !!document.querySelector(`#s-today .gl-edit`) && document.querySelector(`#s-today [data-gl="${k}"]`).classList.contains('on'));
       ok('…in a card right under the hero', (document.querySelector('#s-today .lhero') || {}).nextElementSibling === document.querySelector('#s-today .gl-edit'));
@@ -6681,14 +6681,14 @@
       const sc = () => document.getElementById('s-today');
       const hero = () => sc().querySelector('.lhero');
       ok('the Log opens with one hero panel', !!hero() && sc().firstElementChild === hero());
-      ok('…holding the ring, the day chip and the numbers', !!hero().querySelector('.ring-card svg.ring') && !!hero().querySelector('.lh-chip #log-date') && hero().querySelectorAll('.gl-tile[data-gl]').length >= 1);
+      ok('…holding the ring, the day chip and the numbers', !!hero().querySelector('.ring-card svg.ring') && !!hero().querySelector('.lh-chip #log-date') && hero().querySelectorAll('.gl-tile[data-gl], .nv-chip[data-gl]').length >= 1);
       ok('…the chip says Today', hero().querySelector('.lh-chip-t').textContent.trim() === 'Today');
       ok('the ring is no longer a card of its own', !sc().querySelector('.card.ring-card') && sc().querySelectorAll('.ring-card').length === 1);
 
       // ring hidden: the hero stays first, with no ring and no week line; chip and numbers stay
       setLogSecHidden('ring', true); renderToday();
       ok('ring hidden: the hero is still first, with no ring', !!hero() && sc().firstElementChild === hero() && !sc().querySelector('.ring-card') && hero().classList.contains('no-ring'));
-      ok('…the day chip and the numbers are still there', !!hero().querySelector('#log-date') && hero().querySelectorAll('.gl-tile[data-gl]').length >= 1);
+      ok('…the day chip and the numbers are still there', !!hero().querySelector('#log-date') && hero().querySelectorAll('.gl-tile[data-gl], .nv-chip[data-gl]').length >= 1);
       ok('…and the week line goes with the ring', !hero().querySelector('.ring-week'));
       setLogSecHidden('ring', false);
       // the ring moved to the bottom of the order: still shown once, in the hero
@@ -8200,7 +8200,8 @@
   // ---- NEW VERSION (Settings ▸ Labs, testing; app.js "NEW VERSION" block) ----
   (() => {
     const KEYS = ['dp.labsNew', 'dp.entries', 'dp.nvFirst', 'dp.nvWeek', 'dp.nvRemAuto', 'dp.nvRang', 'dp.firstSeen', 'dp.insightSeen',
-      'dp.checkin', 'dp.onboarded', 'dp.reminders', 'dp.freshSeen', 'dp.backSeen', 'dp.logsec', 'dp.habitcfg', 'dp.settings', 'dp.intentcfg'];
+      'dp.checkin', 'dp.onboarded', 'dp.reminders', 'dp.freshSeen', 'dp.backSeen', 'dp.logsec', 'dp.habitcfg', 'dp.settings', 'dp.intentcfg',
+      'dp.milestones', 'dp.celeb'];
     const snap = {}; KEYS.forEach(k => { snap[k] = localStorage.getItem(k); });
     const ld = logDate, dr = draft, ti = trackedInfo, tIdx = tourIdx;
     const stubs = { filmCardYM: window.filmCardYM, yrCardY: window.yrCardY, backGap: window.backGap, notifAskKind: window.notifAskKind };
@@ -8326,6 +8327,7 @@
       localStorage.removeItem('dp.nvWeek');
       const wc = nvWeekCardHTML();
       ok('nv: the week card: days, mood, best day, a way to the patterns', /Your week/.test(wc) && /3<small>\/7/.test(wc) && /best day/.test(wc) && /data-nv-wk-go/.test(wc), wc.slice(0, 300));
+      ok('nv: round 2: the week card is compact: no big button, the pattern line is the link', !/btn-primary/.test(wc) && /class="nv-wpat" data-nv-wk-go/.test(wc) && (wc.match(/class="nv-wt"/g) || []).length <= 4);
       const host2 = document.createElement('div'); host2.innerHTML = wc; document.body.appendChild(host2);
       host2.querySelector('[data-nv-wk-x]').click();
       ok('nv: ✕ on the week card is remembered for this week', (localStorage.getItem('dp.nvWeek') || '').startsWith(weekStart(T) + '|'));
@@ -8386,6 +8388,40 @@
       const p2 = computePatterns().map(p => p.head + ' ' + p.sub).join(' | ');
       ok('nv: with 10+ days the trend comes back, with the real span', /trending down/.test(p2) && /last 12 days with a mood/.test(p2), p2);
 
+      // round 2: a trend or a habit link must be bigger than its noise (two standard errors)
+      ok('nv: nvSlopeSE on a perfect line is 0, on a known case 0.3', nvSlopeSE([1, 2, 3, 4, 5], [0, 1, 2, 3, 4]) === 0 && Math.abs(nvSlopeSE([1, 3, 2, 4, 3], [0, 1, 2, 3, 4]) - 0.3) < 1e-9);
+      ok('nv: nvSlopeSE needs 5 points and a spread of days', nvSlopeSE([1, 2, 3, 4], [0, 1, 2, 3]) === null && nvSlopeSE([1, 2, 3, 4, 5], [2, 2, 2, 2, 2]) === null);
+      ok('nv: nvBeatsNoise: two standard errors, and nothing from a missing one', nvBeatsNoise(0.6, 0.3) && !nvBeatsNoise(0.5, 0.3) && !nvBeatsNoise(-0.5, 0.3) && nvBeatsNoise(-0.6, 0.3) && !nvBeatsNoise(1, null) && !nvBeatsNoise(NaN, 0.1));
+      const zig = [5, 8, 4, 7, 6, 9, 5, 8, 4, 7, 6, 9, 5, 8], Z = {};   // 14 days that go up and down, no trend
+      zig.forEach((m, i) => { Z[ago(14 - i)] = { mood: m, habits: {} }; });
+      localStorage.setItem('dp.entries', JSON.stringify(Z));
+      labsSet(false);
+      const z0 = computePatterns().map(p => p.head).join(' | ');
+      ok('nv: (the current version reads a trend into 14 days of ups and downs)', /trending up/.test(z0), z0);
+      labsSet(true);
+      const z1 = computePatterns().map(p => p.head).join(' | ');
+      ok('nv: the new version does not: +0.6/week is inside the noise (±1.6)', !/trending/.test(z1), z1);
+      const H = {}, onM = [6, 4, 5], offM = [7, 5, 6, 8];   // workout on 3 days vs off on 4: −1.5, noise ±2.1
+      onM.forEach((m, i) => { H[ago(1 + i)] = { mood: m, habits: { workout: true } }; });
+      offM.forEach((m, i) => { H[ago(4 + i)] = { mood: m, habits: { workout: false } }; });
+      localStorage.setItem('dp.entries', JSON.stringify(H));
+      labsSet(false);
+      const h0 = computePatterns().map(p => p.head).join(' | ');
+      ok('nv: (the current version: "mood runs 1.5 lower on Workout days" from 3 days against 4)', /1\.5 lower on .*Workout/.test(h0), h0);
+      labsSet(true);
+      const h1 = computePatterns().map(p => p.head).join(' | ');
+      ok('nv: the new version holds it back', !/lower on|lifts your mood/.test(h1), h1);
+      [8, 9, 8, 9].forEach((m, i) => { H[ago(1 + i)] = { mood: m, habits: { workout: true } }; });
+      [3, 4, 3, 4].forEach((m, i) => { H[ago(5 + i)] = { mood: m, habits: { workout: false } }; });
+      localStorage.setItem('dp.entries', JSON.stringify(H));
+      const h2 = computePatterns().map(p => p.head).join(' | ');
+      ok('nv: …but a clear one (+5 on 4 days against 4) still shows', /Workout.* lifts your mood by 5\.0/.test(h2), h2);
+      const W7 = {}; for (let i = 1; i <= 7; i++) W7[ago(i)] = { mood: 6, habits: {} };
+      localStorage.setItem('dp.entries', JSON.stringify(W7));
+      ok('nv: a week logged and no pattern: the empty card says why, not "log about a week"', /^7 days logged, and nothing stands out/.test(nvPatternsEmpty()) && !/Log about a week/.test(nvPatternsEmpty()));
+      delete W7[ago(1)]; delete W7[ago(2)]; localStorage.setItem('dp.entries', JSON.stringify(W7));
+      ok('nv: …under a week it still asks for about a week', /^Log about a week/.test(nvPatternsEmpty()));
+
       // screens with the switch on: Log, Settings, Stats
       localStorage.setItem('dp.entries', JSON.stringify({ [ago(1)]: day(ago(1), { mood: 8 }) }));
       show('today'); openToday();
@@ -8394,6 +8430,16 @@
       draft.mood = 6; autosaveDraft(); flushAutosave(); renderToday();
       html = document.getElementById('s-today').innerHTML;
       ok('nv: …after a mood tap: "Today logged" and today\'s dot', /Today logged/.test(html) && /class="nv-day t on m"/.test(html), (html.match(/class="nv-day t[^"]*"/) || [''])[0]);
+      // round 2: Sleep / Deep work never logged → "+" chips; the chip opens the same editor
+      ok('nv: never-logged Sleep is a "+ Sleep" chip, not an empty tile', /class="nv-chip[^"]*" data-gl="sleepHours"/.test(html) && !/class="gl-tile[^"]*" data-gl="sleepHours"/.test(html) && /class="lhero[^"]*no-tiles/.test(html));
+      document.querySelector('.nv-chip[data-gl="sleepHours"]').click();
+      ok('nv: …and tapping it opens the sleep editor', !!document.querySelector('.gl-edit[data-gl-for="sleepHours"]') && document.querySelector('.nv-chip[data-gl="sleepHours"]').classList.contains('on'));
+      _glanceOpen = null;
+      ok('nv: nvTileUsed looks back 14 days, and a 0 is not a value', nvTileUsed({ [ago(14)]: { sleepHours: 7 } }, 'sleepHours', T) && !nvTileUsed({ [ago(15)]: { sleepHours: 7 } }, 'sleepHours', T) && !nvTileUsed({ [ago(2)]: { sleepHours: 0 } }, 'sleepHours', T));
+      const withSleep = JSON.parse(localStorage.getItem('dp.entries')); withSleep[ago(3)] = day(ago(3), { sleepHours: 7 });
+      localStorage.setItem('dp.entries', JSON.stringify(withSleep)); renderToday();
+      html = document.getElementById('s-today').innerHTML;
+      ok('nv: sleep logged 3 days ago → the Sleep tile is back (Deep work stays a chip)', /class="gl-tile[^"]*" data-gl="sleepHours"/.test(html) && /class="nv-chip[^"]*" data-gl="deepWorkHours"/.test(html));
       settingsPage = null; show('settings');
       html = document.getElementById('s-settings').innerHTML;
       ok('nv: Settings has a Labs row that reads On', /Labs/.test(html) && /Try the new version \(testing\)/.test(html) && /id="set-labs"[^>]*aria-checked="true"/.test(html));
@@ -8402,6 +8448,7 @@
       show('today');
       html = document.getElementById('s-today').innerHTML;
       ok('nv: …and the Log is the current one again, nothing lost', /% of today logged/.test(html) && !/nv-week/.test(html) && DB.entry(T) && DB.entry(T).mood === 6 && DB.entry(ago(1)).mood === 8);
+      ok('nv: …with both Sleep and Deep work tiles', /class="gl-tile[^"]*" data-gl="sleepHours"/.test(html) && !/nv-chip/.test(html));
       show('settings'); document.getElementById('set-labs').click();
       ok('nv: and on again', labsNew() === true);
       settingsPage = 'reminders'; renderSettings();
@@ -8411,6 +8458,25 @@
       labsSet(true); settingsPage = null;
       dashTab = 'overview'; show('dash');
       ok('nv: Stats ▸ Overview renders with it on', /Your patterns|patterns/i.test(document.getElementById('s-dash').innerHTML));
+
+      // round 2: the first-week milestones (3, 5) are a toast in the new version; 7+ still celebrate
+      const msOnNow = () => { const m = document.getElementById('milestone'); return !!(m && m.classList.contains('on')); };
+      const msOff = () => { const m = document.getElementById('milestone'); if (m) m.classList.remove('on'); _rateArm = false; };
+      const run = n => { const o = {}; for (let i = 0; i < n; i++) o[ago(i)] = day(ago(i), { mood: 7 }); return o; };
+      msOff(); ['dp.milestones', 'dp.celeb'].forEach(k => localStorage.removeItem(k));
+      localStorage.setItem('dp.entries', JSON.stringify(run(3)));
+      checkStreakMilestone();
+      ok('nv: 3 days in a row is a toast, not a full-screen popup', loggedStreak() === 3 && !msOnNow());
+      ok('nv: …still recorded as shown (never re-fires) and the day\'s one celebration is not spent',
+        Object.keys(safeParse(localStorage.getItem('dp.milestones'), {})).length === 1 && !celebSpent());
+      localStorage.setItem('dp.entries', JSON.stringify(run(7))); localStorage.removeItem('dp.celeb');
+      checkStreakMilestone();
+      ok('nv: 7 days in a row still gets the celebration', loggedStreak() === 7 && msOnNow());
+      msOff();
+      ok('nv: quiet only under 7', nvQuietMilestone(3) && nvQuietMilestone(5) && !nvQuietMilestone(7) && !nvQuietMilestone(10));
+      labsSet(false);
+      ok('nv: the current version keeps its 3-day popup', !nvQuietMilestone(3));
+      labsSet(true);
     } catch (e) { fail++; R.push('FAIL new version tests threw: ' + (e && e.stack || e)); }
     finally {
       Object.keys(stubs).forEach(k => { window[k] = stubs[k]; });

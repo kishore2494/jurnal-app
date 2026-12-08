@@ -3505,6 +3505,8 @@ function renderToday() {
    On a past day it says so: "Editing Friday", the chip shows that day, and one tap goes back. */
 function logHeroHTML(tiles) {
   tiles = tiles || [];
+  if (labsNew()) { const sp = nvHeroSplit(tiles); tiles = sp.big; _nvHero = { chips: sp.slim, inRing: !sp.big.length }; }   // NEW VERSION: unused tiles → "+ Sleep" chips
+  else _nvHero = { chips: [], inRing: false };
   const today = todayStr(), isToday = logDate === today;
   const d = new Date(logDate + 'T12:00:00');
   let eyebrow, greet;
@@ -3533,7 +3535,8 @@ function logHeroHTML(tiles) {
       </div>
       <div class="lh-greet" role="heading" aria-level="2">${greet}</div>
       ${isToday ? '' : `<div class="lh-pastline"><span>Changes save to this day.</span><button type="button" class="lh-back" data-lh-today>Back to today</button></div>`}
-      ${(ring || tiles.length) ? `<div class="lh-body">${ring}${tiles.length ? `<div class="gl-tiles lh-tiles">${tiles.map(glanceTileHTML).join('')}</div>` : ''}</div>` : ''}
+      ${(ring || tiles.length) ? `<div class="lh-body">${ring}${tiles.length ? `<div class="gl-tiles lh-tiles">${tiles.map(glanceTileHTML).join('')}${_nvHero.chips.map(nvChipHTML).join('')}</div>` : ''}</div>` : ''}
+      ${!ring && !tiles.length && _nvHero.chips.length ? `<div class="nv-chips">${_nvHero.chips.map(nvChipHTML).join('')}</div>` : ''}
       <div class="lh-foot">${logHeroFootHTML()}</div>
     </div>
   </section>`;
@@ -3877,6 +3880,7 @@ function checkStreakMilestone() {
   let shown; try { shown = safeParse(localStorage.getItem('dp.milestones'), {}); } catch (e) { shown = {}; }
   if (shown[key]) return;
   shown[key] = 1; safeSet('dp.milestones', JSON.stringify(shown));
+  if (nvQuietMilestone(st)) { toast('🔥 ' + st + ' days in a row'); buzz(18); return; }   // NEW VERSION: 3 and 5 are a toast
   if (celebSpent()) { toast('🔥 ' + st + ' days in a row!'); buzz(18); return; }
   celebSpend();
   showMilestone(st);
@@ -6028,7 +6032,8 @@ function computePatterns() {
     dates.forEach(d => { const m = num(d, 'mood'); if (m == null || !e[d].habits) return;
       const v = hVal(e[d], h.key, d, e); if (v === H_SKIP) return;    // a rest day is neither
       (v === H_DONE ? on : off).push(m); });
-    if (on.length >= 3 && off.length >= 3) lifts.push({ h, lift: avg(on) - avg(off), n: on.length + off.length }); });
+    if (on.length >= 3 && off.length >= 3) lifts.push({ h, lift: avg(on) - avg(off), n: on.length + off.length,
+      se: (dpStd(on.concat(off)) || 1) * Math.sqrt(1 / on.length + 1 / off.length) }); });   // se: NEW VERSION's noise check
   lifts.sort((a, b) => Math.abs(b.lift) - Math.abs(a.lift));
 
   // 2b — NEXT-DAY influence. Daylio's most-loved stat: "how it makes you feel tomorrow".
@@ -6052,7 +6057,8 @@ function computePatterns() {
   nextDay.sort((a, b) => Math.abs(b.lift) - Math.abs(a.lift));
   /* One habit must not show up as both "→ mood +1.8 tomorrow" and "drags your mood by 2.0":
      when the same-day and next-day effects disagree, neither line is shown for it. */
-  const L0 = lifts.length && Math.abs(lifts[0].lift) >= 0.5 ? lifts[0] : null;
+  const liftsOk = labsNew() ? lifts.filter(x => nvBeatsNoise(x.lift, x.se)) : lifts;   // NEW VERSION: bigger than its noise
+  const L0 = liftsOk.length && Math.abs(liftsOk[0].lift) >= 0.5 ? liftsOk[0] : null;
   const N0 = nextDay.length && Math.abs(nextDay[0].lift) >= 0.4 && nextDay[0].conf !== 'Low' ? nextDay[0] : null;
   const mixed = L0 && N0 && L0.h.key === N0.h.key && Math.sign(L0.lift) !== Math.sign(N0.lift);
   if (N0 && !mixed) {
@@ -6070,11 +6076,13 @@ function computePatterns() {
      seven weeks, and treating them as consecutive made the "/week" figure 3.5 times too big. */
   const mdays = dates.filter(d => d <= todayStr() && num(d, 'mood') != null).slice(-14);
   const seq = mdays.map(d => num(d, 'mood'));
-  const sl = dpSlope(seq, mdays.map(d => Math.round((new Date(d + 'T12:00:00') - new Date(mdays[0] + 'T12:00:00')) / 864e5)));
+  const mxs = mdays.map(d => Math.round((new Date(d + 'T12:00:00') - new Date(mdays[0] + 'T12:00:00')) / 864e5));
+  const sl = dpSlope(seq, mxs);
   /* NEW VERSION: 10 days with a mood first (7 noisy days read as "−4.5/week, sliding for about two
-     weeks" to a one-week-old user), the real span in the words, and no "keep the streak". */
+     weeks" to a one-week-old user), a slope bigger than its noise (round 2: a month of moods with
+     no trend at all read "trending up 0.5/week"), the real span in the words, no "keep the streak". */
   const nvTr = labsNew();
-  if (sl != null && Math.abs(sl * 7) >= 0.3 && (!nvTr || mdays.length >= 10)) out.push({ ico: 'trending', w: 4,
+  if (sl != null && Math.abs(sl * 7) >= 0.3 && (!nvTr || (mdays.length >= 10 && nvBeatsNoise(sl, nvSlopeSE(seq, mxs))))) out.push({ ico: 'trending', w: 4,
     head: `Mood trending ${sl > 0 ? 'up' : 'down'} ${Math.abs(sl * 7).toFixed(1)}/week`,
     sub: nvTr ? `Over your last ${mdays.length} days with a mood. ${sl > 0 ? 'Whatever changed lately seems to help.' : 'Sleep and screen time are worth a look.'}`
       : sl > 0 ? 'Whatever you changed recently — it\'s working. Keep the streak.' : 'Sliding for about two weeks — check your sleep window and screen time.' });
@@ -7150,7 +7158,7 @@ function renderDash() {
         ${patterns.map(p => `<div class="pat-row"><span class="pat-ico">${icon(p.ico, 18)}</span><div class="pat-txt"><div class="pat-head">${p.head}</div>${p.sub ? `<div class="pat-sub">${p.sub}</div>` : ''}</div></div>`).join('')}
       </div>`
     : `<div class="card" id="patterns-card"><h2 class="h2-icon">${hicon('lightbulb')}<span>Your patterns</span></h2>
-        <div class="hint">Log about a week of days and your personal patterns appear here — your sleep sweet spot, which habits actually lift your mood, your peak focus hours. Computed on your phone, never uploaded.</div></div>`;
+        <div class="hint">${labsNew() ? nvPatternsEmpty() : 'Log about a week of days and your personal patterns appear here — your sleep sweet spot, which habits actually lift your mood, your peak focus hours. Computed on your phone, never uploaded.'}</div></div>`;   // NEW VERSION: honest after a week
 
   const overviewHTML = `
     ${(() => {
@@ -15820,6 +15828,8 @@ document.addEventListener('click', (ev) => {
      Plus honest patterns: "<weekday>s are your blind spot" no longer counts days from before the
      first log (on day 7 it told every new user they had missed 4 of 4 Mondays), the mood trend
      waits for 10 days with a mood, and no "protect / keep the streak" lines.
+   Round 2 (after measuring round 1 against the same personas, docs/retention/compare.md): the
+   3- and 5-day milestones are a toast instead of a full-screen popup (nvQuietMilestone).
    Rules: no guilt or shame, no urgency, no loss framing, no random rewards, nothing new that
    notifies. dp.labsNew = '1' is this phone only (not synced, not in backups: testing is per
    device). Off is the current app exactly: every hook outside this block is `labsNew() ? new : old`.
@@ -15874,8 +15884,28 @@ function nvRingHTML() {
       <div class="ring-head">${head}</div>
       <div class="ring-cap">${logged ? `<b>${past ? 'Logged' : 'Today logged'}</b>` : 'Not logged yet'}</div>
       <div class="nv-what">${logged ? escapeHtml(what) : 'one tap below'}</div>
+      ${_nvHero && _nvHero.inRing && _nvHero.chips.length ? `<div class="nv-chips">${_nvHero.chips.map(nvChipHTML).join('')}</div>` : ''}
     </div>
   </div>`;
+}
+/* Round 2: Sleep and Deep work sat in the hero as two big "— tap to add" tiles every day, for
+   people who never log them (all five personas): a daily to-do the person never chose, and
+   180 px between the greeting and the check-in. A tile with no value in the last 14 days becomes
+   a slim "+ Sleep" chip; the chip opens the same editor, and once there is a value it is a tile
+   again. With both slim the ring's words sit beside it (the hero's no-tiles layout). */
+var _nvHero = { chips: [], inRing: false };   // var: read by nvRingHTML, set by logHeroHTML
+function nvTileUsed(e, key, day) {   // pure: any value > 0 on `day` or the 14 days before it
+  for (let i = 0; i <= 14; i++) { const x = e[addDays(day, -i)], v = x && x[key]; if (v !== '' && v != null && +v > 0) return true; }
+  return false;
+}
+function nvHeroSplit(tiles) {
+  const e = DB.entriesRO(), big = [], slim = [];
+  tiles.forEach(f => { const v = draft[f.key]; ((v !== '' && v != null && +v > 0) || nvTileUsed(e, f.key, logDate) ? big : slim).push(f); });
+  return { big, slim };
+}
+function nvChipHTML(f) {
+  const open = _glanceOpen === f.key;
+  return `<button type="button" class="nv-chip${open ? ' on' : ''}" data-gl="${f.key}" aria-expanded="${open}">${icon('plus', 13)}${escapeHtml(f.label)}</button>`;
 }
 
 /* ---------- 2. This week, as seven dots ---------- */
@@ -15929,7 +15959,7 @@ function nvFirstWeek() {
   const nextFirst = fmtDate(nvD(addDays(ws, 7)), { weekday: 'long' });
   let next;
   if (k < 3) next = `After ${3 - k} more logged day${3 - k === 1 ? '' : 's'}, your first pattern shows up here.`;
-  else if (k < 6) next = 'After about a week of days, Stats starts finding links between your habits, sleep and mood, and says how sure it is.';
+  else if (k < 6) next = 'Over the next weeks, Stats looks for links between your habits, sleep and mood, and shows one only when it is bigger than chance.';
   else if (inWeek >= 3) next = `On ${nextFirst}: your week in one card, here.`;
   else next = 'Once a week has 3 logged days, its next week opens with a card about it, here.';
   return { n, k, faces, ins, next };
@@ -15994,30 +16024,33 @@ function nvTopPattern() {
   const plain = h => String(h || '').replace(/<[^>]*>/g, '');
   return p ? { head: plain(p.head), sub: plain(p.sub) } : null;
 }
+/* Round 2: compact. Round 1's card (four big tiles, a sentence, a button) pushed the check-in a
+   screen and a half down (persona 3, day 8: the mood grid at 1055 px on an 800 px phone). Now one
+   row of four small figures, and the pattern itself is the link to Stats. */
 function nvWeekCardHTML() {
   const s = nvWeekSummary(DB.entriesRO(), todayStr()); if (!s) return '';
   const r1 = x => (Math.round(x * 10) / 10).toFixed(1);
   const range = fmtDate(nvD(s.from), { month: 'short', day: 'numeric' }) + ' – ' + fmtDate(nvD(s.to), s.from.slice(5, 7) === s.to.slice(5, 7) ? { day: 'numeric' } : { month: 'short', day: 'numeric' });
-  const tiles = [`<div class="nv-wt"><b>${s.n}<small>/7</small></b><span>days logged</span></div>`];
+  const tiles = [`<div class="nv-wt"><b>${s.n}<small>/7</small></b><span>days</span></div>`];
   if (s.mood != null) {
     const dl = s.moodPrev != null ? s.mood - s.moodPrev : null;
-    const arrow = dl == null || Math.abs(dl) < 0.3 ? '' : `<em class="${dl > 0 ? 'up' : 'dn'}">${dl > 0 ? '▲' : '▼'} ${r1(Math.abs(dl))}</em>`;
-    tiles.push(`<div class="nv-wt"><b>${r1(s.mood)}${arrow}</b><span>mood on average${s.moodPrev != null ? ' (vs ' + r1(s.moodPrev) + ')' : ''}</span></div>`);
+    const arrow = dl == null || Math.abs(dl) < 0.3 ? '' : `<em class="${dl > 0 ? 'up' : 'dn'}" title="vs ${r1(s.moodPrev)} the week before">${dl > 0 ? '▲' : '▼'}${r1(Math.abs(dl))}</em>`;
+    tiles.push(`<div class="nv-wt"><b>${r1(s.mood)}${arrow}</b><span>mood</span></div>`);
   }
-  if (s.best) tiles.push(`<div class="nv-wt"><b>${escapeHtml(fmtDate(nvD(s.best), { weekday: 'short' }))}</b><span>best day · mood ${s.bestMood}</span></div>`);
-  if (s.habit) tiles.push(`<div class="nv-wt"><b>${s.habit.n}×</b><span>${escapeHtml(stripLeadEmoji(s.habit.label))}, most kept</span></div>`);
-  else if (s.sleep != null) tiles.push(`<div class="nv-wt"><b>${r1(s.sleep)}<small>h</small></b><span>sleep on average</span></div>`);
+  if (s.best) tiles.push(`<div class="nv-wt"><b>${escapeHtml(fmtDate(nvD(s.best), { weekday: 'short' }))}</b><span>best day</span></div>`);
+  if (s.habit) tiles.push(`<div class="nv-wt"><b>${s.habit.n}×</b><span>${escapeHtml(stripLeadEmoji(s.habit.label))}</span></div>`);
+  else if (s.sleep != null) tiles.push(`<div class="nv-wt"><b>${r1(s.sleep)}<small>h</small></b><span>sleep</span></div>`);
   const pat = nvTopPattern();
   return `<div class="card fresh-card nv-wk">
     <div class="fresh-body">
       <div class="fresh-ico">📊</div>
-      <div class="fresh-txt"><div class="fresh-t">Your week · ${escapeHtml(range)}</div>
-        <div class="fresh-l">What your days say, worked out on this phone.</div></div>
+      <div class="fresh-txt"><div class="fresh-t">Your week · ${escapeHtml(range)}</div></div>
       <button type="button" class="fresh-x" data-nv-wk-x aria-label="Dismiss">✕</button>
     </div>
     <div class="nv-wtiles">${tiles.join('')}</div>
-    ${pat ? `<div class="nv-wpat"><span>From all your days</span>${escapeHtml(pat.head)}<small>${escapeHtml(pat.sub)}</small></div>` : ''}
-    <button type="button" class="btn btn-primary btn-sm film-go" data-nv-wk-go>See your patterns</button>
+    <button type="button" class="nv-wpat" data-nv-wk-go>${pat
+      ? `<span>From all your days</span>${escapeHtml(pat.head)}<small>${escapeHtml(pat.sub)}</small>`
+      : `<span>Worked out on this phone</span>See your patterns`}<i aria-hidden="true">›</i></button>
   </div>`;
 }
 document.addEventListener('click', (ev) => {
@@ -16116,6 +16149,37 @@ document.addEventListener('click', (ev) => {
   renderSettingsIfShown();
   toast(nvRemAuto() ? 'Log my day follows your usual time' : 'Log my day rings at the time you set');
 });
+/* ---------- Round 2: quiet first-week milestones ----------
+   The persona runs met a full-screen confetti popup on days 3 and 5, in the middle of the first
+   week, saying "Momentum! Keep the chain alive." That is loss framing, and it covers the Log
+   right after the person logged. In the new version 3 and 5 days in a row are a toast; 7 and up
+   keep the celebration (a whole week is worth one). Recorded as shown either way, so nothing
+   re-fires when the switch is turned off. */
+function nvQuietMilestone(n) { return labsNew() && n < 7; }
+
+/* ---------- Round 2: a pattern must be bigger than its noise ----------
+   Round 1 still let through a "Mood trending up 0.5/week" from a month of moods with no trend
+   (persona 5) and "mood runs 1.8 lower on Workout days" from 3 days against 4 (persona 3, and
+   the weekly card quoted it). Both are inside what chance alone produces. The new version shows
+   a trend or a habit link only when the effect is at least two standard errors: roughly, a gap
+   that size would turn up by chance about one time in twenty. Pure. */
+function nvSlopeSE(ys, xs) {
+  const n = ys.length; if (n < 5 || !xs || xs.length !== n) return null;
+  const xm = xs.reduce((a, b) => a + b, 0) / n, ym = ys.reduce((a, b) => a + b, 0) / n;
+  let sxx = 0, sxy = 0; xs.forEach((x, i) => { sxx += (x - xm) * (x - xm); sxy += (x - xm) * (ys[i] - ym); });
+  if (!sxx) return null;
+  const b = sxy / sxx, a = ym - b * xm;
+  const sse = ys.reduce((s, y, i) => s + (y - a - b * xs[i]) * (y - a - b * xs[i]), 0);
+  return Math.sqrt(sse / (n - 2) / sxx);
+}
+function nvBeatsNoise(effect, se) { return se != null && isFinite(se) && isFinite(effect) && Math.abs(effect) >= 2 * se; }
+/* With the noise check a week-old log often has no pattern yet, and the empty card's "Log about a
+   week of days" would then be wrong (persona 3 had logged 7). */
+function nvPatternsEmpty() {
+  const n = contentDates(DB.entriesRO()).length;
+  return n < 7 ? 'Log about a week of days and your personal patterns appear here — your sleep sweet spot, which habits go with a better mood, your peak focus hours. Computed on your phone, never uploaded.'
+    : `${n} days logged, and nothing stands out from the everyday ups and downs yet. A pattern shows here once a difference is bigger than chance alone would make it, often after two or three weeks. Computed on your phone, never uploaded.`;
+}
 /* Settings ▸ Labs */
 function labsRowHTML() {
   const on = labsNew();
