@@ -12,6 +12,11 @@
 - Tests: +17 "nv:" checks (faces, colour, story cards, Settings note, switch off keeps the entry); the v256
   style tests now pin the switch off; the hero-foot test follows the dots into the week card.
 
+## 2026-12-08 — v291 LIVE: story-look redesign behind the Labs switch
+- Deployed on Kishore's "deploy". Merge 476f7e4 + bump 1eff1f5, tag web-v291. No What's-new line (testing-only switch).
+- Live check (360x800, seed data): switch off = today's look, unchanged; switch on = mood-coloured Today card with 5 faces, swipe cards, dark dock. Offline reload works, no console errors. Wiki still 404 on the public site.
+- Open for Kishore: style variants vs one look, default for new installs, 1-10 mood grid under faces, dark-mode card vividness.
+
 ## 2026-12-08 — v290 LIVE: new-version switch (Settings ▸ Labs, off) + honest patterns for everyone; wiki off the site
 
 - Kishore said "deploy". First deploy with the public-tree push: prod commit 52f38a6 = HEAD minus the wiki.
