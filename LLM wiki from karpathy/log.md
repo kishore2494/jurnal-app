@@ -1,3 +1,11 @@
+## 2026-12-08 — v290 LIVE: new-version switch (Settings ▸ Labs, off) + honest patterns for everyone; wiki off the site
+
+- Kishore said "deploy". First deploy with the public-tree push: prod commit 52f38a6 = HEAD minus the wiki.
+  The dispatched Pages run failed (the push-triggered run was building at the same time), the push run
+  succeeded; live check by hand: v290 on app.js/sw.js/index.html (`tools/verify-live.sh v290` OK), the wiki
+  URL answers 404. Smoke test with `dp.labsNew=1` on the live site: Log shows "Today logged · mood · 4 habits ·
+  …", no console errors, offline reload 0.9 s.
+
 ## 2026-12-08 — Honest patterns for everyone; the wiki leaves the public site; deploy.sh stops on failed tests
 
 - Kishore: "yes to both". (1) The new version's pattern fixes now apply with the switch OFF too: no "blind
