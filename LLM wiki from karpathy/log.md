@@ -12,6 +12,11 @@
 - Tests: +17 "nv:" checks (faces, colour, story cards, Settings note, switch off keeps the entry); the v256
   style tests now pin the switch off; the hero-foot test follows the dots into the week card.
 
+## 2026-12-10 — TRIBE v2 baseline for the current app: set up, blocked on a GPU
+- Kishore asked for a TRIBE v2 "reward/addiction" score of the CURRENT app. Plan: predicted cortical response in the reward/craving network (vmPFC/mOFC, lateral OFC, pregenual ACC, anterior insula, anterior mid-cingulate, PCC; Destrieux atlas on fsaverage5), scaled 0 = plain text page, 100 = fast food/faces/puppies feed. Not dopamine (subcortical, invisible to fMRI); a cortical proxy.
+- Everything lives in `daylog/tribe/` (not a repo): real-time clips (app light 207 s, dark 206 s, floor 73 s, ceiling 42 s; sample data only), `tribe_modal.py`, `score.py`, recorder scripts. Also private Kaggle dataset kishore009/daylog-tribe-clips + kernel daylog-tribe-run.
+- GPU blockers: Kaggle queues every job on kishore009 (even CPU; image-gen-sdxl stuck since 8 Dec 15:20). Modal (workspace akishorekumar2494) needs a card for any GPU. inbook: no GPU, Smart App Control blocks new native DLLs. Colab needs a Google sign-in Claude cannot do.
+
 ## 2026-12-08 — v291 LIVE: story-look redesign behind the Labs switch
 - Deployed on Kishore's "deploy". Merge 476f7e4 + bump 1eff1f5, tag web-v291. No What's-new line (testing-only switch).
 - Live check (360x800, seed data): switch off = today's look, unchanged; switch on = mood-coloured Today card with 5 faces, swipe cards, dark dock. Offline reload works, no console errors. Wiki still 404 on the public site.
