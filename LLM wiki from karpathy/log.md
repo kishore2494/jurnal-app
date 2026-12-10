@@ -1,3 +1,16 @@
+## 2026-12-10 — Trips card on the Log screen; Play still refuses 126 (403 FGS); NOT deployed
+
+- Kishore could not find Trips anywhere. Cause: on Play builds 121–124 (his phone runs 122) Trips is hidden on
+  purpose (no GPS plugin), and even where it works it was only in ☰ and Stats ▸ Health. Added a Log section
+  `trips` after Health (LOG_SECTIONS_DEF; hideable in Customize): today = today's trips + "Start a trip" (or the
+  live trip's distance, kept fresh with the drawer peek, now `querySelectorAll`); a past day = that day's trips.
+  Nothing on an older Play build unless trips came in a backup. +5 unit tests. Checked at 360x800 (web mode).
+- Build 126 smoke test on the inbook emulator: installs, opens, no crash (the emulator's screen PIN 1111 was
+  cleared to get past the lock screen). `play.mjs upload Daylog-126.aab --track production` → bundle accepted
+  (126 is in the Play library), commit 403 "You must let us know whether your app uses any Foreground Service
+  permissions". Production has a DRAFT of 125 that Kishore made in the Console. The FGS declaration plus the
+  release must be sent from the Play Console website; handed Kishore the steps (use 126 from the library).
+
 ## 2026-12-08 — New version round 3: the "story look" for the whole app (agent worktree branch, NOT merged or deployed)
 
 - Kishore: "there is no change in UI/UX to attract people" → full-app redesign behind the Labs switch.

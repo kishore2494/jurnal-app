@@ -4415,6 +4415,9 @@ html:not(.lh-top) .lh-in::before { animation-play-state: paused; }
 .trip-acts { display: flex; gap: 8px; }
 .trip-acts .rec-act { flex: 1 1 0; min-width: 0; }
 .trip-hc-l { margin: 2px 0 10px; font-size: 14px; line-height: 1.45; color: var(--text-dim); }
+/* Log screen Trips card (2026-12-10): today's trips above the Start button. */
+.trip-log .trip-list { margin: 2px 0 12px; }
+.trip-log .btn { display: inline-flex; align-items: center; gap: 6px; }
 @media (max-width: 359px) { .trip-kind { font-size: 11px; } .trip-live-t { font-size: 38px; } }
 /* Share a trip as a picture (2026-12-08). The sheet reuses .sharesheet's scrim, head, chips,
    spinner and hint, so it is the same dark overlay in every style and mode; only its own

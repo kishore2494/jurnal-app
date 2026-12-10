@@ -7977,6 +7977,11 @@
       renderDrawer();
       ok('trips: the menu offers Trips', !!document.querySelector('#drawer-list [data-screen="trips"]') && /Walk, run or ride/.test(document.querySelector('#drawer-list [data-screen="trips"]').textContent));
       ok('trips: Stats ▸ Health has the Trips card for the range', /Trips/.test(tripHealthCardHTML()) && /data-trip-go/.test(tripHealthCardHTML()));
+      // the Log screen card (2026-12-10: Kishore could not find Trips)
+      ok('trips: the Log card lists a day\'s trips', (() => { const h = tripLogCardHTML(T); return /Trips/.test(h) && (h.match(/data-trip-open=/g) || []).length === tripsOn(T).length; })());
+      ok('trips: …a past day without trips has no Log card', tripLogCardHTML(addDays(T, -3000)) === '');
+      ok('trips: …today\'s card offers Start', /data-trip-go/.test(tripLogCardHTML(todayStr())));
+      ok('trips: …and it is a Log section you can hide in Customize', logSecCfg().some(x => x.id === 'trips'));
       ok('trips: a fresh install still shows nine or fewer tabs (Trips is a menu row, not a tab)', !NAV_DEF.some(n => n.k === 'trips'));
 
       // -- an older Play build: no plugin, no Start --
@@ -7987,6 +7992,7 @@
       localStorage.removeItem('dp.trips'); renderDrawer();
       ok('trips: …and no menu row when there is nothing to show', !document.querySelector('#drawer-list [data-screen="trips"]'));
       ok('trips: …nor a Health card', tripHealthCardHTML() === '');
+      ok('trips: …nor a Log card today', tripLogCardHTML(todayStr()) === '');
 
       // -- a browser trip whose page closed --
       delete window.Capacitor;

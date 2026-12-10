@@ -2682,6 +2682,9 @@ const LOG_SECTIONS_DEF = [
   { id: 'meals',     label: "Today's meals",    sub: 'tick off what you planned, or swap it', get off() { return !mealsAny(); } },
   { id: 'workout',   label: 'Workout',          sub: "link to today's gym log" },
   { id: 'health',    label: 'Health',           sub: 'auto-tracked steps, sleep, screen time' },
+  /* Trips used to be reachable only from ☰ and Stats ▸ Health, and Kishore could not find it
+     (2026-12-10). It shows only where a trip can be recorded or one exists (tripLogCardHTML). */
+  { id: 'trips',     label: 'Trips',            sub: 'record a walk, run or ride with GPS' },
   { id: 'reflection',label: 'Reflection',       sub: 'wins, improvements, journal' },
   { id: 'media',     label: 'Photos & voice',   sub: 'pictures and voice notes from your day' },
   /* `off` = hidden on a FRESH install only. A saved dp.logsec always wins, so nobody who
@@ -3463,6 +3466,7 @@ function renderToday() {
       <button class="btn btn-primary btn-sm" id="log-open-gym">Log / edit ${logDate === todayStr() ? "today's" : "this day's"} workout →</button>
     </div>`,
     health: () => (logDate === todayStr() ? healthCardHTML() : ''),
+    trips: () => tripLogCardHTML(logDate),
     reflection: () => ((reflect || journalHtml) ? `<div class="card">
       <h2>Reflection</h2>
       ${reflect}
@@ -17710,7 +17714,7 @@ function tripTickStart() { if (!_tripTick) _tripTick = setInterval(tripTickRun, 
 function tripTickStop() { clearInterval(_tripTick); _tripTick = null; }
 function tripTickRun() {
   const tr = _trip; if (!tr) { tripTickStop(); tripPaint(); return; }
-  if (document.hidden || !isOn('trips')) { const pk = document.querySelector('[data-trip-peek]'); if (pk) pk.textContent = tripPeek(); return; }
+  if (document.hidden || !isOn('trips')) { document.querySelectorAll('[data-trip-peek]').forEach(pk => { pk.textContent = tripPeek(); }); return; }
   if (tr.src === 'native' && ++tr.tk % 2 === 0) tripPull(tr).then(() => tripLivePaint());
   tripLivePaint();
 }
@@ -17845,7 +17849,7 @@ function renderTrips() {
 }
 function tripPaint() {
   if (isOn('trips')) renderTrips();
-  const pk = document.querySelector('[data-trip-peek]'); if (pk) pk.textContent = tripPeek();
+  document.querySelectorAll('[data-trip-peek]').forEach(pk => { pk.textContent = tripPeek(); });
 }
 function tripIssueHTML() {
   const i = _tripIssue; if (!i) return '';
@@ -17940,6 +17944,22 @@ function tripHealthCardHTML() {
     : all.length ? 'No trips in this range.' : 'Record a walk, run or ride with GPS. The route is drawn on your phone, without maps.';
   return `<div class="card trip-hc"><h2 class="h2-icon">${hicon('route')}<span>Trips</span></h2><div class="trip-hc-l">${line}</div>
     <button class="btn btn-ghost btn-sm" data-trip-go>Open Trips</button></div>`;
+}
+/* The Log screen's Trips card. Today: the live trip (its peek updates with the drawer's) or
+   today's total, and the way to start one. Another day: that day's trips, or nothing. Nothing
+   on an older Play build that cannot record, unless trips came in a backup. */
+function tripLogCardHTML(d) {
+  const l = tripsOn(d), mode = tripMode(), today = d === todayStr();
+  if (!today && !l.length) return '';
+  if (!l.length && !_trip && mode !== 'native' && mode !== 'web') return '';
+  const sum = l.length ? `${plural(l.length, 'trip')} · ${escapeHtml(tripDist(l.reduce((s, t) => s + t.dist, 0)))}` : '';
+  const line = today && _trip ? `<span data-trip-peek>${escapeHtml(tripPeek())}</span>`
+    : sum || 'Record a walk, run or ride with GPS. The route is drawn on your phone, without maps.';
+  const btn = today ? `<button class="btn ${_trip ? 'btn-ghost' : 'btn-primary'} btn-sm" data-trip-go>${_trip ? 'Open the live trip' : `${icon('route', 15)} Start a trip`}</button>` : '';
+  return `<div class="card trip-hc trip-log"><h2 class="h2-icon">${hicon('route')}<span>Trips</span>${today && sum && !_trip ? ` <span class="hint">${sum}</span>` : ''}</h2>
+    ${today && sum && !_trip ? '' : `<div class="trip-hc-l">${line}</div>`}
+    ${l.length ? `<div class="trip-list">${l.map(t => tripRowHTML(t, false)).join('')}</div>` : ''}
+    ${btn}</div>`;
 }
 function tripDrawerHTML(cur) {
   // An older Play build cannot record one: no row until it updates (unless trips came in a backup).
