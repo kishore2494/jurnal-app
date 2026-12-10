@@ -1,3 +1,24 @@
+## 2026-12-10 — Band data: native build 127 + web side (agent branch, NOT merged, NOT deployed, NOT uploaded)
+
+- Kishore bought a screenless band; Daylog now reads what such bands write to Health Connect. Branch
+  `worktree-agent-ae86f0084f2940823`. Details: features.md "Band data", architecture.md ▸ Native shell "Band
+  data (build 127)", gotchas "Health Connect band data: traps".
+- Native 127 / "87" = 126 + resting HR, HRV, SpO₂, breathing rate, skin temperature (where supported), active
+  calories, VO₂ max (asked only from Settings ▸ Auto-tracking ▸ Band data) + sleep stages (no new permission);
+  connect-client 1.1.0. Built `builds/Daylog-127.aab` + `.apk` (upload-key signed), source backed up, tag
+  `native-127`. 126 files untouched.
+- Web: recovery line (own 28-day baseline, needs 7 days, no score), Stats ▸ Health sleep-stage and band cards,
+  day page "Sleep & body", 3 new patterns behind the honesty floor. `dp.health` only (not Sheet-synced).
+  privacy.html updated (dated 10 Dec 2026). Seed data: made-up band values.
+- Verified: unit tests 3090 passed in all 4 time zones (exit 0); all 11 `tools/check-*.mjs` rc 0; 360x800
+  browser checks light + dark (Log, Stats ▸ Health, day page, Settings in a browser / fake build 127 / fake older
+  build), no console errors, no sideways scroll. Emulator (inbook, API 34): 127 installs over 126, opens, no
+  crash; with a debug build of the same code and made-up records, `day({band:true})` returned the written values,
+  missing permissions came back as null, the permission sheet asked only for the missing type, Open Health Connect
+  opened the app's permission page. Release 127 reinstalled afterwards.
+- **Before 127 can go to Play:** deploy the web side (privacy.html first), then declare the 7 new permissions in
+  Play Console ▸ App content ▸ Health apps (text in `store/play-health-connect-127.md`), then upload.
+
 ## 2026-12-08 — New version round 3: the "story look" for the whole app (agent worktree branch, NOT merged or deployed)
 
 - Kishore: "there is no change in UI/UX to attract people" → full-app redesign behind the Labs switch.

@@ -59,8 +59,27 @@
     hs[d] = { steps, distanceKm: +(steps * 0.00072).toFixed(2), calories: 1750 + Math.round(steps * 0.06),
       sleepMin, exerciseMin: wToday ? 42 + (i % 4) * 6 : 11 + (i % 5),
       hr: 63 + (i % 9), screenMin, at: new Date().toISOString() };
+    // ---- band data (build 127): MADE-UP numbers shaped like a band's, nobody's real readings.
+    // HRV and deep sleep follow the night's length, so their patterns read positively; resting HR
+    // is a little lower after a training day; VO2 max is written once a week and creeps up.
+    const wPrev = !!w[i + 1], slept = sleepMin / 60;
+    const awake = 12 + (i % 4) * 4, asleep = sleepMin - awake;
+    Object.assign(hs[d], {
+      rhr: Math.round(61 - (wPrev ? 1.5 : 0) - (slept - 6.8) * 1.2 + ((i % 5) - 2) * 0.6),
+      hrv: Math.round((44 + (slept - 6.2) * 7 + (i % 4) * 1.5) * 10) / 10,
+      spo2: Math.round((96.2 + (i % 6) * 0.25) * 10) / 10,
+      resp: Math.round((14.6 - (slept - 6.8) * 0.4 + (i % 3) * 0.15) * 10) / 10,
+      skinT: Math.round((((i % 7) - 3) * 0.07) * 100) / 100,
+      akcal: wToday ? 520 + (i % 5) * 35 : 190 + (i % 4) * 20,
+      slDeep: Math.round(asleep * (0.15 + (slept - 6.2) * 0.03)), slRem: Math.round(asleep * (0.21 + (i % 3) * 0.01)), slAwake: awake,
+    });
+    hs[d].slLight = asleep - hs[d].slDeep - hs[d].slRem;
+    if (i % 7 === 3) hs[d].vo2 = Math.round((42 + (N - i) / N * 2.4) * 10) / 10;
   }
+  // today: a rested morning, so the recovery line reads "More recovered than usual"
+  hs[t].rhr = 55; hs[t].hrv = 61.5;
   localStorage.setItem('dp.health', JSON.stringify(hs));
+  { const s = DB.settings(); s.autoTrack = Object.assign({}, s.autoTrack || {}, { on: true, band: true }); localStorage.setItem('dp.settings', JSON.stringify(s)); }
 
   // ---- screen time by app (build 126): 45 made-up days for the Screen time page. Productive
   // time follows the mood, so "apps and mood" reads positively; the extra time on rest days goes

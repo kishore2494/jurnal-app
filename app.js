@@ -6211,6 +6211,19 @@ function computePatterns() {
         }
       }
     }
+
+    // 5–7 (build 127): band data and sleep stages. Each is measured overnight, BEFORE the day it is
+    // compared with, so the day cannot have caused it. healthSplit carries the honesty floor: six
+    // days or more on each side of your own median, and a gap bigger than its own noise.
+    const sg = v => (v > 0 ? '+' : '−') + Math.abs(v).toFixed(1);
+    const bandP = (x, y, ico, head, sub) => { const s = healthSplit(hs, e, x, y);
+      if (s && s.ok && Math.abs(s.diff) >= 0.5) out.push({ ico, w: 4, head: head(s), sub: sub(s) }); };
+    bandP('hrv', 'energy', 'heart', s => `Higher-HRV mornings: energy ${sg(s.diff)}`,
+      s => `When your overnight HRV was above your median (<b>${Math.round(s.med)} ms</b>) your energy averaged <b>${s.hi.toFixed(1)}</b>, against <b>${s.lo.toFixed(1)}</b> on the other days (${s.nHi}+${s.nLo} days).`);
+    bandP('rhr', 'mood', 'heart', s => `Mood runs ${Math.abs(s.diff).toFixed(1)} ${s.diff < 0 ? 'lower' : 'higher'} when your resting heart rate is up`,
+      s => `On days your resting heart rate was above your median (<b>${Math.round(s.med)} bpm</b>) your mood averaged <b>${s.hi.toFixed(1)}</b>, against <b>${s.lo.toFixed(1)}</b> on the other days (${s.nHi}+${s.nLo} days).`);
+    bandP('slDeep', 'energy', 'moon', s => `More deep sleep: energy ${sg(s.diff)}`,
+      s => `After nights with more than <b>${fmtMin(Math.round(s.med))}</b> of deep sleep your energy averaged <b>${s.hi.toFixed(1)}</b>, against <b>${s.lo.toFixed(1)}</b> after the rest (${s.nHi}+${s.nLo} nights). Stages are your band's estimate.`);
   })();
 
   const hsAll = healthStore(); const scrPairs = [];
@@ -6275,6 +6288,9 @@ const CORR_SAY = {
   exerciseMin:   { x: 'you are more active' },
   hr:            { x: 'your heart rate is higher' },
   calories:      { x: 'you burn more calories' },
+  hrv:           { x: 'your overnight HRV is higher' },
+  rhr:           { x: 'your resting heart rate is higher' },
+  slDeep:        { x: 'you get more deep sleep' },
 };
 /* r → { level, say }. The cut-offs are the conventional small/medium/large ones (0.1/0.3/0.6),
    with one honesty guard on top: below about 1/√n a correlation is what chance alone throws up
@@ -7350,7 +7366,11 @@ function renderDash() {
    ['exerciseMin', 'mood', '🏃 Active mins → Mood'], ['hr', 'energy', '❤️ Heart rate → Energy'],
    ['calories', 'energy', '🔥 Calories → Energy'],
    ['sleepMin', 'deepWorkHours', '😴 Sleep → Deep work'],
-   ['hr', 'mood', '❤️ Heart rate → Mood']]
+   ['hr', 'mood', '❤️ Heart rate → Mood'],
+   // build 127: band data and sleep stages (no rows until there are days with both)
+   ['hrv', 'energy', '💓 HRV → Energy'], ['hrv', 'mood', '💓 HRV → Mood'],
+   ['rhr', 'energy', '❤️ Resting HR → Energy'], ['rhr', 'mood', '❤️ Resting HR → Mood'],
+   ['slDeep', 'energy', '😴 Deep sleep → Energy'], ['slDeep', 'mood', '😴 Deep sleep → Mood']]
   .forEach(([hk, ek, label]) => {
     const ps = hPairs(hk, ek); if (ps.length < 5) return;
     const r = pearson(ps); if (r == null) return;
@@ -7383,6 +7403,8 @@ function renderDash() {
     ${at.calories ? hChart('calories', '🔥 Calories', '#f87171', v => Math.round(v) + ' kcal') : ''}
     ${at.workouts ? hChart('exerciseMin', '🏃 Active minutes', '#4ad6c0', v => fmtMin(Math.round(v))) : ''}
     ${at.sleep ? hChart('sleepMin', '😴 Sleep (auto)', '#a78bfa', v => fmtMin(Math.round(v))) : ''}
+    ${at.sleep ? sleepStagesCardHTML(hstore, days, perLab) : ''}
+    ${at.band ? bandStatsHTML(hstore, days, perLab) : ''}
     ${(hCorrRows.length || screenVsWork) ? `<div class="card"><h2>🔗 Health ↔ You <span class="hint">all synced days</span></h2>${hCorrRows.join('')}${screenVsWork}</div>` : ''}
     ${(!sampleOn && hDays < 5) ? '<button class="btn btn-ghost btn-sm" id="hc-sample">👀 Preview with sample data</button>' : ''}`);
 
@@ -7733,7 +7755,8 @@ function historyDayHTML(d) {
 
   const mems = memsOn(d);
   const memHTML = mems.length ? `<div class="mem-grid hd-mems">${mems.map(m => memCardHTML(m, 'data-hday-mem')).join('')}</div>` : '';
-  const nothing = !en && !tiles.length && !items.length && !clips.length && !exDone.length && !plan && !money && !notesHTML && !mems.length && !tripsOn(d).length;
+  const bodyHTML = bandDayHTML(d);   // build 127: sleep stages, recovery, band numbers
+  const nothing = !en && !tiles.length && !items.length && !clips.length && !exDone.length && !plan && !money && !notesHTML && !mems.length && !tripsOn(d).length && !bodyHTML;
   return `<div class="hd-nav">
       <button class="back-btn" data-hday-back>← ${_dayFrom ? escapeHtml(dayFromLabel(_dayFrom.screen)) : 'All days'}</button>
       <span class="hd-step">
@@ -7750,6 +7773,7 @@ function historyDayHTML(d) {
     ${sec('image', mems.length === 1 ? 'A memory from this day' : 'Memories from this day', memHTML, mems.length > 1 ? String(mems.length) : '')}
     ${sec('check', 'Checklist', habs + (en && en.hnotes ? `<div class="hd-hnotes">${Object.keys(en.hnotes).filter(k => hnoteGet(en, k)).map(k => `<div class="hd-hnote"><b>${escapeHtml((habitCfg().find(h => h.key === k) || {}).label || k)}</b> ${hdText(en.hnotes[k])}</div>`).join('')}</div>` : ''), en && HABITS.length ? hDone + ' of ' + HABITS.length + ' done' : '')}
     ${sec('clock', 'Where the time went', timeHTML)}
+    ${sec('heart', 'Sleep &amp; body', bodyHTML, 'from Health Connect')}
     ${sec('dumbbell', 'Workout', gym)}
     ${sec('route', 'Trips', tripDayHTML(d))}
     ${sec('calendar', 'Done &amp; planned', plan)}
@@ -11817,6 +11841,7 @@ function renderSettings() {
       ${row('calories', '🔥 Calories', '')}
       ${row('workouts', '🏃 Workouts / cardio', 'active minutes & sessions')}
       ${row('hr', '❤️ Heart rate', 'needs a watch/band')}
+      ${bandRowHTML(at)}
       ${row('screentime', '📱 Screen time', stPlugin() ? 'which apps, how long, when' : 'daily phone usage')}
       <div class="hint" style="margin-top:8px">Everything stays on your phone. Sensor data needs the Play-update version of the app; these switches control what it's allowed to collect.</div>
     </div>`; })(),
@@ -12149,6 +12174,9 @@ document.addEventListener('click', async (ev) => {
     }
     toast(wasOn ? 'Hidden' : 'Switched back on');
     return; }
+  if (ev.target.closest('[data-band-toggle]')) { bandToggle(); return; }   // build 127: band data
+  if (ev.target.id === 'band-ask') { bandAsk(); return; }
+  if (ev.target.id === 'band-hc') { const P = bandPlugin(); if (P && P.openHealthSettings) Promise.resolve(P.openHealthSettings()).catch(() => toast('Could not open Health Connect', true)); _bandState = null; return; }
   const att = ev.target.closest('[data-at-toggle]');
   if (att) { const k = att.dataset.atToggle; const at = autoTrackCfg();
     saveAutoTrack({ [k]: !at[k] }); renderSettings();
@@ -15063,13 +15091,289 @@ async function drainWidgetActions() {
   drainWidgetActions();   // at launch: a cold start from a widget tap
 })();
 /* Auto-tracking preferences — every tracked signal can be switched on/off in
-   Settings ▸ Auto-tracking. Master `on` gates everything. Defaults: all on. */
-const AUTOTRACK_DEF = { on: true, sleep: true, steps: true, calories: true, workouts: true, hr: true, screentime: true };
+   Settings ▸ Auto-tracking. Master `on` gates everything. Defaults: all on, except `band`
+   (build 127, band data): off until the person turns it on, because turning it on is what asks
+   Health Connect for the band types. */
+const AUTOTRACK_DEF = { on: true, sleep: true, steps: true, calories: true, workouts: true, hr: true, screentime: true, band: false };
 function autoTrackCfg() { return Object.assign({}, AUTOTRACK_DEF, DB.settings().autoTrack || {}); }
 function saveAutoTrack(patch) { const s = DB.settings(); s.autoTrack = Object.assign(autoTrackCfg(), patch); DB.saveSettings(s); }
 function healthStore() { try { return safeParse(localStorage.getItem('dp.health'), {}); } catch (e) { return {}; } }
 function saveHealthStore(h) { const ok = safeSet('dp.health', JSON.stringify(h)); return ok; }
 function healthFor(date) { return healthStore()[date] || null; }
+/* ---------- Band data — Play build 127 (built 2026-12-10) ----------
+   Kishore wears a screenless band whose phone app writes to Health Connect. Build 127 reads what a
+   band writes, as a SEPARATE Health Connect permission set, asked for only when the person turns on
+   Settings ▸ Auto-tracking ▸ Band data (`autoTrack.band`, off by default): nobody who updates sees a
+   bigger permission sheet. Native side (HealthConnectPlugin.java / HealthReader.kt):
+     requestBandPermissions(), bandPermissionState() → { supported, types:[key], granted:[key], sleep }
+     openHealthSettings() → Health Connect's own page for Daylog
+     day({date, band}) also returns restingHeartRate, hrvRmssdMs, spo2Pct, respiratoryRate,
+       skinTempDeltaC, activeCaloriesKcal, vo2Max (only with band: true and the type allowed) and
+       sleepDeepMin, sleepLightMin, sleepRemMin, sleepAwakeMin (whenever sleep is allowed: READ_SLEEP
+       covers stages, no new permission).
+   Stored per day in dp.health, which never goes to the Sheet (like every Health Connect reading):
+     rhr bpm · hrv ms · spo2 % · resp breaths/min · skinT °C from the band's own baseline ·
+     akcal kcal · vo2 ml/kg/min · slDeep / slLight / slRem / slAwake minutes for the night that ENDED
+     that morning (as sleepMin). A key is absent when there is no reading.
+   Older Play builds and the browser: no requestBandPermissions → the switch says "needs the update"
+   (Play) or only shows what backups hold (browser); day() without the new keys simply adds nothing. */
+function bandPlugin() { const p = hcPlugin(); return p && typeof p.requestBandPermissions === 'function' ? p : null; }
+const BAND_TYPES = [
+  { k: 'restingHeartRate', f: 'rhr',   l: 'resting heart rate' },
+  { k: 'hrv',              f: 'hrv',   l: 'HRV' },
+  { k: 'spo2',             f: 'spo2',  l: 'blood oxygen' },
+  { k: 'respiratoryRate',  f: 'resp',  l: 'breathing rate' },
+  { k: 'skinTemp',         f: 'skinT', l: 'skin temperature' },
+  { k: 'activeCalories',   f: 'akcal', l: 'active calories' },
+  { k: 'vo2Max',           f: 'vo2',   l: 'VO₂ max' },
+];
+const HEALTH_STAGE_KEYS = ['slDeep', 'slLight', 'slRem', 'slAwake'];
+const HEALTH_EXTRA_KEYS = BAND_TYPES.map(t => t.f).concat(HEALTH_STAGE_KEYS);
+/* A native day() reading → the build-127 store fields. Every key is present (null when there is
+   nothing) so a past day's merge can keep an older value; syncHealth drops the nulls before saving.
+   A number that cannot be true is no reading (audit 4's rule). Band numbers only with the switch on;
+   stages only with sleep on, and only when the night was staged at all. */
+function healthExtraFields(t0, at) {
+  t0 = t0 || {}; at = at || {};
+  const sane = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi ? v : null;
+  const rnd = (v, p) => v == null ? null : Math.round(v * p) / p;
+  const out = {}; HEALTH_EXTRA_KEYS.forEach(k => { out[k] = null; });
+  if (at.band) {
+    out.rhr = rnd(sane(t0.restingHeartRate, 25, 150), 1);
+    out.hrv = rnd(sane(t0.hrvRmssdMs, 1, 300), 10);
+    out.spo2 = rnd(sane(t0.spo2Pct, 50, 100), 10);
+    out.resp = rnd(sane(t0.respiratoryRate, 3, 60), 10);
+    out.skinT = rnd(sane(t0.skinTempDeltaC, -5, 5), 100);
+    out.akcal = rnd(sane(t0.activeCaloriesKcal, 0, 10000), 1);
+    out.vo2 = rnd(sane(t0.vo2Max, 10, 95), 10);
+  }
+  if (at.sleep) {
+    const st = [t0.sleepDeepMin, t0.sleepLightMin, t0.sleepRemMin, t0.sleepAwakeMin].map(v => sane(v, 0, 1440) || 0);
+    const asleep = st[0] + st[1] + st[2];
+    if (asleep > 0 && asleep + st[3] <= 1440) HEALTH_STAGE_KEYS.forEach((k, i) => { out[k] = Math.round(st[i]); });
+  }
+  return out;
+}
+/* A stored night's stages, or null when it was not staged. */
+function sleepStagesOf(h) {
+  if (!h) return null;
+  const v = HEALTH_STAGE_KEYS.map(k => typeof h[k] === 'number' && h[k] > 0 ? h[k] : 0);
+  const asleep = v[0] + v[1] + v[2];
+  if (!(asleep > 0)) return null;
+  return { deep: v[0], light: v[1], rem: v[2], awake: v[3], asleep, total: asleep + v[3] };
+}
+/* The average staged night over `dates` (unstaged nights left out); null when none was staged. */
+function sleepStagesAvg(hs, dates) {
+  const ns = (dates || []).map(d => sleepStagesOf(hs && hs[d])).filter(Boolean);
+  if (!ns.length) return null;
+  const m = k => ns.reduce((a, s) => a + s[k], 0) / ns.length;
+  return { deep: m('deep'), light: m('light'), rem: m('rem'), awake: m('awake'), asleep: m('asleep'), total: m('total'), n: ns.length };
+}
+const SLEEP_STAGE_UI = [['deep', 'Deep', '#4f46e5'], ['light', 'Light', '#60a5fa'], ['rem', 'REM', '#c084fc'], ['awake', 'Awake', '#f59e0b']];
+/* One night (or an average night) as a single stacked bar, with minutes and the share of sleep. */
+function sleepStageBarHTML(st, note) {
+  if (!st || !st.total) return '';
+  const seg = SLEEP_STAGE_UI.map(([k, , c]) => st[k] > 0 ? `<i style="width:${(st[k] / st.total * 100).toFixed(1)}%;background:${c}"></i>` : '').join('');
+  const leg = SLEEP_STAGE_UI.map(([k, l, c]) => `<span><span class="dot" style="background:${c}"></span>${l} <b>${fmtMin(Math.round(st[k]))}</b>${k !== 'awake' ? ` <small>${Math.round(st[k] / st.asleep * 100)}%</small>` : ''}</span>`).join('');
+  const say = 'Sleep stages: ' + SLEEP_STAGE_UI.map(([k, l]) => l + ' ' + fmtMin(Math.round(st[k]))).join(', ');
+  return `<div class="slst"><div class="slst-bar" role="img" aria-label="${escapeHtml(say)}">${seg}</div><div class="slst-leg">${leg}</div>${note ? `<div class="hint">${note}</div>` : ''}</div>`;
+}
+/* ---- Recovery: resting heart rate and HRV against your own baseline ----
+   Your usual = the median of the BAND_BASE_DAYS days BEFORE the day (the day itself left out), and
+   only once BAND_BASE_MIN of them have a reading. "Usual" = within your normal day-to-day swing: one
+   standard deviation, at least 2 bpm for resting heart rate and 10 % of your HRV (a very steady
+   person is not told "unusual" over 1 bpm). Lower resting HR / higher HRV than that = better.
+   No score and no percentage: two numbers, their usual values and a word. */
+const BAND_BASE_DAYS = 28, BAND_BASE_MIN = 7;
+const BAND_READY_HOW = `It compares the day's resting heart rate and HRV with your own median over the ${BAND_BASE_DAYS} days before (it needs ${BAND_BASE_MIN} days with a reading). Inside your normal day-to-day swing (one standard deviation, at least 2 bpm or 10 % of your HRV) counts as usual. A lower resting heart rate and a higher HRV than usual read as more recovered; short sleep, illness, alcohol or a hard workout often show up the other way. It is a comparison with yourself, not a score and not medical advice.`;
+function healthBaseline(hs, key, date, span) {
+  const v = [];
+  for (let i = 1; i <= (span || BAND_BASE_DAYS); i++) { const r = hs && hs[addDays(date, -i)], x = r && r[key]; if (typeof x === 'number' && isFinite(x)) v.push(x); }
+  return v.length < BAND_BASE_MIN ? { n: v.length, med: null, sd: null } : { n: v.length, med: dpMedian(v), sd: dpStd(v) };
+}
+/* null with no resting HR or HRV that day; { state: null, need } while the baseline is too short;
+   else { state: 'better' | 'usual' | 'worse' | 'mixed', parts: [{ key, v, med, n, dir }] }. */
+function bandReadiness(hs, date) {
+  const r = (hs && hs[date]) || {}, parts = [];
+  [['rhr', -1, () => 2], ['hrv', 1, m => Math.max(3, m * 0.1)]].forEach(([key, good, floor]) => {
+    const v = r[key]; if (typeof v !== 'number' || !isFinite(v)) return;
+    const b = healthBaseline(hs, key, date);
+    if (b.med == null) { parts.push({ key, v, n: b.n, med: null, dir: null }); return; }
+    const swing = Math.max(b.sd || 0, floor(b.med)), d = v - b.med;
+    parts.push({ key, v, med: b.med, n: b.n, dir: Math.abs(d) <= swing ? 0 : (Math.sign(d) === good ? 1 : -1) });
+  });
+  if (!parts.length) return null;
+  const j = parts.filter(p => p.dir != null);
+  if (!j.length) return { state: null, parts, need: Math.max(1, BAND_BASE_MIN - Math.max(...parts.map(p => p.n))) };
+  const up = j.some(p => p.dir > 0), down = j.some(p => p.dir < 0);
+  return { state: up && down ? 'mixed' : up ? 'better' : down ? 'worse' : 'usual', parts: j };
+}
+const BAND_READY_WORDS = { better: 'More recovered than usual', usual: 'About your usual', worse: 'Less recovered than usual', mixed: 'Mixed signals' };
+function bandReadinessText(rd) {
+  if (!rd) return null;
+  if (!rd.state) return { state: null, head: 'Recovery: learning your usual', sub: `Needs ${BAND_BASE_MIN} days of resting heart rate or HRV first · ${rd.need} more to go` };
+  const nm = { rhr: ['Resting HR', 'bpm'], hrv: ['HRV', 'ms'] };
+  return { state: rd.state, head: BAND_READY_WORDS[rd.state],
+    sub: rd.parts.map(p => `<span class="hb-p">${nm[p.key][0]} <b>${Math.round(p.v)}</b> ${nm[p.key][1]} · usual ${Math.round(p.med)}</span>`).join(' ') };
+}
+function bandReadyLineHTML(date, hs) {
+  const t = bandReadinessText(bandReadiness(hs || healthStore(), date));
+  return t ? `<div class="hb-ready hb-${t.state || 'learn'}"><b>${t.head}</b><span>${t.sub}</span></div>` : '';
+}
+/* ---- Settings ▸ Auto-tracking ▸ Band data ---- */
+let _bandState = null, _bandBusy = false;   // the last bandPermissionState() answer
+function bandRowHTML(at) {
+  const P = bandPlugin(), old = !!hcPlugin() && !P;
+  const row = `<div class="at-row ${at.on ? '' : 'at-dim'}"><div class="at-txt"><div class="at-lbl">⌚ Band data</div>
+      <div class="at-sub">${old ? 'Needs the latest Daylog update from the Play Store' : 'Resting heart rate, HRV, blood oxygen, breathing rate, skin temperature, active calories and VO₂ max from a band or ring. Asks Health Connect only when you turn it on.'}</div></div>
+    <button class="at-tog ${at.band ? 'on' : ''}" ${togAria(at.band, 'Band data')} data-band-toggle ${!at.on || (old && !at.band) ? 'disabled' : ''}><span class="at-knob"></span></button></div>`;   // on but old (a restored backup): it can still go off
+  return row + (at.on && at.band ? bandStatusHTML() : '');
+}
+function bandStatusHTML() {
+  const P = bandPlugin();
+  if (!P) return hcPlugin() ? '' : `<div class="band-note hint">Band data is read on your phone by the Android app. Here you see what your syncs and backups hold.</div>`;   // an older Play build: the row already says "needs the update"
+  const s = _bandState;
+  if (!s) { bandStateRefresh(); return `<div class="band-note hint">Checking what Health Connect allows…</div>`; }
+  if (s.supported === false) return `<div class="band-note hint">Health Connect needs Android 8 or newer.</div>`;
+  const g = new Set(s.granted || []), types = BAND_TYPES.filter(t => (s.types || []).includes(t.k));
+  const yes = types.filter(t => g.has(t.k)).map(t => t.l), no = types.filter(t => !g.has(t.k)).map(t => t.l);
+  const cap = a => a.length ? a[0].charAt(0).toUpperCase() + a.join(', ').slice(1) : '';
+  return `<div class="band-note">
+    <div class="hint">${yes.length ? '✓ Allowed: ' + cap(yes) : 'Nothing allowed yet.'}</div>
+    ${no.length ? `<div class="hint">Not allowed: ${escapeHtml(no.join(', '))}</div>` : ''}
+    <div class="st-hc-row">${no.length ? '<button class="btn btn-ghost btn-sm" id="band-ask">Choose what to allow</button>' : ''}${typeof P.openHealthSettings === 'function' ? '<button class="btn btn-ghost btn-sm" id="band-hc">Open Health Connect</button>' : ''}</div>
+    <div class="hint">Sleep stages (deep, light, REM) need no extra permission: they come with sleep${s.sleep ? '' : ', which is not allowed yet'}. Everything stays on this phone.</div>
+  </div>`;
+}
+async function bandStateRefresh() {
+  const P = bandPlugin(); if (!P || typeof P.bandPermissionState !== 'function' || _bandBusy) return;
+  _bandBusy = true;
+  try { _bandState = (await P.bandPermissionState()) || { supported: true, types: [], granted: [] }; }
+  catch (e) { _bandState = { supported: true, types: [], granted: [] }; }
+  finally { _bandBusy = false; }
+  renderSettingsIfShown();
+}
+async function bandAsk() {
+  const P = bandPlugin(), hc = hcPlugin(); if (!P) return;
+  try {
+    const a = hc && hc.isAvailable ? await hc.isAvailable() : null;
+    if (a && a.healthConnectNeedsUpdate) { toast('Update Health Connect on your phone first', true); return; }
+    if (a && a.healthConnect === false) { toast("Health Connect isn't available on this phone", true); return; }
+    const r = await P.requestBandPermissions();
+    if (r) _bandState = r;
+    const n = r && r.granted ? r.granted.length : 0, of = r && r.types ? r.types.length : 0;
+    toast(n ? `Band data: ${n} of ${of} allowed` : 'Nothing allowed. To choose later: Open Health Connect', !n);
+    if (n) await syncHealth({ silent: true });
+  } catch (e) { toast('Health Connect unavailable', true); }
+  renderSettingsIfShown();
+}
+function bandToggle() {
+  const at = autoTrackCfg();
+  if (at.band) { saveAutoTrack({ band: false }); renderSettingsIfShown(); toast('Band data off. Daylog stops reading it'); return; }
+  if (!bandPlugin() && hcPlugin()) { toast('Band data needs the latest Daylog update from the Play Store', true); return; }
+  saveAutoTrack({ band: true }); _bandState = null; renderSettingsIfShown();
+  if (bandPlugin()) bandAsk(); else toast('Band data on. The Android app reads it from Health Connect');
+}
+// Back from Health Connect's own page: what is allowed may have changed.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && settingsPage === 'tracking' && bandPlugin() && autoTrackCfg().band) { _bandState = null; renderSettingsIfShown(); }
+});
+/* ---- Stats ▸ Health: sleep stages and band data, for the range picked ---- */
+function sleepStagesCardHTML(hs, days, perLab) {
+  const a = sleepStagesAvg(hs, days); if (!a) return '';
+  const nights = days.length <= 31 ? days.map(d => sleepStagesOf(hs[d])) : [];
+  const mx = Math.max(1, ...nights.map(s => s ? s.total : 0));
+  const cols = nights.filter(Boolean).length >= 2 ? `<div class="slst-cols" aria-hidden="true">${nights.map(s => s
+    ? `<div class="slst-col">${SLEEP_STAGE_UI.slice().reverse().map(([k, , c]) => s[k] > 0 ? `<i style="height:${(s[k] / mx * 100).toFixed(1)}%;background:${c}"></i>` : '').join('')}</div>`
+    : '<div class="slst-col"></div>').join('')}</div>` : '';
+  return `<div class="card"><h2 class="h2-icon">${hicon('moon')}<span>Sleep stages</span> <span class="hint">${perLab} · ${a.n} night${a.n === 1 ? '' : 's'}</span></h2>
+    ${sleepStageBarHTML(a, 'Your average night, as your band or watch stages it. No wrist tracker measures stages exactly; the trend is what to watch.')}${cols}</div>`;
+}
+function bandStatsHTML(hs, days, perLab) {
+  const T = todayStr();
+  const num = (d, k) => { const v = hs[d] && hs[d][k]; return typeof v === 'number' && isFinite(v) ? v : null; };
+  const vals = k => days.map(d => num(d, k)).filter(v => v != null);
+  const mean = k => { const v = vals(k); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  if (!BAND_TYPES.some(t => vals(t.f).length)) return `<div class="card"><h2 class="h2-icon">${hicon('heart')}<span>Band data</span> <span class="hint">${perLab}</span></h2>
+    <div class="hint">${bandPlugin() ? 'Nothing from a band in this range. What Daylog may read is in <b>Settings ▸ Auto-tracking ▸ Band data</b>.' : hcPlugin() ? 'Band data needs the latest Daylog update from the Play Store.' : 'Band data is read by the Android app.'}</div></div>`;
+  const stat = (v, l) => v == null ? '' : `<div class="stat"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  const signed = v => Math.abs(v) < 0.005 ? '0.00' : (v > 0 ? '+' : '−') + Math.abs(v).toFixed(2);
+  const vd = Object.keys(hs).filter(d => d <= T && num(d, 'vo2') != null).sort().pop();
+  const r0 = mean('rhr'), h0 = mean('hrv'), s0 = mean('spo2'), b0 = mean('resp'), k0 = mean('skinT'), a0 = mean('akcal');
+  const grid = stat(r0 == null ? null : Math.round(r0), '❤️ resting bpm') + stat(h0 == null ? null : Math.round(h0), '💓 HRV ms')
+    + stat(s0 == null ? null : s0.toFixed(1), '🫁 SpO₂ %') + stat(b0 == null ? null : b0.toFixed(1), '🌬 breaths/min')
+    + stat(k0 == null ? null : signed(k0), '🌡 skin °C vs usual') + stat(a0 == null ? null : Math.round(a0), '🔥 active kcal')
+    + stat(vd ? hs[vd].vo2.toFixed(1) : null, '🏃 VO₂ max');
+  const range = [['spo2', 'blood oxygen', '%'], ['resp', 'breathing', '/min']].map(([k, l, u]) => { const v = vals(k); return v.length > 1 ? `${l} ${Math.min(...v).toFixed(1)}–${Math.max(...v).toFixed(1)}${u}` : ''; }).filter(Boolean).join(' · ');
+  const chart = (k, label, color, unit) => { const v = vals(k); if (v.length < 2) return '';
+    return `<div class="card"><h2>${label} <span class="hint">${perLab} · avg ${Math.round(mean(k))} ${unit}</span></h2>${bandTrendHTML(days.map(d => ({ x: d, y: num(d, k) })), color, unit)}</div>`; };
+  const rd = bandReadinessText(bandReadiness(hs, T));
+  return (rd ? `<div class="card"><h2 class="h2-icon">${hicon('heart')}<span>Recovery</span> <span class="hint">today vs your usual</span></h2>${bandReadyLineHTML(T, hs)}
+      <details class="hb-how"><summary>How this is worked out</summary><p class="hint">${BAND_READY_HOW}</p></details></div>` : '')
+    + `<div class="card"><h2 class="h2-icon">${hicon('heart')}<span>Band data</span> <span class="hint">${perLab} · averages</span></h2><div class="stat-grid">${grid}</div>
+      ${range ? `<div class="corr-note">Range: ${range}.</div>` : ''}
+      ${vd ? `<div class="corr-note">VO₂ max is your band's estimate, last updated ${escapeHtml(relDay(vd).toLowerCase())}.</div>` : ''}</div>`
+    + chart('rhr', '❤️ Resting heart rate', '#f87171', 'bpm') + chart('hrv', '💓 HRV', '#34d399', 'ms');
+}
+/* A trend line for a number that moves a little around a big value (resting HR 55–62): bars from
+   zero would all look the same, and a cut-off bar axis exaggerates. So: a line, its own range
+   written on the axis, and a dashed line at your median for the range. Gaps stay gaps. */
+function bandTrendHTML(vals, color, unit) {
+  const ys = vals.map(v => v.y).filter(v => v != null); if (ys.length < 2) return '';
+  let lo = Math.min(...ys), hi = Math.max(...ys); const pv = Math.max(1, (hi - lo) * 0.15);
+  lo = Math.floor(lo - pv); hi = Math.ceil(hi + pv);
+  const w = 320, h = 110, p = 6, n = vals.length;
+  const X = i => (p + (i / Math.max(1, n - 1)) * (w - p * 2)).toFixed(1), Y = y => (h - p - (y - lo) / (hi - lo) * (h - p * 2)).toFixed(1);
+  let d = '', gap = true;
+  vals.forEach((v, i) => { if (v.y == null) { gap = true; return; } d += (gap ? 'M' : 'L') + X(i) + ',' + Y(v.y) + ' '; gap = false; });
+  const m = Y(dpMedian(ys));
+  const lab = x => new Date(x + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const axis = `<div class="chart-x"><span>${lab(vals[0].x)}</span>${n > 6 ? `<span>${lab(vals[Math.floor((n - 1) / 2)].x)}</span>` : ''}<span>${lab(vals[n - 1].x)}</span></div>`;
+  return `<div class="hb-trend"><span class="hb-ax">${hi} ${unit}</span>
+    <svg class="chart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="${escapeHtml(`From ${Math.min(...ys)} to ${Math.max(...ys)} ${unit}; dashed line at your median, ${Math.round(dpMedian(ys))}`)}">
+      <line x1="${p}" x2="${w - p}" y1="${m}" y2="${m}" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="5 5" vector-effect="non-scaling-stroke"/>
+      <path d="${d}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+    <span class="hb-ax">${lo} ${unit} · dashed line: your median</span></div>${axis}`;
+}
+/* The day page's "Body" section: the night's stages, recovery and the band's numbers for that day. */
+function bandDayHTML(d) {
+  const at = autoTrackCfg(); if (!at.on) return '';
+  const h = healthFor(d); if (!h) return '';
+  const st = at.sleep ? sleepStagesOf(h) : null, rows = [];
+  const kv = (l, v) => rows.push(`<div class="hb-kv"><span>${l}</span><b>${v}</b></div>`);
+  const rd = at.band ? bandReadinessText(bandReadiness(healthStore(), d)) : null, shown = !!(rd && rd.state);   // the recovery line already holds resting HR and HRV
+  if (at.band) {
+    if (h.rhr != null && !shown) kv('Resting heart rate', h.rhr + ' bpm');
+    if (h.hrv != null && !shown) kv('HRV', Math.round(h.hrv) + ' ms');
+    if (h.spo2 != null) kv('Blood oxygen', h.spo2.toFixed(1) + ' %');
+    if (h.resp != null) kv('Breathing rate', h.resp.toFixed(1) + ' /min');
+    if (h.skinT != null) kv('Skin temperature', (h.skinT > 0 ? '+' : h.skinT < 0 ? '−' : '') + Math.abs(h.skinT).toFixed(2) + ' °C vs usual');
+    if (h.akcal != null) kv('Active calories', Math.round(h.akcal) + ' kcal');
+    if (h.vo2 != null) kv('VO₂ max (band estimate)', h.vo2.toFixed(1));
+  }
+  return (st ? sleepStageBarHTML(st) : '') + (shown ? bandReadyLineHTML(d) : '') + rows.join('');
+}
+/* Patterns: split days on YOUR median of a health number and compare a logged field (mood, energy)
+   on the two sides. The Patterns/Money floor: at least HEALTH_SPLIT_MIN days on each side, and the
+   gap must beat its own noise (2 standard errors, nvBeatsNoise). shift 1 = the NEXT day's field.
+   Returns null below the floor; { med, hi, lo, nHi, nLo, diff, se, ok } otherwise. */
+const HEALTH_SPLIT_MIN = 6;
+function healthSplit(hs, ents, xKey, yKey, shift) {
+  const pairs = [];
+  Object.keys(hs || {}).forEach(d => {
+    const x = hs[d] && hs[d][xKey]; if (typeof x !== 'number' || !isFinite(x)) return;
+    const en = ents && ents[shift ? addDays(d, shift) : d], y = en && en[yKey];
+    if (y == null || y === '' || isNaN(+y)) return;
+    pairs.push([x, +y]);
+  });
+  if (pairs.length < 2 * HEALTH_SPLIT_MIN) return null;
+  const med = dpMedian(pairs.map(p => p[0]));
+  const hi = pairs.filter(p => p[0] > med).map(p => p[1]), lo = pairs.filter(p => p[0] <= med).map(p => p[1]);
+  if (hi.length < HEALTH_SPLIT_MIN || lo.length < HEALTH_SPLIT_MIN) return null;
+  const m = a => a.reduce((s, v) => s + v, 0) / a.length;
+  const diff = m(hi) - m(lo), se = (dpStd(hi.concat(lo)) || 1) * Math.sqrt(1 / hi.length + 1 / lo.length);
+  return { med, hi: m(hi), lo: m(lo), nHi: hi.length, nLo: lo.length, diff, se, ok: nvBeatsNoise(diff, se) };
+}
 async function syncHealth(opts) {
   opts = opts || {};
   const at = autoTrackCfg();
@@ -15114,7 +15418,7 @@ async function syncHealth(opts) {
     const sane = (v, lo, hi) => { const n = typeof v === 'number' ? v : NaN; return n >= lo && n <= hi ? n : null; };
     const DAY_MIN = 1440;
     for (const d of days) {
-      const t0 = perDay ? await hc.day({ date: d }) : await hc.today();
+      const t0 = perDay ? await hc.day({ date: d, band: !!at.band }) : await hc.today();   // band: build 127 reads band data only when asked
       if (!t0) continue;
       const t = { steps: sane(t0.steps, 0, 200000), distanceMeters: sane(t0.distanceMeters, 0, 500000), caloriesKcal: sane(t0.caloriesKcal, 0, 20000),
         sleepMinutes: sane(t0.sleepMinutes, 0, DAY_MIN), exerciseMinutes: sane(t0.exerciseMinutes, 0, DAY_MIN), heartRateAvg: sane(t0.heartRateAvg, 20, 250) };
@@ -15142,15 +15446,18 @@ async function syncHealth(opts) {
       };
       if (distEst) rec.distEst = true;
       if (sleepEst) rec.sleepEst = true;
+      Object.assign(rec, healthExtraFields(t0, at));   // build 127: band data and sleep stages (all null on older builds)
+      if (d !== key) {   // a past day: keep what was there for anything this read could not get
+        const old = store[d] || {};
+        Object.keys(rec).forEach(k => { if (rec[k] == null && old[k] != null) rec[k] = old[k]; });
+      }
+      HEALTH_EXTRA_KEYS.forEach(k => { if (rec[k] == null) delete rec[k]; });   // absent, not null: most days of most people have none
       if (d === key) { store[key] = rec; continue; }
-      // a past day: keep what was there for anything this read could not get
-      const old = store[d] || {};
-      Object.keys(rec).forEach(k => { if (rec[k] == null && old[k] != null) rec[k] = old[k]; });
-      if (['steps', 'calories', 'sleepMin', 'screenMin'].some(k => rec[k] != null)) store[d] = rec;
+      if (['steps', 'calories', 'sleepMin', 'screenMin', 'rhr', 'hrv'].some(k => rec[k] != null)) store[d] = rec;
     }
     if (!store[key]) return null;
     // don't store an all-null day (e.g. silent sync before Usage access is granted)
-    const hasAny = ['steps', 'distanceKm', 'calories', 'sleepMin', 'exerciseMin', 'hr', 'screenMin'].some(k => store[key][k] != null);
+    const hasAny = ['steps', 'distanceKm', 'calories', 'sleepMin', 'exerciseMin', 'hr', 'screenMin'].concat(HEALTH_EXTRA_KEYS).some(k => store[key][k] != null);
     if (!hasAny) { if (!opts.silent) toast('No health data yet — grant Usage access first', true); return null; }
     saveHealthStore(store);
     if (at.screentime && stPlugin()) stRefresh({ silent: true }).catch(() => {});   // build 126: which apps, quietly, after the totals
@@ -15272,7 +15579,7 @@ function healthCardHTML() {
     at.workouts ? cell(fmtMin(h.exerciseMin), '', 'active') : '',
     at.screentime ? cell(fmtMin(h.screenMin), '', 'screen time').replace('<div class="ts-cell">', '<button type="button" class="ts-cell st-cell" data-st-open aria-label="Screen time by app">').replace(/<\/div>$/, '</button>') : '',
   ].join('') : '';
-  const grid = h ? `<div class="health-grid">${cells}</div>`
+  const grid = h ? `<div class="health-grid">${cells}</div>${at.band ? bandReadyLineHTML(todayStr()) : ''}`   // build 127: one recovery line, resting HR + HRV
     : `<div class="hint" style="padding:4px 0 8px">${hasPlugin ? 'Not synced yet today — tap Sync.' : 'Auto sleep, steps, calories &amp; screen time from your phone — <b>coming in a Play update</b>. Choose what to track in <b>Settings ▸ Auto-tracking</b>.'}</div>`;
   return `<div class="card">
     <h2 class="h2-icon">${hicon('heart')}<span>Health</span> <span class="hint">${h && at.hr && h.hr ? '❤ ' + h.hr + ' bpm' : (hasPlugin ? 'auto from your phone' : 'coming soon')}</span></h2>

@@ -2273,5 +2273,76 @@
       if (snTrips != null) localStorage.setItem('dp.trips', snTrips); else localStorage.removeItem('dp.trips');
     }
   }
+  /* ---------- Band data (Play build 127): syncHealth and the Settings switch ---------- */
+  {
+    const capSnapB = window.Capacitor, logSnapB = logDate, tSnapB = window.toast, spSnapB = settingsPage;
+    const ks = ['dp.entries', 'dp.health', 'dp.settings'];
+    const sn = ks.map(k => [k, localStorage.getItem(k)]);
+    const toasts = [];
+    const LN = { checkPermissions: () => Promise.resolve({ display: 'denied' }), cancel: () => Promise.resolve(), schedule: () => Promise.resolve() };
+    const full = { steps: 5000, sleepMinutes: 420, restingHeartRate: 56, hrvRmssdMs: 51.2, spo2Pct: 96.8, respiratoryRate: 14.1, skinTempDeltaC: 0.12,
+      activeCaloriesKcal: 350, vo2Max: 42.5, sleepDeepMin: 70, sleepLightMin: 240, sleepRemMin: 95, sleepAwakeMin: 15 };
+    const calls = [];
+    const HC = { day: o => { calls.push(o); return Promise.resolve(Object.assign({}, full)); }, screenTimeForDay: () => Promise.resolve({ screenTimeMinutes: 100 }) };
+    const setAT = p => { const s = DB.settings(); s.autoTrack = Object.assign({}, AUTOTRACK_DEF, p); DB.saveSettings(s); };
+    try {
+      window.toast = m => { toasts.push(String(m)); };
+      window.Capacitor = { Plugins: { LocalNotifications: LN, HealthConnect: HC } };
+      setAT({}); localStorage.setItem('dp.health', '{}'); localStorage.setItem('dp.entries', '{}');
+      logDate = T; loadDraft();
+      await syncHealth({ silent: true });
+      const h0 = healthStore()[T] || {};
+      ok('band sync: switch off → the native read is told band: false, for each of the 3 days', calls.length === 3 && calls.every(c => c.band === false), calls);
+      ok('band sync: switch off → no band number is stored, but the night\'s stages are (they come with sleep)', h0.rhr === undefined && h0.hrv === undefined && h0.slDeep === 70 && h0.slRem === 95, h0);
+      ok('band sync: no null placeholders in the store', !('spo2' in h0) && !('vo2' in h0));
+      calls.length = 0; setAT({ band: true });
+      await syncHealth({ silent: true });
+      const h1 = healthStore()[T] || {};
+      ok('band sync: switch on → band: true', calls.length === 3 && calls.every(c => c.band === true));
+      ok('band sync: switch on → every band number stored', h1.rhr === 56 && h1.hrv === 51.2 && h1.spo2 === 96.8 && h1.resp === 14.1 && h1.skinT === 0.12 && h1.akcal === 350 && h1.vo2 === 42.5, h1);
+      ok('band sync: the old numbers are unchanged', h1.steps === 5000 && h1.sleepMin === 420 && h1.screenMin === 100);
+      const Y = addDays(T, -1), hsY = healthStore(); hsY[Y].hrv = 44; saveHealthStore(hsY);
+      HC.day = o => Promise.resolve(o.date === Y ? { steps: 6000, restingHeartRate: 58 } : Object.assign({}, full));
+      await syncHealth({ silent: true });
+      ok('band sync: a past day keeps the HRV a later read could not get, and takes the new resting HR', healthStore()[Y].hrv === 44 && healthStore()[Y].rhr === 58 && healthStore()[Y].steps === 6000, healthStore()[Y]);
+      HC.day = o => Promise.resolve(o.date === T ? { restingHeartRate: 400, hrvRmssdMs: -3, spo2Pct: 30, sleepDeepMin: 2000 } : { steps: 1 });
+      await syncHealth({ silent: true });
+      const hBad = healthStore()[T] || {};
+      ok('band sync: impossible band readings are not stored', !('rhr' in hBad) && !('hrv' in hBad) && !('spo2' in hBad) && !('slDeep' in hBad), hBad);
+      HC.day = () => Promise.resolve({ steps: 7000, sleepMinutes: 400 });   // a Play build ≤ 126: no new keys
+      await syncHealth({ silent: true });
+      const hOld = healthStore()[T] || {};
+      ok('band sync: an older Play build (no new keys) syncs as before', hOld.steps === 7000 && hOld.sleepMin === 400 && !HEALTH_EXTRA_KEYS.some(k => k in hOld), hOld);
+
+      // the Settings switch on build 127: turning it on is what asks Health Connect, once
+      let asked = 0;
+      const state = { supported: true, types: BAND_TYPES.map(t => t.k), granted: ['restingHeartRate', 'hrv'], sleep: true };
+      HC.isAvailable = () => Promise.resolve({ available: true, healthConnect: true });
+      HC.requestBandPermissions = () => { asked++; return Promise.resolve(state); };
+      HC.bandPermissionState = () => Promise.resolve(state);
+      HC.openHealthSettings = () => Promise.resolve({ opened: 'x' });
+      HC.day = () => Promise.resolve(Object.assign({}, full));
+      setAT({}); navigateTo('settings'); settingsPage = 'tracking'; renderSettings();
+      ok('switch: opening Auto-tracking asks nothing', asked === 0);
+      document.querySelector('#s-settings [data-band-toggle]').click();
+      await until(() => toasts.some(m => /Band data: 2 of 7 allowed/.test(m)));
+      ok('switch: turning Band data on asks Health Connect once and says what was allowed', asked === 1 && autoTrackCfg().band === true && toasts.some(m => /Band data: 2 of 7 allowed/.test(m)), toasts);
+      await until(() => /Allowed: Resting heart rate, HRV/.test(document.getElementById('s-settings').textContent));
+      const txt = document.getElementById('s-settings').textContent;
+      ok('switch: the page lists what is allowed and what is not, with a way to change it', /Allowed: Resting heart rate, HRV/.test(txt) && /Not allowed: blood oxygen, breathing rate/.test(txt) && !!document.getElementById('band-ask') && !!document.getElementById('band-hc'), txt.slice(0, 300));
+      ok('switch: sleep stages need no extra permission, and it says so', /Sleep stages \(deep, light, REM\) need no extra permission/.test(txt));
+      document.querySelector('#s-settings [data-band-toggle]').click();
+      ok('switch: off again → no new request, band reading stops', asked === 1 && autoTrackCfg().band === false);
+      delete HC.requestBandPermissions; toasts.length = 0;
+      bandToggle();
+      ok('switch: an older Play build cannot turn it on; it says to update', autoTrackCfg().band === false && toasts.some(m => /needs the latest Daylog update/.test(m)), toasts);
+    } catch (e) { fail++; R.push('FAIL the band data async tests threw: ' + (e && e.stack || e)); }
+    finally {
+      window.toast = tSnapB; _bandState = null; settingsPage = spSnapB;
+      window.Capacitor = capSnapB; if (window.Capacitor === undefined) delete window.Capacitor;
+      sn.forEach(([k, v]) => { if (v != null) localStorage.setItem(k, v); else localStorage.removeItem(k); });
+      logDate = logSnapB; loadDraft(); navigateTo('today');
+    }
+  }
   return { pass, fail, results: R };
 })();
