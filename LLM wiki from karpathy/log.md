@@ -1,3 +1,17 @@
+## 2026-12-10 — What the Pebble Qore band writes to Health Connect (Kishore's screenshots)
+
+- Pebble Qore app is allowed to WRITE: Active calories, Distance, Steps, Total calories, Sleep, Body temperature,
+  Heart rate, Oxygen saturation. Data actually present on 10 Dec: Active calories, Distance, Steps, Body
+  temperature, Heart rate, Oxygen saturation (no Sleep or Total calories records yet). Stress is not a Health
+  Connect type, so it can never reach Daylog.
+- Daylog match: build 129 reads Steps, Distance, Total calories, Sleep, Heart rate (daily average). Build 130 adds
+  Oxygen saturation and Active calories. Gaps: Pebble writes BODY temperature, Daylog reads SKIN temperature
+  (SkinTemperatureRecord), so the band's temperature is not read; Pebble writes no Resting heart rate, HRV,
+  Respiratory rate or VO2 max, so those stay empty for Pebble users.
+- Possible build 131: add READ_BODY_TEMPERATURE (new Play Health apps declaration line) and work out resting heart
+  rate from the band's HeartRateRecord samples when no RestingHeartRateRecord exists (no new permission).
+  Waiting for Kishore's OK; cannot go up before 130 is approved.
+
 ## 2026-12-10 — Trader status: NON-TRADER declared; EEA + UK removed (in review with 130)
 
 - Kishore: "go with non-trader, do it yourself". Done in the Console over CDP:
