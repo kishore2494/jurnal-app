@@ -1,4 +1,4 @@
-## 2026-12-10 — v294: Install button when Health Connect is missing (Android 9–13)
+## 2026-12-10 — v294 LIVE: Install button when Health Connect is missing (Android 9–13)
 
 - Kishore's band is a **Pebble QoRe**; its app writes to Health Connect. He could not find a Health Connect app:
   on Android 14+ it is built into Settings (no launcher icon); on 9–13 it is a Play Store app. Before, an explicit
