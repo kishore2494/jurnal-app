@@ -1,3 +1,11 @@
+## 2026-12-10 — Trader status: recommendation to Kishore (decision pending)
+
+- Google (answer/17594752, read 10 Dec): declaration required for ALL accounts by 1 Feb 2027, else update blocks and
+  global removal. "If you don't distribute apps in the EEA or the UK, you can declare as a non-trader." Traders on a
+  personal account show phone + address to users everywhere from 1 Mar 2027. In-app purchases are listed as a trader sign.
+- Recommended: after 130 is approved, remove EEA + UK countries (9 of 129 active phones), declare non-trader. Those
+  users keep the app and still get web-side features. Reversible later via an organization account + trader.
+
 ## 2026-12-10 — Native 130 (Trips + recorder + band data + biometrics) SENT FOR REVIEW on production
 
 - 130 = 127 sources (FGS location + microphone, 7 band Health Connect types, biometric) with versionCode 130 /
