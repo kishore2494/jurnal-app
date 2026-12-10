@@ -1,3 +1,12 @@
+## 2026-12-10 — v292 LIVE: Trips card on the Log screen + one-time fingerprint/face offer
+
+- Kishore said "deploy". Tag web-v292 on both repos; all checks + 4-timezone tests passed. The other session's
+  uncommitted roadmap.md was stashed for the deploy and restored unchanged.
+- Live check 360x800 with seed data: v292, Trips card on Log, bioOffer present, no console errors. Both only
+  matter on phones once build 126 is on Play. No What's-new line (waits for 126).
+- Gym rebuild (plan + 3D body as one screen) is on branch worktree-agent-acd610d4ad833b229 (af648e2), NOT merged:
+  waiting for Kishore's review of docs/redesign/gym/*.png and 4 questions.
+
 ## 2026-12-10 — Fingerprint / face unlock offers itself (NOT deployed)
 
 - Kishore: "people cannot type the PIN every time". The switch (build 124 fingerprint, 126 face) waited in
