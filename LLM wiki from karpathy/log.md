@@ -1,3 +1,18 @@
+## 2026-12-10 — Native 129 to Play PRODUCTION by API (Claude); Trips / recorder / band data wait for 2 Console forms
+
+- Kishore: "you have access, upload it yourself". 127 → 403 "must let us know whether your app uses any Foreground
+  Service permissions". 128 (= 127 minus RecorderService + TripService + FOREGROUND_SERVICE*) → 403 "You must
+  complete the health declaration". **129** (= 128 minus the 7 band Health Connect permissions; bandTypes() empty)
+  → **committed to production**, full rollout, in Google review. Emulator smoke test of 128 and 129: opens, no crash.
+- 129 ships: fingerprint/face unlock (bioOffer), screen time by app, sleep stages (READ_SLEEP), everything up to
+  build 124 except the long recorder. NOT in 129: Trips recording (shows "update" mode, hidden), background voice
+  recorder, band metrics. These need Kishore to answer, in the Play Console website, (1) App content ▸ Foreground
+  service permissions (Microphone + Location) and (2) App content ▸ Health apps (the 7 types,
+  store/play-health-connect-127.md). The API cannot fill either form.
+- Native source: 128/129 edits are commented in the manifest/MainActivity/HealthReader; tagged native-129 in
+  daylog-native. Then the full 127 source was restored with versionCode **130** / "90" (not built yet) for the
+  next release once both forms are done. Production still has Kishore's old DRAFT of 125 (harmless).
+
 ## 2026-12-10 — v293 LIVE: Gym redesign (plan + 3D body as one screen) + band data web side
 
 - Kishore: "do what is best, merge, deploy; I'll look and say keep or revert". Gym questions decided by Claude:
