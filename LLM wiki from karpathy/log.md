@@ -1,3 +1,9 @@
+## 2026-12-10 — v295 LIVE: band data for any device (web side of native 131)
+
+- Kishore said "deploy". Tag web-v295 on both repos; all checks + 4-timezone tests passed; other session's
+  roadmap.md stashed for the deploy and restored unchanged. Live check 360x800: v295, 12 band types, no console
+  errors. No What's-new line: it waits until native 131 is on Play (older builds just show nothing new).
+
 ## 2026-12-10 — Native 131 BUILT: band data for any device (NOT uploaded, NOT deployed)
 
 - Kishore: "build 131" + "it needs to be universal … work with all the devices possible". Daylog reads Health
