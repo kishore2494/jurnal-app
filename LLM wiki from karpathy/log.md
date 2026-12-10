@@ -1,3 +1,26 @@
+## 2026-12-10 — Native 131 BUILT: band data for any device (NOT uploaded, NOT deployed)
+
+- Kishore: "build 131" + "it needs to be universal … work with all the devices possible". Daylog reads Health
+  Connect TYPES, not brands, so any band / watch / ring / scale app that writes to Health Connect works (Samsung
+  Health, Fitbit, Pixel, Garmin Connect, Zepp/Amazfit, Mi Fitness, Noise, boAt, Pebble …). Stress and other
+  brand-only scores are not Health Connect types, so no app can read them.
+- 131 = 130 + 5 read permissions (BODY_TEMPERATURE, WEIGHT, BODY_FAT, BLOOD_PRESSURE, FLOORS_CLIMBED), all in
+  the Band data set (asked only when Band data is turned on). HealthReader.day(band=true) adds bodyTempC (night,
+  else day, average), weightKg + bodyFatPct (day's last), bpSys/bpDia (day's average), floors (aggregate).
+- Resting heart rate fallback (no new permission): when no app wrote RestingHeartRateRecord, HeartRateRecord
+  samples of the night window (else the day) → 10-minute bins (3+ samples) → mean of the 3 lowest bins; needs
+  6+ bins. Returned as restingHeartRate + restingHeartRateEst; stored rhr + rhrEst 1; labelled on the day page
+  and the Stats band card.
+- Web (commit d1e8950, on main, not deployed): BAND_TYPES 7 → 12; new store fields bodyT, wt, fat, bpSys, bpDia,
+  fl, rhrEst; day-page rows (body temperature vs your 28-day usual, blood pressure, weight, body fat, floors);
+  Stats band card shows only metrics that have data; Settings ▸ Band data now says "Your device sends: …" and
+  "Not sent by your device: …" (last 14 days). +9 tests; 4 timezones + all checks pass.
+- Verified: emulator (inbook) installs 131, permissions declared, opens to first-run page, no crash; 360x800
+  render of the band card with sample data, no console errors.
+- Play: needs the Health apps declaration for the 5 new types (texts: store/PASTE-7-health-permissions-131.txt).
+  Upload only AFTER 130 is approved (a new upload would restart the review). Builds: builds/Daylog-131.aab/.apk,
+  tag native-131. Web needs "deploy" (no What's-new line yet).
+
 ## 2026-12-10 — What the Pebble Qore band writes to Health Connect (Kishore's screenshots)
 
 - Pebble Qore app is allowed to WRITE: Active calories, Distance, Steps, Total calories, Sleep, Body temperature,
