@@ -2345,8 +2345,8 @@
       setAT({}); navigateTo('settings'); settingsPage = 'tracking'; renderSettings();
       ok('switch: opening Auto-tracking asks nothing', asked === 0);
       document.querySelector('#s-settings [data-band-toggle]').click();
-      await until(() => toasts.some(m => /Band data: 2 of 7 allowed/.test(m)));
-      ok('switch: turning Band data on asks Health Connect once and says what was allowed', asked === 1 && autoTrackCfg().band === true && toasts.some(m => /Band data: 2 of 7 allowed/.test(m)), toasts);
+      await until(() => toasts.some(m => new RegExp(`Band data: 2 of ${BAND_TYPES.length} allowed`).test(m)));
+      ok('switch: turning Band data on asks Health Connect once and says what was allowed', asked === 1 && autoTrackCfg().band === true && toasts.some(m => new RegExp(`Band data: 2 of ${BAND_TYPES.length} allowed`).test(m)), toasts);
       await until(() => /Allowed: Resting heart rate, HRV/.test(document.getElementById('s-settings').textContent));
       const txt = document.getElementById('s-settings').textContent;
       ok('switch: the page lists what is allowed and what is not, with a way to change it', /Allowed: Resting heart rate, HRV/.test(txt) && /Not allowed: blood oxygen, breathing rate/.test(txt) && !!document.getElementById('band-ask') && !!document.getElementById('band-hc'), txt.slice(0, 300));

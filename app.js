@@ -15303,7 +15303,12 @@ function healthFor(date) { return healthStore()[date] || null; }
      akcal kcal · vo2 ml/kg/min · slDeep / slLight / slRem / slAwake minutes for the night that ENDED
      that morning (as sleepMin). A key is absent when there is no reading.
    Older Play builds and the browser: no requestBandPermissions → the switch says "needs the update"
-   (Play) or only shows what backups hold (browser); day() without the new keys simply adds nothing. */
+   (Play) or only shows what backups hold (browser); day() without the new keys simply adds nothing.
+   Build 131 (any brand: whatever app wrote the type): bodyTempC (bands such as the Pebble Qore write
+   BODY temperature, not skin), weightKg + bodyFatPct (the day's last scale reading), bpSys/bpDia (the
+   day's average blood pressure), floors, and restingHeartRateEst = true when no app wrote a resting
+   heart rate and it was worked out from the plain heart-rate readings (calmest half hour).
+   Stored as bodyT °C · wt kg · fat % · bpSys/bpDia mmHg · fl floors · rhrEst 1 (absent otherwise). */
 function bandPlugin() { const p = hcPlugin(); return p && typeof p.requestBandPermissions === 'function' ? p : null; }
 const BAND_TYPES = [
   { k: 'restingHeartRate', f: 'rhr',   l: 'resting heart rate' },
@@ -15313,9 +15318,14 @@ const BAND_TYPES = [
   { k: 'skinTemp',         f: 'skinT', l: 'skin temperature' },
   { k: 'activeCalories',   f: 'akcal', l: 'active calories' },
   { k: 'vo2Max',           f: 'vo2',   l: 'VO₂ max' },
+  { k: 'bodyTemp',         f: 'bodyT', l: 'body temperature' },
+  { k: 'weight',           f: 'wt',    l: 'weight' },
+  { k: 'bodyFat',          f: 'fat',   l: 'body fat' },
+  { k: 'bloodPressure',    f: 'bpSys', l: 'blood pressure' },
+  { k: 'floors',           f: 'fl',    l: 'floors climbed' },
 ];
 const HEALTH_STAGE_KEYS = ['slDeep', 'slLight', 'slRem', 'slAwake'];
-const HEALTH_EXTRA_KEYS = BAND_TYPES.map(t => t.f).concat(HEALTH_STAGE_KEYS);
+const HEALTH_EXTRA_KEYS = BAND_TYPES.map(t => t.f).concat(['bpDia', 'rhrEst'], HEALTH_STAGE_KEYS);
 /* A native day() reading → the build-127 store fields. Every key is present (null when there is
    nothing) so a past day's merge can keep an older value; syncHealth drops the nulls before saving.
    A number that cannot be true is no reading (audit 4's rule). Band numbers only with the switch on;
@@ -15333,6 +15343,13 @@ function healthExtraFields(t0, at) {
     out.skinT = rnd(sane(t0.skinTempDeltaC, -5, 5), 100);
     out.akcal = rnd(sane(t0.activeCaloriesKcal, 0, 10000), 1);
     out.vo2 = rnd(sane(t0.vo2Max, 10, 95), 10);
+    out.bodyT = rnd(sane(t0.bodyTempC, 30, 43), 100);
+    out.wt = rnd(sane(t0.weightKg, 2, 400), 10);
+    out.fat = rnd(sane(t0.bodyFatPct, 1, 80), 10);
+    const bs = sane(t0.bpSys, 60, 260), bd = sane(t0.bpDia, 30, 160);
+    if (bs != null && bd != null && bd < bs) { out.bpSys = Math.round(bs); out.bpDia = Math.round(bd); }
+    out.fl = rnd(sane(t0.floors, 0, 1000), 1);
+    if (out.rhr != null) out.rhrEst = t0.restingHeartRateEst === true ? 1 : 0;   // 0 so a past day's merge cannot keep an old "estimated" flag
   }
   if (at.sleep) {
     const st = [t0.sleepDeepMin, t0.sleepLightMin, t0.sleepRemMin, t0.sleepAwakeMin].map(v => sane(v, 0, 1440) || 0);
@@ -15412,7 +15429,7 @@ let _bandState = null, _bandBusy = false;   // the last bandPermissionState() an
 function bandRowHTML(at) {
   const P = bandPlugin(), old = !!hcPlugin() && !P;
   const row = `<div class="at-row ${at.on ? '' : 'at-dim'}"><div class="at-txt"><div class="at-lbl">⌚ Band data</div>
-      <div class="at-sub">${old ? 'Needs the latest Daylog update from the Play Store' : 'Resting heart rate, HRV, blood oxygen, breathing rate, skin temperature, active calories and VO₂ max from a band or ring. Asks Health Connect only when you turn it on.'}</div></div>
+      <div class="at-sub">${old ? 'Needs the latest Daylog update from the Play Store' : 'Heart rate, HRV, blood oxygen, breathing rate, temperature, blood pressure, weight and more from any band, watch, ring or scale that writes to Health Connect. Asks only when you turn it on.'}</div></div>
     <button class="at-tog ${at.band ? 'on' : ''}" ${togAria(at.band, 'Band data')} data-band-toggle ${!at.on || (old && !at.band) ? 'disabled' : ''}><span class="at-knob"></span></button></div>`;   // on but old (a restored backup): it can still go off
   return row + (at.on && at.band ? bandStatusHTML() : '');
 }
@@ -15428,9 +15445,23 @@ function bandStatusHTML() {
   return `<div class="band-note">
     <div class="hint">${yes.length ? '✓ Allowed: ' + cap(yes) : 'Nothing allowed yet.'}</div>
     ${no.length ? `<div class="hint">Not allowed: ${escapeHtml(no.join(', '))}</div>` : ''}
+    ${bandSendsHTML(types.filter(t => g.has(t.k)))}
     <div class="st-hc-row">${no.length ? '<button class="btn btn-ghost btn-sm" id="band-ask">Choose what to allow</button>' : ''}${typeof P.openHealthSettings === 'function' ? '<button class="btn btn-ghost btn-sm" id="band-hc">Open Health Connect</button>' : ''}</div>
     <div class="hint">Sleep stages (deep, light, REM) need no extra permission: they come with sleep${s.sleep ? '' : ', which is not allowed yet'}. Everything stays on this phone.</div>
   </div>`;
+}
+/* Which allowed readings your band, watch or scale has actually sent in the last 14 days. Daylog reads
+   types, not brands, so this is how a person sees what THEIR device gives (most bands write only some). */
+function bandSendsHTML(allowed) {
+  if (!allowed.length) return '';
+  const hs = healthStore(), from = addDays(todayStr(), -14);
+  const ds = Object.keys(hs).filter(d => d >= from);
+  const got = allowed.filter(t => ds.some(d => hs[d] && typeof hs[d][t.f] === 'number'));
+  if (!ds.length) return '';
+  const none = allowed.filter(t => !got.includes(t));
+  const cap = a => a.charAt(0).toUpperCase() + a.slice(1);
+  return `<div class="hint">${got.length ? '📡 Your device sends: ' + escapeHtml(cap(got.map(t => t.l).join(', '))) : '📡 Nothing from a device in the last 14 days yet.'}</div>
+    ${got.length && none.length ? `<div class="hint">Not sent by your device: ${escapeHtml(none.map(t => t.l).join(', '))}. Shown here as soon as anything writes them to Health Connect.</div>` : ''}`;
 }
 async function bandStateRefresh() {
   const P = bandPlugin(); if (!P || typeof P.bandPermissionState !== 'function' || _bandBusy) return;
@@ -15502,13 +15533,20 @@ function bandStatsHTML(hs, days, perLab) {
     + stat(s0 == null ? null : s0.toFixed(1), '🫁 SpO₂ %') + stat(b0 == null ? null : b0.toFixed(1), '🌬 breaths/min')
     + stat(k0 == null ? null : signed(k0), '🌡 skin °C vs usual') + stat(a0 == null ? null : Math.round(a0), '🔥 active kcal')
     + stat(vd ? hs[vd].vo2.toFixed(1) : null, '🏃 VO₂ max');
+  const last = k => { const x = days.filter(d => num(d, k) != null).pop(); return x ? hs[x][k] : null; };
+  const t0b = mean('bodyT'), bs0 = mean('bpSys'), bd0 = mean('bpDia'), fl0 = mean('fl'), wt1 = last('wt'), fat1 = last('fat');
+  const grid2 = stat(t0b == null ? null : t0b.toFixed(1), '🌡 body °C') + stat(bs0 == null || bd0 == null ? null : Math.round(bs0) + '/' + Math.round(bd0), '🩺 blood pressure')
+    + stat(wt1 == null ? null : wt1.toFixed(1), '⚖️ kg (latest)') + stat(fat1 == null ? null : fat1.toFixed(1), '💪 body fat % (latest)')
+    + stat(fl0 == null ? null : Math.round(fl0), '🪜 floors a day');
+  const rhrEst = days.some(d => hs[d] && hs[d].rhrEst && num(d, 'rhr') != null);
   const range = [['spo2', 'blood oxygen', '%'], ['resp', 'breathing', '/min']].map(([k, l, u]) => { const v = vals(k); return v.length > 1 ? `${l} ${Math.min(...v).toFixed(1)}–${Math.max(...v).toFixed(1)}${u}` : ''; }).filter(Boolean).join(' · ');
   const chart = (k, label, color, unit) => { const v = vals(k); if (v.length < 2) return '';
     return `<div class="card"><h2>${label} <span class="hint">${perLab} · avg ${Math.round(mean(k))} ${unit}</span></h2>${bandTrendHTML(days.map(d => ({ x: d, y: num(d, k) })), color, unit)}</div>`; };
   const rd = bandReadinessText(bandReadiness(hs, T));
   return (rd ? `<div class="card"><h2 class="h2-icon">${hicon('heart')}<span>Recovery</span> <span class="hint">today vs your usual</span></h2>${bandReadyLineHTML(T, hs)}
       <details class="hb-how"><summary>How this is worked out</summary><p class="hint">${BAND_READY_HOW}</p></details></div>` : '')
-    + `<div class="card"><h2 class="h2-icon">${hicon('heart')}<span>Band data</span> <span class="hint">${perLab} · averages</span></h2><div class="stat-grid">${grid}</div>
+    + `<div class="card"><h2 class="h2-icon">${hicon('heart')}<span>Band data</span> <span class="hint">${perLab} · averages</span></h2><div class="stat-grid">${grid}${grid2}</div>
+      ${rhrEst ? `<div class="corr-note">Your device writes no resting heart rate, so Daylog works it out from its heart-rate readings: your calmest half hour of the night.</div>` : ''}
       ${range ? `<div class="corr-note">Range: ${range}.</div>` : ''}
       ${vd ? `<div class="corr-note">VO₂ max is your band's estimate, last updated ${escapeHtml(relDay(vd).toLowerCase())}.</div>` : ''}</div>`
     + chart('rhr', '❤️ Resting heart rate', '#f87171', 'bpm') + chart('hrv', '💓 HRV', '#34d399', 'ms');
@@ -15533,6 +15571,12 @@ function bandTrendHTML(vals, color, unit) {
       <path d="${d}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
     <span class="hb-ax">${lo} ${unit} · dashed line: your median</span></div>${axis}`;
 }
+/* Your usual for a band number: the median of the 28 days before [d], from 7 readings up; else null. */
+function bandUsual(d, k) {
+  const hs = healthStore(), from = addDays(d, -28);
+  const v = Object.keys(hs).filter(x => x >= from && x < d).map(x => hs[x] && hs[x][k]).filter(x => typeof x === 'number' && isFinite(x));
+  return v.length >= 7 ? dpMedian(v) : null;
+}
 /* The day page's "Body" section: the night's stages, recovery and the band's numbers for that day. */
 function bandDayHTML(d) {
   const at = autoTrackCfg(); if (!at.on) return '';
@@ -15541,13 +15585,19 @@ function bandDayHTML(d) {
   const kv = (l, v) => rows.push(`<div class="hb-kv"><span>${l}</span><b>${v}</b></div>`);
   const rd = at.band ? bandReadinessText(bandReadiness(healthStore(), d)) : null, shown = !!(rd && rd.state);   // the recovery line already holds resting HR and HRV
   if (at.band) {
-    if (h.rhr != null && !shown) kv('Resting heart rate', h.rhr + ' bpm');
+    if (h.rhr != null && !shown) kv(h.rhrEst ? 'Resting heart rate (from heart-rate readings)' : 'Resting heart rate', h.rhr + ' bpm');
     if (h.hrv != null && !shown) kv('HRV', Math.round(h.hrv) + ' ms');
     if (h.spo2 != null) kv('Blood oxygen', h.spo2.toFixed(1) + ' %');
     if (h.resp != null) kv('Breathing rate', h.resp.toFixed(1) + ' /min');
     if (h.skinT != null) kv('Skin temperature', (h.skinT > 0 ? '+' : h.skinT < 0 ? '−' : '') + Math.abs(h.skinT).toFixed(2) + ' °C vs usual');
     if (h.akcal != null) kv('Active calories', Math.round(h.akcal) + ' kcal');
     if (h.vo2 != null) kv('VO₂ max (band estimate)', h.vo2.toFixed(1));
+    if (h.bodyT != null) { const u = bandUsual(d, 'bodyT'), df = u == null ? null : h.bodyT - u;
+      kv('Body temperature', h.bodyT.toFixed(1) + ' °C' + (df == null ? '' : ` (${Math.abs(df) < 0.05 ? 'same as' : (df > 0 ? '+' : '−') + Math.abs(df).toFixed(1) + ' vs'} usual)`)); }
+    if (h.bpSys != null && h.bpDia != null) kv('Blood pressure', h.bpSys + '/' + h.bpDia + ' mmHg');
+    if (h.wt != null) kv('Weight', h.wt.toFixed(1) + ' kg');
+    if (h.fat != null) kv('Body fat', h.fat.toFixed(1) + ' %');
+    if (h.fl != null) kv('Floors climbed', Math.round(h.fl));
   }
   return (st ? sleepStageBarHTML(st) : '') + (shown ? bandReadyLineHTML(d) : '') + rows.join('');
 }
@@ -15650,9 +15700,9 @@ async function syncHealth(opts) {
         const old = store[d] || {};
         Object.keys(rec).forEach(k => { if (rec[k] == null && old[k] != null) rec[k] = old[k]; });
       }
-      HEALTH_EXTRA_KEYS.forEach(k => { if (rec[k] == null) delete rec[k]; });   // absent, not null: most days of most people have none
+      HEALTH_EXTRA_KEYS.forEach(k => { if (rec[k] == null || (k === 'rhrEst' && !rec[k])) delete rec[k]; });   // absent, not null: most days of most people have none
       if (d === key) { store[key] = rec; continue; }
-      if (['steps', 'calories', 'sleepMin', 'screenMin', 'rhr', 'hrv'].some(k => rec[k] != null)) store[d] = rec;
+      if (['steps', 'calories', 'sleepMin', 'screenMin'].concat(HEALTH_EXTRA_KEYS).some(k => rec[k] != null)) store[d] = rec;
     }
     if (!store[key]) return null;
     // don't store an all-null day (e.g. silent sync before Usage access is granted)

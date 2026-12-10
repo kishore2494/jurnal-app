@@ -8623,6 +8623,23 @@
       ok('band: sleep off → no stages', HEALTH_STAGE_KEYS.every(k => exOn[k] === null));
       const bad = healthExtraFields({ restingHeartRate: 300, hrvRmssdMs: 0, spo2Pct: 120, respiratoryRate: 'x', skinTempDeltaC: 12, activeCaloriesKcal: -5, vo2Max: NaN }, { band: true });
       ok('band: a reading that cannot be true is no reading', BAND_TYPES.every(t => bad[t.f] === null), bad);
+      // -- build 131: any brand's body temperature, scale, blood pressure, floors; resting HR worked out
+      const ex131 = healthExtraFields({ bodyTempC: 36.567, weightKg: 71.26, bodyFatPct: 18.44, bpSys: 121.6, bpDia: 79.2, floors: 12.4, restingHeartRate: 61, restingHeartRateEst: true }, { band: true });
+      ok('band 131: body temperature, weight, body fat, blood pressure and floors are kept, rounded',
+        ex131.bodyT === 36.57 && ex131.wt === 71.3 && ex131.fat === 18.4 && ex131.bpSys === 122 && ex131.bpDia === 79 && ex131.fl === 12 && ex131.rhr === 61 && ex131.rhrEst === 1, ex131);
+      ok('band 131: a resting heart rate an app wrote is not marked as worked out', healthExtraFields({ restingHeartRate: 61 }, { band: true }).rhrEst === 0);
+      const bad131 = healthExtraFields({ bodyTempC: 50, weightKg: 0, bodyFatPct: 95, bpSys: 80, bpDia: 90, floors: -1 }, { band: true });
+      ok('band 131: impossible readings (and diastolic above systolic) are no reading',
+        ['bodyT', 'wt', 'fat', 'bpSys', 'bpDia', 'fl', 'rhrEst'].every(k => bad131[k] === null), bad131);
+      ok('band 131: the switch off stores none of them', ['bodyT', 'wt', 'fat', 'bpSys', 'bpDia', 'fl', 'rhrEst'].every(k => healthExtraFields({ bodyTempC: 36.5, weightKg: 70, bpSys: 120, bpDia: 80 }, { band: false })[k] === null));
+      { const hsSnap = localStorage.getItem('dp.health');
+        localStorage.setItem('dp.health', JSON.stringify({ [todayStr()]: { steps: 100, spo2: 97, bpSys: 120, bpDia: 80 } }));
+        const sends = bandSendsHTML(BAND_TYPES);
+        ok('band 131: Settings says what YOUR device sends and what it does not', /sends: Blood oxygen, blood pressure</.test(sends) && /Not sent by your device: resting heart rate, HRV/.test(sends), sends);
+        localStorage.setItem('dp.health', JSON.stringify({}));
+        ok('band 131: no readings at all → no device line', bandSendsHTML(BAND_TYPES) === '');
+        if (hsSnap == null) localStorage.removeItem('dp.health'); else localStorage.setItem('dp.health', hsSnap); }
+      ok('band 131: every new field is a stored extra key', ['bodyT', 'wt', 'fat', 'bpSys', 'bpDia', 'fl', 'rhrEst'].every(k => HEALTH_EXTRA_KEYS.includes(k)));
       ok('band: a night with no deep, light or REM is not "staged" (a tracker that only writes asleep)',
         HEALTH_STAGE_KEYS.every(k => healthExtraFields({ sleepAwakeMin: 40 }, { sleep: true })[k] === null));
       ok('band: stages adding up to more than a day are dropped', HEALTH_STAGE_KEYS.every(k => healthExtraFields({ sleepDeepMin: 900, sleepLightMin: 600 }, { sleep: true })[k] === null));
@@ -8730,7 +8747,7 @@
       setAT({});
       window.Capacitor = { Plugins: { HealthConnect: { isAvailable: () => Promise.resolve({}), requestBandPermissions: () => new Promise(() => {}), bandPermissionState: () => new Promise(() => {}) } } };
       tg = track();
-      ok('settings (build 127): the switch is usable and says it asks only when turned on', !!tg && !tg.disabled && /Asks Health Connect only when you turn it on/.test(document.getElementById('s-settings').textContent));
+      ok('settings (build 127): the switch is usable and says it asks only when turned on', !!tg && !tg.disabled && /Asks only when you turn it on/.test(document.getElementById('s-settings').textContent));
       ok('settings (build 127): no permission is asked just by opening the page', !document.getElementById('band-ask'));
     } catch (e) { fail++; R.push('FAIL band data tests threw: ' + (e && e.stack || e)); }
     finally {

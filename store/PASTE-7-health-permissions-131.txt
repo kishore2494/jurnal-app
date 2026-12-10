@@ -1,0 +1,17 @@
+Play Console ▸ App content ▸ Health apps ▸ step 2: the 5 new read permissions in build 131.
+Each text is under 234 characters. Paste the line under each permission.
+
+Vitals ▸ Body temperature (READ_BODY_TEMPERATURE)
+When the user turns on Band data in Settings, Daylog shows the body temperature their band records on that day's page and compares it with their own last four weeks. Read-only, kept on the phone, never uploaded. No medical claims.
+
+Body measurements ▸ Weight (READ_WEIGHT)
+When the user turns on Band data in Settings, Daylog shows the weight their smart scale or watch app records on that day's page, next to the day they logged. Read-only, kept on the phone, never uploaded. No medical claims.
+
+Body measurements ▸ Body fat (READ_BODY_FAT)
+When the user turns on Band data in Settings, Daylog shows the body fat percentage their smart scale records on that day's page, next to the day they logged. Read-only, kept on the phone, never uploaded. No medical claims.
+
+Vitals ▸ Blood pressure (READ_BLOOD_PRESSURE)
+When the user turns on Band data in Settings, Daylog shows the day's average blood pressure their watch or monitor app records on that day's page. Read-only, kept on the phone, never uploaded. No medical claims.
+
+Activity ▸ Floors climbed (READ_FLOORS_CLIMBED)
+When the user turns on Band data in Settings, Daylog shows the floors their band or phone counts on that day's page, beside their steps and mood. Read-only, kept on the phone, never uploaded. No medical claims.
