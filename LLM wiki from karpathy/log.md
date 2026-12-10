@@ -1,12 +1,3 @@
-## 2026-12-10 — v294 LIVE: Install button when Health Connect is missing (Android 9–13)
-
-- Kishore's band is a **Pebble QoRe**; its app writes to Health Connect. He could not find a Health Connect app:
-  on Android 14+ it is built into Settings (no launcher icon); on 9–13 it is a Play Store app. Before, an explicit
-  Sync / Band data with it missing said "Enable/Update Health Connect" with no way to get it. Now `hcInstallOffer()`
-  shows a toast with **Install** (market:// link with Google's healthconnect://onboarding), only on explicit taps.
-- Google Fit: its APIs are shut down; Fit and band apps write to Health Connect, so Daylog reads Health Connect only.
-  +2 async tests.
-
 ## 2026-12-10 — Play: 127 in the library as an internal DRAFT (unlocks the declaration forms)
 
 - Kishore filled the Location permissions form (Live tracking) and opened Health apps: step 2 listed only the 6
@@ -17,6 +8,15 @@
 - GOTCHA: to unlock a declaration form for new permissions, upload the build as a DRAFT first, fill the forms,
   send for review, then release a higher versionCode (130) to production.
 - Paste file for Health apps step 2: `store/PASTE-6-health-permissions-127.txt` (short texts, max 234 chars; box limit is 10000).
+
+## 2026-12-10 — v294 LIVE: Install button when Health Connect is missing (Android 9–13)
+
+- Kishore's band is a **Pebble QoRe**; its app writes to Health Connect. He could not find a Health Connect app:
+  on Android 14+ it is built into Settings (no launcher icon); on 9–13 it is a Play Store app. Before, an explicit
+  Sync / Band data with it missing said "Enable/Update Health Connect" with no way to get it. Now `hcInstallOffer()`
+  shows a toast with **Install** (market:// link with Google's healthconnect://onboarding), only on explicit taps.
+- Google Fit: its APIs are shut down; Fit and band apps write to Health Connect, so Daylog reads Health Connect only.
+  +2 async tests.
 
 ## 2026-12-10 — Native 129 to Play PRODUCTION by API (Claude); Trips / recorder / band data wait for 2 Console forms
 
