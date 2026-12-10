@@ -761,7 +761,7 @@ async function lockKey(d) {
   if (_lk !== k) return;   // closed while the hash ran
   if (!good) { lockFailed(); k.buf = ''; k.msg = 'Wrong PIN'; k.shake = true; lockRender(); return; }
   lockFailClear();
-  if (k.mode === 'unlock') { lockHide(); return; }
+  if (k.mode === 'unlock') { lockHide(); bioOffer(); return; }
   if (k.then === 'off') { localStorage.removeItem('dp.lock'); bioOff(); lockHide(); lockSettingsRefresh(); toast('App lock is off'); return; }
   if (k.then === 'change') { _lk = { mode: 'set1', buf: '', msg: '', change: true }; lockRender(); return; }
   if (k.then === 'code') { await lockCodeStep(Object.assign({}, c), false); return; }
@@ -870,6 +870,7 @@ function lockBoot() {
       if (!lockSave(_lk.pending)) { lockHide(); toast('Could not save the lock. Nothing changed.', true); return; }
       lockFailClear(); lockHide(); lockSettingsRefresh();
       toast(fresh ? '🔒 App lock is on' : 'New recovery code saved. The old one no longer works.');
+      if (fresh) setTimeout(bioOffer, 2500);   // after the "lock is on" toast has been read
       return;
     }
     // Settings ▸ App lock
@@ -1041,6 +1042,18 @@ async function bioToggle() {
   if (!r.ok || !lockOn()) { const why = bioWhy(r.reason, 'settings'); lockSettingsRefresh(); toast('Fingerprint or face unlock stays off' + (why ? ': ' + why : '')); return; }
   if (!cfgSave('dp.lockbio', { on: true })) { toast('Could not save that', true); return; }
   lockSettingsRefresh(); toast('Fingerprint or face unlock is on. Your PIN still works too.');
+}
+/* 2026-12-10, Kishore: "people cannot type the PIN every time they open the app". The switch used
+   to wait in Settings ▸ App lock, where few find it. Daylog now offers it once per phone: a few
+   seconds after a new lock is set, or else after the first PIN unlock on a phone with a fingerprint
+   or face saved. It is a toast with a "Turn on" button, so ignoring it costs nothing; turning it on
+   still needs one successful touch (bioToggle). dp.lockbioAsked: per phone, never in a backup. */
+async function bioOffer() {
+  if (bioOn() || !lockOn() || !bioPlugin() || localStorage.getItem('dp.lockbioAsked')) return;
+  const a = await bioCheck();
+  if (!a || !a.available || !a.enrolled || bioOn() || lockIsOpen()) return;
+  safeSet('dp.lockbioAsked', '1');
+  undoToast('Open Daylog with your fingerprint or face next time?', () => { bioToggle(); }, 'Turn on');
 }
 lockBoot();
 
@@ -14353,6 +14366,7 @@ const BACKUP_EXCLUDED = [
   'fbDraft',                           // an unsent feedback message on this install
   'lock', 'lockFail',                  // v273: this phone's PIN lock and its wrong-try count; a restore must not lock anyone out
   'lockbio',                           // build 124: fingerprint unlock; fingerprints are per phone, and turning it on needs a touch there
+  'lockbioAsked',                      // 2026-12-10: the one-time "use fingerprint or face?" offer was shown on this phone
   'tripLive',                          // a browser trip still recording on this install (its fixes so far); saved as a trip at the next start
   'appicons',                          // Screen time: app icons from this phone's own apps, fetched again when missing
 ];

@@ -1567,7 +1567,7 @@
   }
   /* ---------- build 124: fingerprint unlock (a mocked DaylogBiometric plugin) ---------- */
   {
-    const snap = {}; ['dp.lock', 'dp.lockFail', 'dp.lockbio', 'dp.cfgAt'].forEach(k => { snap[k] = localStorage.getItem(k); });
+    const snap = {}; ['dp.lock', 'dp.lockFail', 'dp.lockbio', 'dp.lockbioAsked', 'dp.cfgAt'].forEach(k => { snap[k] = localStorage.getItem(k); });
     const tSnap = window.toast, capSnap = window.Capacitor;
     const toasts = []; window.toast = m => toasts.push(m);
     const $ = s => document.querySelector(s);
@@ -1598,6 +1598,7 @@
       const salt = lockSalt(), rs = lockSalt();
       localStorage.setItem('dp.lock', JSON.stringify({ v: 1, len: 4, it: 1000, salt, hash: await lockHash('1234', salt, 1000), rs, rh: await lockHash('ABCDE23456', rs, 1000), after: 1 }));
       localStorage.removeItem('dp.lockFail'); localStorage.removeItem('dp.lockbio'); lockHide(); resetBio();
+      localStorage.setItem('dp.lockbioAsked', '1');   // the one-time offer has its own tests below
 
       // no plugin: a browser, or the older native builds 121–123 that load this same site
       delete window.Capacitor;
@@ -1764,6 +1765,25 @@
       ok('bio: Turn the lock off (with the PIN) removes the fingerprint setting too', !lockOn() && !localStorage.getItem('dp.lockbio'));
       localStorage.setItem('dp.lockbio', JSON.stringify({ on: true }));
       ok('bio: a stray setting with no PIN lock is off', !bioOn());
+
+      // 2026-12-10: the one-time offer after a PIN unlock (Kishore: nobody wants the PIN every time)
+      localStorage.setItem('dp.lock', JSON.stringify({ v: 1, len: 4, it: 1000, salt, hash: await lockHash('1234', salt, 1000), after: 1 }));
+      bioOff(); localStorage.removeItem('dp.lockbioAsked'); withPlugin(); resetBio(); B.avail = { available: true, enrolled: true, strong: true, reason: '' };
+      document.getElementById('toast').className = 'toast';
+      const undoBtn = () => document.querySelector('#toast.show .toast-undo');
+      lockShow('unlock'); await keys('1234'); await settled(); await until(() => !!undoBtn(), 2000);
+      ok('bio offer: the first PIN unlock offers fingerprint or face, once', !open() && !!undoBtn() && undoBtn().textContent === 'Turn on' && /fingerprint or face/.test(document.getElementById('toast').textContent) && localStorage.getItem('dp.lockbioAsked') === '1');
+      B.next = [{ ok: true }]; undoBtn().click(); await until(() => bioOn(), 2000);
+      ok('bio offer: …Turn on asks for one touch and switches it on', bioOn());
+      bioOff(); document.getElementById('toast').className = 'toast';
+      lockShow('unlock'); await keys('1234'); await settled(); await sleep(50);
+      ok('bio offer: …and never again on this phone', !undoBtn() && !bioOn());
+      localStorage.removeItem('dp.lockbioAsked'); resetBio(); B.avail = { available: true, enrolled: false, strong: false, reason: 'none-enrolled' };
+      lockShow('unlock'); await keys('1234'); await settled(); await sleep(50);
+      ok('bio offer: no offer on a phone with no fingerprint or face saved', !undoBtn() && !localStorage.getItem('dp.lockbioAsked'));
+      oldBuild(); lockShow('unlock'); await keys('1234'); await settled(); await sleep(50);
+      ok('bio offer: …nor on an older build or a browser', !undoBtn() && !localStorage.getItem('dp.lockbioAsked'));
+      ok('bio offer: the flag is per phone, never in a backup', BACKUP_EXCLUDED.includes('lockbioAsked'));
     } catch (e) {
       ok('bio: suite ran without throwing', false, String(e && e.stack || e).slice(0, 300));
     } finally {

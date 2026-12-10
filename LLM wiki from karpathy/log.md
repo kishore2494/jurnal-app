@@ -1,3 +1,12 @@
+## 2026-12-10 — Fingerprint / face unlock offers itself (NOT deployed)
+
+- Kishore: "people cannot type the PIN every time". The switch (build 124 fingerprint, 126 face) waited in
+  Settings ▸ App lock. Now `bioOffer()` shows a toast with "Turn on" once per phone: 2.5 s after a new lock
+  is set, or else after the first PIN unlock, only where DaylogBiometric exists and a fingerprint/face is
+  saved. Turning on still needs one successful touch (bioToggle). Flag `dp.lockbioAsked` in BACKUP_EXCLUDED.
+  +6 async tests (offer once, Turn on, never again, none-enrolled, old build/browser, backup exclusion).
+  Takes effect on phones once build 126 is on Play.
+
 ## 2026-12-10 — Trips card on the Log screen; Play still refuses 126 (403 FGS); NOT deployed
 
 - Kishore could not find Trips anywhere. Cause: on Play builds 121–124 (his phone runs 122) Trips is hidden on
