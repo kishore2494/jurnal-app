@@ -1,0 +1,27 @@
+════════════════════════════════════════════════════════════════════
+PLAY CONSOLE ▸ App content ▸ Health apps ▸ STEP 2: Health data permissions
+Build 127 and later add SEVEN Health Connect permissions, all READ-ONLY.
+Keep the six from PASTE-5 as they are. Tick each type below and paste
+its line into that type's box.
+════════════════════════════════════════════════════════════════════
+
+Vitals ▸ Resting heart rate   (READ_RESTING_HEART_RATE)
+When the user turns on Band data in Settings, Daylog shows the resting heart rate their band records on that day's page and compares it with their own last four weeks. Read-only, kept on the phone, never uploaded. No medical claims.
+
+Vitals ▸ Heart rate variability   (READ_HEART_RATE_VARIABILITY)
+When the user turns on Band data in Settings, Daylog shows the overnight heart rate variability their band records and its trend, next to the mood and energy they log. Read-only, kept on the phone, never uploaded. No medical claims.
+
+Vitals ▸ Oxygen saturation   (READ_OXYGEN_SATURATION)
+When the user turns on Band data in Settings, Daylog shows the night's average blood oxygen their band records on that day's page and its range in their stats. Read-only, kept on the phone, never uploaded. No medical claims.
+
+Vitals ▸ Respiratory rate   (READ_RESPIRATORY_RATE)
+When the user turns on Band data in Settings, Daylog shows the night's average breathing rate their band records on that day's page and its range in their stats. Read-only, kept on the phone, never uploaded. No medical claims.
+
+Vitals ▸ Skin temperature   (READ_SKIN_TEMPERATURE)
+When the user turns on Band data in Settings, Daylog shows the band's overnight skin temperature change from the user's own usual on that day's page. Read-only, kept on the phone, never uploaded. Detects no illness or condition.
+
+Activity ▸ Active calories burned   (READ_ACTIVE_CALORIES_BURNED)
+When the user turns on Band data in Settings, Daylog shows the active calories their band records on that day's page and their average in their stats, next to steps. Read-only, kept on the phone, never uploaded.
+
+Activity ▸ VO2 max   (READ_VO2_MAX)
+When the user turns on Band data in Settings, Daylog shows the latest VO2 max estimate from their band or watch, labelled as the band's estimate, in their fitness trend. Read-only, kept on the phone, never uploaded. No medical claims.
