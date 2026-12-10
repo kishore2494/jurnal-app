@@ -1,3 +1,16 @@
+## 2026-12-10 — Native 130 (Trips + recorder + band data + biometrics) SENT FOR REVIEW on production
+
+- 130 = 127 sources (FGS location + microphone, 7 band Health Connect types, biometric) with versionCode 130 /
+  versionName 90. Built on the Mac; inbook emulator: installs, opens, no crash, all permissions present. Tagged native-130.
+- The API upload kept failing (403 FGS). The Foreground service form does NOT appear under App content until a release
+  needs it. FIX that worked: drive the Play Console website (separate Chrome, profile ~/.config/daylog/play-chrome,
+  CDP 127.0.0.1:9334, Kishore signed in): Production ▸ Create new release ▸ upload Daylog-130.aab ▸ Next. The review
+  page shows the 2 errors, each with "Go to declaration": FGS form (Location ▸ Background location updates ▸ Other +
+  Drive video 1YtDq…; Microphone ▸ Background audio input + Drive video 1Po4X…) and Health apps (all 13 types now
+  listed; 7 new texts from store/PASTE-6). Saved both, rollout 100%, Publishing overview ▸ Send 2 changes for review.
+- Kishore also filled Location permissions (Live tracking) earlier the same day. 127 sits as an unused internal draft.
+- After approval: add What's-new lines for Trips / band data; delete both Drive demo videos (AG-309).
+
 ## 2026-12-10 — Play: 127 in the library as an internal DRAFT (unlocks the declaration forms)
 
 - Kishore filled the Location permissions form (Live tracking) and opened Health apps: step 2 listed only the 6
