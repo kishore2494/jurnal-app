@@ -2294,8 +2294,9 @@ function renderDeepSections() {
    Testers get silent web updates; this makes improvements visible so they keep
    giving feedback. Bump WHATS_NEW.v to re-show with new items. */
 const WHATS_NEW = {
-  v: 'w47',
+  v: 'w48',
   items: [
+    '💪 <b>Gym: your plan and your body on one screen</b> — the day up next shows its muscles on the 3D figure and whether they are ready. Each exercise you tick lights its muscles up. Tap a muscle to see when it is ready again and which day of your plan trains it.',
     '💪 <b>Muscle map</b> — a 3D figure on the Gym screen shows which muscles are still recovering and which are ready, from the exercises you tick. Turn it, and tap a muscle to see when you last trained it and when it is ready again.',
     '🌌 <b>Focus opens on Focus space</b> — your scene, sounds and timer, with the tabs still below. Sounds start only when you start a focus or turn them on. Want the plain Pomodoro? Tap <b>Simple timer</b>. Timebox has its own tab.',
     '🌌 <b>Focus space</b> — on the Focus screen, open a calm full-screen scene: an old library, a rainy café, a snow cabin and more, or your own photo. Mix rain, waves, café and other sounds, each with its own volume. Your Pomodoro and today\'s tasks sit on top, and every session still logs as before.',
@@ -4665,7 +4666,7 @@ function openGym() {
   flushGymSave();   // typing for the day being left, before its draft is replaced
   const d = DB.gymDay(gymDate);
   gymDraft = { done: Object.assign({}, d.done), log: Object.assign({}, d.log) };
-  gymView = 'home';
+  gymView = 'home'; _gyPick = null; _bmSel = null; _bmFaced = null;   // the plan opens on the day up next, the body turned to it
   renderGym();
 }
 // Each day's ticks are independent: store keyed by "dayId/exerciseId".
@@ -4708,45 +4709,116 @@ function renderGym() {
   document.getElementById('screen-title').textContent = 'Gym';
   document.getElementById('screen-sub').textContent = isToday ? prettyDate(gymDate) + " · today's workout" : 'Editing ' + prettyDate(gymDate);
   document.getElementById('s-gym').innerHTML = (gymView === 'day') ? gymDayHTML() : gymHomeHTML();
-  if (gymView !== 'day') bodyMapMount();   // the muscle map's 3D figure (see GYM ▸ MUSCLE MAP)
+  bodyMapMount();   // the one body figure, in whichever view is open (see GYM ▸ MUSCLE MAP)
 }
-// HOME: 6 day labels (history-list style)
-function gymLastDayId() {   // the workout day ticked most recently before today's view
-  const g = DB.gym(), ds = Object.keys(g).filter(d => d < gymDate).sort().reverse();
-  for (const d of ds) { const on = Object.keys((g[d] && g[d].done) || {}).filter(k => g[d].done[k]); if (on.length) return on[0].split('/')[0]; }
-  return null;
-}
+/* HOME — one story, top to bottom (Kishore, 2026-12-10: "the 3D body at the bottom and the plan at
+   the top are not connected; people get confused"). The plan and the body are the same thing:
+   a plan day trains some muscles, and the body shows whether they are ready.
+   1. The day up next (or the one started on this date): its muscles bright on the figure, in
+      their recovery colours, with the rest of the body dimmer behind them; tap a muscle for when
+      it is ready and which days train it. One button: Start workout.
+   2. Your plan: every day with its muscles on a small figure, and a hint when they still recover.
+   Editing the plan is one small button on the plan's card. */
+let _gyPick = null;   // a plan day picked over the one up next ("Or Day 3: ready"); this visit only
 function gymHomeHTML() {
-  const lastDay = gymLastDayId();
-  const rows = gymDays().map(d => {
-    const ex = cookedDayEx(d);
-    const done = ex.filter(e => gymDraft.done[dkey(d.id, e.id)]).length;
-    const main = cookedGroupById(d.main);
-    const ab = cookedGroupById(d.ab);
-    return `<div class="day-row" data-day="${d.id}">
-      <div class="day-dot" style="background:${main.color}">${main.emoji}</div>
-      <div class="day-info">
-        <div class="day-name">${escapeHtml(d.name)} · ${escapeHtml(main.name)}${d.id === lastDay ? ' <span class="day-last">last done</span>' : ''}</div>
-        <div class="day-sub">🏃 Cardio · ${ab.emoji} ${escapeHtml(ab.name)}</div>
-      </div>
-      <div class="day-cnt">${done}/${ex.length}</div>
-      <div class="day-go">›</div>
-    </div>`;
-  }).join('');
-  return `
-    <div class="card">
-      <div class="field"><label>Date</label><input type="date" id="gym-date" value="${gymDate}" max="${todayStr()}"></div>
-      <div class="progress-ring">
-        <div class="big">🔥 ${gymStreak()}</div>
-        <div><div style="font-weight:600">day gym streak</div><div class="hint">Tap a day to start 👇</div></div>
-      </div>
+  const days = gymDays(), m = _bmModel = bodyMapModel();
+  const up = gymUpNext(days, Object.assign({}, DB.gym(), { [gymDate]: gymDraft }), gymDate);
+  if (!up) {
+    _bmTargets = []; _gyCtx = null;
+    return `<div class="card"><div class="hint">No days in your plan.</div></div>
+      <button class="back-btn" id="gym-edit-plan">✎ Edit plan</button>`;
+  }
+  const picked = !up.started && _gyPick ? days.find(d => d.id === _gyPick) : null;
+  const day = picked || up.day, st = bmDayStatus(day, m);
+  _bmTargets = st.all; _gyCtx = { day, st, up };
+  const n = days.length, after = up.started && n > 1 ? days[(days.indexOf(up.day) + 1) % n].id : null;
+  const last = gymLastDone(DB.gym(), gymDate);
+  const rows = days.map(d => gyRowHTML(d, m, d.id === up.day.id ? (up.started ? 'Today' : 'Next') : d.id === after ? 'Next' : '', last[d.id])).join('');
+  return `${gyHeroHTML(days, up, picked, day, st, m)}
+    <div class="card gy-plan">
+      <div class="gy-plan-h"><h2>Your plan <span class="hint">${plural(n, 'day')}, in turn</span></h2>
+        <button class="gy-edit" id="gym-edit-plan">✎ Edit plan</button></div>
+      ${rows}
     </div>
-    <div class="card" style="padding:4px 16px">${rows}</div>
-    <button class="back-btn" id="gym-edit-plan">✎ Edit days &amp; exercises</button>
-    ${bodyMapCardHTML()}
+    <div class="hint gy-note">Recovery is an estimate, counted from when you tick each exercise (a day filled in later counts from midday): about 72 h for legs, back and chest, 48 h for arms and shoulders, 24–36 h for abs, sides and core. Your own body may differ.</div>
     <div style="height:14px"></div>`;
 }
-// DAY: that day's workouts on the next page
+function gyHeroHTML(days, up, picked, day, st, m) {
+  const main = cookedGroupById(day.main), ab = cookedGroupById(day.ab), ex = cookedDayEx(day);
+  const done = ex.filter(e => gymDraft.done[dkey(day.id, e.id)]).length, full = ex.length > 0 && done === ex.length;
+  const isToday = gymDate === todayStr(), streak = gymStreak();
+  const label = up.started ? (full ? 'Done' : 'In progress') : picked ? 'Your pick' : 'Up next';   // the date is on its chip
+  const dn = d => escapeHtml(d.name) + ' · ' + escapeHtml(cookedGroupById(d.main).name);
+  const alt = up.started ? null : picked ? up.day : gymReadyInstead(days, day, m);
+  const altBtn = !alt ? '' : picked
+    ? `<button class="gy-alt" data-gy-pick="">← ${dn(alt)} is next in your plan</button>`
+    : `<button class="gy-alt" data-gy-pick="${escapeHtml(alt.id)}">Or ${dn(alt)}: its muscles are ready ›</button>`;
+  const btn = full ? `<button class="btn btn-ghost" id="gy-start" data-gy-day="${escapeHtml(day.id)}">Done ✓ · open the workout</button>`
+    : `<button class="btn btn-primary" id="gy-start" data-gy-day="${escapeHtml(day.id)}">${done ? `Continue workout · ${done}/${ex.length}` : 'Start workout'}</button>`;
+  const face = f => `<button class="seg-btn${_bmFace === f ? ' on' : ''}" data-bm-view="${f}" aria-pressed="${_bmFace === f}">${f === 'front' ? 'Front' : 'Back'}</button>`;
+  const names = st.all.map(k => m.muscles[k].name).join(', ');
+  return `<div class="card bm-card gy-hero" id="bm-card">
+    <div class="gy-top"><span class="gy-label">${label}${streak ? ` <span class="gy-streak">· 🔥 ${streak}-day streak</span>` : ''}</span>
+      <label class="gy-date">${isToday ? 'Today' : escapeHtml(prettyDate(gymDate))} ▾<input type="date" id="gym-date" value="${gymDate}" max="${todayStr()}" aria-label="Workout date"></label></div>
+    <div class="gy-title">${dn(day)}</div>
+    <div class="gy-sub">+ ${ab.emoji} ${escapeHtml(ab.name)} · 🏃 Cardio · ${plural(ex.length, 'exercise')}</div>
+    <div class="gy-body">
+      <div class="gy-fig">
+        <div class="bm-stage" id="bm-stage" role="img" aria-label="${escapeHtml('A 3D body. Bright: the muscles this workout trains' + (names ? ' (' + names + ')' : '') + ', coloured by how recovered they are. The list beside it says the same.')}"></div>
+        <div class="seg-row bm-seg">${face('front')}${face('back')}</div>
+      </div>
+      <div class="gy-side" id="bm-info" aria-live="polite">${gyInfoHTML(m, day, st, up)}</div>
+    </div>
+    <div class="bm-legend"><span><i class="grad"></i>Just trained → ready</span>${st.all.length ? '<span>Tap a muscle for more</span>' : ''}</div>
+    ${btn}${altBtn}
+  </div>`;
+}
+/* Beside the figure: the day's muscles, how ready they are (or the muscle tapped). */
+function gyInfoHTML(m, day, st, up) {
+  if (_bmSel && m.muscles[_bmSel.k]) return gyMuscleInfoHTML(_bmSel.k, m);
+  const cols = bmPlanColors(m, st.all);
+  const chips = st.all.map(k => `<button class="gy-chip${st.main.includes(k) ? ' main' : ''}" data-bm-muscle="${k}"><i${cols[k] ? ` style="background:${cols[k]}"` : ' class="none"'}></i>${escapeHtml(m.muscles[k].name)}</button>`).join('');
+  const worked = up && up.started ? gymWorkedMuscles(gymDraft.done).filter(k => m.muscles[k]) : [];
+  const lines = [];
+  if (!st.main.length && day.main !== 'cardio') lines.push(`“${escapeHtml(cookedGroupById(day.main).name)}” is not on the figure: its name does not say which muscle.`);
+  const wt = worked.filter(k => st.all.includes(k)), when = gymDate === todayStr() ? 'today' : 'that day';
+  if (wt.length && wt.length === st.all.length) lines.push(`<span class="gy-done">All worked ${when}</span>`);
+  else if (worked.length) lines.push(`<span class="gy-done">Worked ${when}: ${escapeHtml(bmNameList((wt.length ? wt : worked).map(k => m.muscles[k].name)))}</span>`);
+  else if (!m.any) lines.push('Tick exercises as you go: each muscle lights up, then fades back to green as it recovers.');
+  else if (st.rec.length) lines.push(`<span class="gy-wait">${escapeHtml(bmDayHint(st))}</span>`);
+  else if (st.all.length) lines.push('<span class="gy-ok">All ready</span>');
+  return `${chips ? `<div class="gy-side-h">Trains</div><div class="gy-chips">${chips}</div>` : ''}<div class="bm-in-l">${lines.join('<br>')}</div>`;
+}
+const gyExList = a => a.slice(0, 2).join(', ') + (a.length > 2 ? ' +' + (a.length - 2) : '');
+function gyMuscleInfoHTML(k, m) {
+  const r = m.muscles[k], plan = gymMusclePlan(k, gymDays()), col = bmColor(r);
+  const rows = plan.length ? plan.map(p => `<button class="gy-mp" data-gy-day="${escapeHtml(p.day.id)}">
+      <span class="gy-mp-n"><span>${escapeHtml(p.day.name)} · ${escapeHtml(p.name)}</span><span class="gy-mp-x">${escapeHtml(gyExList(p.ex))}</span></span><span class="day-go">›</span></button>`).join('')
+    : '<div class="bm-in-tip">No day in your plan trains it yet.</div>';
+  return `<div class="bm-in-h"><b>${escapeHtml(r.name)}</b><button class="bm-x" data-bm-clear aria-label="Back to the workout's muscles">✕</button></div>
+    ${r.state === 'never' ? '' : `<div class="bm-bar"><span style="width:${r.state === 'recovering' ? Math.round(r.pct * 100) : 100}%;background:${col || 'var(--text-faint)'}"></span></div>`}
+    <div class="bm-in-r">${escapeHtml(bmReadyText(r, m.now))}</div>
+    ${r.state === 'never' ? '' : `<div class="gy-load">${escapeHtml(bmLoadLine(r, m))}</div>`}
+    <div class="gy-side-h gy-mp-h">In your plan</div>${rows}`;
+}
+/* A plan row: its muscles on a small figure (drawn once body3d.js is in; the emoji until then),
+   when it was last done, and a hint when its muscles still recover. */
+function gyRowHTML(d, m, badge, lastD) {
+  const main = cookedGroupById(d.main), ab = cookedGroupById(d.ab), ex = cookedDayEx(d);
+  const done = ex.filter(e => gymDraft.done[dkey(d.id, e.id)]).length, st = bmDayStatus(d, m), hint = bmDayHint(st);
+  const sub = '+ ' + ab.emoji + ' ' + escapeHtml(ab.name) + (lastD ? ' · last done ' + bmAgo(lastD, gymDate) : '');
+  return `<button class="day-row gy-row" data-gy-day="${escapeHtml(d.id)}">
+    <span class="gy-mini" style="--gc:${main.color || 'var(--accent)'}"><canvas data-gy-mini="${escapeHtml(d.id)}" aria-hidden="true"></canvas><span class="gy-mini-e">${main.emoji}</span></span>
+    <span class="day-info">
+      <span class="day-name">${escapeHtml(d.name)} · ${escapeHtml(main.name)}${badge ? ` <span class="gy-badge${badge === 'Today' ? ' today' : ''}">${badge}</span>` : ''}</span>
+      <span class="day-sub">${sub}</span>
+      ${hint ? `<span class="gy-hint">${escapeHtml(hint)}</span>` : ''}
+    </span>
+    ${done ? `<span class="day-cnt">${done}/${ex.length}</span>` : ''}
+    <span class="day-go">›</span>
+  </button>`;
+}
+// DAY: that day's workout. The same figure sits at the top: its muscles light up as you tick.
 function gymDayHTML() {
   const days = gymDays();
   const day = days.find(d => d.id === gymDayId) || days[0];
@@ -4754,17 +4826,27 @@ function gymDayHTML() {
   const blocks = cookedBlocks(day);
   const ex = cookedDayEx(day);
   const done = ex.filter(e => gymDraft.done[dkey(day.id, e.id)]).length;
+  const m = _bmModel = bodyMapModel(), st = bmDayStatus(day, m), cols = bmPlanColors(m, st.all);
+  _bmTargets = st.all; _gyCtx = null; _bmSel = null;
+  const worked = gymWorkedMuscles(gymDraft.done).filter(k => st.all.includes(k));
+  const chips = st.all.map(k => `<span class="gy-chip${worked.includes(k) ? ' lit' : ''}"><i${cols[k] ? ` style="background:${cols[k]}"` : ' class="none"'}></i>${escapeHtml(m.muscles[k].name)}</span>`).join('');
+  const line = done ? (st.all.length && worked.length === st.all.length ? 'Every muscle of this workout is lit.' : worked.length ? `${worked.length} of ${st.all.length} muscles lit` : '')
+    : st.rec.length ? bmDayHint(st) : st.all.length ? 'Each tick lights up its muscles.' : '';
   const blockCards = blocks.map(b => `
     <div class="card">
       <h2><span style="color:${b.color}">${b.title}</span> <span class="hint">${b.exercises.filter(e=>gymDraft.done[dkey(day.id, e.id)]).length}/${b.exercises.length} · tap for how-to</span></h2>
       ${b.exercises.map(exRow).join('')}
     </div>`).join('');
   return `
-    <button class="back-btn" id="gym-back">← All workouts</button>
-    <div class="card">
-      <div class="progress-ring">
+    <button class="back-btn" id="gym-back">← Your plan</button>
+    <div class="card bm-card gy-now">
+      <div class="bm-stage" id="bm-stage" role="img" aria-label="${escapeHtml('A 3D body: the muscles this workout trains, lit as you tick their exercises.')}"></div>
+      <div class="gy-now-t">
         <div class="big">${done}/${ex.length}</div>
-        <div><div style="font-weight:600">${day.name} · ${escapeHtml(main.name)}</div><div class="hint">🔥 ${gymStreak()} day streak · ${prettyDate(gymDate)}</div></div>
+        <div class="gy-now-n">${escapeHtml(day.name)} · ${escapeHtml(main.name)}</div>
+        <div class="hint">🔥 ${gymStreak()} day streak · ${prettyDate(gymDate)}</div>
+        ${chips ? `<div class="gy-chips">${chips}</div>` : ''}
+        ${line ? `<div class="gy-now-l${!done && st.rec.length ? ' gy-wait' : ''}">${escapeHtml(line)}</div>` : ''}
       </div>
     </div>
     ${blockCards}
@@ -4773,16 +4855,20 @@ function gymDayHTML() {
     <div style="height:14px"></div>`;
 }
 document.addEventListener('click', async (ev) => {
-  const grp = ev.target.closest('[data-day]');
-  if (grp) { gymDayId = grp.dataset.day; gymView = 'day'; renderGym(); window.scrollTo(0, 0); return; }
+  const grp = ev.target.closest('#s-gym [data-gy-day]');
+  if (grp) { gymDayId = grp.dataset.gyDay; gymView = 'day'; _bmSel = null; renderGym(); window.scrollTo(0, 0); return; }
+  const pk = ev.target.closest('#s-gym [data-gy-pick]');
+  if (pk) { _gyPick = pk.dataset.gyPick || null; _bmSel = null; renderGym(); return; }
   if (ev.target.id === 'gym-back') { gymView = 'home'; renderGym(); window.scrollTo(0, 0); return; }
   if (ev.target.id === 'gym-edit-plan') { customPage = 'gym'; _customFrom = 'gym'; show('custom'); return; }
+  if (ev.target.id === 'gym-date') { try { ev.target.showPicker(); } catch (e) {} return; }   // the date chip is the input itself
   const tg = ev.target.closest('[data-ex-toggle]');
   if (tg) { const k = dkey(gymDayId, tg.dataset.exToggle); gymDraft.done[k] = !gymDraft.done[k]; persistGym(true); renderGym(); return; }
   const op = ev.target.closest('[data-ex-open]');
   if (op) { const k = dkey(gymDayId, op.dataset.exOpen); if (openExr.has(k)) openExr.delete(k); else openExr.add(k); renderGym(); return; }
   if (ev.target.id === 'gym-save') {
     const entry = persistGym(false);
+    gymView = 'home'; _bmSel = null; renderGym(); window.scrollTo(0, 0);   // back to the plan: the body lit by what was done
     toast('Workout done 💪');
     const sent = await syncEntry(gymDate, entry);
     if (sent) toast('Sent to your Sheet 📤');
@@ -4901,19 +4987,123 @@ function bmState(r, today, now) {
   if (bmDays(r.lastD, today) >= 14) return 'rest';
   return now < r.readyAt ? 'recovering' : 'ready';
 }
+/* ---- the plan and the body, joined (2026-12-10) ----
+   One mapping serves the figure, the plan rows and the tap-a-muscle panel: a tick → its group
+   (bmExGroup), a group → the areas it trains (bmGroupMuscles), a plan day → its main group's
+   areas, then its abs/sides/core group's (gymDayMuscles). */
+// The group's own area comes first: "Triceps, Forearms", not "Forearms, Triceps".
+const BM_LEAD = { chest: 'chest', shoulder: 'delts', biceps: 'biceps', triceps: 'triceps', back: 'lats', legs: 'quads', abs: 'abs', side: 'obliques', core: 'abs' };
+function bmGroupMuscles(gid) {
+  if (!gid || gid === 'cardio') return [];
+  if (BM_ORDER.includes(gid)) {
+    const ks = BM_MUSCLES.filter(m => m.g.includes(gid)).map(m => m.k), lead = BM_LEAD[gid];
+    return ks.includes(lead) ? [lead].concat(ks.filter(k => k !== lead)) : ks;
+  }
+  const g = gymGroups().find(x => x && x.id === gid);
+  return g ? bmNameMuscles(g.name + ' ' + (g.emoji || '')) : [];
+}
+function bmExGroups() {   // custom exercise id → its group id
+  const cust = objOf(gymCfg().custom), map = {};
+  Object.keys(cust).forEach(gid => (Array.isArray(cust[gid]) ? cust[gid] : []).forEach(x => { if (x && x.id) map[x.id] = gid; }));
+  return map;
+}
+const bmExGroup = (id, map) => (WORKOUT_BY_ID[id] && WORKOUT_BY_ID[id].group) || (map || {})[id] || BM_LEGACY[id] || null;
+function gymDayMuscles(day) {
+  const main = bmGroupMuscles(day && day.main), all = main.slice();
+  bmGroupMuscles(day && day.ab).forEach(k => { if (!all.includes(k)) all.push(k); });
+  return { main, all };
+}
+// The areas a set of ticks ({ "day2/triceps-0": true, … }) has worked.
+function gymWorkedMuscles(done) {
+  done = objOf(done); const map = bmExGroups(), out = [];
+  Object.keys(done).forEach(k => { if (done[k]) bmGroupMuscles(bmExGroup(k.split('/').pop(), map)).forEach(x => { if (!out.includes(x)) out.push(x); }); });
+  return out;
+}
+// The plan day a date was spent on: the one with the most ticks that day (null = none).
+function gymDayOfDate(gd) {
+  const done = objOf(objOf(gd).done), n = {}; let best = null;
+  Object.keys(done).forEach(k => { if (done[k] && k.includes('/')) { const id = k.split('/')[0]; n[id] = (n[id] || 0) + 1; } });
+  Object.keys(n).forEach(id => { if (!best || n[id] > n[best]) best = id; });
+  return best;
+}
+/* The plan day the Gym puts first for `date`: the one already started that date; else the one
+   after the last plan day done before it (the plan goes round); else the first. */
+function gymUpNext(days, gym, date) {
+  if (!Array.isArray(days) || !days.length) return null;
+  gym = objOf(gym);
+  const byId = id => days.find(d => d.id === id), on = gymDayOfDate(gym[date]);
+  if (on && byId(on)) return { day: byId(on), started: true };
+  const past = Object.keys(gym).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d < date).sort().reverse();
+  for (const d of past) {
+    const id = gymDayOfDate(gym[d]); if (!id || !byId(id)) continue;   // a day since removed from the plan: look further back
+    return { day: days[(days.indexOf(byId(id)) + 1) % days.length], started: false, after: id, afterD: d };
+  }
+  return { day: days[0], started: false };
+}
+// plan day id → the latest date before `date` with a tick of it
+function gymLastDone(gym, date) {
+  gym = objOf(gym); const out = {};
+  Object.keys(gym).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d < date).sort().forEach(d => {
+    const done = objOf(objOf(gym[d]).done);
+    Object.keys(done).forEach(k => { if (done[k] && k.includes('/')) out[k.split('/')[0]] = d; });
+  });
+  return out;
+}
+/* A plan day against the body now: its areas (main group's first), the ones still recovering
+   (longest wait first), how long until the last is ready, and whether a main one is among them. */
+function bmDayStatus(day, m) {
+  const t = gymDayMuscles(day);
+  const rec = t.all.map(k => m.muscles[k]).filter(r => r && r.state === 'recovering').sort((a, b) => b.readyAt - a.readyAt);
+  return { main: t.main, all: t.all, rec, waitH: rec.length ? Math.max(0, (rec[0].readyAt - m.now) / 3.6e6) : 0, mainRec: rec.some(r => t.main.includes(r.k)) };
+}
+const bmNameList = a => a.map((s, i) => i ? s.toLowerCase() : s).join(', ').replace(/, ([^,]*)$/, ' and $1');
+// "Chest still recovering · about 18 h" / "Abs and obliques …" / "3 muscles …"; '' when all are ready
+function bmDayHint(st) {
+  if (!st || !st.rec.length) return '';
+  return (st.rec.length > 2 ? st.rec.length + ' muscles' : bmNameList(st.rec.map(r => r.name))) + ' still recovering · ' + bmHours(st.waitH);
+}
+/* When the day up next would load one of its MAIN muscles while it still recovers: the first
+   later day in the plan whose muscles are all ready (null = nothing better to offer). */
+function gymReadyInstead(days, day, m) {
+  if (!bmDayStatus(day, m).mainRec) return null;
+  const i = days.indexOf(day);
+  for (let j = 1; j < days.length; j++) { const d = days[(i + j) % days.length], st = bmDayStatus(d, m); if (st.all.length && !st.rec.length) return d; }
+  return null;
+}
+// Which plan days train an area, with that group's exercises (as the day shows them).
+function gymMusclePlan(k, days) {
+  const out = [];
+  (days || []).forEach(d => [d.main, d.ab].forEach(gid => {
+    if (!bmGroupMuscles(gid).includes(k)) return;
+    const g = cookedGroupById(gid); out.push({ day: d, gid, name: g.name, emoji: g.emoji || '', ex: g.exercises.map(e => e.name) });
+  }));
+  return out;
+}
+/* The figure's colours for a plan day. The day's own areas: their recovery colour, or "ready" green
+   (never trained and rested 14+ days are ready too: nothing to recover from). Every other area is
+   coloured only while it still recovers, so the day's muscles stand out and what is still sore
+   elsewhere shows behind them; the rest of the body stays the figure's own tone. */
+const BM_READY = '#34d399';
+function bmPlanColors(m, targets) {
+  const cols = {};
+  Object.keys(m.muscles).forEach(k => {
+    const r = m.muscles[k], on = r.state === 'recovering';
+    cols[k] = (targets || []).includes(k) ? (on ? bmColor(r) : BM_READY) : on ? bmColor(r) : null;
+  });
+  return cols;
+}
 /* The model, from the stored ticks. now/gym/at can be passed in (tests); otherwise the live store. */
 function bodyMapModel(now, gym, at) {
   now = +now || Date.now();
   gym = objOf(gym === undefined ? DB.gym() : gym); at = objOf(at === undefined ? listMeta('dp.gymAt') : at);
-  const cfg = gymCfg(), cust = objOf(cfg.custom), today = todayStr(new Date(now)), weekFrom = addDays(today, -6), exGroup = {};
-  Object.keys(cust).forEach(gid => (Array.isArray(cust[gid]) ? cust[gid] : []).forEach(x => { if (x && x.id) exGroup[x.id] = gid; }));
+  const today = todayStr(new Date(now)), weekFrom = addDays(today, -6), exGroup = bmExGroups();
   const sess = {};   // group → date → { at, sets }
   Object.keys(gym).forEach(d => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > today) return;
     const done = objOf(objOf(gym[d]).done), log = objOf(objOf(gym[d]).log), st = objOf(objOf(at[d]).done), hit = new Set();
     Object.keys(done).forEach(k => {
       if (!done[k]) return;
-      const id = k.split('/').pop(), gid = (WORKOUT_BY_ID[id] && WORKOUT_BY_ID[id].group) || exGroup[id] || BM_LEGACY[id];
+      const gid = bmExGroup(k.split('/').pop(), exGroup);
       if (!gid) return;
       const day = (sess[gid] = sess[gid] || {})[d] = sess[gid][d] || { at: 0, sets: 0 }; hit.add(gid);
       const t = +st[k];
@@ -4929,7 +5119,7 @@ function bodyMapModel(now, gym, at) {
     return { gid, H, n: ds.length, lastD, lastAt, readyAt: lastAt + H * 3.6e6, wk, sets: wk.reduce((a, d) => a + s[d].sets, 0) };
   };
   const muscleH = k => BM_GROUP_H[BM_MUSCLES.find(m => m.k === k).g[0]];
-  const groups = BM_ORDER.map(id => ({ id, muscles: BM_MUSCLES.filter(m => m.g.includes(id)).map(m => m.k), H: BM_GROUP_H[id] || 0 }))
+  const groups = BM_ORDER.map(id => ({ id, muscles: bmGroupMuscles(id), H: BM_GROUP_H[id] || 0 }))
     .concat(gymGroups().filter(g => g && g.id).map(g => { const ms = bmNameMuscles(g.name + ' ' + (g.emoji || '')); return { id: g.id, custom: true, muscles: ms, H: ms.length ? Math.max(...ms.map(muscleH)) : 0 }; }));
   groups.forEach(g => {
     const c = cookedGroupById(g.id) || {};
@@ -4989,44 +5179,9 @@ function bmSummaryHTML(m) {
   if (!out.length) out.push('Nothing trained in the last 14 days.');
   return out.join('<br>');
 }
-let _bmModel = null, _bmSel = null, _bmFace = '', _bm = null, _bmLib = null;   // _bmSel: { t: 'm' | 'g', k }
-function bmInfoHTML(m) {
-  const s = _bmSel, r = s && (s.t === 'm' ? m.muscles[s.k] : m.groups.find(g => g.id === s.k));
-  if (!r) return `<div class="bm-in-l">${bmSummaryHTML(m)}</div>${m.any ? '<div class="bm-in-tip">Tap a muscle, or a group below.</div>' : ''}`;
-  const by = s.t === 'm' ? (r.groups || []).map(id => (m.groups.find(g => g.id === id) || {}).name).filter(Boolean).join(', ')
-    : r.muscles.length ? r.muscles.map(k => m.muscles[k].name).join(', ') : 'not drawn';
-  const ready = bmReadyText(r, m.now), col = bmColor(r);
-  let howTo = r.state === 'never' ? (s.t === 'm' ? (by ? 'Tick a ' + escapeHtml(by.replace(/, ([^,]*)$/, ' or $1')) + ' exercise and it fills in.' : 'No group of yours trains it yet.') : 'Tick one of its exercises and it fills in.') : escapeHtml(bmLoadLine(r, m));
-  if (s.t === 'g' && !r.muscles.length) howTo += '<br>' + (r.id === 'cardio' ? 'Cardio is not drawn on the figure.' : 'Not drawn: its name does not say which muscle.');
-  return `<div class="bm-in-h"><b>${escapeHtml(s.t === 'g' && r.emoji ? r.emoji + ' ' + r.name : r.name)}</b><span class="hint">${escapeHtml(by)}</span>
-      <button class="bm-x" data-bm-clear aria-label="Back to the summary">✕</button></div>
-    <div class="bm-in-l">${howTo}</div>
-    ${ready ? `<div class="bm-bar"><span style="width:${r.state === 'never' ? 0 : r.state === 'recovering' ? Math.round(r.pct * 100) : 100}%;background:${col || 'var(--text-faint)'}"></span></div>
-    <div class="bm-in-r">${escapeHtml(ready)}</div>` : ''}`;
-}
-function bmRowHTML(g, m) {
-  const on = _bmSel && _bmSel.t === 'g' && _bmSel.k === g.id, col = bmColor(g);
-  const sub = g.lastD ? bmAgo(g.lastD, m.today) + ' · ' + (g.wk.length ? g.wk.length + '× this week' : 'none this week') : 'not trained yet';
-  const right = g.state === 'recovering' ? bmHours((g.readyAt - m.now) / 3.6e6).replace('about ', '~') : g.state === 'ready' ? 'Ready' : g.state === 'rest' ? 'Rested' : '–';
-  return `<button class="bm-row${on ? ' on' : ''}" data-bm-group="${escapeHtml(g.id)}">
-    <span class="bm-dot${col ? '' : ' none'}"${col ? ` style="background:${col}"` : ''}></span>
-    <span class="bm-rn"><span>${escapeHtml((g.emoji ? g.emoji + ' ' : '') + g.name)}</span><span class="bm-rs">${escapeHtml(sub)}${g.muscles.length ? '' : ' · not drawn'}</span></span>
-    <span class="bm-rr">${right}</span></button>`;
-}
-function bodyMapCardHTML() {
-  const m = _bmModel = bodyMapModel();
-  const face = f => `<button class="seg-btn${_bmFace === f ? ' on' : ''}" data-bm-view="${f}" aria-pressed="${_bmFace === f}">${f === 'front' ? 'Front' : 'Back'}</button>`;
-  return `<div class="card bm-card" id="bm-card">
-    <h2>💪 Muscle map <span class="hint">recovery · an estimate</span></h2>
-    <div class="bm-stage" id="bm-stage" role="img" aria-label="A 3D figure coloured by how recovered each muscle is. The list below has the same details."></div>
-    <div class="seg-row bm-seg">${face('front')}${face('back')}</div>
-    <div class="bm-info" id="bm-info" aria-live="polite">${bmInfoHTML(m)}</div>
-    <div class="bm-legend"><span><i class="grad"></i>Recovering → ready</span><span><i style="background:#94a3b8"></i>14+ days</span><span><i class="faint"></i>Not trained</span></div>
-    <details class="bm-list" id="bm-list"><summary>Every group <span class="hint">${m.groups.filter(g => g.n).length} trained</span></summary>
-      ${m.groups.map(g => bmRowHTML(g, m)).join('')}</details>
-    <div class="hint bm-note">Counted from when you ticked each exercise (a day filled in later counts from midday): about 72 h for legs, back and chest, 48 h for arms and shoulders, 24–36 h for abs, sides and core. Your own body may differ.</div>
-  </div>`;
-}
+let _bmModel = null, _bmSel = null, _bmFace = '', _bm = null, _bmLib = null;   // _bmSel: { t: 'm', k } = a tapped muscle
+let _bmTargets = [], _bmFaced = null, _gyCtx = null;   // the open plan day's areas; the ones the figure last turned to; the hero's day for its info panel
+const BM_DIM = 0.5;   // how far the rest of the body fades behind the day's muscles (body3d's own default: 0.62)
 /* body3d.js loads on first use, like the QR library. It is precached in sw.js, so it works offline. */
 function body3dLib() {
   if (window.Body3D) return Promise.resolve(window.Body3D);
@@ -5039,24 +5194,25 @@ function body3dLib() {
   return _bmLib;
 }
 const bmReduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
-function bmSelMuscles() {
-  if (!_bmSel || !_bmModel) return [];
-  if (_bmSel.t === 'm') return [_bmSel.k];
-  const g = _bmModel.groups.find(x => x.id === _bmSel.k); return g ? g.muscles : [];
-}
+// what the figure brightens: the tapped muscle, else the open plan day's muscles
+function bmSelMuscles() { return _bmSel ? [_bmSel.k] : (_bmTargets || []).slice(); }
+// the side most of these areas are on
+function bmSideOf(ks) { const ms = (ks || []).map(k => BM_MUSCLES.find(x => x.k === k)).filter(Boolean); return ms.filter(x => x.side === 'back').length > ms.length / 2 ? 'back' : 'front'; }
 function bmFaceSet(f) {
   _bmFace = f || '';
   document.querySelectorAll('[data-bm-view]').forEach(b => { const on = b.dataset.bmView === _bmFace; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 }
-/* Put the figure into the card the Gym screen just rendered. The canvas (and its WebGL context)
-   is made once and moved into each new render, so re-renders never pile up contexts. Without
-   WebGL the same figure is drawn flat, front and back; without the script at all, the list opens. */
+/* Put the figure into the view the Gym screen just rendered (the plan's top card, or the workout's).
+   The canvas (and its WebGL context) is made once and moved into each new render, so re-renders
+   never pile up contexts. Without WebGL the same figure is drawn flat, front and back; without the
+   script at all, the stage hides and the words say the same (chips, hints, plan rows). */
 function bodyMapMount() {
-  const stage = document.getElementById('bm-stage'); if (!stage) return;
+  const stage = document.getElementById('bm-stage');
   body3dLib().then(lib => {
-    if (!stage.isConnected) return;   // re-rendered meanwhile: the newer mount does it
+    gyMiniPaint(lib);
+    if (!stage || !stage.isConnected) return;   // re-rendered meanwhile: the newer mount does it
     const card = stage.closest('.bm-card');
-    if (!lib) { card.classList.add('nofig'); const l = document.getElementById('bm-list'); if (l) l.open = true; return; }
+    if (!lib) { card.classList.add('nofig'); return; }
     if (!_bm) {
       let cv = document.createElement('canvas'); cv.className = 'bm-cv'; stage.appendChild(cv);
       const view = lib.create(cv, { reduced: bmReduced() });
@@ -5066,39 +5222,52 @@ function bodyMapMount() {
       else cv.addEventListener('click', ev => { const r = cv.getBoundingClientRect(); const k = lib.pick2D(cv, ev.clientX - r.left, ev.clientY - r.top); bmSelect(k ? { t: 'm', k } : null); });
     } else stage.appendChild(_bm.cv);
     card.classList.toggle('flat', !_bm.view);
+    const key = (_bmTargets || []).join();   // the Gym just opened, or another day: swing round to the side its muscles are on, then rest
+    if (_bm.view && _bmTargets.length && key !== _bmFaced) { _bmFaced = key; _bm.view.view(bmSideOf(_bmTargets)); }
     bmPaint();
   });
 }
 function bmPaint() {
   if (!_bm || !_bmModel || !_bm.cv.isConnected) return;
-  const cols = {}; Object.keys(_bmModel.muscles).forEach(k => { cols[k] = bmColor(_bmModel.muscles[k]); });
-  if (_bm.view) { _bm.view.setTheme(); _bm.view.setColors(cols); _bm.view.setSelected(bmSelMuscles()); }
-  else _bm.lib.draw2D(_bm.cv, cols, bmSelMuscles());
+  const cols = bmPlanColors(_bmModel, _bmTargets), sel = bmSelMuscles(), dim = _bmSel ? 0.8 : BM_DIM;   // one tapped muscle stands out more
+  if (_bm.view) { _bm.view.setTheme(); _bm.view.setColors(cols); _bm.view.setSelected(sel, dim); }
+  else _bm.lib.draw2D(_bm.cv, cols, sel, dim);
+}
+/* The plan rows' small figures: each day's muscles in their colours, flat, front and back. */
+function gyMiniPaint(lib) {
+  const cvs = document.querySelectorAll('#s-gym canvas[data-gy-mini]');
+  if (!cvs.length || !lib || !_bmModel) return;
+  const days = gymDays();
+  cvs.forEach(cv => {
+    const d = days.find(x => x.id === cv.dataset.gyMini); if (!d) return;
+    const t = gymDayMuscles(d).all;
+    if (t.length && lib.draw2D(cv, bmPlanColors(_bmModel, t), t)) cv.parentNode.classList.add('drawn');
+  });
 }
 const bmTopGap = () => { const t = document.querySelector('.topbar'); return (t ? Math.max(0, t.getBoundingClientRect().bottom) : 0) + 8; };   // below the sticky top bar
 function bmScrollTo(el) { if (el) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - bmTopGap()), behavior: 'instant' }); }
 function bmSelect(sel) {
-  _bmSel = sel && !(_bmSel && _bmSel.t === sel.t && _bmSel.k === sel.k) ? sel : null;   // the same one again clears it
-  const info = document.getElementById('bm-info'); if (info && _bmModel) info.innerHTML = bmInfoHTML(_bmModel);
-  document.querySelectorAll('[data-bm-group]').forEach(b => b.classList.toggle('on', !!_bmSel && _bmSel.t === 'g' && _bmSel.k === b.dataset.bmGroup));
+  const info = document.getElementById('bm-info');
+  if (!info || !_bmModel || !_gyCtx) return;   // the workout's own figure only lights up: taps belong to the plan's
+  _bmSel = sel && !(_bmSel && _bmSel.k === sel.k) ? sel : null;   // the same one again clears it
+  info.innerHTML = gyInfoHTML(_bmModel, _gyCtx.day, _gyCtx.st, _gyCtx.up);
   bmPaint();
 }
 /* Stats ▸ Time, next to the Gym breakdown: one line and the way in. */
 function bodyMapStatsHTML() {
   const m = bodyMapModel(); if (!m.any) return '';
-  return `<div class="card bm-mini"><h2>💪 Muscle map <span class="hint">recovery · an estimate</span></h2>
+  return `<div class="card bm-mini"><h2>💪 Muscles <span class="hint">recovery · an estimate</span></h2>
     <div class="bm-in-l">${bmSummaryHTML(m)}</div>
-    <button class="btn btn-ghost btn-sm" data-bm-open>Open the 3D muscle map ›</button></div>`;
+    <button class="btn btn-ghost btn-sm" data-bm-open>Open in the Gym ›</button></div>`;
 }
 document.addEventListener('click', (ev) => {
   const v = ev.target.closest('[data-bm-view]');
   if (v) { bmFaceSet(v.dataset.bmView); if (_bm && _bm.view) _bm.view.view(v.dataset.bmView); return; }
-  const g = ev.target.closest('[data-bm-group]');
-  if (g) {
-    bmSelect({ t: 'g', k: g.dataset.bmGroup });
-    const ms = bmSelMuscles().map(k => _bmModel.muscles[k]);
-    if (ms.length && _bm && _bm.view) { const back = ms.filter(x => x.side === 'back').length > ms.length / 2 ? 'back' : 'front'; bmFaceSet(back); _bm.view.view(back);
-      const st = document.getElementById('bm-stage'); if (st && st.getBoundingClientRect().top < bmTopGap()) bmScrollTo(st); }   // the list sits below the figure: bring the figure back into view
+  const mu = ev.target.closest('[data-bm-muscle]');
+  if (mu) {   // a muscle chip: the same as tapping it on the figure, turned to face it
+    bmSelect({ t: 'm', k: mu.dataset.bmMuscle });
+    if (_bmSel && _bm && _bm.view) { const side = bmSideOf([_bmSel.k]); bmFaceSet(side); _bm.view.view(side); }
+    const st = document.getElementById('bm-stage'); if (_bmSel && st && st.getBoundingClientRect().top < bmTopGap()) bmScrollTo(st);
     return;
   }
   if (ev.target.closest('[data-bm-clear]')) { bmSelect(null); return; }

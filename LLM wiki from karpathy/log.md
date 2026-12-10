@@ -29,6 +29,35 @@
   permissions". Production has a DRAFT of 125 that Kishore made in the Console. The FGS declaration plus the
   release must be sent from the Play Console website; handed Kishore the steps (use 126 from the library).
 
+## 2026-12-10 — Gym redesign: the plan and the 3D body are one screen (merged into main 2026-12-10; deployed in v293)
+
+- Kishore: "the 3D body muscle map at the bottom and the customised workout plan at the top are different, not
+  connected; people get confused. Properly architect it." Branch `worktree-agent-acd610d4ad833b229`.
+- New Gym home, top to bottom: (1) one top card for the plan day up next (or started today): the 3D figure with
+  that day's muscles bright, in recovery colours, and beside it "Trains" = those muscles as tappable rows + one
+  status line ("All ready" / "Abs still recovering · about 6 h" / "All worked today"); one button Start /
+  Continue workout. (2) "Or Day 2 …: its muscles are ready" only when a MAIN muscle of the day up next still
+  recovers. (3) "Your plan": each day with its muscles on a small flat figure, last done, Next/Today badge and an
+  amber recovery hint; "✎ Edit plan" on that card. Tap a muscle → when it is ready, last trained, and which plan
+  days (with exercises) train it → tap opens that day. The workout view has the same figure beside the count;
+  each tick lights its muscles ("just trained" red); Finish returns to the plan. Details: features.md ▸ Muscle map.
+- The old separate "Muscle map" card, its "Every group" list and its group rows are gone (no duplicate cards).
+  Other muscles on the figure are coloured only while they still recover, so the day's muscles stand out.
+- Fixed on the way: the Gym's click handler matched any `[data-day]` on the page (the Log's photo-count hint
+  has one); now `#s-gym [data-gy-day]`. No dp.* key added, renamed or migrated; backups unchanged.
+- The figure now swings to the side the day's muscles are on each time the Gym opens, then rests (the slow
+  auto-turn took them out of view). body3d.js: `setSelected(list, dim)`, `draw2D(…, dim)` + hairlines on
+  thumbnails.
+- Checked: 4 timezones exit 0 (3056 checks in UTC; the muscle-map block replaced its 8 old screen checks with 40
+  new plan ↔ body checks), the suite with the Labs switch on (UTC), every tools/check-*.mjs exit 0. Headless
+  Chrome 360×800 with seed + sample gym data: home, tapped muscle, workout in progress, dark after Finish,
+  Paper / Clay / Glass / Dot, Labs on (light + dark), no-WebGL flat figure; no console errors, no sideways
+  scroll. Pictures: `~/Documents/p/daylog/docs/redesign/gym/` (private).
+- Not checked: a real phone (touch on the small figure, Android WebView `showPicker()` on the date chip).
+- Proposed What's new line (not added): "💪 <b>Gym</b>: your plan and your body on one screen. The day up next
+  shows its muscles on the 3D figure and whether they are ready; tap a muscle to see which day trains it."
+
+
 ## 2026-12-08 — New version round 3: the "story look" for the whole app (agent worktree branch, NOT merged or deployed)
 
 - Kishore: "there is no change in UI/UX to attract people" → full-app redesign behind the Labs switch.
