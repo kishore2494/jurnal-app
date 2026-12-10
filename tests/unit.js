@@ -5398,9 +5398,10 @@
 
   // ---- Gym ▸ Muscle map: the recovery model behind the 3D figure (crafted days, fixed clock) ----
   (function () {
-    const keys = ['dp.gym', 'dp.gymAt', 'dp.gymcfg', 'dp.gymgroups'];
+    const keys = ['dp.gym', 'dp.gymAt', 'dp.gymcfg', 'dp.gymgroups', 'dp.daycfg', 'dp.entries'];
     const snap = {}; keys.forEach(k => { snap[k] = localStorage.getItem(k); });
-    const selSnap = _bmSel, gvSnap = gymView, gdSnap = gymDate, dtSnap = dashTab;
+    const selSnap = _bmSel, gvSnap = gymView, gdSnap = gymDate, dtSnap = dashTab, gidSnap = gymDayId, toastSnap = window.toast;
+    window.toast = () => {};
     const tap = (sel) => { const el = document.querySelector(sel); if (!el) { ok('the page has ' + sel, false); return false; } el.click(); return true; };
     const at = (d, h, m) => new Date(d + 'T' + String(h).padStart(2, '0') + ':' + String(m || 0).padStart(2, '0') + ':00').getTime();
     const NOW = at('2026-07-15', 12), HR = 3.6e6;
@@ -5465,28 +5466,100 @@
       ok('last trained: today / yesterday / 3 days ago', bmAgo('2026-07-15', '2026-07-15') === 'today' && bmAgo('2026-07-14', '2026-07-15') === 'yesterday' && bmAgo('2026-07-12', '2026-07-15') === '3 days ago');
       ok('colours: just trained red, halfway amber, ready green', bmColor({ state: 'recovering', pct: 0 }) === '#f87171' && bmColor({ state: 'recovering', pct: 0.5 }) === '#fbbf24' && bmColor({ state: 'ready' }) === '#34d399');
 
-      // the card on the Gym screen, and the way in from Stats (live clock: a legs tick an hour ago)
-      localStorage.removeItem('dp.gymgroups'); localStorage.removeItem('dp.gymcfg');
-      const T = todayStr(), hourAgo = Math.max(Date.now() - HR, new Date(T + 'T00:00:00').getTime());
+      // ---- the plan and the body, joined (2026-12-10): pure parts, on the crafted days above ----
+      localStorage.removeItem('dp.gymgroups'); localStorage.removeItem('dp.gymcfg'); localStorage.removeItem('dp.daycfg');
+      const days = WORKOUT_DAYS.map(d => Object.assign({}, d)), D = id => days.find(d => d.id === id);
+      ok('plan ↔ body: a group\'s areas, its own first (triceps before forearms, lats first for back)',
+        same(bmGroupMuscles('chest'), ['chest']) && bmGroupMuscles('triceps').join() === 'triceps,forearms' && bmGroupMuscles('back')[0] === 'lats'
+        && same(bmGroupMuscles('back'), ['lats', 'traps', 'upperback', 'lowerback']) && bmGroupMuscles('core').join() === 'abs,obliques,lowerback' && !bmGroupMuscles('cardio').length && !bmGroupMuscles('').length,
+        [bmGroupMuscles('triceps'), bmGroupMuscles('back'), bmGroupMuscles('core')]);
+      ok('…a plan day: its main group\'s areas, then its abs/sides/core group\'s, no area twice',
+        (() => { const t = gymDayMuscles(D('day6')), t3 = gymDayMuscles(D('day3'));
+          return t.main.join() === 'quads,glutes,hams,calves' && t.all.join() === 'quads,glutes,hams,calves,abs,obliques,lowerback'
+            && t3.all.join() === 'delts,traps,abs,obliques,lowerback' && gymDayMuscles(D('day5')).all.filter(k => k === 'lowerback').length === 1; })(),
+        [gymDayMuscles(D('day6')), gymDayMuscles(D('day3'))]);
+      ok('…the day a date was spent on: the one with the most ticks; un-ticks and old ids do not count',
+        gymDayOfDate({ done: { 'day2/x': true, 'day1/a': true, 'day1/b': true, 'day3/z': false, 'day3/y': false, ex_squat: true } }) === 'day1' && gymDayOfDate({ done: {} }) === null && gymDayOfDate(null) === null);
+      const up1 = gymUpNext(days, gym, '2026-07-15');
+      ok('up next: the day after the last plan day done (Day 6 → round to Day 1); an un-tick today is not a start', up1.day.id === 'day1' && !up1.started && up1.after === 'day6', up1);
+      ok('…a day started on the date is the one shown, as started', (() => { const u = gymUpNext(days, Object.assign({}, gym, { '2026-07-15': { done: { 'day3/shoulder-0': true } } }), '2026-07-15'); return u.day.id === 'day3' && u.started; })());
+      ok('…no gym days yet: Day 1; no plan days: nothing', gymUpNext(days, {}, '2026-07-15').day.id === 'day1' && gymUpNext([], gym, '2026-07-15') === null);
+      ok('…a day since removed from the plan is skipped: the one before it decides',
+        gymUpNext(days, { '2026-07-14': { done: { 'dayX/chest-0': true } }, '2026-07-12': { done: { 'day2/triceps-0': true } } }, '2026-07-15').day.id === 'day3');
+      ok('last done per plan day: the latest date before the open one', (() => { const l = gymLastDone(gym, '2026-07-15'); return l.day6 === '2026-07-14' && l.day1 === '2026-07-11' && l.day3 === '2026-07-13' && l.day4 === '2026-06-20' && !l.day2; })(), gymLastDone(gym, '2026-07-15'));
+      // status and hint, against the crafted model m (legs ~54 h to go, abs ~6 h, the rest ready / never / rested)
+      const s1 = bmDayStatus(D('day1'), m), s6 = bmDayStatus(D('day6'), m), s2 = bmDayStatus(D('day2'), m);
+      ok('day hint: one area still recovering → "Abs still recovering · about 6 h" (not a main muscle)', bmDayHint(s1) === 'Abs still recovering · about 6 h' && !s1.mainRec, [bmDayHint(s1), s1.mainRec]);
+      ok('…three or more → a count and the longest wait', bmDayHint(s6) === '5 muscles still recovering · about 2½ days' && s6.mainRec && s6.rec[0].k !== 'abs', bmDayHint(s6));
+      ok('…two → both names', bmDayHint({ rec: [{ name: 'Chest' }, { name: 'Lower back' }], waitH: 30 }) === 'Chest and lower back still recovering · about 30 h');
+      ok('…all ready (or never trained, or rested 14+ days) → no hint', bmDayHint(s2) === '' && !s2.rec.length && s2.all.join() === 'triceps,forearms,obliques', s2);
+      ok('ready instead: when a main muscle still recovers, the next day whose muscles are all ready (Day 1 has abs recovering → Day 2)', (gymReadyInstead(days, D('day6'), m) || {}).id === 'day2');
+      ok('…and nothing when only a side muscle waits', gymReadyInstead(days, D('day1'), m) === null);
+      ok('a muscle → the plan days that train it, with that group\'s exercises', (() => {
+        const a = gymMusclePlan('abs', days), c = gymMusclePlan('chest', days), cv = gymMusclePlan('calves', days);
+        return a.map(p => p.day.id + ':' + p.gid).join() === 'day1:abs,day3:core,day4:abs,day6:core' && c.length === 1 && c[0].ex[0] === 'Push Up'
+          && cv.length === 1 && cv[0].name === 'Legs & Calf' && !gymMusclePlan('nope', days).length; })(), gymMusclePlan('abs', days).map(p => p.day.id + ':' + p.gid));
+      ok('worked areas from ticks: un-ticks and cardio add none', gymWorkedMuscles({ 'day2/triceps-0': true, 'day2/side-0': false, 'day2/cardio-0': true }).join() === 'triceps,forearms' && !gymWorkedMuscles(null).length);
+      const pc = bmPlanColors(m, s2.all);
+      ok('plan colours: the day\'s own areas at least green (never trained, rested or ready); the rest only while they recover',
+        pc.triceps === BM_READY && pc.forearms === BM_READY && pc.obliques === BM_READY && pc.quads === bmColor(mu.quads) && pc.abs === bmColor(mu.abs)
+        && pc.delts === null && pc.biceps === null && pc.chest === null && pc.lowerback === null, pc);
+      ok('…and a day\'s area that still recovers keeps its recovery colour', bmPlanColors(m, ['abs']).abs === bmColor(mu.abs) && bmColor(mu.abs) !== BM_READY);
+
+      // ---- the Gym screen (live clock): legs ticked an hour ago today on Day 6 ----
+      const T = todayStr(), hourAgo = Math.max(Date.now() - HR, new Date(T + 'T00:00:00').getTime()), $ = s => document.querySelector(s), txt = s => ($(s) || {}).textContent || '';
       localStorage.setItem('dp.gym', JSON.stringify({ [T]: { done: { 'day6/legs-0': true }, log: {} } }));
       localStorage.setItem('dp.gymAt', JSON.stringify({ [T]: { done: { 'day6/legs-0': hourAgo } } }));
       _bmSel = null; navigateTo('gym');
-      ok('Gym screen: the muscle map card with its stage, Front/Back and one row per group', !!document.querySelector('#s-gym #bm-card #bm-stage') && document.querySelectorAll('#s-gym [data-bm-view]').length === 2 && document.querySelectorAll('#s-gym [data-bm-group]').length === BM_ORDER.length);
-      ok('…the legs row says today, once this week, and when it is ready', /today · 1× this week/.test(document.querySelector('[data-bm-group="legs"]').textContent) && /^~\d/.test(document.querySelector('[data-bm-group="legs"] .bm-rr').textContent), document.querySelector('[data-bm-group="legs"]').textContent);
-      tap('[data-bm-group="legs"]');
-      ok('tapping a group shows it: its areas, the load line and the time to ready', /Legs &amp; Calf/.test(document.getElementById('bm-info').innerHTML) && /Quads, Glutes, Hamstrings, Calves/.test(document.getElementById('bm-info').textContent) && /Ready in about/.test(document.getElementById('bm-info').textContent) && document.querySelector('[data-bm-group="legs"]').classList.contains('on'), document.getElementById('bm-info').textContent);
+      ok('Gym: one top card with the body (stage, Front/Back) above the plan; no separate muscle map card', !!$('#s-gym #bm-card.gy-hero #bm-stage') && document.querySelectorAll('#s-gym [data-bm-view]').length === 2
+        && document.querySelectorAll('#s-gym .bm-card').length === 1 && !!$('#s-gym #bm-card + .gy-plan') && !$('#s-gym [data-bm-group]'));
+      ok('…started today: "In progress", that day, Continue with its count, and what was worked', /^In progress/.test(txt('.gy-label')) && /Day 6 · Legs & Calf/.test(txt('.gy-title'))
+        && txt('#gy-start') === 'Continue workout · 1/18' && /Worked today: Quads, glutes, hamstrings and calves/.test(txt('#bm-info')), [txt('.gy-label'), txt('#gy-start'), txt('#bm-info')]);
+      ok('…the figure brightens that day\'s muscles', _bmTargets.join() === 'quads,glutes,hams,calves,abs,obliques,lowerback' && bmSelMuscles().join() === _bmTargets.join());
+      ok('…its areas as chips, coloured like the figure', document.querySelectorAll('#bm-info [data-bm-muscle]').length === 7 && $('#bm-info [data-bm-muscle="quads"]').classList.contains('main') && !$('#bm-info [data-bm-muscle="abs"]').classList.contains('main'));
+      ok('the plan: a row per day, Today on Day 6 and Next on Day 1, each with a small figure', document.querySelectorAll('#s-gym .gy-row[data-gy-day]').length === 6
+        && /Today/.test(txt('.gy-row[data-gy-day="day6"] .gy-badge')) && txt('.gy-row[data-gy-day="day1"] .gy-badge') === 'Next' && document.querySelectorAll('#s-gym .gy-row canvas[data-gy-mini]').length === 6);
+      ok('…and a recovery hint on the day whose muscles still recover', /4 muscles still recovering · about/.test(txt('.gy-row[data-gy-day="day6"] .gy-hint')) && !$('.gy-row[data-gy-day="day1"] .gy-hint'), txt('.gy-row[data-gy-day="day6"] .gy-hint'));
+      ok('…Edit plan is on the plan\'s card', !!$('#s-gym .gy-plan #gym-edit-plan'));
+      tap('#bm-info [data-bm-muscle="quads"]');
+      ok('tap a muscle: when it is ready, when it was trained, and the plan days that train it', _bmSel && _bmSel.k === 'quads' && /Quads/.test(txt('#bm-info .bm-in-h')) && /Last trained today/.test(txt('#bm-info'))
+        && /Ready in about/.test(txt('#bm-info .bm-in-r')) && document.querySelectorAll('#bm-info .gy-mp[data-gy-day]').length === 1 && /Day 6 · Legs & Calf/.test(txt('#bm-info .gy-mp')) && /Free Squats, Leg Press \+3/.test(txt('#bm-info .gy-mp')), txt('#bm-info'));
+      ok('…the figure brightens just that muscle', bmSelMuscles().join() === 'quads');
       tap('[data-bm-clear]');
-      ok('…and ✕ goes back to the summary', _bmSel === null && /Recovering:/.test(document.getElementById('bm-info').textContent));
+      ok('…✕ goes back to the day\'s muscles', _bmSel === null && document.querySelectorAll('#bm-info [data-bm-muscle]').length === 7);
       bmSelect({ t: 'm', k: 'triceps' });
-      ok('a never-trained muscle says which group would fill it in', /Tick a Triceps &amp; Wrist exercise/.test(document.getElementById('bm-info').innerHTML) && /Not trained yet/.test(document.getElementById('bm-info').textContent), document.getElementById('bm-info').textContent);
-      bmSelect(null);
-      ok('Stats ▸ Time has the muscle map line and the way in', (() => { dashTab = 'time'; navigateTo('dash'); return !!document.querySelector('#s-dash .bm-mini [data-bm-open]'); })());
+      ok('a never-trained muscle says so, and which day would train it', /Not trained yet/.test(txt('#bm-info .bm-in-r')) && !$('#bm-info .bm-bar') && $('#bm-info .gy-mp').dataset.gyDay === 'day2', txt('#bm-info'));
+      tap('#bm-info .gy-mp[data-gy-day="day2"]');
+      ok('…tapping that day opens its workout, the same figure on top with the day\'s muscles', gymView === 'day' && gymDayId === 'day2' && !!$('#s-gym .gy-now #bm-stage') && _bmTargets.join() === 'triceps,forearms,obliques'
+        && document.querySelectorAll('#s-gym .gy-now .gy-chip').length === 3 && /Each tick lights up its muscles/.test(txt('.gy-now-l')) && _bmSel === null, txt('.gy-now'));
+      bmSelect({ t: 'm', k: 'chest' });
+      ok('…where a tap on the figure changes nothing', _bmSel === null);
+      tap('[data-ex-toggle="triceps-0"]'); tap('[data-ex-toggle="triceps-1"]');
+      ok('ticking lights the muscles up: they turn "just trained" on the figure and in the chips', _bmModel.muscles.triceps.state === 'recovering' && bmPlanColors(_bmModel, _bmTargets).triceps === bmColor(_bmModel.muscles.triceps)
+        && bmPlanColors(_bmModel, _bmTargets).triceps !== BM_READY && $('.gy-now .gy-chip.lit') && document.querySelectorAll('.gy-now .gy-chip.lit').length === 2 && txt('.gy-now-l') === '2 of 3 muscles lit' && txt('.gy-now .big') === '2/16', [txt('.gy-now-l'), txt('.gy-now .big')]);
+      tap('#gym-save');
+      ok('Finish workout: back to the plan, the top card on today\'s day with its count, Next moves on', gymView === 'home' && /Day 2 · Triceps & Wrist/.test(txt('.gy-title')) && txt('#gy-start') === 'Continue workout · 2/16'
+        && txt('.gy-row[data-gy-day="day3"] .gy-badge') === 'Next' && /Worked today: Triceps and forearms/.test(txt('#bm-info')) && /^In progress/.test(txt('.gy-label')), [txt('.gy-title'), txt('#gy-start'), txt('#bm-info')]);
+      // the body suggests a day: chest ticked yesterday on Day 6, so Day 1 (chest) is up next but chest still recovers
+      localStorage.setItem('dp.gym', JSON.stringify({ [addDays(T, -1)]: { done: { 'day6/chest-0': true }, log: {} } }));
+      localStorage.setItem('dp.gymAt', '{}');
+      navigateTo('gym');
+      ok('up next with a main muscle still recovering: says so, and offers the next day that is ready', /^Up next/.test(txt('.gy-label')) && /Day 1 · Chest/.test(txt('.gy-title')) && txt('#gy-start') === 'Start workout'
+        && /Chest still recovering · about/.test(txt('#bm-info')) && $('[data-gy-pick="day2"]') && /Or Day 2 · Triceps & Wrist: its muscles are ready/.test(txt('[data-gy-pick="day2"]')), [txt('#bm-info'), txt('.gy-alt')]);
+      tap('[data-gy-pick="day2"]');
+      ok('…picking it puts it on top, with the way back', /^Your pick/.test(txt('.gy-label')) && /Day 2 · Triceps & Wrist/.test(txt('.gy-title')) && _bmTargets[0] === 'triceps' && /Day 1 · Chest is next in your plan/.test(txt('[data-gy-pick=""]'))
+        && txt('.gy-row[data-gy-day="day1"] .gy-badge') === 'Next');
+      tap('[data-gy-pick=""]');
+      ok('…and back', /^Up next/.test(txt('.gy-label')) && /Day 1 · Chest/.test(txt('.gy-title')) && _gyPick === null);
+      ok('the Stats line still opens the Gym', (() => { dashTab = 'time'; navigateTo('dash'); return !!document.querySelector('#s-dash .bm-mini [data-bm-open]'); })());
       tap('[data-bm-open]');
-      ok('…which opens the Gym screen at the card', document.getElementById('s-gym').classList.contains('on') && !!document.getElementById('bm-card'));
+      ok('…at its top card', document.getElementById('s-gym').classList.contains('on') && !!document.getElementById('bm-card'));
       localStorage.setItem('dp.gym', '{}');
       ok('no gym days: Stats stays quiet about it', (() => { dashTab = 'time'; navigateTo('dash'); return !document.querySelector('#s-dash .bm-mini'); })());
+      navigateTo('gym');
+      ok('no gym days: Day 1 up next, and the card says how the body fills in', /^Up next/.test(txt('.gy-label')) && /Day 1 · Chest/.test(txt('.gy-title')) && /Tick exercises as you go/.test(txt('#bm-info')) && !$('.gy-hint'));
     } finally {
-      _bmSel = selSnap; gymView = gvSnap; gymDate = gdSnap; dashTab = dtSnap;
+      _bmSel = selSnap; gymView = gvSnap; gymDate = gdSnap; dashTab = dtSnap; gymDayId = gidSnap; _gyPick = null; window.toast = toastSnap;
       keys.forEach(k => { if (snap[k] != null) localStorage.setItem(k, snap[k]); else localStorage.removeItem(k); });
       navigateTo('today');
     }

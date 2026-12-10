@@ -374,11 +374,10 @@ textarea { resize: vertical; min-height: 64px; }
 .progress-ring .big { font-family: var(--font-display); font-size: 30px; font-weight: 750; letter-spacing: -1px; }
 .edit-toggle { background: none; border: 1px solid var(--border); color: var(--text-dim); border-radius: 9px; padding: 6px 12px; font-size: 12.5px; cursor: pointer; font-family: inherit; }
 
-/* Gym home: 6 day labels (history-list style) */
+/* Gym home: the plan's days (history-list style) */
 .day-row { display: flex; align-items: center; gap: 13px; padding: 14px 2px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .15s; }
 .day-row:last-child { border-bottom: none; }
 .day-row:active { background: rgba(255, 255, 255, .03); }
-.day-dot { width: 42px; height: 42px; flex: 0 0 auto; border-radius: 13px; display: grid; place-items: center; font-size: 20px; box-shadow: 0 3px 12px rgba(0, 0, 0, .3); }
 .day-info { flex: 1; min-width: 0; }
 .day-name { font-family: var(--font-display); font-size: 15px; font-weight: 650; letter-spacing: -.2px; }
 .day-sub { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
@@ -386,12 +385,83 @@ textarea { resize: vertical; min-height: 64px; }
 .day-go { color: var(--text-faint); font-size: 22px; flex: 0 0 auto; }
 .back-btn { background: none; border: none; color: var(--accent-ink); font-size: 14.5px; font-weight: 600; cursor: pointer; font-family: inherit; padding: 6px 2px 12px; }
 
-/* Gym ▸ Muscle map: the 3D figure (body3d.js), its summary, legend and group list */
+/* Gym (2026-12-10): one story. The top card is the day up next on the body (its muscles bright,
+   in recovery colours), the plan below lists each day with its muscles on a small figure. */
+.gy-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.gy-label { font: 700 11.5px/1 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); }
+.gy-date { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-input); color: var(--text-dim); font: 600 12.5px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
+.gy-date input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; margin: 0; cursor: pointer; }
+.gy-title { margin-top: 9px; font: 700 21px/1.2 var(--font-display); letter-spacing: -.4px; color: var(--text); }
+.gy-sub { margin-top: 3px; font-size: 12.5px; line-height: 1.4; color: var(--text-dim); }
+.gy-streak { color: var(--text-dim); letter-spacing: .02em; text-transform: none; font-weight: 600; }
+/* the figure and, beside it, the day's muscles: the list is the figure's caption */
+.gy-body { display: flex; gap: 10px; align-items: flex-start; margin-top: 8px; }
+.gy-fig { flex: 0 0 47%; min-width: 0; }
+.gy-hero .bm-stage { height: 250px; margin: -2px -6px 0 -10px; }
+.gy-hero .seg-row.bm-seg { margin-top: 4px; }
+.gy-hero .bm-seg .seg-btn { min-width: 0; padding: 7px 12px; font-size: 12px; }
+.gy-side { flex: 1 1 auto; min-width: 0; padding-top: 6px; }
+.gy-side-h { font: 700 11px/1 var(--font-ui); letter-spacing: .07em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 4px; }
+.gy-side .bm-in-l { font-size: 13px; line-height: 1.4; margin-top: 8px; }
+.gy-side .bm-in-h { align-items: center; }
+.gy-side .bm-in-h b { font-size: 16px; }
+.gy-side .bm-in-h .bm-x { margin-left: auto; }
+.gy-side .bm-bar { margin: 6px 0 6px; }
+.gy-load { margin-top: 4px; font-size: 12px; line-height: 1.4; color: var(--text-dim); }
+.gy-hero .bm-legend { justify-content: space-between; margin-top: 10px; }
+.gy-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.gy-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text); font: 600 12.5px/1 var(--font-ui); cursor: pointer; }
+.gy-chip:not(.main) { color: var(--text-dim); font-weight: 500; }
+.gy-chip i { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; }
+.gy-chip i.none { background: transparent; border: 1.5px dashed var(--text-faint); }
+.gy-side .gy-chips { flex-direction: column; gap: 0; }
+.gy-side .gy-chip { width: 100%; min-height: 30px; padding: 0 2px; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: none; font-size: 13.5px; text-align: left; }
+.gy-side .gy-chip i { width: 10px; height: 10px; }
+.gy-ok { color: var(--good-ink); font-weight: 600; }
+.gy-wait { color: var(--warn-ink); font-weight: 600; }
+.gy-done { color: var(--text); font-weight: 600; }
+.gy-hero > .btn { margin-top: 12px; }
+.gy-alt { display: block; width: 100%; margin-top: 6px; padding: 10px 4px 2px; border: 0; background: none; color: var(--accent-ink); font: 600 13px/1.35 var(--font-ui); text-align: center; cursor: pointer; }
+.gy-mp-h { margin: 12px 0 2px; }
+.gy-mp { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 46px; padding: 6px 0; border: 0; border-top: 1px solid var(--border); background: none; color: var(--text); text-align: left; font: 600 13px/1.3 var(--font-ui); cursor: pointer; }
+.gy-mp-n { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.gy-mp-x { font-weight: 400; font-size: 11.5px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gy-mp .day-go { font-size: 20px; }
+.gy-plan-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.card .gy-plan-h h2 { margin: 0; }
+.gy-edit { flex: 0 0 auto; position: relative; border: 0; background: none; color: var(--accent-ink); font: 600 13px/1 var(--font-ui); padding: 12px 2px 12px 10px; cursor: pointer; }
+.gy-row { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--border); color: inherit; text-align: left; font: inherit; }
+.gy-row:last-child { border-bottom: 0; }
+.gy-row .day-name, .gy-row .day-sub, .gy-hint { display: block; }
+.gy-hint { margin-top: 3px; font-size: 12px; font-weight: 600; color: var(--warn-ink); }
+.gy-badge { display: inline-block; font: 700 10.5px/1 var(--font-ui); letter-spacing: .02em; color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 14%, transparent); padding: 3px 7px; border-radius: 999px; margin-left: 4px; vertical-align: 2px; }
+.gy-badge.today { color: var(--good-ink); background: color-mix(in srgb, var(--good) 15%, transparent); }
+.gy-mini { position: relative; width: 46px; height: 56px; flex: 0 0 auto; border-radius: 13px; background: color-mix(in srgb, var(--gc) 13%, var(--bg-input)); border: 1px solid color-mix(in srgb, var(--gc) 30%, transparent); display: grid; place-items: center; overflow: hidden; }
+.gy-mini canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gy-mini-e { font-size: 20px; }
+.gy-mini.drawn .gy-mini-e { display: none; }
+.gy-note { margin: 0 6px 4px; line-height: 1.45; }
+/* the workout's own card: the figure beside the count, lit as exercises are ticked */
+.gy-now { display: flex; gap: 10px; align-items: center; }
+.gy-now .bm-stage { flex: 0 0 36%; height: 214px; margin: -6px 0 -6px -8px; }
+.gy-now-t { flex: 1 1 auto; min-width: 0; }
+.gy-now .big { font: 750 30px/1 var(--font-display); letter-spacing: -1px; }
+.gy-now-n { margin-top: 6px; font: 650 15px/1.25 var(--font-display); }
+.gy-now .hint { display: block; margin-top: 3px; }
+.gy-now .gy-chips { margin: 10px 0 0; gap: 5px; }
+.gy-now .gy-chip { min-height: 24px; padding: 0 8px; font-size: 11.5px; font-weight: 500; cursor: default; color: var(--text-dim); }
+.gy-now .gy-chip.lit { color: var(--text); font-weight: 650; }
+.gy-now-l { margin-top: 8px; font-size: 12.5px; line-height: 1.4; color: var(--text-dim); }
+
+/* Gym ▸ the body figure (body3d.js): the stage, Front/Back, legend and the info panel */
 .bm-stage { position: relative; height: 300px; margin: -4px -8px 0; }
 .bm-cv { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; }
 .bm-cv:active { cursor: grabbing; }
-.bm-card.nofig .bm-stage, .bm-card.nofig .bm-seg, .bm-card.flat .bm-seg { display: none; }
+.bm-card.nofig .bm-stage, .bm-card.nofig .bm-seg, .bm-card.nofig .bm-legend, .bm-card.flat .bm-seg { display: none; }
 .bm-card.flat .bm-stage { height: 280px; }
+.gy-hero.flat .bm-stage { height: 230px; }
+.gy-hero.nofig .gy-fig { display: none; }
+.gy-now.flat .bm-stage { height: 200px; }
 .seg-row.bm-seg { width: max-content; margin: 6px auto 0; }
 .bm-seg .seg-btn { min-width: 84px; }
 .bm-info { min-height: 72px; margin-top: 12px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--bg-input); border: 1px solid var(--border); }
@@ -410,21 +480,7 @@ textarea { resize: vertical; min-height: 64px; }
 .bm-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .bm-legend i { width: 10px; height: 10px; border-radius: 50%; }
 .bm-legend i.grad { width: 30px; border-radius: 99px; background: linear-gradient(90deg, #f87171, #fbbf24, #34d399); }
-.bm-legend i.faint, .bm-dot.none { background: transparent; border: 1.5px dashed var(--text-faint); }
-.bm-list { margin-top: 12px; border-top: 1px solid var(--border); }
-.bm-list > summary { display: flex; align-items: center; justify-content: space-between; min-height: 46px; list-style: none; cursor: pointer; font-weight: 600; font-size: 13.5px; }
-.bm-list > summary::-webkit-details-marker { display: none; }
-.bm-list > summary::after { content: '▾'; color: var(--text-dim); margin-left: 8px; }
-.bm-list[open] > summary::after { content: '▴'; }
-.bm-list > summary .hint { margin-left: auto; }
-.bm-row { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 50px; padding: 6px 6px; border: 0; border-top: 1px solid var(--border); background: none; color: var(--text); text-align: left; font: 400 14px/1.3 var(--font-ui); cursor: pointer; }
-.bm-row.on { background: var(--bg-input); border-radius: 10px; }
-.bm-dot { flex: 0 0 auto; width: 12px; height: 12px; border-radius: 50%; }
-.bm-rn { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.bm-rn > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
-.bm-rs { font-size: 12px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bm-rr { flex: 0 0 auto; font: 600 12.5px/1 var(--font-ui); color: var(--text-dim); }
-.card .bm-note { margin: 12px 2px 0; line-height: 1.45; color: var(--text-dim); }
+.bm-legend i.faint { background: transparent; border: 1.5px dashed var(--text-faint); }
 .bm-mini .bm-in-l { margin-bottom: 12px; }
 
 /* Gym group chips */

@@ -3,15 +3,17 @@
    muscle on a neutral mannequin (head, neck, joints, hands and feet). app.js loads this file
    the first time the map is shown, and colours each muscle from its recovery model.
      Body3D.create(canvas, { reduced }) → viewer, or null when WebGL is not available
-     Body3D.draw2D(canvas, colors, selected) → a flat front and back view (the fallback)
+     Body3D.draw2D(canvas, colors, selected, dim) → a flat front and back view (the fallback,
+       and the Gym plan's small figures)
      Body3D.pick2D(canvas, x, y) → the muscle under a tap on that flat view
-   viewer: setColors({ muscle: '#hex' | null }), setSelected([muscles]), setTheme(),
+   viewer: setColors({ muscle: '#hex' | null }), setSelected([muscles], dim), setTheme(),
            view('front' | 'back'), onPick(fn), resize(), canvas.
+   dim (0..1, default 0.62): how far the muscles NOT selected fade toward the figure's own tone.
    The render loop runs only while something moves AND the canvas is on screen AND the app
    is in the foreground; otherwise one frame is drawn when needed. */
 (function () {
   'use strict';
-  const PI = Math.PI, FOV = 26 * PI / 180, DIST = 4.05, CY = 0.89;
+  const PI = Math.PI, FOV = 26 * PI / 180, DIST = 4.05, CY = 0.89, DIM = 0.62;
 
   // ---- small vector / 3x3 matrix helpers (matrices column-major, like WebGL) ----
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -187,7 +189,7 @@ void main() {
     }
     if (!init()) return null;
 
-    let colors = {}, sel = new Set(), theme = themeOf(canvas), pickFn = null, settleFn = null;
+    let colors = {}, sel = new Set(), dim = DIM, theme = themeOf(canvas), pickFn = null, settleFn = null;
     let yaw = opts.reduced ? -0.42 : -0.55, pitch = 0.1, target = null, vel = 0, auto = !opts.reduced;
     let visible = false, running = false, dirty = true, last = 0, W = 0, H = 0, frame = 0;
     const reduced = !!opts.reduced;
@@ -229,7 +231,7 @@ void main() {
       for (const p of PARTS) {
         bind(p.b || 0);
         let c = p.m ? (hex(colors[p.m]) || theme.faint) : theme.skin;
-        if (p.m && sel.size && !sel.has(p.m)) c = mix3(c, theme.faint, 0.62);   // the picked muscle stands out
+        if (p.m && sel.size && !sel.has(p.m)) c = mix3(c, theme.faint, dim);   // the picked muscles stand out
         gl.uniformMatrix3fv(U.uR, false, new Float32Array(p.R));
         gl.uniform3fv(U.uS, p.s); gl.uniform3fv(U.uT, p.c); gl.uniform1f(U.uK, p.k);
         gl.uniform3fv(U.uC, c); gl.uniform1f(U.uH, p.m && sel.has(p.m) ? 1 : 0);
@@ -318,7 +320,7 @@ void main() {
     return {
       canvas,
       setColors(c) { colors = Object.assign({}, c || {}); redraw(); },
-      setSelected(list) { sel = new Set((list || []).filter(Boolean)); redraw(); },
+      setSelected(list, d) { sel = new Set((list || []).filter(Boolean)); dim = d == null ? DIM : d; redraw(); },
       setTheme() { theme = themeOf(canvas); redraw(); },
       view(side) {   // 'front' | 'back' | a yaw in radians
         const base = side === 'back' ? PI : side === 'front' ? 0 : +side || 0;
@@ -356,18 +358,19 @@ void main() {
     });
     return { w, h, list: out };
   }
-  function draw2D(canvas, colors, selected) {
+  function draw2D(canvas, colors, selected, dim) {
     const g = canvas.getContext && canvas.getContext('2d'); if (!g) return false;
     const dpr = Math.min(window.devicePixelRatio || 1, 3), F = flat(canvas), th = themeOf(canvas), sel = new Set(selected || []);
+    const lw = F.h < 120 ? 0.45 : 1, dm = dim == null ? DIM : dim;   // a thumbnail-sized figure gets hairlines
     canvas.width = Math.round(F.w * dpr); canvas.height = Math.round(F.h * dpr);
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, F.w, F.h);
     const rgb = c => `rgb(${c.map(v => Math.round(v * 255)).join(',')})`;
     F.list.forEach(e => {
       let c = e.p.m ? (hex(colors && colors[e.p.m]) || th.faint) : th.skin;
-      if (e.p.m && sel.size && !sel.has(e.p.m)) c = mix3(c, th.faint, 0.62);
+      if (e.p.m && sel.size && !sel.has(e.p.m)) c = mix3(c, th.faint, dm);
       g.beginPath(); g.ellipse(e.x, e.y, e.r1, e.r2, e.ang, 0, 2 * PI);
       g.fillStyle = rgb(c); g.fill();
-      g.lineWidth = e.p.m && sel.has(e.p.m) ? 2 : 0.8;
+      g.lineWidth = (e.p.m && sel.has(e.p.m) ? 2 : 0.8) * lw;
       g.strokeStyle = e.p.m && sel.has(e.p.m) ? (th.dark ? '#ffffff' : '#1a2340') : rgb(mix3(th.bg, c, 0.55));
       g.stroke();
     });
