@@ -7,6 +7,17 @@
 - Google Fit: its APIs are shut down; Fit and band apps write to Health Connect, so Daylog reads Health Connect only.
   +2 async tests.
 
+## 2026-12-10 — Play: 127 in the library as an internal DRAFT (unlocks the declaration forms)
+
+- Kishore filled the Location permissions form (Live tracking) and opened Health apps: step 2 listed only the 6
+  permissions already on Play, with no way to add the 7 band types. Cause: the declaration forms only list
+  permissions of bundles in the Play library, and every earlier API upload of 127/128 failed at commit (edit discarded).
+- FIX: `play.mjs upload ../builds/Daylog-127.aab --track internal --draft` committed (a draft release is not checked
+  against the declarations). 127 is now in the library; the forms show its permissions. Nothing is rolled out.
+- GOTCHA: to unlock a declaration form for new permissions, upload the build as a DRAFT first, fill the forms,
+  send for review, then release a higher versionCode (130) to production.
+- Paste file for Health apps step 2: `store/PASTE-6-health-permissions-127.txt` (short texts, max 234 chars; box limit is 10000).
+
 ## 2026-12-10 — Native 129 to Play PRODUCTION by API (Claude); Trips / recorder / band data wait for 2 Console forms
 
 - Kishore: "you have access, upload it yourself". 127 → 403 "must let us know whether your app uses any Foreground
