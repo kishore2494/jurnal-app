@@ -1,3 +1,16 @@
+## 2026-12-10 — Trader status: NON-TRADER declared; EEA + UK removed (in review with 130)
+
+- Kishore: "go with non-trader, do it yourself". Done in the Console over CDP:
+  - Production AND Closed testing (Alpha, 110) countries: removed 31 (EU 27 + Iceland, Liechtenstein, Norway, UK);
+    178 → 147. Sending it RESTARTED the 130 review (Play warns: "cancel and restart this review"); all changes now in
+    one review: 130 full rollout + countries (both tracks) + Health apps declaration (+ FGS declaration noted).
+  - Manage account ▸ Account details ▸ About you ▸ Declare status ▸ "This is a non-trader account" ▸ consent ▸ Confirm.
+    Status now "Non-trader".
+- CORRECTION to the earlier advice: legal name, email and address are shown under "App support" on Play for EVERY
+  status, and were ALREADY public on the Daylog listing (accounts that take payments). Non-trader only avoids the
+  public PHONE number. To change the shown address, change the Google payments profile address (must be a real legal one).
+- Open testing has no release (nothing distributed). Internal testing has no country list.
+
 ## 2026-12-10 — Trader status: recommendation to Kishore (decision pending)
 
 - Google (answer/17594752, read 10 Dec): declaration required for ALL accounts by 1 Feb 2027, else update blocks and
