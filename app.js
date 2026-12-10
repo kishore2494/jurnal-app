@@ -15440,11 +15440,22 @@ async function bandStateRefresh() {
   finally { _bandBusy = false; }
   renderSettingsIfShown();
 }
+/* 2026-12-10: Android 9–13 has no Health Connect until it is installed from the Play Store (Android 14+ has
+   it built in, under Settings, with no launcher icon). The plugin says so (healthConnectNeedsUpdate =
+   SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED: missing or too old). Before, the Sync button only said
+   "Enable Health Connect" with no way to get it; now the toast has an Install button that opens its
+   Play Store page (Google's own onboarding link). Only on an explicit tap, never from a silent sync. */
+var HC_STORE_ID = 'com.google.android.apps.healthdata';
+function hcInstallOffer() {
+  const url = nativeShell() ? 'market://details?id=' + HC_STORE_ID + '&url=healthconnect%3A%2F%2Fonboarding'
+    : 'https://play.google.com/store/apps/details?id=' + HC_STORE_ID;
+  undoToast('Health data comes through Health Connect. Install or update it from the Play Store.', () => { try { window.location.href = url; } catch (e) {} }, 'Install');
+}
 async function bandAsk() {
   const P = bandPlugin(), hc = hcPlugin(); if (!P) return;
   try {
     const a = hc && hc.isAvailable ? await hc.isAvailable() : null;
-    if (a && a.healthConnectNeedsUpdate) { toast('Update Health Connect on your phone first', true); return; }
+    if (a && a.healthConnectNeedsUpdate) { hcInstallOffer(); return; }
     if (a && a.healthConnect === false) { toast("Health Connect isn't available on this phone", true); return; }
     const r = await P.requestBandPermissions();
     if (r) _bandState = r;
@@ -15568,7 +15579,8 @@ async function syncHealth(opts) {
   const hc = hcPlugin();
   if (!hc) { if (!opts.silent) toast('Health sync works in the installed app', true); return null; }
   try {
-    if (hc.isAvailable) { const a = await hc.isAvailable(); if (a && a.available === false) { if (!opts.silent) toast('Enable Health Connect on your phone first', true); return null; } }
+    if (hc.isAvailable) { const a = await hc.isAvailable(); if (a && a.available === false) { if (!opts.silent) toast('Enable Health Connect on your phone first', true); return null; }
+      if (a && a.healthConnectNeedsUpdate && !opts.silent) { hcInstallOffer(); return null; } }
     // Permission prompt only on EXPLICIT sync — the native side may open a system
     // settings page, which must never happen from a silent background sync.
     if (!opts.silent && hc.requestPermissions) {

@@ -1,3 +1,12 @@
+## 2026-12-10 — v294: Install button when Health Connect is missing (Android 9–13)
+
+- Kishore's band is a **Pebble QoRe**; its app writes to Health Connect. He could not find a Health Connect app:
+  on Android 14+ it is built into Settings (no launcher icon); on 9–13 it is a Play Store app. Before, an explicit
+  Sync / Band data with it missing said "Enable/Update Health Connect" with no way to get it. Now `hcInstallOffer()`
+  shows a toast with **Install** (market:// link with Google's healthconnect://onboarding), only on explicit taps.
+- Google Fit: its APIs are shut down; Fit and band apps write to Health Connect, so Daylog reads Health Connect only.
+  +2 async tests.
+
 ## 2026-12-10 — Native 129 to Play PRODUCTION by API (Claude); Trips / recorder / band data wait for 2 Console forms
 
 - Kishore: "you have access, upload it yourself". 127 → 403 "must let us know whether your app uses any Foreground

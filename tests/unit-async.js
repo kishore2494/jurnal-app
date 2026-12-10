@@ -2356,6 +2356,16 @@
       delete HC.requestBandPermissions; toasts.length = 0;
       bandToggle();
       ok('switch: an older Play build cannot turn it on; it says to update', autoTrackCfg().band === false && toasts.some(m => /needs the latest Daylog update/.test(m)), toasts);
+      // 2026-12-10: Android 9–13 without Health Connect installed → an Install button, on an explicit Sync only
+      HC.isAvailable = () => Promise.resolve({ available: true, screenTime: true, healthConnect: false, healthConnectNeedsUpdate: true });
+      setAT({ on: true }); document.getElementById('toast').className = 'toast'; const c0 = calls.length;
+      const r1 = await syncHealth({ silent: false });
+      const tb = document.querySelector('#toast.show .toast-undo');
+      ok('hc install: an explicit sync without Health Connect offers Install, and reads nothing', r1 === null && !!tb && tb.textContent === 'Install' && /Health Connect/.test(document.getElementById('toast').textContent) && calls.length === c0);
+      document.getElementById('toast').className = 'toast';
+      await syncHealth({ silent: true });
+      ok('hc install: …a silent sync never shows it', !document.querySelector('#toast.show .toast-undo'));
+      delete HC.isAvailable;
     } catch (e) { fail++; R.push('FAIL the band data async tests threw: ' + (e && e.stack || e)); }
     finally {
       window.toast = tSnapB; _bandState = null; settingsPage = spSnapB;
