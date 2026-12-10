@@ -1,3 +1,14 @@
+## 2026-12-10 — v293 LIVE: Gym redesign (plan + 3D body as one screen) + band data web side
+
+- Kishore: "do what is best, merge, deploy; I'll look and say keep or revert". Gym questions decided by Claude:
+  up-next follows plan order (with the "ready day" offer), figure turns once then rests, What's new w48 added,
+  14+-day grey only in the tap view. Merged both agent branches (log.md conflicts kept both), tag web-v293.
+- Checks: 4 timezones 3133 passed (UTC), all 11 check-*.mjs, local 360x800 smoke (Gym, Stats ▸ Health),
+  live v293 / w48 with no console errors. Revert path: `git revert` the two merges 8ead845 + 3916b7d, or redeploy web-v292.
+- Play: the 403-FGS commit means the API's 126 upload was NOT kept in the library (edit discarded); Kishore uploads
+  the .aab file himself. Recommended first Console release = **127** (contains 125+126), after the Health apps
+  declaration (store/play-health-connect-127.md; privacy.html with the new bullet is now live).
+
 ## 2026-12-10 — v292 LIVE: Trips card on the Log screen + one-time fingerprint/face offer
 
 - Kishore said "deploy". Tag web-v292 on both repos; all checks + 4-timezone tests passed. The other session's
