@@ -468,6 +468,44 @@ after `end TRIPS`), styles.css "Screen time" block, native `ScreenTimeCore.java`
   safety: data handled only on the phone is not "collected" in Google's definition, so probably no change — Kishore
   to confirm before 126 goes to production (App activity ▸ App interactions / Installed apps would be the rows).
 
+## Band data — more Health Connect types (built 2026-12-10, NOT deployed; the Play app needs native build 127)
+
+For Kishore's screenless band (and any band, ring or watch that writes to Health Connect). Branch
+`worktree-agent-ae86f0084f2940823`, not merged.
+
+- **Switch:** Settings ▸ Auto-tracking ▸ "⌚ Band data" (`autoTrack.band`, default **off**). Turning it on is the
+  only thing that asks Health Connect for the new types, so nobody gets a surprise permission sheet. The row then
+  lists "Allowed" / "Not allowed", with "Ask again" (`#band-ask`) and "Open Health Connect" (`#band-hc`, the
+  app's own Health Connect permission page). Toast after asking: "Band data: N of M allowed", or "Nothing
+  allowed. To choose later: Open Health Connect". The list refreshes when you come back to the app.
+- **Older Play build (≤ 126):** the row says "Needs the latest Daylog update from the Play Store" and stays off.
+  If a restored backup has it on, it can still be turned off. In a browser: a note that the band is read by the
+  Android app.
+- **Types:** resting heart rate, HRV (RMSSD), blood oxygen, breathing rate, skin temperature (only where the
+  phone's Health Connect supports it; not on Android 14), active calories, VO₂ max. **Sleep stages** (deep,
+  light, REM, awake) come from the sleep permission already granted, so they show whenever Sleep is on.
+- **Stored** per day in `dp.health` as `rhr, hrv, spo2, resp, skinT, akcal, vo2, slDeep, slLight, slRem,
+  slAwake` (minutes). Impossible values are dropped (e.g. resting HR outside 25–150). Not in the Sheet sync;
+  in backups. A type that is later refused leaves past days alone and stops filling new ones.
+- **Log ▸ Health card:** one extra line only, the recovery line (below).
+- **Recovery line** (Log card, Stats, day page): the day's resting heart rate and HRV against your own median of
+  the 28 days before (needs 7 days with a reading; until then "Recovery: learning your usual · N more to go").
+  Within one standard deviation (at least 2 bpm or 10 % of HRV) = "About your usual"; lower resting HR / higher
+  HRV = "More recovered than usual"; the other way = "Less recovered than usual"; one each way = "Mixed
+  signals". Shows the numbers ("Resting HR 55 bpm · usual 60"). No score, no colours that shout; a "How is
+  this worked out?" fold explains it and says it is not medical advice.
+- **Stats ▸ Health:** "Sleep stages" card (average bar + one column per night, up to 31 nights; deep #4f46e5,
+  light #60a5fa, REM #c084fc, awake #f59e0b); "Band data" card with averages, ranges, line charts for resting
+  HR and HRV (own scale, dashed median, gaps kept), VO₂ max marked as the band's estimate.
+- **Day page:** a "Sleep & body" section (stage bar, recovery line, the other readings).
+- **Patterns:** "Higher-HRV mornings: energy +X", resting HR vs mood, deep sleep vs energy, and the matching
+  correlations, all behind the usual honesty floor: at least 6 days on each side of the split and a difference
+  of at least 2 standard errors and 0.5 points.
+- **Code:** app.js block after `healthFor()` (`BAND_TYPES`, `healthExtraFields`, `bandReadiness`,
+  `bandStatsHTML`, `bandDayHTML`, `healthSplit`); `syncHealth` passes `band: !!at.band`; styles.css "build 127:
+  band data". Native side: architecture.md ▸ Native shell. Privacy text updated (privacy.html, dated 10 Dec
+  2026); Play Console Health-apps text for each new permission: `store/play-health-connect-127.md`.
+
 ## Sealed letters (v270, live since 2026-11-26)
 
 Kishore picked it from the "be different" list (2026-11-26: "yes build sealed letters").

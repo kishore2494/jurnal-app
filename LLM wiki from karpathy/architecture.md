@@ -256,6 +256,23 @@ in `0-9a-zA-Z` (per app only from 5 min, dropped after 120 days); `dp.appmeta` =
 `BACKUP_EXCLUDED`; **none is in the Sheet sync** (unit test checks `pushState`). Settings ▸ Storage counts them
 under Health. Size: the seed's 45 days × 24 apps = 57 KB; per-app hour strings are most of it, hence the 120-day cut.
 
+**Band data (build 127, 2026-12-10, NOT uploaded):** `androidx.health.connect:connect-client` 1.1.0-alpha07 →
+**1.1.0** (`variables.gradle`; needs compileSdk 36 + AGP 8.9.1+, both already true; record constructors now take a
+`Metadata`, `TemperatureDelta.inCelsius`). `HealthReader.kt` keeps the base six permissions (`PERMS`) and adds a
+separate `BAND` set: READ_RESTING_HEART_RATE, READ_HEART_RATE_VARIABILITY, READ_OXYGEN_SATURATION,
+READ_RESPIRATORY_RATE, READ_SKIN_TEMPERATURE (only when `client.features` says FEATURE_SKIN_TEMPERATURE is
+available), READ_ACTIVE_CALORIES_BURNED, READ_VO2_MAX (all in the manifest). Plugin methods:
+`requestBandPermissions()` and `bandPermissionState()` → `{supported, types[], granted[], sleep}` (keys
+restingHeartRate, hrv, spo2, respiratoryRate, skinTemp, activeCalories, vo2Max); `openHealthSettings()` (API 34+:
+the app's page in Health Connect permissions, else Health Connect settings); `day({date, band})` also returns
+`sleepDeepMin/LightMin/RemMin/AwakeMin` (whenever READ_SLEEP is granted; stages clipped to the night window
+d-1 18:00 → d 14:00, from the one data source with the most staged sleep; awake = AWAKE + AWAKE_IN_BED +
+OUT_OF_BED) and, only with `band: true` and the type granted, `restingHeartRate` (day average),
+`hrvRmssdMs`, `spo2Pct`, `respiratoryRate` (night average, else day), `skinTempDeltaC`, `activeCaloriesKcal`
+(day total), `vo2Max` (latest that day); `null` when missing. The base `requestHealthPermissions` is unchanged, so
+existing users see no new sheet. JS detects build 127 by `typeof plugin.requestBandPermissions === 'function'`.
+Build 127 = 126 + this, versionCode 127 / "87".
+
 Because the shell loads the remote URL, **web-only features need no rebuild** (they reach the installed app on next open). Only native-code changes (new plugin, permission, icon) need a Gradle rebuild with JDK 21 (Android Studio's JBR).
 
 ## Deploy

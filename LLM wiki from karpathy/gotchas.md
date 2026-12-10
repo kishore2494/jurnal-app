@@ -575,3 +575,28 @@ internal track.
   off; put it at the end of the line before.
 - **Agent worktrees:** a sub-agent isolated in a worktree may not `Write` files outside it, and its Bash refuses
   heredocs or compound commands that touch paths elsewhere. Write into the session scratchpad, then `cp`.
+
+## Health Connect band data: traps (2026-12-10, build 127)
+
+- **Skin temperature is not a runtime permission on Android 14** (Health Connect there has no such type).
+  Asking for it anyway would fail the whole request, so `HealthReader.bandTypes()` drops it unless
+  `client.features.getFeatureStatus(FEATURE_SKIN_TEMPERATURE)` says available. The UI lists only the `types`
+  that `bandPermissionState()` returns.
+- **Health Connect shows only the types not yet granted.** "Ask again" with one type missing shows a sheet with
+  just that type. On a fresh phone, Health Connect first puts its own "Get started" screen in front of the sheet.
+- **connect-client 1.1.0 API changes:** record constructors need a `Metadata` (`Metadata.manualEntry()` etc.);
+  `TemperatureDelta` is `.inCelsius`, not `.celsius`.
+- **Sleep stages come from one data source.** Two apps writing the same night (phone + band) would double the
+  minutes if summed, so the reader keeps the source with the most deep + light + REM.
+- **End-to-end test on the emulator (works, 2026-12-10):** a release build has no WebView devtools socket, so
+  build `assembleDebug` of the native project (same code, debug key: uninstall the release first, reinstall it
+  after). Write made-up records with a tiny test app (connect-client 1.1.0, WRITE_* permissions granted with
+  `adb shell pm grant <pkg> android.permission.health.WRITE_…`); grant Daylog's READ_* the same way (`pm revoke`
+  kills the app). Then on inbook `adb forward tcp:9229 localabstract:webview_devtools_remote_<pid>`, on the Mac
+  `ssh -N -L 9229:127.0.0.1:9229 inbook`, and `Runtime.evaluate`
+  `Capacitor.Plugins.HealthConnect.day({date, band: true})` over CDP (node 25 has a global WebSocket). The
+  writer project lived in the session scratchpad and was not kept; rebuild it from this description.
+- **Browser checks and the service worker:** a page on a port the service worker already controls keeps serving
+  the old app.js. Unregister it and clear caches first, or serve with `Cache-Control: no-store` on a fresh port.
+- **gstack browse `eval <file>`** resolves a relative path against the daemon's folder (the main checkout), not
+  the worktree. Give the absolute path, or you run main's seed script.

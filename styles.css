@@ -1203,6 +1203,35 @@ body.kbd-open .nav { transform: translateY(120%); pointer-events: none; }
 .health-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 10px; }
 .health-grid .ts-cell { width: auto; }
 
+/* ---------- build 127: band data — recovery line, sleep stages, day-page rows ---------- */
+.hb-ready { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; margin: 0 0 10px; border-radius: 10px;
+  background: var(--bg-input); border-left: 4px solid var(--border-hi, var(--border)); font-size: 13px; line-height: 1.45; min-width: 0; }
+.hb-ready > span { color: var(--text-dim); font-size: 12.5px; overflow-wrap: anywhere; }
+.hb-ready .hb-p { white-space: nowrap; margin-right: 12px; }
+.hb-ready.hb-better { border-left-color: #22c55e; }
+.hb-ready.hb-worse { border-left-color: #f59e0b; }
+.hb-ready.hb-mixed { border-left-color: #a78bfa; }
+.hb-how summary { cursor: pointer; font-size: 13px; color: var(--text-dim); }
+.hb-how p { margin: 6px 0 0; line-height: 1.5; }
+.slst { margin: 2px 0 8px; }
+.slst-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--bg-input); }
+.slst-bar > i { display: block; height: 100%; }
+.slst-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 12.5px; color: var(--text-dim); }
+.slst-leg > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.slst-leg b { color: var(--text); font-weight: 600; }
+.slst-leg small { color: var(--text-faint); }
+.slst .hint { margin-top: 6px; }
+.slst-cols { display: flex; align-items: flex-end; gap: 2px; height: 64px; margin-top: 10px; }
+.slst-col { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; border-radius: 3px; overflow: hidden; }
+.slst-col > i { display: block; width: 100%; }
+.hb-kv { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 14px; border-top: 1px solid var(--border); }
+.hb-kv:first-of-type { border-top: none; }
+.hb-kv b { font-variant-numeric: tabular-nums; text-align: right; }
+.band-note { padding: 0 0 10px; display: flex; flex-direction: column; gap: 6px; }
+.hb-trend { display: flex; flex-direction: column; gap: 2px; color: var(--text-faint); }
+.hb-trend .chart { height: 110px; }
+.hb-ax { font-size: 11px; font-variant-numeric: tabular-nums; }
+
 /* ---------- v114: fluid-layout guards — responsive on ANY screen width ----------
    No device-specific values: grids use minmax(0,1fr) so cells can always shrink,
    headers/rows wrap instead of clipping, media never exceeds its container. */

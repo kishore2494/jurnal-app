@@ -2622,7 +2622,7 @@
        in the push payload. If a future change adds them, this fails before it ships. */
     const s0 = DB.settings(); s0.syncUrl = ''; DB.saveSettings(s0);
     const hSnap = localStorage.getItem('dp.health');
-    localStorage.setItem('dp.health', JSON.stringify({ '2026-01-01': { steps: 9999, hr: 61 } }));
+    localStorage.setItem('dp.health', JSON.stringify({ '2026-01-01': { steps: 9999, hr: 61, rhr: 47, hrv: 83.5, spo2: 96.4, slDeep: 77 } }));
     let captured = null;
     const realFetch = window.fetch;
     window.fetch = (u, o) => { captured = o && o.body; return Promise.resolve({ ok: true }); };
@@ -2634,6 +2634,7 @@
       const sent = JSON.parse(captured);
       ok('Health Connect data is NOT in the sync payload', !('health' in sent));
       ok('and no health reading leaks into it', !/9999|"hr"\s*:\s*61/.test(captured));
+      ok('band data (build 127) stays out of it too', !/83\.5|96\.4|"rhr"|"hrv"|"spo2"|"slDeep"/.test(captured));
       ok('the per-device card shape is not synced', !('cardratio' in sent));
       ok('projects are synced', 'projects' in sent);
       ok('project name tombstones are synced', 'projectnames' in sent);
@@ -8598,6 +8599,144 @@
       KEYS.forEach(k => { if (snap[k] != null) localStorage.setItem(k, snap[k]); else localStorage.removeItem(k); });
       logDate = ld; draft = dr; trackedInfo = ti; tourIdx = tIdx; settingsPage = null; dashTab = 'overview';
       reloadCfg(); show('today');
+    }
+  })();
+
+  /* ---------- Band data (Play build 127, 2026-12-10): native fields → store, stages, recovery,
+     patterns' honesty floor, and where it shows ---------- */
+  (function bandTests() {
+    const KEYS = ['dp.health', 'dp.entries', 'dp.settings'];
+    const snap = {}; KEYS.forEach(k => { snap[k] = localStorage.getItem(k); });
+    const capSnap = window.Capacitor, spSnap = settingsPage, dtSnap = dashTab, drSnap = dashRange;
+    try {
+      // -- native reading → store fields
+      const ex0 = healthExtraFields(null, {});
+      ok('band: no reading, nothing switched on → every extra key present and null', HEALTH_EXTRA_KEYS.every(k => k in ex0 && ex0[k] === null));
+      const raw = { restingHeartRate: 57.6, hrvRmssdMs: 48.26, spo2Pct: 96.44, respiratoryRate: 14.27, skinTempDeltaC: -0.234, activeCaloriesKcal: 512.7, vo2Max: 44.06,
+        sleepDeepMin: 62, sleepLightMin: 221, sleepRemMin: 95, sleepAwakeMin: 18 };
+      const exOff = healthExtraFields(raw, { band: false, sleep: true });
+      ok('band: the switch off stores no band number, but the night\'s stages still come with sleep',
+        BAND_TYPES.every(t => exOff[t.f] === null) && exOff.slDeep === 62 && exOff.slLight === 221 && exOff.slRem === 95 && exOff.slAwake === 18, exOff);
+      const exOn = healthExtraFields(raw, { band: true, sleep: false });
+      ok('band: switched on, each number is kept, rounded to what the band can tell',
+        exOn.rhr === 58 && exOn.hrv === 48.3 && exOn.spo2 === 96.4 && exOn.resp === 14.3 && exOn.skinT === -0.23 && exOn.akcal === 513 && exOn.vo2 === 44.1, exOn);
+      ok('band: sleep off → no stages', HEALTH_STAGE_KEYS.every(k => exOn[k] === null));
+      const bad = healthExtraFields({ restingHeartRate: 300, hrvRmssdMs: 0, spo2Pct: 120, respiratoryRate: 'x', skinTempDeltaC: 12, activeCaloriesKcal: -5, vo2Max: NaN }, { band: true });
+      ok('band: a reading that cannot be true is no reading', BAND_TYPES.every(t => bad[t.f] === null), bad);
+      ok('band: a night with no deep, light or REM is not "staged" (a tracker that only writes asleep)',
+        HEALTH_STAGE_KEYS.every(k => healthExtraFields({ sleepAwakeMin: 40 }, { sleep: true })[k] === null));
+      ok('band: stages adding up to more than a day are dropped', HEALTH_STAGE_KEYS.every(k => healthExtraFields({ sleepDeepMin: 900, sleepLightMin: 600 }, { sleep: true })[k] === null));
+
+      // -- stages
+      const st = sleepStagesOf({ slDeep: 60, slLight: 240, slRem: 90, slAwake: 30 });
+      ok('stages: totals (asleep = deep + light + REM; total adds awake)', st && st.asleep === 390 && st.total === 420 && st.deep === 60, st);
+      ok('stages: an unstaged night → null', sleepStagesOf({ sleepMin: 420 }) === null && sleepStagesOf(null) === null);
+      const av = sleepStagesAvg({ a: { slDeep: 60, slLight: 240, slRem: 90, slAwake: 30 }, b: { slDeep: 100, slLight: 200, slRem: 110, slAwake: 10 }, c: { sleepMin: 400 } }, ['a', 'b', 'c', 'd']);
+      ok('stages: the average night counts only staged nights', av && av.n === 2 && av.deep === 80 && av.rem === 100 && av.awake === 20, av);
+      ok('stages: no staged night → no average', sleepStagesAvg({ c: { sleepMin: 400 } }, ['c']) === null);
+      const bar = sleepStageBarHTML(st);
+      ok('stages: one bar, four labelled parts, minutes and share of sleep, readable by a screen reader',
+        (bar.match(/<i style/g) || []).length === 4 && /Deep <b>1h00m<\/b> <small>15%<\/small>/.test(bar) && /aria-label="Sleep stages: Deep 1h00m, Light 4h00m, REM 1h30m, Awake 29m|aria-label="Sleep stages: Deep 1h00m, Light 4h00m, REM 1h30m, Awake 30m/.test(bar), bar);
+      ok('stages: nothing to draw → empty', sleepStageBarHTML(null) === '');
+
+      // -- baseline and recovery (fixed dates: no dependence on today or the timezone)
+      const D = '2026-03-15', hs = {};
+      for (let i = 1; i <= 30; i++) hs[addDays(D, -i)] = { rhr: 60 + (i % 3) - 1, hrv: 50 + ((i % 5) - 2) * 2 };   // rhr 59–61, hrv 46–54
+      hs[addDays(D, -29)].rhr = 200;   // outside the 28 days: must not count
+      const b = healthBaseline(hs, 'rhr', D);
+      ok('baseline: the 28 days before, the day itself left out', b.n === 28 && b.med === 60, b);
+      hs[D] = { rhr: 999 };
+      ok('baseline: …so today\'s own reading never moves its own usual', healthBaseline(hs, 'rhr', D).med === 60);
+      const few = {}; for (let i = 1; i <= 6; i++) few[addDays(D, -i)] = { rhr: 60 }; few[D] = { rhr: 58 };
+      ok('baseline: fewer than 7 days → no usual yet', healthBaseline(few, 'rhr', D).med === null && healthBaseline(few, 'rhr', D).n === 6);
+      const rdFew = bandReadiness(few, D);
+      ok('recovery: learning while the baseline is short, and says how many days are left', rdFew && rdFew.state === null && rdFew.need === 1, rdFew);
+      ok('recovery: its words say so, without a verdict', /learning your usual/.test(bandReadinessText(rdFew).head) && /1 more/.test(bandReadinessText(rdFew).sub));
+      ok('recovery: no resting HR or HRV that day → nothing at all', bandReadiness(hs, '2026-03-16') === null && bandReadinessText(null) === null);
+      const at = (rhr, hrv) => { hs[D] = { rhr, hrv }; return bandReadiness(hs, D); };
+      ok('recovery: inside the normal swing (1 bpm, 2 ms) reads as usual', at(61, 52).state === 'usual');
+      ok('recovery: the swing has a floor: 2 bpm over a steady 60 is still usual', at(62, 50).state === 'usual');
+      ok('recovery: lower resting HR + higher HRV → better', at(55, 62).state === 'better');
+      ok('recovery: higher resting HR + lower HRV → worse', at(66, 38).state === 'worse');
+      ok('recovery: one up, one down → mixed, not averaged away', at(66, 62).state === 'mixed');
+      hs[D] = { hrv: 62 };
+      ok('recovery: HRV alone still works, and only HRV is shown', bandReadiness(hs, D).state === 'better' && bandReadiness(hs, D).parts.length === 1);
+      hs[D] = { rhr: 55, hrv: 62 };
+      const tx = bandReadinessText(bandReadiness(hs, D));
+      ok('recovery: plain words, the two numbers and their usual values', tx.head === 'More recovered than usual' && /Resting HR <b>55<\/b> bpm · usual 60/.test(tx.sub) && /HRV <b>62<\/b> ms · usual 50/.test(tx.sub), tx);
+      ok('recovery: no fake precision (no score, no percentage)', !/%|score|\/100/i.test(tx.head + tx.sub));
+      ok('recovery: the how-it-works text says it is not medical advice', /not medical advice/.test(BAND_READY_HOW) && /median/.test(BAND_READY_HOW));
+
+      // -- the Patterns floor (healthSplit) and the patterns themselves
+      const E = {}, H = {};
+      for (let i = 0; i < 14; i++) { const d = addDays(D, -i), hi = i % 2 === 0;
+        H[d] = { hrv: hi ? 60 + i : 30 + i }; E[d] = { energy: hi ? 8 + (i % 3) * 0.3 : 5 + (i % 3) * 0.3, mood: 6 }; }
+      const s1 = healthSplit(H, E, 'hrv', 'energy');
+      ok('split: 7 + 7 days on your own median, a clear gap → a finding', s1 && s1.nHi === 7 && s1.nLo === 7 && s1.ok && s1.diff > 2.5, s1);
+      const H5 = {}, E5 = {}; Object.keys(H).slice(0, 10).forEach(d => { H5[d] = H[d]; E5[d] = E[d]; });
+      ok('split: 5 days a side is below the floor → nothing', healthSplit(H5, E5, 'hrv', 'energy') === null);
+      const En = {}; Object.keys(E).forEach((d, i) => { En[d] = { energy: 5 + (i % 4) }; });   // energy unrelated to HRV
+      const s2 = healthSplit(H, En, 'hrv', 'energy');
+      ok('split: a gap inside its own noise is not a finding', s2 && !s2.ok, s2);
+      const Hflat = {}; Object.keys(H).forEach(d => { Hflat[d] = { hrv: 50 }; });
+      ok('split: no spread in the health number → nothing', healthSplit(Hflat, E, 'hrv', 'energy') === null);
+      const Esh = {}; Object.keys(E).forEach(d => { Esh[addDays(d, 1)] = E[d]; });
+      const s3 = healthSplit(H, Esh, 'hrv', 'energy', 1);
+      ok('split: shift 1 compares with the next day', s3 && s3.ok && Math.abs(s3.diff - s1.diff) < 1e-9);
+      localStorage.setItem('dp.health', JSON.stringify(H)); localStorage.setItem('dp.entries', JSON.stringify(E));
+      const pats = computePatterns();
+      ok('patterns: two weeks of band data with a real link → "Higher-HRV mornings"', pats.some(p => /Higher-HRV mornings: energy \+/.test(p.head)), pats.map(p => p.head));
+      localStorage.setItem('dp.health', JSON.stringify(H5)); localStorage.setItem('dp.entries', JSON.stringify(E5));
+      ok('patterns: …and nothing from 10 days', !computePatterns().some(p => /HRV|resting heart|deep sleep/i.test(p.head)));
+
+      // -- where it shows
+      const T0 = todayStr(), HS = {};
+      for (let i = 1; i <= 10; i++) HS[addDays(T0, -i)] = { steps: 6000, rhr: 60, hrv: 50, slDeep: 70, slLight: 230, slRem: 90, slAwake: 20, spo2: 96.5, resp: 14.2, skinT: 0.1, akcal: 400, vo2: 43.2 };
+      HS[T0] = { steps: 4000, rhr: 55, hrv: 63, slDeep: 80, slLight: 220, slRem: 100, slAwake: 15, spo2: 97.1, resp: 13.9, skinT: -0.2, akcal: 120, vo2: 43.4 };
+      localStorage.setItem('dp.health', JSON.stringify(HS)); localStorage.setItem('dp.entries', '{}');
+      const setAT = p => { const s = DB.settings(); s.autoTrack = Object.assign({}, AUTOTRACK_DEF, p); DB.saveSettings(s); };
+      setAT({});
+      ok('band: off by default (existing users see no change)', autoTrackCfg().band === false);
+      ok('Log card: band off → no recovery line', !/hb-ready/.test(healthCardHTML()));
+      setAT({ band: true });
+      const card = healthCardHTML();
+      ok('Log card: band on → one recovery line with resting HR and HRV', (card.match(/class="hb-ready/g) || []).length === 1 && /More recovered than usual/.test(card) && /Resting HR <b>55<\/b>/.test(card), card);
+      ok('Log card: …and no other band number crowds it', !/SpO|VO₂|breath/i.test(card));
+      const day = historyDayHTML(T0);
+      ok('day page: "Sleep & body" with the stage bar, recovery and the band numbers', /Sleep &amp; body/.test(day) && /slst-bar/.test(day) && /hb-ready/.test(day) && /Blood oxygen/.test(day) && /97\.1 %/.test(day) && /−0\.20 °C vs usual/.test(day), day.slice(0, 200));
+      setAT({ band: false });
+      const dayOff = historyDayHTML(T0);
+      ok('day page: band off → stages still (they come with sleep), no band numbers', /slst-bar/.test(dayOff) && !/Blood oxygen|hb-ready/.test(dayOff));
+      setAT({ band: true });
+      dashTab = 'health'; dashRange = 30; renderDash();
+      const dash = document.getElementById('s-dash').innerHTML;
+      ok('Stats ▸ Health: sleep stages, recovery and band averages with trends', /Sleep stages/.test(dash) && /Recovery/.test(dash) && /Band data/.test(dash) && /Resting heart rate/.test(dash) && /HRV/.test(dash) && /How this is worked out/.test(dash));
+      ok('Stats ▸ Health: VO₂ max is called the band\'s estimate', /VO₂ max is your band's estimate/.test(dash));
+      setAT({ band: false }); renderDash();
+      ok('Stats ▸ Health: band off → no band cards', !/Band data|Recovery/.test(document.getElementById('s-dash').innerHTML));
+
+      // -- Settings ▸ Auto-tracking: the browser, an older Play build, build 127
+      setAT({});
+      const track = () => { settingsPage = 'tracking'; renderSettings(); return document.querySelector('#s-settings [data-band-toggle]'); };
+      delete window.Capacitor;
+      let tg = track();
+      ok('settings (browser): a Band data switch, off, usable', !!tg && !tg.disabled && tg.getAttribute('aria-checked') === 'false');
+      window.Capacitor = { Plugins: { HealthConnect: { isAvailable: () => Promise.resolve({}) } } };
+      tg = track();
+      ok('settings (Play build ≤ 126): the switch is greyed out and says it needs the update', !!tg && tg.disabled && /Needs the latest Daylog update/.test(document.getElementById('s-settings').textContent));
+      ok('…and bandPlugin() is null there', bandPlugin() === null);
+      setAT({ band: true }); tg = track();
+      ok('settings (Play build ≤ 126, band on from a restored backup): the switch can still go off', !!tg && !tg.disabled && tg.getAttribute('aria-checked') === 'true');
+      setAT({});
+      window.Capacitor = { Plugins: { HealthConnect: { isAvailable: () => Promise.resolve({}), requestBandPermissions: () => new Promise(() => {}), bandPermissionState: () => new Promise(() => {}) } } };
+      tg = track();
+      ok('settings (build 127): the switch is usable and says it asks only when turned on', !!tg && !tg.disabled && /Asks Health Connect only when you turn it on/.test(document.getElementById('s-settings').textContent));
+      ok('settings (build 127): no permission is asked just by opening the page', !document.getElementById('band-ask'));
+    } catch (e) { fail++; R.push('FAIL band data tests threw: ' + (e && e.stack || e)); }
+    finally {
+      KEYS.forEach(k => { if (snap[k] != null) localStorage.setItem(k, snap[k]); else localStorage.removeItem(k); });
+      window.Capacitor = capSnap; if (window.Capacitor === undefined) delete window.Capacitor;
+      _bandState = null; settingsPage = spSnap; dashTab = dtSnap; dashRange = drSnap;
     }
   })();
 
