@@ -1,3 +1,17 @@
+## 2026-12-12 — v297 LIVE: opening logo screen; phone locked to portrait for tests
+
+- Kishore asked for a premium 1–2 s logo screen so the app feels smooth. index.html paints #splash (inline
+  critical CSS, logo, name, streak/greeting line, loading bar; 4 s failsafe). app.js splashRun: builds Stats and
+  History in the background (their first open becomes a swap), fades out after ≥0.9 s (max 2.5 s), skipped on
+  a re-open in the same session (sessionStorage dp.splashed, BACKUP_EXCLUDED) and in jsdom.
+- Checked on the Realme in portrait with the real 131 build against the live site: white WebView start
+  (~1–2 s, native, needs a native background colour to fix), then the logo screen, then the app. No crash.
+- Testing rule from Kishore: ALWAYS lock the test phone to portrait first. On the Realme, Daylog's launch
+  turns accelerometer_rotation back on; `adb shell wm set-fix-to-user-rotation enabled` + accelerometer_rotation 0
+  + user_rotation 0 keeps it portrait.
+- Deploy note: deploy.sh reported the DISPATCHED Pages build failed, but the push-triggered build succeeded;
+  live app.js/sw.js/index.html all v297.
+
 ## 2026-12-12 — v296 LIVE + native 131 to production (in review)
 
 - Kishore: "do all now, test it in the connected mobile before you push, don't ask". Done in one pass:
