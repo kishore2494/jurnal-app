@@ -28,3 +28,4 @@ last-28-days view against the 28 days before it.
 | 2026-11-28 | last 28d to Nov 28 | Kishore's Play Console screenshots (Home + app dashboard) | | | 137 (+32%) | 86 (+16%) | | | | 146 monthly active devices (+51%) | | | (also: revenue ₹50.0 in 28d; 67 installs on the Nov 21 release) |
 | 2026-11-28 | Oct 30 – Nov 27 | `play.mjs vitals` (Reporting API, first read) | | | | | | | | | | | crash rate: no rows, ANR rate: no rows, crash/ANR reports: 0 |
 | 2026-12-02 | Nov 1 – Nov 27 (27d) | `play.mjs metrics` (bulk reports, first successful read) | 9.1 | 43.5% | 123 user installs (131 device) | | | 129 | | | 0 device uninstalls reported | |
+| 2026-12-12 | Nov 10 – Dec 7 (28d) | `play.mjs metrics` | 10.5 | 39.5% | 131 user installs (135 device) | | | 136 | | | 0 device uninstalls reported | | (mid-test read: listing changed Nov 21; judge Dec 21) |

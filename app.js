@@ -15440,6 +15440,7 @@ function bandStatusHTML() {
   if (!s) { bandStateRefresh(); return `<div class="band-note hint">Checking what Health Connect allows…</div>`; }
   if (s.supported === false) return `<div class="band-note hint">Health Connect needs Android 8 or newer.</div>`;
   const g = new Set(s.granted || []), types = BAND_TYPES.filter(t => (s.types || []).includes(t.k));
+  if (!types.length) return `<div class="band-note hint">This Daylog version cannot read band data yet. Update Daylog from the Play Store, then come back here to choose what to allow.</div>`;   // build 129 ships the switch without the band permissions
   const yes = types.filter(t => g.has(t.k)).map(t => t.l), no = types.filter(t => !g.has(t.k)).map(t => t.l);
   const cap = a => a.length ? a[0].charAt(0).toUpperCase() + a.join(', ').slice(1) : '';
   return `<div class="band-note">

@@ -1,3 +1,15 @@
+## 2026-12-12 — 130 LIVE on production (published 11 Dec); listing mid-test read; band hint
+
+- Play Console: no changes in review, "Last published on December 11, 2026"; production track = 130 (90).
+  Both FGS demo videos trashed from Kishore's work Drive (1YtDqEB3…, 1Po4XuvaF…) as he asked.
+- Kishore saw "Nothing allowed yet" under Band data: his phone ran 129, which has the switch but no band
+  permissions (bandTypes empty). Fix (not deployed): an empty type list now says "update Daylog from the Play
+  Store". With 130 the band types appear; 131 (5 more types) still to upload (Health apps form needs the 5 lines).
+- Listing test mid-read (play.mjs metrics, Nov 10 – Dec 7): visitors 10.5/day (baseline 8.6, +22%), conversion
+  39.5% (baseline 47.1%), user installs 131 (baseline 127 acquisitions): more visitors, lower conversion, installs
+  flat. Window still has 11 pre-change days; final call on 2026-12-21. Row in store/metrics-log.md.
+- Connected test phone = Realme RMX3231 with Play build 122 (not Kishore's daily phone).
+
 ## 2026-12-10 — v295 LIVE: band data for any device (web side of native 131)
 
 - Kishore said "deploy". Tag web-v295 on both repos; all checks + 4-timezone tests passed; other session's
