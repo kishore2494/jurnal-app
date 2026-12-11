@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v296';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v297';   // shown in More ▸ About so you can confirm the build on each device
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
@@ -14567,6 +14567,7 @@ const BACKUP_FLAG_KEYS = ['hapticsOff', 'ringOff', 'throwbackOff', 'moodMeterOff
    must appear in exactly one of BACKUP_KEYS or this one. A key in neither fails the release,
    which is what would have caught the eleven missing in v230, and 'settings' here. */
 const BACKUP_EXCLUDED = [
+  'splashed',                         // sessionStorage: the opening screen already ran in this session
   'tripMap',                          // this phone's choice to load street-map pictures for trips
   'pullFirst',                         // a just-set sync link waiting for its first read — about this install
   // how many times the support ask has been shown here — not data, and a donation buys
@@ -27317,6 +27318,33 @@ navigateTo((_go && RENDER[_go]) ? _go : defaultTab());
 if (_go) history.replaceState(null, '', location.pathname);   // clean the URL so a refresh goes home
 if (needsOnboard()) { document.getElementById('onboard').classList.add('on'); renderOnboard(); }
 else localStorage.setItem('dp.onboarded', '1');   // existing users never see it
+/* Opening screen (12 Dec 2026, Kishore: "a loading page with the logo, 1–2 s, then everything is
+   loaded, so there is no issue in smoothness"). Shown from index.html before anything else paints.
+   While it is up: the streak line, then Stats and History are built in the background (their first
+   open is then a swap, not a 150–750 ms build). Gone after at least 0.9 s and the warm-up, at most
+   2.5 s; at once on a re-open within the same session. */
+function splashDone() {
+  const sp = document.getElementById('splash'); if (!sp) return;
+  sp.classList.add('out'); setTimeout(() => sp.remove(), 360);
+}
+(function splashRun() {
+  const sp = document.getElementById('splash'); if (!sp) return;
+  if (/jsdom/i.test(navigator.userAgent || '')) { sp.remove(); return; }
+  let again = false; try { again = sessionStorage.getItem('dp.splashed') === '1'; sessionStorage.setItem('dp.splashed', '1'); } catch (e) {}
+  if (again) { splashDone(); return; }
+  try { const n = loggedStreak(), h = new Date().getHours(), line = document.getElementById('sp-line');
+    if (line) line.textContent = n > 1 ? `🔥 ${n}-day streak. Keep it going.` : (h < 5 ? 'Still up? Your day is waiting' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'); } catch (e) {}
+  const t0 = performance.now();
+  const warm = [() => { if (!isOn('dash')) renderDash(); }, () => { if (!isOn('history') && typeof renderHistory === 'function') renderHistory(); }];
+  const step = () => {
+    const f = warm.shift(); if (f) { try { f(); } catch (e) {} }
+    if (warm.length) return setTimeout(step, 30);
+    const left = Math.max(0, 900 - (performance.now() - t0));
+    setTimeout(splashDone, Math.min(left, 2500));
+  };
+  requestAnimationFrame(() => setTimeout(step, 60));
+  setTimeout(splashDone, 2500);
+})();
 setupReminders();
 setTimeout(() => { if (localStorage.getItem('dp.onboarded') && !document.getElementById('onboard').classList.contains('on')) showWhatsNewPopup(); }, 1200);
 setTimeout(() => checkReminders(true), 1000);   // catch a reminder you missed while the app was closed

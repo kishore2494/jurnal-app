@@ -39,7 +39,24 @@
     @font-face { font-family: 'Sora'; font-style: normal; font-weight: 600 800;
       font-display: swap; src: url('./fonts/self/sora.woff2') format('woff2'); }
   </style>
-  <link rel="stylesheet" href="styles.css?v=296">
+  <style>
+    #splash{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+      background:radial-gradient(120% 80% at 50% 38%,#1d2547 0%,#0b0f1d 60%,#070a14 100%);color:#fff;transition:opacity .32s ease,transform .32s ease}
+    #splash.out{opacity:0;transform:scale(1.04);pointer-events:none}
+    #splash .sp-glow{position:absolute;width:260px;height:260px;border-radius:50%;top:calc(50% - 190px);
+      background:radial-gradient(circle,rgba(255,140,60,.45),rgba(255,90,140,.18) 45%,transparent 70%);filter:blur(8px);animation:spglow 1.6s ease-in-out infinite alternate}
+    #splash .sp-logo{position:relative;border-radius:24px;box-shadow:0 12px 40px rgba(255,120,60,.35);animation:spin .7s cubic-bezier(.2,1.4,.4,1) both}
+    #splash .sp-name{position:relative;font:800 30px/1 Sora,system-ui,sans-serif;letter-spacing:-.5px;animation:spup .6s .15s ease-out both}
+    #splash .sp-line{position:relative;min-height:18px;font:500 14px/1.3 'DM Sans',system-ui,sans-serif;color:rgba(255,255,255,.72);animation:spup .6s .3s ease-out both}
+    #splash .sp-bar{position:relative;width:120px;height:3px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:6px}
+    #splash .sp-bar i{position:absolute;inset:0;width:40%;border-radius:3px;background:linear-gradient(90deg,#ff8a3d,#ff4f8b);animation:spbar 1s ease-in-out infinite}
+    @keyframes spin{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+    @keyframes spup{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+    @keyframes spglow{from{transform:scale(.9);opacity:.7}to{transform:scale(1.08);opacity:1}}
+    @keyframes spbar{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+    @media (prefers-reduced-motion:reduce){#splash *{animation:none!important}}
+  </style>
+  <link rel="stylesheet" href="styles.css?v=297">
   <!-- App lock (v273): hide the app before the first paint when a PIN is set, so the journal
        never flashes on screen before app.js puts the keypad up. app.js drops the class if the
        stored lock turns out to be unusable. -->
@@ -47,6 +64,11 @@
   <script src="libs/jspdf.min.js" defer></script>
 </head>
 <body>
+  <!-- Opening screen (12 Dec 2026): the logo for about a second while app.js builds the Log and
+       warms Stats and History in the background, so the first taps are smooth. app.js removes it
+       (splashDone); a 4 s failsafe below removes it even if app.js never runs. -->
+  <div id="splash" aria-hidden="true"><div class="sp-glow"></div><img class="sp-logo" src="icons/icon-192.png" alt="" width="96" height="96"><div class="sp-name">Daylog</div><div class="sp-line" id="sp-line"></div><div class="sp-bar"><i></i></div></div>
+  <script>setTimeout(function(){var e=document.getElementById('splash');if(e)e.remove();},4000);</script>
   <div class="app">
     <div class="topbar">
       <div class="topbar-l">
@@ -157,8 +179,8 @@
   <div id="print-report"></div>
 
   <div class="toast" id="toast"></div>
-  <script src="workout-anims.js?v=296"></script>
-  <script src="workout-plan.js?v=296"></script>
-  <script src="app.js?v=296"></script>
+  <script src="workout-anims.js?v=297"></script>
+  <script src="workout-plan.js?v=297"></script>
+  <script src="app.js?v=297"></script>
 </body>
 </html>
