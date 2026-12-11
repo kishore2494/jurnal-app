@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v295';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v296';   // shown in More ▸ About so you can confirm the build on each device
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
@@ -2307,8 +2307,13 @@ function renderDeepSections() {
    Testers get silent web updates; this makes improvements visible so they keep
    giving feedback. Bump WHATS_NEW.v to re-show with new items. */
 const WHATS_NEW = {
-  v: 'w48',
+  v: 'w49',
   items: [
+    '🔍 <b>What your data shows</b> — Stats ▸ Health now joins your phone, your band and your mood: what late-night phone use costs your sleep and next-day mood, a resting heart rate or temperature that is quietly rising, your sleep debt, how often your phone pulls you back. Compared only with yourself.',
+    '📱 <b>Screen time in Stats</b> — a Screen tab next to Health, with which apps, how long and when.',
+    '🗺 <b>Trips on a street map</b> — record a walk, run or ride and see the route on a real map (tap "Show on street map"; off until you choose it).',
+    '⌚ <b>Any band or watch</b> — heart rate, blood oxygen, temperature, blood pressure, weight and more from whatever writes to Health Connect. Settings ▸ Band data shows what your device sends.',
+    '⚡ <b>Smoother</b> — Stats, History and the Log open much faster, and a pop-up now blocks the screen under it until you close it.',
     '💪 <b>Gym: your plan and your body on one screen</b> — the day up next shows its muscles on the 3D figure and whether they are ready. Each exercise you tick lights its muscles up. Tap a muscle to see when it is ready again and which day of your plan trains it.',
     '💪 <b>Muscle map</b> — a 3D figure on the Gym screen shows which muscles are still recovering and which are ready, from the exercises you tick. Turn it, and tap a muscle to see when you last trained it and when it is ready again.',
     '🌌 <b>Focus opens on Focus space</b> — your scene, sounds and timer, with the tabs still below. Sounds start only when you start a focus or turn them on. Want the plain Pomodoro? Tap <b>Simple timer</b>. Timebox has its own tab.',
@@ -19609,7 +19614,7 @@ function renderScreen() {
     document.getElementById('screen-title').textContent = _stApp ? stName(_stApp, meta) : 'Screen time';
     document.getElementById('screen-sub').textContent = _stApp ? 'Last 30 days' : stLabel(_stView, rg);
   }
-  const head = inDash ? `<div class="hint dash-st-head">${escapeHtml(_stApp ? stName(_stApp, meta) + ' · last 30 days' : stLabel(_stView, rg))}</div>` : '';
+  const head = inDash && _stApp ? `<div class="hint dash-st-head">${escapeHtml(stName(_stApp, meta) + ' · last 30 days')}</div>` : '';
   sc.innerHTML = head + (!_stApp ? deepInsightsHTML('phone') : '') + (_stApp ? stAppHTML(_stApp, store, meta, over, icons) : stPageHTML(store, meta, over, icons, rg));
 }
 function stSegHTML() {
