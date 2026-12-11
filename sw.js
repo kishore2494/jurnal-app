@@ -2,7 +2,7 @@
    Strategy: NETWORK-FIRST for the app's own files (so you ALWAYS get the latest
    when online), with cache fallback so it still works fully offline, and a time limit
    (NET_WAIT_MS) so a silent network never leaves a white screen. */
-const CACHE = 'daily-pulse-v298';
+const CACHE = 'daily-pulse-v299';
 const ASSETS = [
   './', './index.html', './styles.css', './app.js',
   './workout-anims.js', './workout-plan.js',
@@ -55,6 +55,14 @@ self.addEventListener('fetch', (e) => {
   // edge caches, but the precache stores them unversioned. Without it an offline launch would
   // find no match and render unstyled.
   const cached = () => caches.match(e.request, { ignoreSearch: true });
+  /* v299: a launch never waits on the network. This version's own files come straight from its
+     cache (an 8 s cold start on a mid-range phone became ~2 s: index.html, styles.css and app.js
+     each waited on the network first). Updates still arrive as before: every launch asks for a new
+     sw.js, a new version installs all its files fresh, takes over, and the app reloads into it
+     (the controllerchange handler in app.js). Anything not cached yet goes to the network below. */
+  e.respondWith(caches.open(CACHE).then(c => c.match(e.request, { ignoreSearch: true }))
+    .catch(() => null).then(hit => hit || netFirst()));
+  function netFirst() {
   let saved = null;
   const net = fetch(e.request).then(res => {
     if (res && res.ok) { const c = res.clone(); saved = caches.open(CACHE).then(ch => ch.put(e.request, c)).catch(() => {}); }
@@ -66,7 +74,8 @@ self.addEventListener('fetch', (e) => {
      has not answered in NET_WAIT_MS and a cached copy exists, the copy is served; the network
      answer still goes into the cache when it lands, so the next launch is current. Nothing
      cached: wait for the network as before. A network error falls back to the cache at once. */
-  e.respondWith(new Promise(resolve => {
+  try { if (e.waitUntil) e.waitUntil(net.then(() => saved, () => {})); } catch (er) {}   // keep the worker alive until the late network copy is saved
+  return new Promise(resolve => {
     let done = false;
     const give = r => { if (!done && r) { done = true; resolve(r); } };
     const timer = setTimeout(() => { netSlowUntil = Date.now() + 30000; cached()
@@ -76,7 +85,6 @@ self.addEventListener('fetch', (e) => {
       clearTimeout(timer);
       cached().then(hit => hit || caches.match('./index.html')).then(r => { if (!done) { done = true; resolve(r); } });
     });
-  }));
-  // Keep the worker alive until the late network copy is saved.
-  if (e.waitUntil) e.waitUntil(net.then(() => saved, () => {}));
+  });
+  }
 });

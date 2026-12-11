@@ -1982,7 +1982,9 @@
         const strip = u => String(u).split('?')[0];
         const c2 = name => { if (!st2.has(name)) st2.set(name, new Map()); const m = st2.get(name);
           return { addAll: async list => { list.forEach(u => m.set(new URL(u, 'https://daylog.test/').href, { body: 'cached ' + u })); },
-            put: async (req, res) => { m.set(keyOf(req), res); }, match: async req => m.get(keyOf(req)) }; };
+            put: async (req, res) => { m.set(keyOf(req), res); },
+            match: async (req, o) => { const k = new URL(keyOf(req), 'https://daylog.test/').href;
+              for (const [u, v] of m) if (u === k || (o && o.ignoreSearch && strip(u) === strip(k))) return v; } }; };
         const fc2 = { open: async n => c2(n), keys: async () => [...st2.keys()], delete: async n => st2.delete(n),
           match: async (req, o) => { const k = new URL(keyOf(req), 'https://daylog.test/').href;
             for (const m of st2.values()) for (const [u, v] of m) if (u === k || (o && o.ignoreSearch && strip(u) === strip(k))) return v; } };
@@ -1996,19 +1998,21 @@
         const go = (url, mode) => { let p = null, keep = null; h2.fetch({ request: { method: 'GET', url, mode }, respondWith: x => { p = x; }, waitUntil: x => { keep = x; } }); return { p, keep }; };
         const within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r('WAITING'), ms))]);
         const nav = go('https://daylog.test/', 'navigate'), css = go('https://daylog.test/styles.css?v=999');
-        const navR = await within(nav.p, 1500), cssR = await within(css.p, 1500);
-        ok('sw.js: silent network: the app page comes from the cache after the wait, not a white screen', navR && navR.body === 'cached ./', navR);
-        ok('sw.js: silent network: a ?v= file falls back to its cached copy too', cssR && cssR.body === 'cached ./styles.css', cssR);
+        const navR = await within(nav.p, 30), cssR = await within(css.p, 30);
+        // v299: a launch never waits on the network (an 8 s cold start on a mid-range phone).
+        ok('sw.js: the app page comes from this version\'s cache at once, even on a silent network', navR && navR.body === 'cached ./', navR);
+        ok('sw.js: …a ?v= file too (matched without its ?v=)', cssR && cssR.body === 'cached ./styles.css', cssR);
+        ok('sw.js: …and no network request was made for them', pend.length === 0, pend.length);
         const relName = [...st2.keys()][0];
-        pend.splice(0).forEach(r => r({ ok: true, status: 200, body: 'late', clone() { return this; } }));
-        await nav.keep; await css.keep;
-        ok('sw.js: …and the late network answer is saved for the next launch', (st2.get(relName).get('https://daylog.test/') || {}).body === 'late' && (st2.get(relName).get('https://daylog.test/styles.css?v=999') || {}).body === 'late');
         const none = go('https://daylog.test/not-cached.js');
         ok('sw.js: silent network, nothing cached: it keeps waiting for the network', await within(none.p, 200) === 'WAITING');
         pend.splice(0).forEach(r => r({ ok: true, status: 200, body: 'arrived', clone() { return this; } }));
         ok('…and serves the network answer when it comes', ((await none.p) || {}).body === 'arrived');
+        await none.keep;
+        ok('sw.js: …and saves it in this version\'s cache', (st2.get(relName).get('https://daylog.test/not-cached.js') || {}).body === 'arrived');
         netMode = 'ok';
-        ok('sw.js: a working network still wins (always the latest)', ((await within(go('https://daylog.test/app.js?v=999').p, 1500)) || {}).body === 'fresh');
+        ok('sw.js: a working network: this version\'s app.js still comes from its cache (new versions arrive as a new sw.js)', ((await within(go('https://daylog.test/app.js?v=999').p, 1500)) || {}).body === 'cached ./app.js');
+        ok('sw.js: a file this version has not cached comes from the network', ((await within(go('https://daylog.test/other.js').p, 1500)) || {}).body === 'fresh');
         netMode = 'down';
         const offR = await within(go('https://daylog.test/app.js?v=999').p, 30);
         ok('sw.js: no network at all: the cached copy at once', !!offR && /^(fresh|cached \.\/app\.js)$/.test(offR.body), offR);
