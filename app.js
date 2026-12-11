@@ -14533,6 +14533,7 @@ const BACKUP_FLAG_KEYS = ['hapticsOff', 'ringOff', 'throwbackOff', 'moodMeterOff
    must appear in exactly one of BACKUP_KEYS or this one. A key in neither fails the release,
    which is what would have caught the eleven missing in v230, and 'settings' here. */
 const BACKUP_EXCLUDED = [
+  'tripMap',                          // this phone's choice to load street-map pictures for trips
   'pullFirst',                         // a just-set sync link waiting for its first read — about this install
   // how many times the support ask has been shown here — not data, and a donation buys
   // nothing, so there is deliberately nothing about a donor worth restoring
@@ -18551,6 +18552,47 @@ function tripListHTML() {
   return sum + days.map(g => `<div class="trip-day-h">${escapeHtml(relDay(g.d) === 'Today' || relDay(g.d) === 'Yesterday' ? relDay(g.d) : prettyDate(g.d))}<span>${escapeHtml(tripDist(g.l.reduce((s, t) => s + t.dist, 0)))}</span></div>
     <div class="trip-list">${g.l.map(t => tripRowHTML(t, false)).join('')}</div>`).join('');
 }
+/* Street map under a trip (12 Dec 2026, Kishore: "show the exact map where I travelled"). Opt-in, per
+   phone (dp.tripMap = '1'), because the map pictures come from OpenStreetMap's tile server, which then
+   sees which area is being looked at (never the route itself: the line is drawn here, over the tiles).
+   Web Mercator, a fixed 640×400 frame scaled by CSS: tiles are <img> placed in %, the route an SVG
+   polyline in the same frame. Offline or blocked tiles leave the plain route on a grey ground. */
+const TRIP_MAP_W = 640, TRIP_MAP_H = 400;
+function tripMapOn() { return localStorage.getItem('dp.tripMap') === '1'; }
+function tripMerc(lat, lon, z) {
+  const n = 256 * Math.pow(2, z), la = Math.max(-85.05, Math.min(85.05, lat)) * Math.PI / 180;
+  return [(lon + 180) / 360 * n, (1 - Math.log(Math.tan(la) + 1 / Math.cos(la)) / Math.PI) / 2 * n];
+}
+function tripMapFrame(pts) {
+  if (!pts || !pts.length) return null;
+  let la0 = 90, la1 = -90, lo0 = 180, lo1 = -180;
+  pts.forEach(p => { if (p.lat < la0) la0 = p.lat; if (p.lat > la1) la1 = p.lat; if (p.lon < lo0) lo0 = p.lon; if (p.lon > lo1) lo1 = p.lon; });
+  let z = 18;
+  for (; z > 2; z--) { const a = tripMerc(la1, lo0, z), b = tripMerc(la0, lo1, z); if (b[0] - a[0] <= TRIP_MAP_W - 80 && b[1] - a[1] <= TRIP_MAP_H - 80) break; }
+  const a = tripMerc(la1, lo0, z), b = tripMerc(la0, lo1, z), cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2;
+  return { z, ox: cx - TRIP_MAP_W / 2, oy: cy - TRIP_MAP_H / 2 };
+}
+function tripMapHTML(pts) {
+  const f = tripMapFrame(pts); if (!f) return '';
+  const n = Math.pow(2, f.z), tiles = [];
+  for (let tx = Math.floor(f.ox / 256); tx * 256 < f.ox + TRIP_MAP_W; tx++)
+    for (let ty = Math.floor(f.oy / 256); ty * 256 < f.oy + TRIP_MAP_H; ty++) {
+      if (ty < 0 || ty >= n) continue;
+      const wx = ((tx % n) + n) % n, l = (tx * 256 - f.ox) / TRIP_MAP_W * 100, t = (ty * 256 - f.oy) / TRIP_MAP_H * 100;
+      tiles.push(`<img alt="" loading="lazy" decoding="async" referrerpolicy="strict-origin" src="https://tile.openstreetmap.org/${f.z}/${wx}/${ty}.png" style="left:${l.toFixed(3)}%;top:${t.toFixed(3)}%;width:${(25600 / TRIP_MAP_W).toFixed(3)}%;height:${(25600 / TRIP_MAP_H).toFixed(3)}%">`);
+    }
+  const step = Math.max(1, Math.ceil(pts.length / 1500));
+  const P = pts.filter((p, i) => i % step === 0 || i === pts.length - 1).map(p => { const m = tripMerc(p.lat, p.lon, f.z); return [(m[0] - f.ox).toFixed(1), (m[1] - f.oy).toFixed(1)]; });
+  const line = P.map(q => q.join(',')).join(' '), A = P[0], B = P[P.length - 1];
+  return `<div class="trip-map" role="img" aria-label="Route of this trip on a street map">${tiles.join('')}
+    <svg viewBox="0 0 ${TRIP_MAP_W} ${TRIP_MAP_H}" preserveAspectRatio="none" aria-hidden="true">
+      <polyline points="${line}" fill="none" stroke="#fff" stroke-width="9" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>
+      <polyline points="${line}" fill="none" stroke="#2563eb" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="${A[0]}" cy="${A[1]}" r="8" fill="#16a34a" stroke="#fff" stroke-width="3"/>
+      ${P.length > 1 ? `<circle cx="${B[0]}" cy="${B[1]}" r="8" fill="#dc2626" stroke="#fff" stroke-width="3"/>` : ''}
+    </svg>
+    <a class="trip-map-attr" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>`;
+}
 function tripDetailHTML(t) {
   const k = tripKind(t.kind), dur = Math.max(0, t.end - t.start), pts = tripDecode(t.pts, t.start);
   const tile = (v, l) => `<div class="stat"><div class="v">${escapeHtml(v)}</div><div class="l">${escapeHtml(l)}</div></div>`;
@@ -18562,8 +18604,10 @@ function tripDetailHTML(t) {
   return `<div class="trip-nav"><button class="back-btn" data-trip-back>← ${_tripFromDay ? 'The day' : 'All trips'}</button></div>
     <div class="card trip-det">
       <div class="trip-det-h"><span class="trip-det-e" aria-hidden="true">${k.e}</span><span><b>${escapeHtml(k.l)}</b><span>${escapeHtml(recClock(t.start))}–${escapeHtml(recClock(t.end))}</span></span><button type="button" class="trip-share" data-trip-share="${escapeHtml(t.id)}" aria-label="Share this trip as a picture">${icon('share', 17)}<span>Share</span></button></div>
-      <canvas class="trip-cv" data-trip-cv="${escapeHtml(t.id)}" role="img" aria-label="Route of this trip, north up"></canvas>
-      <div class="trip-legend"><span><i class="trip-ld s"></i>start</span><span><i class="trip-ld e"></i>end</span><span>north is up</span></div>
+      ${tripMapOn() && pts.length ? tripMapHTML(pts) : `<canvas class="trip-cv" data-trip-cv="${escapeHtml(t.id)}" role="img" aria-label="Route of this trip, north up"></canvas>`}
+      <div class="trip-legend"><span><i class="trip-ld s"></i>start</span><span><i class="trip-ld e"></i>end</span><span>north is up</span>
+        ${pts.length ? `<button type="button" class="btn btn-ghost btn-sm trip-map-tg" data-trip-map>${tripMapOn() ? 'Plain route' : '🗺 Show on street map'}</button>` : ''}</div>
+      ${pts.length && !tripMapOn() ? '<div class="hint trip-map-note">The street map loads map pictures from OpenStreetMap, which then sees the area you look at. Your route itself never leaves the phone.</div>' : ''}
       <div class="stat-grid trip-grid">${tiles.join('')}</div>
     </div>
     ${tripAltSVG(t, pts)}
@@ -18642,9 +18686,10 @@ function tripDelete(id) {
 }
 document.addEventListener('click', (ev) => {
   if (!ev.target.closest) return;
-  const el = ev.target.closest('[data-trip-kind],[data-trip-start],[data-trip-stop],[data-trip-open],[data-trip-back],[data-trip-del],[data-trip-day],[data-trip-settings],[data-trip-locset],[data-trip-go]');
+  const el = ev.target.closest('[data-trip-kind],[data-trip-start],[data-trip-stop],[data-trip-open],[data-trip-back],[data-trip-del],[data-trip-day],[data-trip-settings],[data-trip-locset],[data-trip-go],[data-trip-map]');
   if (!el) return;
   const ds = el.dataset;
+  if ('tripMap' in ds) { if (tripMapOn()) localStorage.removeItem('dp.tripMap'); else if (!safeSet('dp.tripMap', '1')) { toast('Could not save: phone storage is full', true); return; } renderTrips(); return; }
   if (ds.tripKind) { if (!_trip) { _tripKind = ds.tripKind; _tripIssue = null; renderTrips(); } return; }
   if ('tripStart' in ds) { tripStart(_tripKind || (tripsAll()[0] || {}).kind || 'walk'); return; }
   if ('tripStop' in ds) { tripStop(); return; }

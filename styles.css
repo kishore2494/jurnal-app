@@ -5705,3 +5705,11 @@ button.nv-day:active i { transform: scale(.82); }
 .deep-card .deep-head{font-weight:700;margin-bottom:2px}
 .deep-card .deep-foot{margin-top:6px;font-size:12px}
 .dash-st-head{margin:2px 2px 8px}
+
+/* Trip street map (12 Dec 2026) */
+.trip-map{position:relative;width:100%;aspect-ratio:640/400;overflow:hidden;border-radius:14px;background:#e5e7eb;margin:8px 0}
+.trip-map img{position:absolute;max-width:none;image-rendering:auto;user-select:none;-webkit-user-drag:none}
+.trip-map svg{position:absolute;inset:0;width:100%;height:100%}
+.trip-map-attr{position:absolute;right:6px;bottom:4px;font-size:10px;padding:1px 5px;border-radius:6px;background:rgba(255,255,255,.85);color:#333;text-decoration:none}
+.trip-legend .trip-map-tg{margin-left:auto}
+.trip-map-note{margin-top:4px;font-size:12px}

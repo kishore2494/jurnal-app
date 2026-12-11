@@ -8656,6 +8656,12 @@
         const few = {}; Object.keys(apps).slice(0, 6).forEach(d => { few[d] = apps[d]; });
         ok('deep: under the floor (too few nights) → no late-night claim', !deepInsights(hs, few, ents, T).some(x => /Late-night/.test(x.head)));
       }
+      { const pts = [{ lat: 12.9716, lon: 77.5946 }, { lat: 12.9800, lon: 77.6050 }, { lat: 12.9900, lon: 77.6100 }];
+        const f = tripMapFrame(pts), html = tripMapHTML(pts);
+        ok('trip map: zoom fits the route in the frame', f && f.z >= 12 && f.z <= 17, f);
+        ok('trip map: OpenStreetMap tiles + route line + credit', /tile\.openstreetmap\.org\/\d+\/\d+\/\d+\.png/.test(html) && /<polyline/.test(html) && /© OpenStreetMap/.test(html));
+        ok('trip map: route ends inside the frame', [...html.matchAll(/<circle cx="([\d.-]+)" cy="([\d.-]+)"/g)].every(m => +m[1] > 0 && +m[1] < 640 && +m[2] > 0 && +m[2] < 400));
+        ok('trip map: off by default; per phone, not backed up', !tripMapOn() && BACKUP_EXCLUDED.includes('tripMap')); }
       ok('band 131: every new field is a stored extra key', ['bodyT', 'wt', 'fat', 'bpSys', 'bpDia', 'fl', 'rhrEst'].every(k => HEALTH_EXTRA_KEYS.includes(k)));
       ok('band: a night with no deep, light or REM is not "staged" (a tracker that only writes asleep)',
         HEALTH_STAGE_KEYS.every(k => healthExtraFields({ sleepAwakeMin: 40 }, { sleep: true })[k] === null));
