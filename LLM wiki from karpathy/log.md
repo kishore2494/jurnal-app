@@ -1,3 +1,21 @@
+## 2026-12-12 — v298 + v299 LIVE, native 132 BUILT: no white start, launch never waits on the network
+
+- Native 132 (versionName 92, tag native-132, builds/Daylog-132.aab/.apk): MainActivity sets the WebView and
+  window background to #0b1226 and AppTheme.NoActionBar gets windowBackground @color/splashBackground. Checked
+  on the Realme (portrait locked) with screenrecord frames: system icon splash, navy, logo screen, app. No white
+  frame. NOT uploaded yet: the API upload to production was stopped by Claude Code's safety check; Kishore
+  needs to approve it (or upload builds/Daylog-132.aab himself). It replaces 131 if 131 is still in review.
+- v299 sw.js: this version's own files are served from its cache at once (cache-first per release cache); only
+  files it has not cached go network-first with the 3.5 s limit. Updates still arrive through a new sw.js →
+  install → controllerchange auto-reload. Cold start tap→app on the Realme: ~8 s → ~4 s (logo at ~2 s).
+- v298: the Log is not rebuilt when nothing changed (openToday compares a key of localStorage write count,
+  today, logDate, labs, minute). Hidden screens use content-visibility:hidden instead of display:none
+  (@supports-guarded; the pop-up guard skips pop-ups on hidden screens). Log JS on revisit 33 → 6 ms.
+- Still left: ~100 ms browser style pass when a screen shows (469 elements against the 447 KB stylesheet).
+  Animations and blur are not the cause (A/B tested). The real fix is a smaller stylesheet, a larger job.
+- Testing gotcha: the test APK's WebView HTTP cache keeps an old styles.css?v=N from the local server; run
+  CDP Network.clearBrowserCache before measuring CSS changes.
+
 ## 2026-12-12 — v297 LIVE: opening logo screen; phone locked to portrait for tests
 
 - Kishore asked for a premium 1–2 s logo screen so the app feels smooth. index.html paints #splash (inline
