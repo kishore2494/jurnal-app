@@ -272,7 +272,8 @@
     dashMore = false;
     const ovT = dashOf('overview', 1);
     ok('a one-day range reads "today", not "last 1 days"', /Mood <span class="hint">today</.test(ovT) && !/last 1 days/.test(ovT));
-    ok('"More stats" folds the reference cards, closed by default', /<details class="dash-more" id="dash-more">/.test(ovT) && /id="graph-wrap"/.test(ovT));
+    ok('"More stats" folds the reference cards, closed by default', /<details class="dash-more" id="dash-more">/.test(ovT) && /id="dash-more-body"><\/div>/.test(ovT) && !/id="graph-wrap"/.test(ovT) && /journal graph/.test(ovT));
+    ok('"More stats" builds its cards only when opened', typeof _dashMoreBody === 'function' && /id="graph-wrap"/.test(_dashMoreBody()));
     dashMore = true;
     ok('…and stays open across a re-render once opened', /id="dash-more" open/.test(dashOf('overview', 7)));
     if (sE != null) localStorage.setItem('dp.entries', sE); else localStorage.removeItem('dp.entries');
@@ -8662,6 +8663,13 @@
         ok('trip map: OpenStreetMap tiles + route line + credit', /tile\.openstreetmap\.org\/\d+\/\d+\/\d+\.png/.test(html) && /<polyline/.test(html) && /© OpenStreetMap/.test(html));
         ok('trip map: route ends inside the frame', [...html.matchAll(/<circle cx="([\d.-]+)" cy="([\d.-]+)"/g)].every(m => +m[1] > 0 && +m[1] < 640 && +m[2] > 0 && +m[2] < 400));
         ok('trip map: off by default; per phone, not backed up', !tripMapOn() && BACKUP_EXCLUDED.includes('tripMap')); }
+      { // pop-ups block what is under them (12 Dec)
+        const nb = document.querySelector('.nav button') || document.body;
+        const m = document.createElement('div'); m.className = 'copy-modal on'; const bx = document.createElement('div'); bx.className = 'copy-box'; const pin = document.createElement('button'); bx.appendChild(pin); m.appendChild(bx); document.body.appendChild(m);
+        ok('pop-up open: a tap on the bottom bar is blocked', popBlocks(nb) === true && popOpenEl() === m);
+        ok('pop-up open: its own buttons and backdrop still work', popBlocks(pin) === false && popBlocks(m) === false);
+        m.remove();
+        ok('pop-up closed: nothing is blocked', popBlocks(nb) === false); }
       ok('band 131: every new field is a stored extra key', ['bodyT', 'wt', 'fat', 'bpSys', 'bpDia', 'fl', 'rhrEst'].every(k => HEALTH_EXTRA_KEYS.includes(k)));
       ok('band: a night with no deep, light or REM is not "staged" (a tracker that only writes asleep)',
         HEALTH_STAGE_KEYS.every(k => healthExtraFields({ sleepAwakeMin: 40 }, { sleep: true })[k] === null));

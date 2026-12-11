@@ -1058,6 +1058,19 @@ async function bioOffer() {
 lockBoot();
 
 /* ---------- Date helpers ---------- */
+/* Speed (12 Dec 2026, measured on a mid-range phone): toLocaleDateString builds a new Intl formatter on
+   every call, and a Stats render called it hundreds of times (~110 ms). Same output, one cached
+   formatter per locale + options. Invalid dates and non-string locales go to the original. */
+(function () {
+  const orig = Date.prototype.toLocaleDateString, cache = new Map();
+  Date.prototype.toLocaleDateString = function (loc, opts) {
+    if (isNaN(this.getTime()) || (loc != null && typeof loc !== 'string')) return orig.call(this, loc, opts);
+    const k = (loc || '') + '|' + (opts ? JSON.stringify(opts) : '');
+    let f = cache.get(k);
+    if (!f) { try { f = new Intl.DateTimeFormat(loc, opts || undefined); } catch (e) { return orig.call(this, loc, opts); } if (cache.size < 200) cache.set(k, f); }
+    return f.format(this);
+  };
+})();
 function todayStr(d) { d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
 function addDays(str, n) { const d = new Date(str + 'T00:00:00'); d.setDate(d.getDate()+n); return todayStr(d); }
 /* A date formatter is slow to build (toLocaleDateString builds a new one on every call, ~30 µs):
@@ -3605,17 +3618,29 @@ document.addEventListener('click', (ev) => {
   const ld = document.getElementById('log-date'); if (!ld) return;
   ld.value = todayStr(); ld.dispatchEvent(new Event('change', { bubbles: true }));
 });
-let _lhObs = null;
+let _lhObs = null, _lhTbH = 0, _lhTbRO = null;
+function lhTopbarH() {
+  const tb = document.querySelector('.topbar'); if (!tb) return 0;
+  if (!_lhTbRO && typeof ResizeObserver === 'function') {
+    _lhTbRO = new ResizeObserver(es => { const h = Math.round(es[es.length - 1].target.offsetHeight);
+      if (h && h !== _lhTbH) { const first = !_lhTbH; _lhTbH = h; if (!first && document.querySelector('#s-today.on .lhero')) logHeroWatch(); } });
+    _lhTbRO.observe(tb);
+  }
+  if (!_lhTbH) _lhTbH = tb.offsetHeight;   // once per app start
+  return _lhTbH;
+}
 function logHeroWatch() {
   const root = document.documentElement, hero = document.querySelector('#s-today.on .lhero');
   if (_lhObs) { _lhObs.disconnect(); _lhObs = null; }
   // The Log never shows "‹ Menu" (renderNav hides it, but only after this runs): hide it now so
   // the bar is measured at the height it will have.
   const nb = document.getElementById('nav-back'); if (nb && hero) nb.hidden = true;
-  const tb = document.querySelector('.topbar'), top = tb ? tb.offsetHeight : 0;
+  // Speed (12 Dec 2026): reading offsetHeight here forced a layout of the whole freshly built Log
+  // (~100 ms on a mid-range phone). The bar's height is kept by a ResizeObserver instead.
+  const top = lhTopbarH();
   const set = on => root.classList.toggle('lh-top', !!on);
   if (!hero) { set(false); return; }
-  root.style.setProperty('--tb-h', top + 'px');   // the hero slides up under the (now see-through) bar
+  if (root.style.getPropertyValue('--tb-h') !== top + 'px') root.style.setProperty('--tb-h', top + 'px');   // the hero slides up under the (now see-through) bar
   // Assume on screen: show() scrolls to the top right after this, and the observer's first
   // report (next frame) corrects it when it is not.
   set(true);
@@ -7157,7 +7182,8 @@ function bestHabitStreak(key) {
 }
 let dashRange = 7;
 let dashTab = 'overview';
-let dashMore = false;      // the Overview's "More stats" fold — in-memory, like dashTab / dashRange
+let dashMore = false;
+let _dashMoreBody = null;   // builds the "More stats" fold's cards; called only when it is open      // the Overview's "More stats" fold — in-memory, like dashTab / dashRange
 function renderDash() {
   document.getElementById('screen-title').textContent = 'Stats';
   document.getElementById('screen-sub').textContent = 'Your trends & analysis';
@@ -7466,16 +7492,19 @@ function renderDash() {
          Insights card repeats what Your patterns says better, and the graph, records and year
          mosaic are things you visit, not read daily — so they fold behind one toggle instead
          of being cut. The summary names what is inside, so nothing is hidden by surprise. */
-      const more = [
+      const moreItems = () => [
         ['quick insights', insights.length ? `<div class="card"><h2>💡 Insights <span class="hint">all time</span></h2>
       ${insights.map(t=>`<div style="font-size:13.5px;color:var(--text-dim);padding:7px 0;border-bottom:1px solid var(--border);line-height:1.5">${t}</div>`).join('')}</div>` : ''],
         ['journal graph', `<div class="card"><h2>🕸️ Connections <span class="hint">your journal graph</span></h2><div id="graph-wrap">${graphSVG()}</div></div>`],
         ['best ever', bestEfforts()],
         ['year in pixels', yearPixelsHTML()],
       ].filter(([, h]) => h);
+      // Speed (12 Dec): the fold's four cards (graph layout, 365 pixels) are built only when it is open.
+      _dashMoreBody = () => moreItems().map(m => m[1]).join('');
+      const names = (insights.length ? ['quick insights'] : []).concat(['journal graph', 'best ever', 'year in pixels']);
       return `<details class="dash-more" id="dash-more"${dashMore ? ' open' : ''}>
-        <summary><span class="dash-more-t">More stats</span><span class="hint">${more.map(m => m[0]).join(' · ')}</span></summary>
-        ${more.map(m => m[1]).join('')}
+        <summary><span class="dash-more-t">More stats</span><span class="hint">${names.join(' · ')}</span></summary>
+        <div id="dash-more-body">${dashMore ? _dashMoreBody() : ''}</div>
       </details>`;
     })()}`;
 
@@ -7609,7 +7638,7 @@ function renderDash() {
   // 'toggle' does not bubble, so the delegated click handlers cannot see it. Remember the fold
   // so changing the Range (which re-renders) does not snap "More stats" shut under the reader.
   const more = document.getElementById('dash-more');
-  if (more) more.addEventListener('toggle', () => { dashMore = more.open; });
+  if (more) more.addEventListener('toggle', () => { dashMore = more.open; const b = document.getElementById('dash-more-body'); if (more.open && b && !b.innerHTML && _dashMoreBody) b.innerHTML = _dashMoreBody(); });
 }
 
 /* ============================================================
@@ -16894,8 +16923,9 @@ function nvDayColor(day) {
 }
 function nvDaySync() {
   const r = document.documentElement.style;
-  if (!labsNew()) { r.removeProperty('--nv-day'); return; }
-  r.setProperty('--nv-day', nvDayColor(todayStr()));
+  // Speed: a custom property on :root restyles the whole app, so write it only when it changes.
+  if (!labsNew()) { if (r.getPropertyValue('--nv-day')) r.removeProperty('--nv-day'); return; }
+  const c = nvDayColor(todayStr()); if (r.getPropertyValue('--nv-day') !== c) r.setProperty('--nv-day', c);
 }
 function nvQText() {
   const past = logDate !== todayStr(), f = nvFaceOf(draft.mood);
@@ -26716,6 +26746,27 @@ function screenRise(sec) {
   kids.forEach((k, i) => { k.style.setProperty('--rise-i', Math.min(i, 6)); k.classList.add('rise'); });
   sec._enterT = setTimeout(() => kids.forEach(k => k.classList.remove('rise')), 1000);
 }
+/* One rule for every pop-up (12 Dec 2026, Kishore: "the pop-up is open, but the menu under it still
+   works ... the pop-up first needs to be closed"). While a sheet, dialog or the side menu is open, a tap
+   outside it never reaches the page or the bottom bar underneath. Taps inside it, on its own backdrop
+   (which closes it), on the drawer's scrim and on a toast still work. Capture phase: it runs first. */
+const POP_SEL = '.copy-modal.on, .sharesheet.on, .mview.on, .milestone.on, #tip-ask.on, #ml-sheet.on, .onboard.on, .alarm-overlay.on, .drawer.on, .film, [aria-modal="true"]';
+const POP_ROOT = '.copy-modal, .sharesheet, .mview, .milestone, #tip-ask, #ml-sheet, .onboard, .alarm-overlay, .drawer, .film';
+function popOpenEl() {
+  for (const el of document.querySelectorAll(POP_SEL)) {
+    const root = el.closest(POP_ROOT) || el, cs = getComputedStyle(root);
+    if (cs.display !== 'none' && cs.visibility !== 'hidden') return root;
+  }
+  return null;
+}
+function popBlocks(target) {
+  const p = popOpenEl(); if (!p || !target || !target.closest) return false;
+  return !(p.contains(target) || target.closest('.toast, #drawer-scrim, .lock'));
+}
+document.addEventListener('click', (ev) => {   // real taps only: the app's own el.click() calls pass
+  if (!ev.isTrusted || !popBlocks(ev.target)) return;
+  ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+}, true);
 function show(name) {
   // Leaving Settings abandons a half-finished delete. An in-progress irreversible action
   // must never survive navigating away and come back still armed.
@@ -26735,15 +26786,25 @@ function show(name) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
   const sec = document.getElementById('s-' + name);
   if (sec) sec.classList.add('on');
-  document.documentElement.classList.remove('lh-top');   // only the Log's hero hides the top bar title
+  if (name !== 'today') document.documentElement.classList.remove('lh-top');   // only the Log's hero hides the top bar title (the Log sets it itself: no double restyle)
   if (labsNew()) try { nvDaySync(); } catch (e) {}       // NEW VERSION round 3: today's colour, on every screen
   // Staggered entrance, only when a screen actually opens (not on re-renders inside it).
   const entering = !!sec && (leaving || !show._once);
   if (entering) show._once = true;
-  (RENDER[name] || (()=>{}))();
-  try { homeGreetSync(name); } catch (e) {}
-  if (entering) screenRise(sec);
-  if (sec) decorateHeaders(sec);   // swap leading header/menu emoji → clean icons app-wide
+  const finish = () => {
+    (RENDER[name] || (()=>{}))();
+    try { homeGreetSync(name); } catch (e) {}
+    if (entering) screenRise(sec);
+    if (sec) decorateHeaders(sec);   // swap leading header/menu emoji → clean icons app-wide
+  };
+  // Speed (12 Dec 2026, measured in the app on a mid-range phone): Stats and History take 100–200 ms
+  // to build. When they already hold a page, switch to it at once (the tap answers in one frame) and
+  // rebuild a frame later, under the entrance animation. First visit and tests: build at once.
+  const defer = entering && sec && sec.childElementCount && (name === 'dash' || name === 'history') && !/jsdom/i.test(navigator.userAgent || '');
+  if (defer) {
+    const tok = show._tok = (show._tok || 0) + 1;
+    requestAnimationFrame(() => setTimeout(() => { if (show._tok === tok && sec.classList.contains('on')) finish(); }, 0));
+  } else finish();
   renderNav();   // recompute bottom-bar highlight (More lights up for overflow screens)
   try { nowPillRefresh(); } catch (e) {}
   window.scrollTo(0, 0);

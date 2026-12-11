@@ -5713,3 +5713,6 @@ button.nv-day:active i { transform: scale(.82); }
 .trip-map-attr{position:absolute;right:6px;bottom:4px;font-size:10px;padding:1px 5px;border-radius:6px;background:rgba(255,255,255,.85);color:#333;text-decoration:none}
 .trip-legend .trip-map-tg{margin-left:auto}
 .trip-map-note{margin-top:4px;font-size:12px}
+
+/* Speed (12 Dec 2026): cards below the fold in Stats and History skip layout until scrolled near. */
+#s-dash .card, #s-dash .dash-more, #s-history .card { content-visibility: auto; contain-intrinsic-size: auto 320px; }
