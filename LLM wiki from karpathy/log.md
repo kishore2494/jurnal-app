@@ -1,3 +1,33 @@
+## 2026-12-12 — v296 LIVE + native 131 to production (in review)
+
+- Kishore: "do all now, test it in the connected mobile before you push, don't ask". Done in one pass:
+  - Stats ▸ Screen tab: the screen-time page drawn in place (#dash-st; stInDash/stLive replace isOn('screen')).
+    The ☰ Screen time page still exists.
+  - Deep insights (deepInsights / deepInsightsHTML, Stats ▸ Health top; the phone ones also on Stats ▸ Screen):
+    resting HR up ≥5 bpm 2 days vs 28-day median, body/skin temperature +0.4 °C, sleep debt ≥90 min this week,
+    late-night phone (23:00–04:00 from dp.apps hours) → that night's sleep / next resting HR / next-day mood
+    (split at 15 min, DEEP_MIN 5 each side, gap > 2 SE), unlock interval, most-opened app, steps → deep sleep.
+  - Trips street map: opt-in per phone (dp.tripMap, BACKUP_EXCLUDED), OpenStreetMap tiles in a 640×400
+    Mercator frame with the route as an SVG polyline; credit link; checked inside the app (tiles load).
+  - Pop-ups: one capture-phase guard (popOpenEl / popBlocks): while a sheet, dialog or the drawer is open, a
+    real tap outside it is swallowed (toast, drawer scrim, lock still work). Checked with a real adb tap.
+  - Speed, measured INSIDE the app on the Realme RMX3231 over WebView DevTools (test build pointing at the
+    Mac via adb reverse; real config restored after): Stats worst frame 750 → ~180 ms (cached Intl date
+    formatters via a toLocaleDateString wrapper; "More stats" cards built only when opened; Stats/History
+    rebuilt a frame after the switch when they already hold a page); History 384 → ~50 ms; Log script
+    414 → 89 ms (logHeroWatch no longer reads offsetHeight: ResizeObserver keeps the top bar height; root
+    vars/classes written only on change). Blur, shadows and animations were A/B tested: not the cause.
+    Left: one ~100 ms style recalc when the Log is rebuilt (447 KB stylesheet) and GPU time on the new look.
+  - What's new w49 (5 lines). Tag web-v296.
+- Native 131: the production commit by API got 403 "complete the health declaration"; fix = production DRAFT by
+  API (release 11), Console ▸ release 11 ▸ Next ▸ review error link app-content/health?releaseId=11 lists all 18
+  types; filled the 5 new boxes (textareas found by nearest READ_ text) ▸ Next ▸ Save; then the API commit
+  (completed, full rollout) went through. Publishing overview: "Changes in review": Production 131 + Health
+  apps declaration. Watcher running (headless Chrome every 30 min, closed between checks).
+- Connected Realme phone: the Play copy (122) was uninstalled to install our builds (test phone; its Daylog
+  data there was lost); it now runs the real 131 build.
+- Listing mid-read and 130 live are in the entry below.
+
 ## 2026-12-12 — 130 LIVE on production (published 11 Dec); listing mid-test read; band hint
 
 - Play Console: no changes in review, "Last published on December 11, 2026"; production track = 130 (90).
