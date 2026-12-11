@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v297';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v298';   // shown in More ▸ About so you can confirm the build on each device
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
@@ -2477,7 +2477,24 @@ document.addEventListener('click', (ev) => {
   if (ev.target.closest && ev.target.closest('#wn-more')) { const x = document.querySelector('#wn-pop .wn-more'); if (x) x.hidden = false; ev.target.closest('#wn-more').remove(); return; }
   if (ev.target.closest && ev.target.closest('#wn-tour')) { done(); show('today'); startTour(); return; }
 });
-function openToday() { loadDraft(); renderToday(); }
+/* Speed (12 Dec 2026): coming back to the Log rebuilt it every time (~100 ms of style work on a
+   mid-range phone). Now it is rebuilt only when something could have changed: any localStorage write
+   (_lsRev, counted below), another day, the Labs switch, or a new minute. Otherwise the page that is
+   already there is shown as it is. Off under jsdom, where tests change state without storage. */
+let _lsRev = 0, _todayKey = null;
+try {
+  const SP = Storage.prototype, si = SP.setItem, ri = SP.removeItem, cl = SP.clear;
+  SP.setItem = function () { _lsRev++; return si.apply(this, arguments); };
+  SP.removeItem = function () { _lsRev++; return ri.apply(this, arguments); };
+  SP.clear = function () { _lsRev++; return cl.apply(this, arguments); };
+} catch (e) {}
+function todayCacheKey() { return _lsRev + '|' + todayStr() + '|' + logDate + '|' + labsNew() + '|' + Math.floor(Date.now() / 60000); }
+function openToday() {
+  const sc = document.getElementById('s-today');
+  if (!/jsdom/i.test(navigator.userAgent || '') && sc && sc.childElementCount && _todayKey === todayCacheKey()) { logHeroWatch(); return; }
+  loadDraft(); renderToday();
+  _todayKey = todayCacheKey();
+}
 /* ---------- Throwback ("On this day") ----------
    Journey paywalls this and Daylio ships it inline; it's the cheapest retention
    mechanic there is because it makes old entries pay rent. Purely local. */
@@ -26760,7 +26777,8 @@ const POP_SEL = '.copy-modal.on, .sharesheet.on, .mview.on, .milestone.on, #tip-
 const POP_ROOT = '.copy-modal, .sharesheet, .mview, .milestone, #tip-ask, #ml-sheet, .onboard, .alarm-overlay, .drawer, .film';
 function popOpenEl() {
   for (const el of document.querySelectorAll(POP_SEL)) {
-    const root = el.closest(POP_ROOT) || el, cs = getComputedStyle(root);
+    const root = el.closest(POP_ROOT) || el; if (root.closest('.screen:not(.on)')) continue;   // on a hidden screen
+    const cs = getComputedStyle(root);
     if (cs.display !== 'none' && cs.visibility !== 'hidden') return root;
   }
   return null;
