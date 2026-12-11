@@ -7594,16 +7594,18 @@ function renderDash() {
     ${(hCorrRows.length || screenVsWork) ? `<div class="card"><h2>🔗 Health ↔ You <span class="hint">all synced days</span></h2>${hCorrRows.join('')}${screenVsWork}</div>` : ''}
     ${(!sampleOn && hDays < 5) ? '<button class="btn btn-ghost btn-sm" id="hc-sample">👀 Preview with sample data</button>' : ''}`);
 
-  const TABS = [['overview', icon('chart', 15) + ' Overview'], ['time', icon('clock', 15) + ' Time'], ['check', icon('check', 15) + ' Checklist'], ['health', icon('heart', 15) + ' Health']];
+  const TABS = [['overview', icon('chart', 15) + ' Overview'], ['time', icon('clock', 15) + ' Time'], ['check', icon('check', 15) + ' Checklist'], ['health', icon('heart', 15) + ' Health']].concat(stPlugin() || stStore && Object.keys(stStore()).length ? [['screen', icon('phone', 15) + ' Screen']] : []);
   // The other tabs are pre-built STRINGS; the trophy case is a function, so it is called
   // here rather than put in the map — a function reference would stringify its own source
   // into the page. It is also the only tab that replays full history, so it stays lazy.
-  const body = { overview: overviewHTML, time: timeHTML, check: checkHTML, health: healthHTML + tripHealthCardHTML() }[dashTab] || overviewHTML;
+  if (dashTab === 'screen' && !TABS.some(t => t[0] === 'screen')) dashTab = 'overview';
+  const body = dashTab === 'screen' ? '<div id="dash-st" class="dash-st"></div>' : ({ overview: overviewHTML, time: timeHTML, check: checkHTML, health: deepInsightsHTML() + healthHTML + tripHealthCardHTML() }[dashTab] || overviewHTML);
   document.getElementById('s-dash').innerHTML = sampleBannerHTML('these trends') + `
     <div class="seg-row">${TABS.map(([k, l]) => `<button class="seg-btn ${dashTab===k?'on':''}" data-dashtab="${k}">${l}</button>`).join('')}</div>
     ${/* Overview carries the picker inside its body, above the cards it drives */''}
     ${dashTab === 'time' || dashTab === 'health' ? rangeRow : ''}
     ${body}`;
+  if (dashTab === 'screen') renderScreen();
   // 'toggle' does not bubble, so the delegated click handlers cannot see it. Remember the fold
   // so changing the Range (which re-renders) does not snap "More stats" shut under the reader.
   const more = document.getElementById('dash-more');
@@ -15623,6 +15625,93 @@ function healthSplit(hs, ents, xKey, yKey, shift) {
   const diff = m(hi) - m(lo), se = (dpStd(hi.concat(lo)) || 1) * Math.sqrt(1 / hi.length + 1 / lo.length);
   return { med, hi: m(hi), lo: m(lo), nHi: hi.length, nLo: lo.length, diff, se, ok: nvBeatsNoise(diff, se) };
 }
+/* ---------- Deep insights: what your phone and body show that you cannot see (12 Dec 2026) ----------
+   Kishore: "show what people don't see themselves". Each finding joins two sources the person never
+   lines up by hand (late-night phone use and that night's sleep, the morning heart, the next day's mood),
+   or watches a slow drift nobody feels (resting heart rate, temperature, sleep debt). Honesty floor as
+   in Patterns: splits need DEEP_MIN days on each side and a gap bigger than twice its own noise;
+   alerts compare with YOUR median of the 28 days before. tag 'phone' = shown on Stats ▸ Screen too. */
+const DEEP_MIN = 5;
+function deepLateMin(apps, d) {   // phone minutes 23:00–04:00 starting on the night of [d]
+  const a = apps[d], b = apps[addDays(d, 1)];
+  const h1 = a && a.h ? stHourDec(a.h) : null, h2 = b && b.h ? stHourDec(b.h) : null;
+  if (!h1) return null;
+  return h1[23] + (h2 ? h2[0] + h2[1] + h2[2] + h2[3] : 0);
+}
+function deepSplit(pairs, cut) {   // pairs [x, y]; x > cut vs the rest
+  const hi = pairs.filter(p => p[0] > cut).map(p => p[1]), lo = pairs.filter(p => p[0] <= cut).map(p => p[1]);
+  if (hi.length < DEEP_MIN || lo.length < DEEP_MIN) return null;
+  const m = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const diff = m(hi) - m(lo), se = (dpStd(hi.concat(lo)) || 1) * Math.sqrt(1 / hi.length + 1 / lo.length);
+  return { hi: m(hi), lo: m(lo), nHi: hi.length, nLo: lo.length, diff, ok: nvBeatsNoise(diff, se) };
+}
+function deepInsights(hs, apps, ents, today) {
+  hs = hs || {}; apps = apps || {}; ents = ents || {}; today = today || todayStr();
+  const out = [], num = (o, k) => o && typeof o[k] === 'number' && isFinite(o[k]) ? o[k] : null;
+  const usual = (k, d, n) => { const from = addDays(d, -(n || 28)); const v = Object.keys(hs).filter(x => x >= from && x < d).map(x => num(hs[x], k)).filter(v => v != null); return v.length >= 7 ? dpMedian(v) : null; };
+  // 1. Body alerts: a drift you cannot feel yet. The last two mornings both above your usual.
+  const y1 = addDays(today, -1), lastTwo = [today, y1];
+  const rU = usual('rhr', y1), r2 = lastTwo.map(d => num(hs[d], 'rhr'));
+  if (rU != null && r2.every(v => v != null && v >= rU + 5))
+    out.push({ ico: '🫀', tag: 'body', w: 9, head: `Resting heart rate up ${Math.round(Math.min(...r2) - rU)} bpm for 2 days`,
+      sub: `Your usual is <b>${Math.round(rU)} bpm</b>. A rise like this often comes a day or two before you feel ill, or after poor sleep, alcohol, stress or hard training. Worth an easier day.` });
+  [['bodyT', 'body temperature', 0.4], ['skinT', 'skin temperature', 0.4]].forEach(([k, l, step]) => {
+    const u = usual(k, y1), v = num(hs[today], k) != null ? num(hs[today], k) : num(hs[y1], k);
+    if (u != null && v != null && v - u >= step)
+      out.push({ ico: '🌡', tag: 'body', w: 8, head: `${l.charAt(0).toUpperCase() + l.slice(1)} ${(v - u).toFixed(1)} °C above your usual`,
+        sub: `Your band reads <b>${v.toFixed(1)}</b> against your usual <b>${u.toFixed(1)}</b>. A small rise is often the first sign of a cold or fever, before any symptom. Bands differ, so only your own usual counts.` });
+  });
+  // 2. Sleep debt: this week against your month.
+  const wk = [...Array(7)].map((_, i) => num(hs[addDays(today, -i)], 'sleepMin')).filter(v => v != null);
+  const mo = [...Array(28)].map((_, i) => num(hs[addDays(today, -7 - i)], 'sleepMin')).filter(v => v != null);
+  if (wk.length >= 4 && mo.length >= 10) {
+    const debt = (dpMedian(mo) - wk.reduce((a, b) => a + b, 0) / wk.length) * wk.length;
+    if (debt >= 90) out.push({ ico: '🛌', tag: 'body', w: 7, head: `You are ${fmtMin(Math.round(debt))} short on sleep this week`,
+      sub: `Your usual night is <b>${fmtMin(Math.round(dpMedian(mo)))}</b>; the last ${wk.length} nights averaged <b>${fmtMin(Math.round(wk.reduce((a, b) => a + b, 0) / wk.length))}</b>. Debt adds up quietly: mood and focus drop before you notice it.` });
+  }
+  // 3. Late-night phone → that night's sleep, the next morning's heart, the next day's mood.
+  const late = Object.keys(apps).filter(d => d < today).map(d => [d, deepLateMin(apps, d)]).filter(p => p[1] != null);
+  const lateSplit = (fn) => deepSplit(late.map(([d, x]) => [x, fn(addDays(d, 1))]).filter(p => p[1] != null), 15);
+  const sl = lateSplit(d => num(hs[d], 'sleepMin'));
+  if (sl && sl.ok && sl.diff <= -15) out.push({ ico: '🌙', tag: 'phone', w: 8, head: `Late-night phone costs you ${fmtMin(Math.round(-sl.diff))} of sleep`,
+    sub: `On nights you used your phone more than 15 minutes after 11 pm you slept <b>${fmtMin(Math.round(sl.hi))}</b>, against <b>${fmtMin(Math.round(sl.lo))}</b> on the other nights (${sl.nHi}+${sl.nLo} nights).` });
+  const rh = lateSplit(d => num(hs[d], 'rhr'));
+  if (rh && rh.ok && rh.diff >= 1.5) out.push({ ico: '🫀', tag: 'phone', w: 6, head: `Your heart rests ${rh.diff.toFixed(1)} bpm higher after late phone nights`,
+    sub: `Morning resting heart rate after late-night phone use averaged <b>${rh.hi.toFixed(0)} bpm</b>, against <b>${rh.lo.toFixed(0)}</b> otherwise (${rh.nHi}+${rh.nLo} mornings). Your body notices even when you do not.` });
+  const lm = lateSplit(d => { const e = ents[d]; return e && e.mood != null && e.mood !== '' && !isNaN(+e.mood) ? +e.mood : null; });
+  if (lm && lm.ok && Math.abs(lm.diff) >= 0.5) out.push({ ico: '🙂', tag: 'phone', w: 6, head: `Mood ${lm.diff < 0 ? 'drops' : 'rises'} ${Math.abs(lm.diff).toFixed(1)} the day after a late phone night`,
+    sub: `Next-day mood averaged <b>${lm.hi.toFixed(1)}</b> after late-night phone use, against <b>${lm.lo.toFixed(1)}</b> after other nights (${lm.nHi}+${lm.nLo} days).` });
+  // 4. How often the phone pulls you: unlocks over waking hours, and the app opened most.
+  const recent = Object.keys(apps).filter(d => d >= addDays(today, -7) && d < today && apps[d]);
+  const un = recent.map(d => apps[d].u).filter(v => typeof v === 'number' && v > 0);
+  if (un.length >= 3) {
+    const avgU = un.reduce((a, b) => a + b, 0) / un.length;
+    const wake = recent.map(d => { const a = apps[d]; return typeof a.f === 'number' && typeof a.l === 'number' && a.l > a.f ? a.l - a.f : null; }).filter(v => v != null);
+    const span = wake.length ? wake.reduce((a, b) => a + b, 0) / wake.length : 16 * 60;
+    if (avgU >= 20) out.push({ ico: '🔓', tag: 'phone', w: 5, head: `You unlock your phone every ${Math.max(1, Math.round(span / avgU))} minutes`,
+      sub: `About <b>${Math.round(avgU)}</b> unlocks a day over ~${Math.round(span / 60)} waking hours (last ${un.length} days). Each one costs focus: getting back into deep work takes minutes, not seconds.` });
+  }
+  const opens = {};
+  recent.forEach(d => Object.entries(apps[d].a || {}).forEach(([pkg, v]) => { if (Array.isArray(v) && v[1] > 0) opens[pkg] = (opens[pkg] || 0) + v[1]; }));
+  const topO = Object.entries(opens).sort((a, b) => b[1] - a[1])[0];
+  if (topO && recent.length >= 3 && topO[1] / recent.length >= 15)
+    out.push({ ico: '👆', tag: 'phone', w: 5, head: `You open ${escapeHtml(stName(topO[0]))} ${Math.round(topO[1] / recent.length)} times a day`,
+      sub: `That is the app that pulls you back most often (last ${recent.length} days), more than how long you stay in it. Short, frequent visits are the habit loop to notice.` });
+  // 5. Moving more → deeper sleep that night (band stages).
+  const st = deepSplit(Object.keys(hs).map(d => [num(hs[d], 'steps'), num(hs[addDays(d, 1)], 'slDeep')]).filter(p => p[0] != null && p[1] != null), dpMedian(Object.keys(hs).map(d => num(hs[d], 'steps')).filter(v => v != null)) || 0);
+  if (st && st.ok && st.diff >= 8) out.push({ ico: '👟', tag: 'body', w: 5, head: `Active days give you ${Math.round(st.diff)} more minutes of deep sleep`,
+    sub: `After your more active days your deep sleep averaged <b>${fmtMin(Math.round(st.hi))}</b>, against <b>${fmtMin(Math.round(st.lo))}</b> after quieter ones (${st.nHi}+${st.nLo} nights).` });
+  return out.sort((a, b) => b.w - a.w);
+}
+function deepInsightsHTML(tag) {
+  let list = [];
+  try { list = deepInsights(healthStore(), stStore(), DB.entries(), todayStr()); } catch (e) { list = []; }
+  if (tag) list = list.filter(x => x.tag === tag);
+  if (!list.length) return '';
+  return `<div class="card deep-card"><h2>🔍 What your data shows <span class="hint">things you would not notice yourself</span></h2>
+    ${list.slice(0, 6).map(x => `<div class="deep-row"><div class="deep-ico" aria-hidden="true">${x.ico}</div><div><div class="deep-head">${x.head}</div><div class="hint">${x.sub}</div></div></div>`).join('')}
+    <div class="hint deep-foot">From your own phone and band, compared only with yourself. Patterns, not diagnoses.</div></div>`;
+}
 async function syncHealth(opts) {
   opts = opts || {};
   const at = autoTrackCfg();
@@ -19332,7 +19421,7 @@ async function stRefresh(opts) {
     if (changed) {
       if (!stSave(store)) { _stErr = 'full'; return false; }
       safeSet('dp.appmeta', JSON.stringify(meta));
-      if (isOn('screen')) renderScreen();
+      if (stLive()) renderScreen();
       stIconFetch();
     }
     return changed;
@@ -19355,7 +19444,7 @@ async function stIconFetch() {
       Object.keys(got).forEach(p => { if (top.includes(p) && typeof got[p] === 'string' && /^data:image\/(webp|png);base64,/.test(got[p]) && got[p].length < 40000) keep[p] = got[p]; });
     }
     safeSet('dp.appicons', JSON.stringify(keep));
-    if (isOn('screen')) renderScreen();
+    if (stLive()) renderScreen();
   } catch (e) {} finally { _stIconsBusy = false; }
 }
 
@@ -19430,15 +19519,23 @@ function stLabel(view, rg) {
   if (view === 'week') return rg.from === weekStart(today) ? 'This week' : shortDate(rg.from) + ' – ' + shortDate(rg.to);
   return fmtDate(new Date(rg.from + 'T12:00:00'), { month: 'long', year: rg.from.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric' });
 }
+/* Screen time lives in Stats ▸ Screen too (Kishore, 12 Dec: "inside the stats itself"): the same page,
+   drawn into #dash-st. Everything that redraws it asks stLive(), not isOn('screen'). */
+function stInDash() { return isOn('dash') && dashTab === 'screen' && !!document.getElementById('dash-st'); }
+function stLive() { return isOn('screen') || stInDash(); }
 function renderScreen() {
-  const sc = document.getElementById('s-screen'); if (!sc) return;
+  const inDash = stInDash();
+  const sc = document.getElementById(inDash ? 'dash-st' : 's-screen'); if (!sc) return;
   const today = todayStr();
   if (!_stAnchor || _stAnchor > today) _stAnchor = today;
   const store = stStore(), meta = stMeta(), over = stOver(), icons = stIcons();
   const rg = stRange(_stView, _stAnchor, today);
-  document.getElementById('screen-title').textContent = _stApp ? stName(_stApp, meta) : 'Screen time';
-  document.getElementById('screen-sub').textContent = _stApp ? 'Last 30 days' : stLabel(_stView, rg);
-  sc.innerHTML = _stApp ? stAppHTML(_stApp, store, meta, over, icons) : stPageHTML(store, meta, over, icons, rg);
+  if (!inDash) {
+    document.getElementById('screen-title').textContent = _stApp ? stName(_stApp, meta) : 'Screen time';
+    document.getElementById('screen-sub').textContent = _stApp ? 'Last 30 days' : stLabel(_stView, rg);
+  }
+  const head = inDash ? `<div class="hint dash-st-head">${escapeHtml(_stApp ? stName(_stApp, meta) + ' · last 30 days' : stLabel(_stView, rg))}</div>` : '';
+  sc.innerHTML = head + (!_stApp ? deepInsightsHTML('phone') : '') + (_stApp ? stAppHTML(_stApp, store, meta, over, icons) : stPageHTML(store, meta, over, icons, rg));
 }
 function stSegHTML() {
   return `<div class="seg-row st-seg" role="tablist">${[['day', 'Day'], ['week', 'Week'], ['month', 'Month']].map(([k, l]) => `<button class="seg-btn${_stView === k ? ' on' : ''}" data-st-view="${k}" role="tab" aria-selected="${_stView === k}">${l}</button>`).join('')}</div>`;
@@ -19567,7 +19664,7 @@ function stWipe() {
   KEYS.forEach(k => { snap[k] = localStorage.getItem(k); localStorage.removeItem(k); });
   _stApp = null; _stPick = null; _stCat = null; _stEmpty = {};
   renderScreen();
-  undoToast('App data deleted', () => { KEYS.forEach(k => { if (snap[k] != null) safeSet(k, snap[k]); }); if (isOn('screen')) renderScreen(); });
+  undoToast('App data deleted', () => { KEYS.forEach(k => { if (snap[k] != null) safeSet(k, snap[k]); }); if (stLive()) renderScreen(); });
 }
 /* One app: its last 30 days. */
 function stAppHTML(pkg, store, meta, over, icons) {
@@ -19655,7 +19752,7 @@ document.addEventListener('click', (ev) => {
     stOpen(ds.stDate || null, cur === 'history' && histDay ? { screen: 'history', day: histDay } : cur && cur !== 'screen' ? { screen: cur } : null);
     return;
   }
-  if (!isOn('screen')) return;
+  if (!stLive()) return;
   if (ds.stView) { _stView = ds.stView; _stPick = null; _stHr = null; renderScreen(); return; }
   if (ds.stStep) { const n = stStep(_stView, _stAnchor || todayStr(), +ds.stStep); _stAnchor = n > todayStr() ? todayStr() : n; _stPick = null; _stHr = null; renderScreen(); return; }
   if (ds.stPick) { _stPick = _stPick === ds.stPick ? null : ds.stPick; renderScreen(); return; }
@@ -19671,18 +19768,18 @@ document.addEventListener('click', (ev) => {
   if ('stAll' in ds) { _stAll = !_stAll; renderScreen(); return; }
   if (ds.stHr != null && ds.stHr !== '') { _stHr = _stHr === +ds.stHr ? null : +ds.stHr; renderScreen(); return; }
   if (ds.stDay) { _stView = 'day'; _stAnchor = ds.stDay; _stApp = null; _stPick = null; _stHr = null; renderScreen(); window.scrollTo(0, 0); return; }
-  if ('stTurnon' in ds) { saveAutoTrack({ on: true, screentime: true }); syncHealth({}).then(() => stRefresh({ force: true })).then(() => { if (isOn('screen')) renderScreen(); }); renderScreen(); return; }
+  if ('stTurnon' in ds) { saveAutoTrack({ on: true, screentime: true }); syncHealth({}).then(() => stRefresh({ force: true })).then(() => { if (stLive()) renderScreen(); }); renderScreen(); return; }
   if ('stConsent' in ds) {
     if (!safeSet('dp.usageApps', '1')) { toast('Could not save: phone storage is full', true); return; }
-    renderScreen(); stRefresh({ force: true }).then(() => { if (isOn('screen')) renderScreen(); });
+    renderScreen(); stRefresh({ force: true }).then(() => { if (stLive()) renderScreen(); });
     return;
   }
   if ('stStop' in ds) { localStorage.removeItem('dp.usageApps'); renderScreen(); toast('Daylog no longer reads which apps you use. What it counted stays until you delete it.'); return; }
   if ('stWipe' in ds) { stWipe(); return; }
-  if ('stAccess' in ds) { syncHealth({}).then(() => stRefresh({ force: true })).then(() => { if (isOn('screen')) renderScreen(); }); return; }
+  if ('stAccess' in ds) { syncHealth({}).then(() => stRefresh({ force: true })).then(() => { if (stLive()) renderScreen(); }); return; }
 });
 /* Back from Usage access in Android settings: try again. */
-document.addEventListener('visibilitychange', () => { if (!document.hidden && isOn('screen') && _stErr === 'access') stRefresh({ force: true }).then(() => { if (isOn('screen')) renderScreen(); }); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && stLive() && _stErr === 'access') stRefresh({ force: true }).then(() => { if (stLive()) renderScreen(); }); });
 /* ===================== end SCREEN TIME ===================== */
 
 /* ============================================================
@@ -26617,7 +26714,7 @@ document.addEventListener('click', (ev) => {
   }
   const dt = ev.target.closest('[data-dashtab]');
   if (dt) {
-    dashTab = dt.dataset.dashtab; renderDash();
+    dashTab = dt.dataset.dashtab; if (dashTab === 'screen') { _stApp = null; _stPick = null; _stHr = null; } renderDash(); if (dashTab === 'screen' && stPlugin()) stRefresh({ force: true });
     /* renderDash() rewrites #s-dash, so this is a brand-new .seg-row at scrollLeft 0. With
        five tabs the row scrolls, and without this the tab you just picked lands off-screen
        (Health at 360px). Centring it also pulls the neighbouring tabs into view, which is

@@ -5697,3 +5697,11 @@ button.nv-day:active i { transform: scale(.82); }
   .nv-fe, .nv-saved, .nv-sc, .nv-pager i { transition: none; }
 }
 /* ===== end the story look ===== */
+
+/* Deep insights (12 Dec 2026) */
+.deep-card .deep-row{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line,rgba(127,127,127,.15))}
+.deep-card .deep-row:first-of-type{border-top:0}
+.deep-card .deep-ico{font-size:22px;line-height:1.2;flex:0 0 28px;text-align:center}
+.deep-card .deep-head{font-weight:700;margin-bottom:2px}
+.deep-card .deep-foot{margin-top:6px;font-size:12px}
+.dash-st-head{margin:2px 2px 8px}

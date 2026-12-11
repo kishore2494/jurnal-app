@@ -8639,6 +8639,23 @@
         localStorage.setItem('dp.health', JSON.stringify({}));
         ok('band 131: no readings at all → no device line', bandSendsHTML(BAND_TYPES) === '');
         if (hsSnap == null) localStorage.removeItem('dp.health'); else localStorage.setItem('dp.health', hsSnap); }
+      { // deep insights (12 Dec): joins phone + body + mood; honesty floors
+        const T = '2026-03-31', hs = {}, apps = {}, ents = {};
+        const hr = (late) => { const h = new Array(24).fill(0); h[23] = late; return h.map(m => ST_HC[m]).join(''); };
+        for (let i = 1; i <= 30; i++) { const d = addDays(T, -i), lateN = i % 2 === 0;
+          apps[d] = { t: 3600, a: { 'com.instagram.android': [1800, 40] }, h: hr(lateN ? 50 : 0), u: 80, f: 7 * 60, l: 23 * 60 };
+          hs[addDays(d, 1)] = Object.assign(hs[addDays(d, 1)] || {}, { sleepMin: lateN ? 380 + (i % 3) : 450 + (i % 3), rhr: 58 });
+          ents[addDays(d, 1)] = { mood: lateN ? 5 + (i % 2) * 0.2 : 7 + (i % 2) * 0.2 }; }
+        hs[T].rhr = 66; hs[addDays(T, -1)].rhr = 65;
+        const di = deepInsights(hs, apps, ents, T), heads = di.map(x => x.head).join(' | ');
+        ok('deep: late-night phone → shorter sleep, found and sized', /Late-night phone costs you 1h 1\dm|Late-night phone costs you 1h/.test(heads), heads);
+        ok('deep: next-day mood after late nights', /Mood drops 2\.\d the day after a late phone night/.test(heads), heads);
+        ok('deep: resting heart rate up 2 days → alert first', di[0] && /Resting heart rate up 7 bpm for 2 days/.test(di[0].head), di[0]);
+        ok('deep: unlock rate and most-opened app', /unlock your phone every \d+ minutes/.test(heads) && /times a day/.test(heads), heads);
+        ok('deep: nothing to say without data', deepInsights({}, {}, {}, T).length === 0);
+        const few = {}; Object.keys(apps).slice(0, 6).forEach(d => { few[d] = apps[d]; });
+        ok('deep: under the floor (too few nights) → no late-night claim', !deepInsights(hs, few, ents, T).some(x => /Late-night/.test(x.head)));
+      }
       ok('band 131: every new field is a stored extra key', ['bodyT', 'wt', 'fat', 'bpSys', 'bpDia', 'fl', 'rhrEst'].every(k => HEALTH_EXTRA_KEYS.includes(k)));
       ok('band: a night with no deep, light or REM is not "staged" (a tracker that only writes asleep)',
         HEALTH_STAGE_KEYS.every(k => healthExtraFields({ sleepAwakeMin: 40 }, { sleep: true })[k] === null));
