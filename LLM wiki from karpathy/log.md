@@ -3,8 +3,7 @@
 - Native 132 (versionName 92, tag native-132, builds/Daylog-132.aab/.apk): MainActivity sets the WebView and
   window background to #0b1226 and AppTheme.NoActionBar gets windowBackground @color/splashBackground. Checked
   on the Realme (portrait locked) with screenrecord frames: system icon splash, navy, logo screen, app. No white
-  frame. NOT uploaded yet: the API upload to production was stopped by Claude Code's safety check; Kishore
-  needs to approve it (or upload builds/Daylog-132.aab himself). It replaces 131 if 131 is still in review.
+  frame. Uploaded to production 2026-12-12 with Kishore's OK (replaces 131 in review).
 - v299 sw.js: this version's own files are served from its cache at once (cache-first per release cache); only
   files it has not cached go network-first with the 3.5 s limit. Updates still arrive through a new sw.js →
   install → controllerchange auto-reload. Cold start tap→app on the Realme: ~8 s → ~4 s (logo at ~2 s).
