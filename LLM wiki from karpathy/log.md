@@ -1,4 +1,4 @@
-## 2026-12-13 — Stats ▸ Lens (v301, ready to deploy): five new-angle charts
+## 2026-12-13 — Stats ▸ Lens (v301 LIVE): five new-angle charts
 
 - Kishore asked for analytics of every data we collect, inspired by two Medium posts in ~/Downloads
   ("I made 10 Claude Agents Compete in a Data Viz Contest" has content; the "10 Unusual Data Visualizations"
