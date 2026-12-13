@@ -1,3 +1,18 @@
+## 2026-12-13 — Trips: sitting still adds no distance (web fix ready; native in 133)
+
+- Kishore started a trip sitting in bed: it counted 23–28 m, now pace 28:15 /km, average 11:21 /km. Cause:
+  indoor GPS fixes wander 20–30 m and the receiver's own speed reads 0.5–1 m/s, which turned the old
+  "speed ≥ 1 → 3 m steps count" shortcut on, and one stray fix counted as a step.
+- tripFilterStep now: a trip starts STILL and is still again after TRIP_STILL_MS (20 s) with no step. While
+  still, nothing counts until two fixes in a row are ≥ TRIP_ZONE_MIN (25 m) or 1.5 × accuracy from where you
+  stood; then that whole way counts (a real walk loses nothing). Moving: need = max(accuracy of the two fixes),
+  receiver speed is believed only from a fix ≤ ±15 m (TRIP_SPD_ACC), and a step < 2 × need must be seen twice
+  in a row. tripNowSpd shows 0 while still. tripTail adds a pending last step on Stop.
+- Tests: 10 min of simulated indoor wander (±12 m drift, 25 m strays, ±14–26 m accuracy, noisy speed) adds
+  0 m; walking out the door after it still counts 168 m.
+- Native TripService.accept() (notification distance) got the same rule — ships in the next Play build (133).
+- Not checked on a phone: the Realme was disconnected.
+
 ## 2026-12-12 — v298 + v299 LIVE, native 132 BUILT: no white start, launch never waits on the network
 
 - Native 132 (versionName 92, tag native-132, builds/Daylog-132.aab/.apk): MainActivity sets the WebView and
