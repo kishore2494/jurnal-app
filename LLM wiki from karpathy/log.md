@@ -1,3 +1,17 @@
+## 2026-12-13 — Stats ▸ Lens (v301, ready to deploy): five new-angle charts
+
+- Kishore asked for analytics of every data we collect, inspired by two Medium posts in ~/Downloads
+  ("I made 10 Claude Agents Compete in a Data Viz Contest" has content; the "10 Unusual Data Visualizations"
+  save holds only the title, member-only).
+- New tab Stats ▸ Lens (second, after Overview). lensDays merges per day: Log mood/energy/sleep/deep work,
+  habits done share (hVal, skips excluded), band steps/RHR/sleep, phone screen time (dp.apps t).
+  Charts (pure SVG, tests in tests/unit.js "lens:"): annotated weekday heatmap vs own average (teal better,
+  coral worse; screen time and RHR inverted), then-and-now dumbbells (30 vs previous 30 days), chance of a
+  good day (mood in own top third) across driver quartiles, habit bubble map (frequency × mood lift × days),
+  mood ridgeline per month (last 6). Each draws only with enough data (LENS_MIN).
+- Next ideas from the post not built yet: treemap (time/screen by app), cumulative "whale" curve, small-multiple
+  waterfalls (month-to-month change), parallel coordinates.
+
 ## 2026-12-13 — Trips: sitting still adds no distance (web fix ready; native in 133)
 
 - Kishore started a trip sitting in bed: it counted 23–28 m, now pace 28:15 /km, average 11:21 /km. Cause:
