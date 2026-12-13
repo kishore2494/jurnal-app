@@ -1,4 +1,4 @@
-## 2026-12-13 — Lens treemaps + screen-time units fix (v304, ready); native 133 BUILT
+## 2026-12-13 — Lens treemaps + screen-time units fix (v304 LIVE); native 133 BUILT
 
 - Lens: "Where your time goes" (time tracker, actTotalsMs over 30 days, activity colours) and "Where your screen
   time goes" (dp.apps a[pkg][0] seconds, stName labels, top 11 + Everything else) as treemaps (lensTreeLayout:
