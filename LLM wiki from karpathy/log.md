@@ -1,4 +1,4 @@
-## 2026-12-13 — Lens shows every number; "Have you tried…" pop-up (v303, ready to deploy)
+## 2026-12-13 — Lens shows every number; "Have you tried…" pop-up (v303 LIVE)
 
 - Lens: lensExtraDefs + lensExtStores + lensAddExtra add every other daily number: Log tasksDone, journal
   words, every Deep-log scale; band exercise min, calories, active kcal, deep/REM/awake sleep, HRV, SpO₂,
