@@ -1,3 +1,14 @@
+## 2026-12-13 — Lens treemaps + screen-time units fix (v304, ready); native 133 BUILT
+
+- Lens: "Where your time goes" (time tracker, actTotalsMs over 30 days, activity colours) and "Where your screen
+  time goes" (dp.apps a[pkg][0] seconds, stName labels, top 11 + Everything else) as treemaps (lensTreeLayout:
+  split where sums are nearest half, cut along the long side).
+- BUG fixed: lensDays read dp.apps t as minutes; it is SECONDS (stDayTotalMin divides by 60). Screen time in
+  Lens was 60× too high in v301–v303. Falls back to health screenMin.
+- Native 133 (versionName 93, tag native-133, builds/Daylog-133.aab): TripService.accept() standing-still rule
+  (same as app.js) so the notification distance no longer counts indoor GPS wander. NOT uploaded: 132 is in
+  review; upload 133 after 132 is approved (or replace it, which restarts review).
+
 ## 2026-12-13 — Lens shows every number; "Have you tried…" pop-up (v303 LIVE)
 
 - Lens: lensExtraDefs + lensExtStores + lensAddExtra add every other daily number: Log tasksDone, journal
