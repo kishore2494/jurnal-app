@@ -1953,7 +1953,7 @@
       const cacheOf = name => {
         if (!store.has(name)) store.set(name, new Map());
         const m = store.get(name);
-        return { addAll: async list => { list.forEach(u => m.set(new URL(u, 'https://daylog.test/').href, 'precached')); },
+        return { addAll: async list => { list.forEach(u => m.set(new URL(u && u.url || u, 'https://daylog.test/').href, 'precached')); },
           put: async (req, res) => { m.set(keyOf(req), res); }, match: async req => m.get(keyOf(req)) };
       };
       const fakeCaches = { open: async n => cacheOf(n), keys: async () => [...store.keys()], delete: async n => store.delete(n), match: async () => undefined };
@@ -1981,7 +1981,7 @@
         const h2 = {}, st2 = new Map(), pend = [];
         const strip = u => String(u).split('?')[0];
         const c2 = name => { if (!st2.has(name)) st2.set(name, new Map()); const m = st2.get(name);
-          return { addAll: async list => { list.forEach(u => m.set(new URL(u, 'https://daylog.test/').href, { body: 'cached ' + u })); },
+          return { addAll: async list => { list.forEach(u => { const k = u && u.url || u; m.set(new URL(k, 'https://daylog.test/').href, { body: 'cached ' + (u && u.url ? './' + new URL(k).pathname.split('/').pop() : u) }); }); },
             put: async (req, res) => { m.set(keyOf(req), res); },
             match: async (req, o) => { const k = new URL(keyOf(req), 'https://daylog.test/').href;
               for (const [u, v] of m) if (u === k || (o && o.ignoreSearch && strip(u) === strip(k))) return v; } }; };

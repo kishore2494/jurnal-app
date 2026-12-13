@@ -2,7 +2,7 @@
    Strategy: NETWORK-FIRST for the app's own files (so you ALWAYS get the latest
    when online), with cache fallback so it still works fully offline, and a time limit
    (NET_WAIT_MS) so a silent network never leaves a white screen. */
-const CACHE = 'daily-pulse-v301';
+const CACHE = 'daily-pulse-v302';
 const ASSETS = [
   './', './index.html', './styles.css', './app.js',
   './workout-anims.js', './workout-plan.js',
@@ -18,7 +18,11 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  /* v302: cache 'reload' = straight from the server. A plain addAll could take the browser's own
+     copy (GitHub Pages lets it keep one for 10 min), so a new version saved the OLD app.js and, now
+     that launches read the cache first (v299), stayed on it until the next release. */
+  const fresh = u => typeof Request === 'function' ? new Request(u, { cache: 'reload' }) : u;
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(fresh))).then(() => self.skipWaiting()));
 });
 /* Focus space scenes and sound loops (site/focus/) are about 1.8 MB that most people never open,
    so they are NOT in ASSETS. Each is cached the first time it is fetched, cache-first, in a cache
