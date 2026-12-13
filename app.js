@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v299';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v300';   // shown in More ▸ About so you can confirm the build on each device
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
@@ -17943,6 +17943,9 @@ var TRIP_KINDS = [
 var TRIP_ACC_MAX = 30;           // m: a fix less sure of itself than this is dropped
 var TRIP_STEP_MIN = 3;           // m: the smallest step that can count as moving
 var TRIP_STEP_MAX = 20;          // m: the most the accuracy rule may ask for
+var TRIP_ZONE_MIN = 25;          // m: standing still, a fix must leave this far from where you stood (or 1.5 × its accuracy) to count
+var TRIP_STILL_MS = 20000;       // ms: no step counted for this long = standing still again
+var TRIP_SPD_ACC = 15;           // m: the receiver's own speed is believed only from a fix at least this sure
 var TRIP_STILL_SPD = 0.3;        // m/s: the receiver says you are standing still
 var TRIP_MOVE_SPD = 0.5;         // m/s: slower than this is not moving time
 var TRIP_MAXPTS = 800;           // points kept per trip
@@ -17978,7 +17981,7 @@ function tripFix(a) {
   const c = a && a.coords; if (!c) return null;
   return { t: +a.timestamp || Date.now(), lat: +c.latitude, lon: +c.longitude, acc: n(c.accuracy), alt: n(c.altitude), spd: n(c.speed) };
 }
-function tripFilterInit(kind) { return { cap: tripKind(kind).cap, last: null, rej: 0 }; }
+function tripFilterInit(kind) { return { cap: tripKind(kind).cap, last: null, rej: 0, still: true, cand: false }; }
 /* Keep this fix? Compared with the last one kept, never with the last one seen, so slow
    movement adds up until it is a real step. */
 function tripFilterStep(st, p) {
@@ -17989,17 +17992,38 @@ function tripFilterStep(st, p) {
   if (!L) { st.last = p; return true; }
   if (p.t <= L.t) return false;
   const d = tripHav(L.lat, L.lon, p.lat, p.lon), dt = (p.t - L.t) / 1000;
-  /* Jitter: standing still, the fixes wander around you by about their own accuracy. A step
-     smaller than that is the receiver, not you. When the receiver measures your speed itself
-     (Doppler, independent of position) it decides: moving → small steps count, still → the
-     drift needs twice the room. */
-  let need = Math.max(TRIP_STEP_MIN, Math.min(TRIP_STEP_MAX, 0.8 * (acc + (L.acc == null ? 10 : +L.acc)) / 2));
-  if (p.spd != null && p.spd >= 1) need = TRIP_STEP_MIN;
-  else if (p.spd != null && p.spd < TRIP_STILL_SPD) need *= 2;
-  if (d < need) return false;
+  /* Standing still (13 Dec 2026, Kishore sat in bed and a trip counted 28 m at 28:15 /km): indoors
+     the fixes wander 20–30 m and even the receiver's own speed reads 0.5–1 m/s. A trip starts
+     still, and is still again after TRIP_STILL_MS with no step. While still, nothing counts until
+     two fixes in a row are clearly away from where you stood (TRIP_ZONE_MIN, or 1.5 × accuracy);
+     then the way from there counts in full, so a real walk loses nothing. */
+  const accL = L.acc == null ? 10 : +L.acc;
+  if (!st.still && p.t - L.t >= TRIP_STILL_MS) st.still = true;
+  if (st.still) {
+    const zone = Math.max(TRIP_ZONE_MIN, 1.5 * Math.max(acc, accL));
+    if (d < zone) { st.cand = false; return false; }
+    if (!st.cand) { st.cand = true; return false; }
+  } else {
+    /* Moving: a step must be bigger than the fixes' own wander. The receiver's speed (Doppler,
+       independent of position) decides only from a sure fix: moving → small steps count, still →
+       the wander needs twice the room. A step less than twice the room must be seen twice in a row
+       (one stray fix is not a step). */
+    let need = Math.max(TRIP_STEP_MIN, Math.min(TRIP_STEP_MAX, Math.max(acc, accL)));
+    const spdOk = p.spd != null && acc <= TRIP_SPD_ACC;
+    if (spdOk && p.spd >= 1) need = TRIP_STEP_MIN;
+    else if (spdOk && p.spd < TRIP_STILL_SPD) need *= 2;
+    if (d < need) { st.cand = false; return false; }
+    if (d < 2 * need && !st.cand) { st.cand = true; return false; }
+  }
   // A jump faster than this kind of trip can go is a bad fix. Six in a row: believe them (a tunnel, a cold start).
   if (d / dt > st.cap && ++st.rej <= 5) return false;
-  st.rej = 0; st.last = p; return true;
+  st.rej = 0; st.cand = false; st.still = false; st.last = p; return true;
+}
+/* The kept fixes plus, when moving, the last one seen if it was a step waiting for its second
+   sighting: Stop does not cut the last few metres off. */
+function tripTail(tr) {
+  const P = (tr && tr.pts) || [], f = tr && tr.fix, st = tr && tr.fst, L = P[P.length - 1];
+  return f && st && st.cand && !st.still && L && f.t > L.t ? P.concat([f]) : P;
 }
 function tripFilter(fixes, kind) { const st = tripFilterInit(kind); return (fixes || []).filter(p => tripFilterStep(st, p)); }
 /* Distance, moving time, top speed and climb of the kept fixes. Top speed is over at least
@@ -18170,6 +18194,7 @@ function tripFeed(tr, p) {
 }
 function tripNowSpd(tr) {
   const f = tr && tr.fix; if (!f || Date.now() - tr.fixAt > 8000) return 0;
+  if (tr.fst && tr.fst.still) return 0;   // standing still: the receiver's speed indoors is wander, not you
   if (f.spd != null) return f.spd;
   const P = tr.pts, n = P.length; if (n < 2) return 0;
   const a = P[n - 2], b = P[n - 1], dt = (b.t - a.t) / 1000;
@@ -18271,7 +18296,7 @@ async function tripSettle(p) {
     if (tripById(id)) { try { await P.discard({ id }); } catch (e) {} return; }   // saved before; the delete was cut off
     const tr = _trip && _trip.id === id ? _trip : tripLiveNew('native', id, p.kind, p.startedAt);
     await tripPull(tr);
-    const rec = tripMake({ id, kind: tr.kind, start: tr.start, end: +p.endedAt || Date.now(), accepted: tr.pts, n: tr.n, src: 'native' });
+    const rec = tripMake({ id, kind: tr.kind, start: tr.start, end: +p.endedAt || Date.now(), accepted: tripTail(tr), n: tr.n, src: 'native' });
     if (!rec) {
       try { await P.discard({ id }); } catch (e) {}
       if (p.reason === 'user' || p.reason === 'notification') toast('Nothing to save: the trip had no GPS route yet');
@@ -18347,7 +18372,7 @@ function tripWebEnd(tr) {
 }
 function tripWebFinish(tr, reason) {
   tripWebEnd(tr);
-  const rec = tripMake({ id: tr.id, kind: tr.kind, start: tr.start, end: Date.now(), accepted: tr.pts, n: tr.n, src: 'web' });
+  const rec = tripMake({ id: tr.id, kind: tr.kind, start: tr.start, end: Date.now(), accepted: tripTail(tr), n: tr.n, src: 'web' });
   const saved = rec ? tripAdd(rec) : false;
   if (!rec || saved) localStorage.removeItem('dp.tripLive');   // a full phone keeps it, for the next start
   if (_trip === tr) _trip = null;

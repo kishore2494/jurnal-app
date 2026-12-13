@@ -2102,7 +2102,7 @@
       ok('trips native: …and shown', /1[78]\d m/.test(sc().querySelector('[data-trip-el="dist"]').textContent) && /GPS ±6 m/.test(sc().querySelector('[data-trip-el="gps"]').textContent), sc().querySelector('[data-trip-el="dist"]').textContent);
       F.files.get(id1).rows.push(...walkRows(t1 + 62000, 40, 3).map(r => { r[2] += 180 / (M * Math.cos(lat0 * Math.PI / 180)); return r; }));
       await tripPull(_trip);
-      ok('trips native: the next read starts where the last stopped', _trip.from === 100 && Math.abs(_trip.dist - 297) < 6, [_trip.from, _trip.dist]);
+      ok('trips native: the next read starts where the last stopped (live: the last step may wait for its second fix)', _trip.from === 100 && Math.abs(_trip.dist - 294) < 9, [_trip.from, _trip.dist]);
       renderDrawer();
       ok('trips native: the menu row says it is recording', /Recording · /.test((document.querySelector('#drawer-list [data-screen="trips"]') || {}).textContent || ''));
       tap('[data-trip-stop]');

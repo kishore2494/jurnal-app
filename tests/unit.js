@@ -7803,14 +7803,31 @@
       ok('trips: a slow walk (1.2 m/s, ±10 m fixes) still adds up: 240 m within 4%', Math.abs(wd - 240) < 9.6 && wk.length < walk.length, [wd, wk.length]);
       const walk2 = []; for (let i = 0; i <= 100; i++) walk2.push(at(i * 1.4, 0, i, { acc: 12, spd: 1.4 }));
       const wk2 = tripFilter(walk2, 'walk');
-      ok('trips: when the receiver measures you moving, 3 m steps count', wk2.length >= 30 && Math.abs(tripStats(wk2).dist - 140) < 5, [wk2.length, tripStats(wk2).dist]);
+      ok('trips: when the receiver measures you moving, small steps count', wk2.length >= 15 && Math.abs(tripStats(wk2).dist - 140) < 5, [wk2.length, tripStats(wk2).dist]);
       const spike = walk2.slice(); spike.splice(50, 0, at(2000, 0, 49.5, { acc: 8 }));
       const sp1 = tripFilter(spike, 'walk');
       ok('trips: a fix 2 km off for half a second is dropped', !sp1.some(p => p.lon === spike[50].lon) && Math.abs(tripStats(sp1).dist - 140) < 5, tripStats(sp1).dist);
       const jump = [at(0, 0, 0)]; for (let i = 1; i <= 8; i++) jump.push(at(5000 + i * 10, 0, i));
       const jk = tripFilter(jump, 'run');
-      ok('trips: six fixes in a row somewhere new are believed (a bad first fix, a cold start)', jk.length === 4 && jk[1].t === jump[6].t, jk.map(p => p.t - jump[0].t));
-      ok('trips: a car may go 70 km/h where a walker may not', tripFilter([at(0, 0, 0), at(20, 0, 1)], 'drive').length === 2 && tripFilter([at(0, 0, 0), at(20, 0, 1)], 'walk').length === 1);
+      ok('trips: six fixes in a row somewhere new are believed (a bad first fix, a cold start)', jk.length >= 2 && jk[1].t >= jump[6].t && jk[1].t <= jump[7].t, jk.map(p => p.t - jump[0].t));
+      const car = [0, 1, 2, 3, 4].map(i => at(i * 20, 0, i));
+      ok('trips: a car may go 70 km/h where a walker may not', tripFilter(car, 'drive').length >= 3 && tripFilter(car, 'walk').length === 1);
+      /* 13 Dec 2026, Kishore: sitting in bed, a trip counted 28 m at 28:15 /km. Indoors: the fixes
+         drift slowly up to ±12 m, single strays of 25 m, ±20 m accuracy, and the receiver's speed reads 0–1.2 m/s. */
+      const bed = []; let dx = 0, dy = 0;
+      for (let i = 0; i < 600; i++) {
+        dx = 0.97 * dx + (rnd() - 0.5) * 2.4; dy = 0.97 * dy + (rnd() - 0.5) * 2.4;
+        dx = Math.max(-12, Math.min(12, dx)); dy = Math.max(-12, Math.min(12, dy));
+        const stray = i % 47 === 23 ? 25 : 0;
+        bed.push(at(dx + stray + (rnd() - 0.5) * 3, dy + (rnd() - 0.5) * 3, i, { acc: 14 + rnd() * 12, spd: rnd() * 1.2 }));
+      }
+      const bedK = tripFilter(bed, 'walk');
+      ok('trips: ten minutes sitting indoors (wandering fixes, a stray, noisy speed) adds no distance', tripStats(bedK).dist === 0, [bedK.length, Math.round(tripStats(bedK).dist)]);
+      const out = bed.slice(0, 60).concat(Array.from({ length: 120 }, (_, i) => at(i * 1.4, 0, 60 + i, { acc: 6, spd: 1.4 })));
+      const ok2 = tripFilter(out, 'walk'), od = tripStats(ok2).dist;
+      ok('trips: …and then walking out of the door, the walk counts (168 m, within 25 m)', od > 143 && od < 193, Math.round(od));
+      const tr0 = tripLiveNew('web', 'x', 'walk', bed[0].t); bed.slice(0, 120).forEach(p => tripFeed(tr0, p));
+      ok('trips: …and the live pace says nothing while you sit', tr0.fst.still === true && tr0.dist === 0);
 
       // -- stats --
       const st = []; let s = 0;
