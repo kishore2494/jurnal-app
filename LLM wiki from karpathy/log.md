@@ -1,3 +1,11 @@
+## 2026-12-13 — sw.js install fetched stale files (fix v302)
+
+- Kishore could not see Lens after v301 went live. Cause: sw.js install used plain addAll, which can take the
+  WebView's HTTP-cache copy (GitHub Pages max-age 600), so the new release cache held the OLD app.js; since
+  v299 launches read the cache first, the phone stayed on the old code until the next release. Fix: install
+  fetches every asset with `new Request(u, { cache: 'reload' })`. Rule: with cache-first, the precache must
+  always bypass the HTTP cache.
+
 ## 2026-12-13 — Stats ▸ Lens (v301 LIVE): five new-angle charts
 
 - Kishore asked for analytics of every data we collect, inspired by two Medium posts in ~/Downloads
