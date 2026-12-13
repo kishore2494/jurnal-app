@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v302';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v303';   // shown in More ▸ About so you can confirm the build on each device
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
@@ -2307,8 +2307,9 @@ function renderDeepSections() {
    Testers get silent web updates; this makes improvements visible so they keep
    giving feedback. Bump WHATS_NEW.v to re-show with new items. */
 const WHATS_NEW = {
-  v: 'w50',
+  v: 'w51',
   items: [
+    '📊 <b>Everything you track</b> — Stats ▸ Lens now shows every number Daylog keeps: your Log, habits, time tracker, focus, tasks, gym, trips, money, phone and band, each against the month before. "Chance of a good day" now weighs all of them.',
     '✨ <b>Lens</b> — a new Stats tab that looks at you from new angles: your week cell by cell, what changed this month, what gives you a good day, your habits on a map and the shape of your mood month by month.',
     '🚶 <b>Trips fixed</b> — sitting still no longer adds distance or a pace.',
     '🔍 <b>What your data shows</b> — Stats ▸ Health now joins your phone, your band and your mood: what late-night phone use costs your sleep and next-day mood, a resting heart rate or temperature that is quietly rising, your sleep debt, how often your phone pulls you back. Compared only with yourself.',
@@ -14587,6 +14588,8 @@ const BACKUP_FLAG_KEYS = ['hapticsOff', 'ringOff', 'throwbackOff', 'moodMeterOff
    which is what would have caught the eleven missing in v230, and 'settings' here. */
 const BACKUP_EXCLUDED = [
   'splashed',                         // sessionStorage: the opening screen already ran in this session
+  'scrSeen',                          // the day each screen was last opened, for "Have you tried…" (this phone)
+  'disc',                             // "Have you tried…": when the last tip showed, which, or tips off
   'tripMap',                          // this phone's choice to load street-map pictures for trips
   'pullFirst',                         // a just-set sync link waiting for its first read — about this install
   // how many times the support ask has been shown here — not data, and a donation buys
@@ -15855,12 +15858,12 @@ function lensShift(days, today) {
 }
 /* 3. Chance of a good day: a good day = mood in your own top third. Each driver in four equal
    groups of days, low to high; the line is how often those days were good. */
-function lensChance(days) {
+function lensChance(days, extra) {
   const md = lensVals(days, 'mood');
   if (md.length < 20) return '';
   const cut = [...md].sort((x, y) => x - y)[Math.floor(md.length * 2 / 3)];
   const base = md.filter(v => v >= cut).length / md.length;
-  const drv = ['sleep', 'deep', 'habits', 'steps', 'screen', 'rhr'].map(k => LENS_M.find(m => m.k === k)).map(m => {
+  const drv = (extra || []).concat(LENS_M).filter(m => m.k !== 'mood' && m.k !== 'energy' && !m.nd).map(m => {
     const pairs = days.filter(r => r.mood != null && r[m.k] != null).map(r => [r[m.k], r.mood >= cut ? 1 : 0]).sort((x, y) => x[0] - y[0]);
     if (pairs.length < 20) return null;
     const q = [0, 1, 2, 3].map(i => pairs.slice(Math.floor(i * pairs.length / 4), Math.floor((i + 1) * pairs.length / 4)));
@@ -15930,10 +15933,110 @@ function lensRidge(days) {
     <svg class="lens-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mood by month">${s}</svg>
     <div class="hint">A narrow peak is a steady month; a wide or double hump is a month of ups and downs.</div></div>`;
 }
+/* Everything else this app stores, one number per day each (13 Dec 2026, Kishore: Lens "was showing
+   only less things ... all the data we are collecting needs to be there"). f: how to print it,
+   low: lower is better, nd: no better or worse. */
+const LENS_FMT = {
+  n: v => v >= 10000 ? (v / 1000).toFixed(1) + 'k' : String(Math.round(v)), n1: v => v.toFixed(1),
+  min: v => v >= 60 ? Math.floor(v / 60) + 'h' + String(Math.round(v % 60)).padStart(2, '0') : Math.round(v) + 'm',
+  clock: v => String(Math.floor(v / 60) % 24).padStart(2, '0') + ':' + String(Math.round(v % 60)).padStart(2, '0'),
+  km: v => (v / 1000).toFixed(1) + ' km', pct: v => Math.round(v) + '%', c: v => v.toFixed(1) + '°',
+};
+function lensExtraDefs() {
+  const deep = [];
+  try { (DEEP_SECTIONS || []).forEach(s => (s.nums || []).forEach(f => { if (f && f.key && !deep.some(x => x.k === 'e_' + f.key)) deep.push({ k: 'e_' + f.key, src: 'e', key: f.key, l: String(f.label || f.key).slice(0, 22), f: LENS_FMT.n1 }); })); } catch (e) {}
+  return [
+    { k: 'e_tasksDone', src: 'e', key: 'tasksDone', l: 'Tasks done (Log)', f: LENS_FMT.n },
+    { k: 'words', src: 'e', key: 'journal', l: 'Journal words', f: LENS_FMT.n, words: true },
+  ].concat(deep, [
+    { k: 'h_exerciseMin', src: 'h', key: 'exerciseMin', l: 'Active minutes', f: LENS_FMT.min },
+    { k: 'h_calories', src: 'h', key: 'calories', l: 'Calories burned', f: LENS_FMT.n },
+    { k: 'h_akcal', src: 'h', key: 'akcal', l: 'Active calories', f: LENS_FMT.n },
+    { k: 'h_slDeep', src: 'h', key: 'slDeep', l: 'Deep sleep', f: LENS_FMT.min },
+    { k: 'h_slRem', src: 'h', key: 'slRem', l: 'REM sleep', f: LENS_FMT.min },
+    { k: 'h_slAwake', src: 'h', key: 'slAwake', l: 'Awake at night', f: LENS_FMT.min, low: true },
+    { k: 'h_hrv', src: 'h', key: 'hrv', l: 'HRV', f: LENS_FMT.n },
+    { k: 'h_spo2', src: 'h', key: 'spo2', l: 'Blood oxygen', f: LENS_FMT.pct },
+    { k: 'h_resp', src: 'h', key: 'resp', l: 'Breathing rate', f: LENS_FMT.n1, nd: true },
+    { k: 'h_skinT', src: 'h', key: 'skinT', l: 'Skin temperature', f: LENS_FMT.c, nd: true },
+    { k: 'h_bodyT', src: 'h', key: 'bodyT', l: 'Body temperature', f: LENS_FMT.c, nd: true },
+    { k: 'h_vo2', src: 'h', key: 'vo2', l: 'VO₂ max', f: LENS_FMT.n1 },
+    { k: 'h_wt', src: 'h', key: 'wt', l: 'Weight', f: v => v.toFixed(1) + ' kg', nd: true },
+    { k: 'h_fat', src: 'h', key: 'fat', l: 'Body fat', f: LENS_FMT.pct, low: true },
+    { k: 'h_bpSys', src: 'h', key: 'bpSys', l: 'Blood pressure (top)', f: LENS_FMT.n, low: true },
+    { k: 'h_fl', src: 'h', key: 'fl', l: 'Floors climbed', f: LENS_FMT.n },
+    { k: 'a_u', src: 'a', key: 'u', l: 'Phone unlocks', f: LENS_FMT.n, low: true },
+    { k: 'a_f', src: 'a', key: 'f', l: 'First phone use', f: LENS_FMT.clock, nd: true },
+    { k: 'a_l', src: 'a', key: 'l', l: 'Last phone use', f: LENS_FMT.clock, low: true },
+    { k: 'x_time', src: 'x', key: 'time', l: 'Time tracked', f: LENS_FMT.min },
+    { k: 'x_focus', src: 'x', key: 'focus', l: 'Focus sessions', f: LENS_FMT.n },
+    { k: 'x_tasks', src: 'x', key: 'tasks', l: 'Tasks ticked off', f: LENS_FMT.n },
+    { k: 'x_gym', src: 'x', key: 'gym', l: 'Exercises done', f: LENS_FMT.n },
+    { k: 'x_trip', src: 'x', key: 'trip', l: 'Distance on trips', f: LENS_FMT.km },
+    { k: 'x_spend', src: 'x', key: 'spend', l: 'Money spent', f: LENS_FMT.n, low: true },
+  ]);
+}
+/* Per-day totals from the app's other stores, keyed by day. Read-only. */
+function lensExtStores(today, n) {
+  const from = addDays(today, -(n || 365)), x = { time: {}, focus: {}, tasks: {}, gym: {}, trip: {}, spend: {} }, add = (m, d, v) => { if (d && d >= from && d <= today && isFinite(v)) m[d] = (m[d] || 0) + v; };
+  try { DB.timelog().forEach(s => { if (s && s.end != null && s.start) add(x.time, todayStr(new Date(s.start)), Math.max(0, (s.end - s.start) / 60000)); }); } catch (e) {}
+  try { const ph = safeParse(localStorage.getItem('dp.pomohist'), {}) || {}; Object.keys(ph).forEach(d => add(x.focus, d, +ph[d] || 0)); } catch (e) {}
+  try { (DB.tasks() || []).forEach(t => { if (t && t.done && t.doneDate) add(x.tasks, t.doneDate, 1); }); } catch (e) {}
+  try { const g = DB.gym() || {}; Object.keys(g).forEach(d => { const dn = g[d] && g[d].done; if (dn && typeof dn === 'object') add(x.gym, d, Object.keys(dn).filter(k => dn[k]).length); }); } catch (e) {}
+  try { tripsAll().forEach(t => add(x.trip, t.day, +t.dist || 0)); } catch (e) {}
+  try { finTx().forEach(t => { if (t && t.dir !== 'in' && t.dir !== 'xfer') add(x.spend, t.d, +t.a || 0); }); } catch (e) {}
+  Object.keys(x).forEach(k => Object.keys(x[k]).forEach(d => { if (!x[k][d]) delete x[k][d]; }));
+  return x;
+}
+/* Adds every extra metric to the rows of lensDays (in place), and the days only these stores know. */
+function lensAddExtra(days, ents, hs, apps, ext, defs, today, n) {
+  const by = {}; days.forEach(r => { by[r.d] = r; });
+  const num = v => v == null || v === '' || !isFinite(+v) ? null : +v;
+  for (let i = (n || 365) - 1; i >= 0; i--) {
+    const d = addDays(today, -i); let r = by[d];
+    defs.forEach(m => {
+      let v = null;
+      if (m.src === 'e') { const e = ents[d]; v = e ? (m.words ? (typeof e.journal === 'string' && e.journal.trim() ? e.journal.trim().split(/\s+/).length : null) : num(e[m.key])) : null; }
+      else if (m.src === 'h') v = num(hs[d] && hs[d][m.key]);
+      else if (m.src === 'a') { v = num(apps[d] && apps[d][m.key]); if (m.key === 'u' && v === 0) v = null; }
+      else if (m.src === 'x') v = num(ext && ext[m.key] && ext[m.key][d]);
+      if (v == null) return;
+      if (!r) { r = by[d] = { d }; days.push(r); }
+      r[m.k] = v;
+    });
+  }
+  days.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+  return days;
+}
+/* 6. Everything you track: one small card per number, last 30 days, with the 30 before. */
+function lensAll(days, defs, today) {
+  const a = addDays(today, -29), b = addDays(today, -59);
+  const cards = LENS_M.concat(defs).map(m => {
+    const now = days.filter(r => r.d >= a && r[m.k] != null), was = days.filter(r => r.d >= b && r.d < a && r[m.k] != null);
+    if (now.length + was.length < LENS_MIN) return null;
+    const vals = now.map(r => r[m.k]), mu = lensMean(vals.length ? vals : was.map(r => r[m.k])), wmu = was.length >= 3 ? lensMean(was.map(r => r[m.k])) : null;
+    const mx = Math.max(...now.concat(was).map(r => r[m.k])), mn = Math.min(0, ...now.concat(was).map(r => r[m.k]));
+    let bars = '';
+    for (let i = 0; i < 30; i++) { const d = addDays(a, i), r = days.find(x => x.d === d), v = r ? r[m.k] : null;
+      if (v != null) { const h = mx > mn ? Math.max(1.5, (v - mn) / (mx - mn) * 26) : 13; bars += `<rect x="${i * 4}" y="${(28 - h).toFixed(1)}" width="3" height="${h.toFixed(1)}" rx="1"/>`; } }
+    let chg = '';
+    if (wmu != null && now.length >= 3) {
+      const diff = mu - wmu, rel = Math.abs(diff) / (Math.abs(wmu) || 1);
+      if (rel >= 0.03) { const good = m.nd ? null : (m.low ? diff < 0 : diff > 0); chg = `<span class="lens-chg ${good == null ? '' : good ? 'up' : 'down'}">${diff > 0 ? '▲' : '▼'} ${Math.round(rel * 100)}%</span>`; }
+    }
+    return `<div class="lens-all-c"><div class="lens-all-l">${escapeHtml(m.l)}</div><div class="lens-all-v">${escapeHtml(m.f(mu))}${chg}</div>
+      <svg class="lens-spark" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true">${bars}</svg></div>`;
+  }).filter(Boolean);
+  if (!cards.length) return '';
+  return `<div class="card lens-card"><h2>📊 Everything you track <span class="hint">average of the last 30 days · ▲▼ against the 30 before</span></h2>
+    <div class="lens-all">${cards.join('')}</div>
+    <div class="hint">Your Log, habits, time tracker, focus, tasks, gym, trips, money, phone and band. Green = better for you, red = worse, grey = neither.</div></div>`;
+}
 function lensHTML() {
   const today = todayStr(), ents = DB.entries(), habits = (habitCfg() || []).filter(h => h && h.key && !h.hidden);
-  const days = lensDays(ents, healthStore(), stStore(), habits.map(h => h.key), today, 365);
-  const parts = [lensWeekHeat(days), lensShift(days, today), lensChance(days), lensHabitMap(days, ents, habits), lensRidge(days)].filter(Boolean);
+  const hs = healthStore(), apps = stStore(), defs = lensExtraDefs();
+  const days = lensAddExtra(lensDays(ents, hs, apps, habits.map(h => h.key), today, 365), ents, hs, apps, lensExtStores(today, 365), defs, today, 365);
+  const parts = [lensWeekHeat(days), lensShift(days, today), lensChance(days, defs), lensHabitMap(days, ents, habits), lensRidge(days), lensAll(days, defs, today)].filter(Boolean);
   return `<div class="lens-intro hint">New angles on everything you log, your phone counts and your band measures. Only you, against yourself.</div>
     ${parts.join('') || '<div class="card"><div class="empty">Log a couple of weeks and these charts fill in: your week, what changed this month, what gives you a good day, your habits and the shape of your mood.</div></div>'}`;
 }
@@ -16531,6 +16634,79 @@ document.addEventListener('click', (ev) => {
   buzz(6);
 });
 
+/* ============================================================
+   "HAVE YOU TRIED…" — now and then, one screen you never open (13 Dec 2026, Kishore: "some
+   people use only Log, Time, Tasks and Plans. We need to show a pop-up that there is a Project
+   screen too, and that feature too, so they can use it").
+   Rules, so it never nags: only after 5 logged days; at most one every 4 days; a screen opened in
+   the last 21 days is never suggested; each screen at most once a month; one tap stops them all.
+   ============================================================ */
+const DISC_LIST = [
+  { s: 'projects', e: '📁', t: 'Projects', l: 'Group the tasks, time and notes of one goal together and see how far along it is.' },
+  { s: 'plans', e: '🗺', t: 'Plans', l: 'Break a big goal into steps and milestones, and tick them off as you go.' },
+  { s: 'tasks', e: '✅', t: 'Tasks', l: 'A to-do list that feeds your day: what you plan and what you finish shows up in your stats.' },
+  { s: 'time', e: '⏱', t: 'Time tracker', l: 'Tap what you are doing and see where your hours really go, hour by hour.' },
+  { s: 'focus', e: '🎯', t: 'Focus', l: 'A calm focus timer with scenes and sounds; every session counts towards your deep work.' },
+  { s: 'gym', e: '💪', t: 'Gym', l: 'Your workout plan and a 3D muscle map that shows what is ready to train today.' },
+  { s: 'money', e: '💰', t: 'Money', l: 'Note what you spend and earn, set budgets, and see where your money goes each month.' },
+  { s: 'trips', e: '🚶', t: 'Trips', l: 'Record a walk, run or ride with GPS and see the route, pace and distance.' },
+  { s: 'meals', e: '🥗', t: 'Meals', l: 'Plan your meals for the week and get a shopping list from them.' },
+  { s: 'notes', e: '📝', t: 'Notes', l: 'Quick notes and lists, searchable with everything else you write.' },
+  { s: 'memories', e: '📸', t: 'Memories', l: 'Keep the moments worth remembering, with photos, and see them again on this day next year.' },
+  { s: 'letters', e: '✉️', t: 'Letters to the future', l: 'Write a letter to yourself that stays sealed until the day you choose.' },
+  { s: 'dash', e: '✨', t: 'Stats ▸ Lens', l: 'New charts that show what gives you a good day, your week cell by cell and every number you track.' },
+];
+var DISC_GAP_DAYS = 4, DISC_RECENT_DAYS = 21, DISC_AGAIN_DAYS = 30, DISC_MIN_LOGGED = 5;
+function scrSeen() { return safeParse(localStorage.getItem('dp.scrSeen'), {}) || {}; }
+function scrSeenMark(name) {
+  try { const m = scrSeen(), t = todayStr(); if (m[name] === t) return; m[name] = t; localStorage.setItem('dp.scrSeen', JSON.stringify(m)); } catch (e) {}
+}
+function discState() { const v = safeParse(localStorage.getItem('dp.disc'), null); return v && typeof v === 'object' ? v : { last: '', shown: {}, off: false }; }
+/* The screen to suggest today, or null. Pure: everything comes in. */
+function discPick(seen, st, today, logged, avail) {
+  if (!st || st.off || logged < DISC_MIN_LOGGED) return null;
+  if (st.last && st.last > addDays(today, -DISC_GAP_DAYS)) return null;
+  const list = DISC_LIST.filter(x => (!avail || avail(x.s)) && !(seen[x.s] && seen[x.s] > addDays(today, -DISC_RECENT_DAYS)) && !(st.shown && st.shown[x.s] && st.shown[x.s] > addDays(today, -DISC_AGAIN_DAYS)));
+  if (!list.length) return null;
+  const never = list.filter(x => !seen[x.s]);
+  return (never.length ? never : list)[0];
+}
+function discAvail(s) {
+  if (!RENDER[s]) return false;
+  if (s === 'trips') { try { return tripMode() === 'native' || tripMode() === 'web'; } catch (e) { return false; } }
+  if (s === 'dash') return false;   // Lens: shown as its own item only to people who never open Stats (below)
+  return true;
+}
+function discMaybe() {
+  try {
+    if (/jsdom/i.test(navigator.userAgent || '')) return;
+    if (document.getElementById('splash') || popOpenEl() || document.hidden) { if ((discMaybe._n = (discMaybe._n || 0) + 1) < 5) setTimeout(discMaybe, 4000); return; }
+    const today = todayStr(), seen = scrSeen(), st = discState(), logged = Object.keys(DB.entries()).length;
+    const x = discPick(seen, st, today, logged, s => s === 'dash' ? !seen.dash : discAvail(s));
+    if (!x) return;
+    st.last = today; st.shown = st.shown || {}; st.shown[x.s] = today; localStorage.setItem('dp.disc', JSON.stringify(st));
+    discShow(x);
+  } catch (e) {}
+}
+function discShow(x) {
+  const el = document.createElement('div');
+  el.className = 'disc-pop on'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Have you tried ' + x.t);
+  el.innerHTML = `<div class="disc-card"><div class="disc-e" aria-hidden="true">${x.e}</div>
+    <div class="disc-k">Have you tried</div><div class="disc-t">${escapeHtml(x.t)}?</div><div class="disc-l">${escapeHtml(x.l)}</div>
+    <button type="button" class="btn btn-primary disc-go" data-disc-go="${x.s}">Open ${escapeHtml(x.t)}</button>
+    <button type="button" class="btn btn-ghost disc-no" data-disc-no>Not now</button>
+    <button type="button" class="disc-off" data-disc-off>Stop these tips</button></div>`;
+  document.body.appendChild(el);
+}
+document.addEventListener('click', (ev) => {
+  const t = ev.target.closest && ev.target.closest('[data-disc-go], [data-disc-no], [data-disc-off], .disc-pop');
+  if (!t) return;
+  const pop = t.closest('.disc-pop'); if (!pop) return;
+  if (t.classList.contains('disc-pop') && ev.target !== pop) return;   // a tap inside the card, not on a button
+  if (t.hasAttribute('data-disc-off')) { const st = discState(); st.off = true; localStorage.setItem('dp.disc', JSON.stringify(st)); toast('No more tips. Every screen is in the ☰ menu.'); }
+  pop.remove();
+  if (t.dataset.discGo) { if (t.dataset.discGo === 'dash') dashTab = 'lens'; navigateTo(t.dataset.discGo); }
+});
 /* ============================================================
    FIRST INSIGHT + DAY-5 QUESTION (v269, Kishore 2026-11-23: "show value sooner",
    "ask instead of track").
@@ -26979,8 +27155,8 @@ function screenRise(sec) {
    works ... the pop-up first needs to be closed"). While a sheet, dialog or the side menu is open, a tap
    outside it never reaches the page or the bottom bar underneath. Taps inside it, on its own backdrop
    (which closes it), on the drawer's scrim and on a toast still work. Capture phase: it runs first. */
-const POP_SEL = '.copy-modal.on, .sharesheet.on, .mview.on, .milestone.on, #tip-ask.on, #ml-sheet.on, .onboard.on, .alarm-overlay.on, .drawer.on, .film, [aria-modal="true"]';
-const POP_ROOT = '.copy-modal, .sharesheet, .mview, .milestone, #tip-ask, #ml-sheet, .onboard, .alarm-overlay, .drawer, .film';
+const POP_SEL = '.disc-pop.on, .copy-modal.on, .sharesheet.on, .mview.on, .milestone.on, #tip-ask.on, #ml-sheet.on, .onboard.on, .alarm-overlay.on, .drawer.on, .film, [aria-modal="true"]';
+const POP_ROOT = '.disc-pop, .copy-modal, .sharesheet, .mview, .milestone, #tip-ask, #ml-sheet, .onboard, .alarm-overlay, .drawer, .film';
 function popOpenEl() {
   for (const el of document.querySelectorAll(POP_SEL)) {
     const root = el.closest(POP_ROOT) || el; if (root.closest('.screen:not(.on)')) continue;   // on a hidden screen
@@ -27016,6 +27192,7 @@ function show(name) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
   const sec = document.getElementById('s-' + name);
   if (sec) sec.classList.add('on');
+  scrSeenMark(name);   // "Have you tried…" never suggests a screen you use
   if (name !== 'today') document.documentElement.classList.remove('lh-top');   // only the Log's hero hides the top bar title (the Log sets it itself: no double restyle)
   if (labsNew()) try { nvDaySync(); } catch (e) {}       // NEW VERSION round 3: today's colour, on every screen
   // Staggered entrance, only when a screen actually opens (not on re-renders inside it).
@@ -27620,6 +27797,7 @@ setTimeout(() => {
 // and a guard still carrying ?alarm= would ring the alarm again on a reload.
 hbInit();
 pullState();   // multi-device: pull latest from your Sheet on open
+setTimeout(discMaybe, 6000);   // "Have you tried…": after the logo screen and the first look at the day
 if ('serviceWorker' in navigator) {
   // If a service worker already controls this page, auto-reload once when a new
   // version takes over — so app updates appear immediately, no manual refresh.

@@ -8700,7 +8700,27 @@
         const rd = lensRidge(days);
         ok('lens: the mood ridgeline draws one hump per month (up to 6)', (rd.match(/class="lens-ridge"/g) || []).length >= 3 && (rd.match(/class="lens-ridge"/g) || []).length <= 6);
         ok('lens: too little data → no chart, never a broken one', lensWeekHeat(days.slice(-5)) === '' && lensChance(days.slice(-10)) === '' && lensHabitMap(days.slice(-3), ents, [{ key: 'lensWalk' }]) === '' && lensRidge([]) === '');
+        const defs = [{ k: 'h_hrv', src: 'h', key: 'hrv', l: 'HRV', f: v => String(Math.round(v)) }, { k: 'x_spend', src: 'x', key: 'spend', l: 'Money spent', f: v => String(Math.round(v)), low: true }, { k: 'words', src: 'e', key: 'journal', l: 'Journal words', f: v => String(v), words: true }];
+        const hs2 = {}, ext = { spend: {} }; Object.keys(hs).forEach((d, i) => { hs2[d] = Object.assign({ hrv: 40 + (i % 9) }, hs[d]); if (i % 3 === 0) ext.spend[d] = 100 + i; });
+        Object.keys(ents).slice(0, 12).forEach(d => { ents[d].journal = 'one two three'; });
+        const all = lensAddExtra(lensDays(ents, hs2, apps, ['lensWalk', 'lensRead'], T, 365), ents, hs2, apps, ext, defs, T, 365);
+        ok('lens: every other store adds its own number to the day (band HRV, money, journal words)', all.some(r => r.h_hrv != null) && all.some(r => r.x_spend != null) && all.some(r => r.words === 3));
+        const ev = lensAll(all, defs, T);
+        ok('lens: "Everything you track" draws a card per number with data', (ev.match(/lens-all-c/g) || []).length === 8 + 3 && /Money spent/.test(ev) && /HRV/.test(ev), (ev.match(/lens-all-c/g) || []).length);
+        ok('lens: chance of a good day weighs every number, not only six', /HRV|Money spent|Journal words|Sleep/.test(lensChance(all, defs)));
         ok('lens: a label is escaped', !/<script/.test(lensHabitMap(days, ents, [{ key: 'lensWalk', label: '<script>x' }, { key: 'lensRead', label: 'R' }])));
+      }
+      /* "Have you tried…" (discPick): never too soon, never a screen you use, never nags. */
+      { const T = '2026-06-30', st0 = { last: '', shown: {}, off: false }, all = () => true;
+        const used = { today: T, time: T, tasks: T, plans: T };
+        const p1 = discPick(used, st0, T, 10, all);
+        ok('discover: suggests a screen you never opened (Projects first)', p1 && p1.s === 'projects', p1);
+        ok('discover: never before 5 logged days', discPick(used, st0, T, 4, all) === null);
+        ok('discover: at most one every 4 days', discPick(used, { last: addDays(T, -2), shown: {} }, T, 10, all) === null && !!discPick(used, { last: addDays(T, -4), shown: {} }, T, 10, all));
+        ok('discover: a screen shown this month is skipped', discPick(used, { last: '', shown: { projects: addDays(T, -10) } }, T, 10, all).s !== 'projects');
+        ok('discover: a screen used in the last 3 weeks is never suggested', discPick(Object.assign({ projects: addDays(T, -5) }, used), st0, T, 10, all).s !== 'projects');
+        ok('discover: "Stop these tips" stops them', discPick(used, { last: '', shown: {}, off: true }, T, 10, all) === null);
+        ok('discover: a screen this phone cannot use is not suggested', discPick(used, st0, T, 10, s => s !== 'projects').s !== 'projects');
       }
       { const pts = [{ lat: 12.9716, lon: 77.5946 }, { lat: 12.9800, lon: 77.6050 }, { lat: 12.9900, lon: 77.6100 }];
         const f = tripMapFrame(pts), html = tripMapHTML(pts);
