@@ -1,3 +1,17 @@
+## 2026-12-13 — Lens shows every number; "Have you tried…" pop-up (v303, ready to deploy)
+
+- Lens: lensExtraDefs + lensExtStores + lensAddExtra add every other daily number: Log tasksDone, journal
+  words, every Deep-log scale; band exercise min, calories, active kcal, deep/REM/awake sleep, HRV, SpO₂,
+  breathing, skin/body temp, VO₂ max, weight, body fat, BP, floors; phone unlocks, first/last use; time tracked
+  (dp.timelog), focus sessions (dp.pomohist), tasks ticked (doneDate), gym exercises done, trip distance,
+  money spent (fintx dir out). New card "Everything you track" (2-col mini cards: 30-day average, ▲▼ vs the
+  30 before, coloured by better/worse, 30-day bars). Chance of a good day now ranks all numbers (not nd ones).
+- "Have you tried…" (Kishore: people use only Log/Time/Tasks/Plans, tell them about Projects etc.): show()
+  records dp.scrSeen[name]=day; discMaybe (6 s after start, waits out splash/pop-ups) shows a bottom sheet
+  (.disc-pop, aria-modal, in POP_SEL) for one screen from DISC_LIST: only after 5 logged days, ≤1 per 4 days,
+  never a screen opened in 21 days, each ≤1 per 30 days, "Stop these tips" = dp.disc.off. Lens is suggested
+  only to people who never open Stats. Keys scrSeen/disc are BACKUP_EXCLUDED.
+
 ## 2026-12-13 — sw.js install fetched stale files (fix v302)
 
 - Kishore could not see Lens after v301 went live. Cause: sw.js install used plain addAll, which can take the
