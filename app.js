@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v300';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v301';   // shown in More ▸ About so you can confirm the build on each device
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
@@ -2307,8 +2307,10 @@ function renderDeepSections() {
    Testers get silent web updates; this makes improvements visible so they keep
    giving feedback. Bump WHATS_NEW.v to re-show with new items. */
 const WHATS_NEW = {
-  v: 'w49',
+  v: 'w50',
   items: [
+    '✨ <b>Lens</b> — a new Stats tab that looks at you from new angles: your week cell by cell, what changed this month, what gives you a good day, your habits on a map and the shape of your mood month by month.',
+    '🚶 <b>Trips fixed</b> — sitting still no longer adds distance or a pace.',
     '🔍 <b>What your data shows</b> — Stats ▸ Health now joins your phone, your band and your mood: what late-night phone use costs your sleep and next-day mood, a resting heart rate or temperature that is quietly rising, your sleep debt, how often your phone pulls you back. Compared only with yourself.',
     '📱 <b>Screen time in Stats</b> — a Screen tab next to Health, with which apps, how long and when.',
     '🗺 <b>Trips on a street map</b> — record a walk, run or ride and see the route on a real map (tap "Show on street map"; off until you choose it).',
@@ -7645,12 +7647,12 @@ function renderDash() {
     ${(hCorrRows.length || screenVsWork) ? `<div class="card"><h2>🔗 Health ↔ You <span class="hint">all synced days</span></h2>${hCorrRows.join('')}${screenVsWork}</div>` : ''}
     ${(!sampleOn && hDays < 5) ? '<button class="btn btn-ghost btn-sm" id="hc-sample">👀 Preview with sample data</button>' : ''}`);
 
-  const TABS = [['overview', icon('chart', 15) + ' Overview'], ['time', icon('clock', 15) + ' Time'], ['check', icon('check', 15) + ' Checklist'], ['health', icon('heart', 15) + ' Health']].concat(stPlugin() || stStore && Object.keys(stStore()).length ? [['screen', icon('phone', 15) + ' Screen']] : []);
+  const TABS = [['overview', icon('chart', 15) + ' Overview'], ['lens', icon('sparkle', 15) + ' Lens'], ['time', icon('clock', 15) + ' Time'], ['check', icon('check', 15) + ' Checklist'], ['health', icon('heart', 15) + ' Health']].concat(stPlugin() || stStore && Object.keys(stStore()).length ? [['screen', icon('phone', 15) + ' Screen']] : []);
   // The other tabs are pre-built STRINGS; the trophy case is a function, so it is called
   // here rather than put in the map — a function reference would stringify its own source
   // into the page. It is also the only tab that replays full history, so it stays lazy.
   if (dashTab === 'screen' && !TABS.some(t => t[0] === 'screen')) dashTab = 'overview';
-  const body = dashTab === 'screen' ? '<div id="dash-st" class="dash-st"></div>' : ({ overview: overviewHTML, time: timeHTML, check: checkHTML, health: deepInsightsHTML() + healthHTML + tripHealthCardHTML() }[dashTab] || overviewHTML);
+  const body = dashTab === 'screen' ? '<div id="dash-st" class="dash-st"></div>' : ({ overview: overviewHTML, time: timeHTML, check: checkHTML, health: deepInsightsHTML() + healthHTML + tripHealthCardHTML(), lens: dashTab === 'lens' ? lensHTML() : '' }[dashTab] || overviewHTML);
   document.getElementById('s-dash').innerHTML = sampleBannerHTML('these trends') + `
     <div class="seg-row">${TABS.map(([k, l]) => `<button class="seg-btn ${dashTab===k?'on':''}" data-dashtab="${k}">${l}</button>`).join('')}</div>
     ${/* Overview carries the picker inside its body, above the cards it drives */''}
@@ -15755,6 +15757,185 @@ function deepInsights(hs, apps, ents, today) {
   if (st && st.ok && st.diff >= 8) out.push({ ico: '👟', tag: 'body', w: 5, head: `Active days give you ${Math.round(st.diff)} more minutes of deep sleep`,
     sub: `After your more active days your deep sleep averaged <b>${fmtMin(Math.round(st.hi))}</b>, against <b>${fmtMin(Math.round(st.lo))}</b> after quieter ones (${st.nHi}+${st.nLo} nights).` });
   return out.sort((a, b) => b.w - a.w);
+}
+/* ---------- Lens (Stats ▸ Lens): look at yourself from new angles ----------
+   13 Dec 2026, Kishore: "every single data that we are collecting, we need to show as analytical
+   thing". Five charts that plain line graphs cannot show, picked from a data-viz contest (annotated
+   heatmap, slopegraph-style change, probability curves, bubble map, ridgeline). Pure SVG strings,
+   everything from this phone, compared only with yourself. */
+var LENS_MIN = 6;   // values a row or point needs before it is drawn
+const LENS_M = [
+  { k: 'mood', l: 'Mood', f: v => v.toFixed(1) },
+  { k: 'energy', l: 'Energy', f: v => v.toFixed(1) },
+  { k: 'sleep', l: 'Sleep', f: v => Math.floor(v) + 'h' + String(Math.round((v % 1) * 60)).padStart(2, '0') },
+  { k: 'deep', l: 'Deep work', f: v => Math.floor(v) + 'h' + String(Math.round((v % 1) * 60)).padStart(2, '0') },
+  { k: 'habits', l: 'Habits done', f: v => Math.round(v * 100) + '%' },
+  { k: 'steps', l: 'Steps', f: v => v >= 10000 ? (v / 1000).toFixed(1) + 'k' : String(Math.round(v)) },
+  { k: 'screen', l: 'Screen time', f: v => Math.floor(v / 60) + 'h' + String(Math.round(v % 60)).padStart(2, '0'), low: true },
+  { k: 'rhr', l: 'Resting HR', f: v => Math.round(v) + '', low: true },
+];
+/* One row per day, newest last: the Log's own numbers first, the phone and band where the Log is empty. */
+function lensDays(ents, hs, apps, hkeys, today, n) {
+  ents = ents || {}; hs = hs || {}; apps = apps || {}; hkeys = hkeys || []; n = n || 365;
+  const num = v => v == null || v === '' || !isFinite(+v) ? null : +v, out = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = addDays(today, -i), e = ents[d] || null, h = hs[d] || {}, a = apps[d];
+    let hab = null;
+    if (e && e.habits && hkeys.length) {
+      let on = 0, all = 0;
+      hkeys.forEach(k => { const s = hVal(e, k, d, ents); if (s === H_SKIP) return; all++; if (s === H_DONE) on++; });
+      hab = all ? on / all : null;
+    }
+    const scr = a && typeof a.t === 'number' ? a.t : null;
+    const row = { d, mood: num(e && e.mood), energy: num(e && e.energy), sleep: num(e && e.sleepHours) != null ? num(e.sleepHours) : (num(h.sleepMin) != null ? h.sleepMin / 60 : null),
+      deep: num(e && e.deepWorkHours), habits: hab, steps: num(h.steps), screen: scr != null && scr > 0 ? scr : null, rhr: num(h.rhr) };
+    if (LENS_M.some(m => row[m.k] != null)) out.push(row);
+  }
+  return out;
+}
+const lensMean = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : null;
+const lensVals = (days, k) => days.map(r => r[k]).filter(v => v != null);
+/* good → teal, bad → coral, by how far from your own average (z), capped at 1.5 SD */
+function lensTone(z, low) {
+  if (z == null || !isFinite(z)) return 'rgba(140,150,170,.14)';
+  const t = Math.max(-1, Math.min(1, (low ? -z : z) / 1.5));
+  return t >= 0 ? `rgba(45,190,165,${(0.12 + 0.6 * t).toFixed(2)})` : `rgba(240,110,100,${(0.12 + 0.6 * -t).toFixed(2)})`;
+}
+/* 1. Annotated heatmap: your week, metric by weekday, each cell against your own average. */
+function lensWeekHeat(days) {
+  const rows = LENS_M.filter(m => lensVals(days, m.k).length >= LENS_MIN * 2);
+  if (!rows.length) return '';
+  const names = [...Array(7)].map((_, i) => new Date(addDays(weekStart(todayStr()), i) + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'narrow' }));
+  const W = 340, lw = 78, cw = (W - lw) / 7, rh = 26, H = 18 + rows.length * rh;
+  let s = names.map((n, i) => `<text x="${lw + cw * i + cw / 2}" y="12" text-anchor="middle" class="lens-ax">${escapeHtml(n)}</text>`).join('');
+  const notes = [];
+  rows.forEach((m, r) => {
+    const all = lensVals(days, m.k), mu = lensMean(all), sd = Math.sqrt(lensMean(all.map(v => (v - mu) ** 2))) || 1, y = 18 + r * rh;
+    s += `<text x="0" y="${y + rh / 2 + 4}" class="lens-lab">${m.l}</text>`;
+    let best = null;
+    for (let w = 0; w < 7; w++) {
+      const v = lensVals(days.filter(x => wdIndex(x.d) === w), m.k), mv = v.length >= 2 ? lensMean(v) : null;
+      const z = mv == null ? null : (mv - mu) / sd;
+      if (z != null && v.length >= 3 && (!best || Math.abs(z) > Math.abs(best.z))) best = { z, w, mv };
+      s += `<rect x="${(lw + cw * w + 1).toFixed(1)}" y="${y + 1}" width="${(cw - 2).toFixed(1)}" height="${rh - 2}" rx="5" fill="${lensTone(z, m.low)}"/>`;
+      if (mv != null) s += `<text x="${(lw + cw * w + cw / 2).toFixed(1)}" y="${y + rh / 2 + 4}" text-anchor="middle" class="lens-v">${escapeHtml(m.f(mv))}</text>`;
+    }
+    if (best && Math.abs(best.z) >= 0.5) notes.push({ m, best, mu });
+  });
+  notes.sort((a, b) => Math.abs(b.best.z) - Math.abs(a.best.z));
+  const long = i => new Date(addDays(weekStart(todayStr()), i) + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long' });
+  const say = notes.slice(0, 2).map(({ m, best, mu }) => `<b>${escapeHtml(long(best.w))}s</b>: ${m.l.toLowerCase()} ${escapeHtml(m.f(best.mv))}, your usual ${escapeHtml(m.f(mu))}`).join(' · ');
+  return `<div class="card lens-card"><h2>🗓 Your week, cell by cell <span class="hint">each day of the week against your own average</span></h2>
+    <svg class="lens-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Weekday heatmap">${s}</svg>
+    ${say ? `<div class="hint lens-say">${say}</div>` : ''}<div class="hint lens-key"><i class="lk good"></i> better than your usual <i class="lk bad"></i> worse</div></div>`;
+}
+/* 2. Then and now: the last 30 days against the 30 before, every metric on its own scale. */
+function lensShift(days, today) {
+  const a = addDays(today, -29), b = addDays(today, -59);
+  const rows = LENS_M.map(m => {
+    const now = days.filter(r => r.d >= a).map(r => r[m.k]).filter(v => v != null), was = days.filter(r => r.d >= b && r.d < a).map(r => r[m.k]).filter(v => v != null);
+    if (now.length < LENS_MIN || was.length < LENS_MIN) return null;
+    const all = now.concat(was), lo = Math.min(...all), hi = Math.max(...all);
+    return { m, n: lensMean(now), w: lensMean(was), lo, hi };
+  }).filter(Boolean);
+  if (!rows.length) return '';
+  const W = 340, lw = 78, tw = 150, rh = 30, H = rows.length * rh + 6;
+  let s = '';
+  rows.forEach((r, i) => {
+    const y = 6 + i * rh + rh / 2, X = v => lw + (r.hi > r.lo ? (v - r.lo) / (r.hi - r.lo) : 0.5) * tw;
+    const better = r.m.low ? r.n < r.w : r.n > r.w, same = Math.abs(r.n - r.w) < 1e-9 || Math.abs(r.n - r.w) / (Math.abs(r.w) || 1) < 0.02;
+    const col = same ? 'rgba(140,150,170,.8)' : better ? '#2dbea5' : '#f06e64';
+    s += `<text x="0" y="${y + 4}" class="lens-lab">${r.m.l}</text><line x1="${lw}" x2="${lw + tw}" y1="${y}" y2="${y}" class="lens-track"/>
+      <line x1="${X(r.w).toFixed(1)}" x2="${X(r.n).toFixed(1)}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="${X(r.w).toFixed(1)}" cy="${y}" r="4" class="lens-was"/><circle cx="${X(r.n).toFixed(1)}" cy="${y}" r="6" fill="${col}"/>
+      <text x="${W}" y="${y + 4}" text-anchor="end" class="lens-v">${escapeHtml(r.m.f(r.w))} → <tspan fill="${col}" font-weight="700">${escapeHtml(r.m.f(r.n))}</tspan></text>`;
+  });
+  return `<div class="card lens-card"><h2>↗️ Then and now <span class="hint">last 30 days (big dot) against the 30 before (small dot)</span></h2>
+    <svg class="lens-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Last 30 days against the 30 before">${s}</svg></div>`;
+}
+/* 3. Chance of a good day: a good day = mood in your own top third. Each driver in four equal
+   groups of days, low to high; the line is how often those days were good. */
+function lensChance(days) {
+  const md = lensVals(days, 'mood');
+  if (md.length < 20) return '';
+  const cut = [...md].sort((x, y) => x - y)[Math.floor(md.length * 2 / 3)];
+  const base = md.filter(v => v >= cut).length / md.length;
+  const drv = ['sleep', 'deep', 'habits', 'steps', 'screen', 'rhr'].map(k => LENS_M.find(m => m.k === k)).map(m => {
+    const pairs = days.filter(r => r.mood != null && r[m.k] != null).map(r => [r[m.k], r.mood >= cut ? 1 : 0]).sort((x, y) => x[0] - y[0]);
+    if (pairs.length < 20) return null;
+    const q = [0, 1, 2, 3].map(i => pairs.slice(Math.floor(i * pairs.length / 4), Math.floor((i + 1) * pairs.length / 4)));
+    if (q.some(g => g.length < 4) || q[0][0][0] === q[3][q[3].length - 1][0]) return null;
+    return { m, q: q.map(g => ({ lo: g[0][0], hi: g[g.length - 1][0], p: lensMean(g.map(x => x[1])) })) };
+  }).filter(Boolean);
+  if (!drv.length) return '';
+  drv.sort((a, b) => Math.abs(b.q[3].p - b.q[0].p) - Math.abs(a.q[3].p - a.q[0].p));
+  const cell = d => {
+    const W = 160, H = 92, X = i => 14 + i * 44, Y = p => 70 - p * 56;
+    const pts = d.q.map((g, i) => `${X(i)},${Y(g.p).toFixed(1)}`).join(' '), up = d.q[3].p >= d.q[0].p;
+    const col = (d.m.low ? !up : up) ? '#2dbea5' : '#f06e64';
+    return `<div class="lens-cell"><div class="lens-ct">${d.m.l}</div><svg class="lens-svg" viewBox="0 0 ${W} ${H}">
+      <line x1="8" x2="${W - 8}" y1="${Y(base).toFixed(1)}" y2="${Y(base).toFixed(1)}" class="lens-base"/>
+      <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round"/>
+      ${d.q.map((g, i) => `<circle cx="${X(i)}" cy="${Y(g.p).toFixed(1)}" r="4" fill="${col}"/><text x="${X(i)}" y="${(Y(g.p) - 8).toFixed(1)}" text-anchor="middle" class="lens-v">${Math.round(g.p * 100)}%</text>`).join('')}
+      <text x="${X(0)}" y="88" text-anchor="middle" class="lens-ax">${escapeHtml(d.m.f(d.q[0].lo))}</text><text x="${X(3)}" y="88" text-anchor="middle" class="lens-ax">${escapeHtml(d.m.f(d.q[3].hi))}</text></svg></div>`;
+  };
+  const top = drv[0], gap = Math.round(Math.abs(top.q[3].p - top.q[0].p) * 100);
+  return `<div class="card lens-card"><h2>🎯 Chance of a good day <span class="hint">good = mood in your top third (≥ ${cut.toFixed(1)}); dashed line = any day, ${Math.round(base * 100)}%</span></h2>
+    <div class="lens-grid">${drv.slice(0, 6).map(cell).join('')}</div>
+    ${gap >= 10 ? `<div class="hint lens-say"><b>${top.m.l}</b> moves your odds the most: ${Math.round(top.q[0].p * 100)}% on your lowest days, ${Math.round(top.q[3].p * 100)}% on your highest.</div>` : ''}
+    <div class="hint">Left to right: your days from lowest to highest, in four equal groups. Together, not cause.</div></div>`;
+}
+/* 4. Habit map: how often you do each habit (across) and how your mood differs on days you do it
+   (up = better), bubble size = days done. */
+function lensHabitMap(days, ents, habits) {
+  const pts = (habits || []).map(h => {
+    let on = [], off = [];
+    days.forEach(r => { const e = ents[r.d]; if (!e || r.mood == null) return; const s = hVal(e, h.key, r.d, ents); if (s === H_DONE) on.push(r.mood); else if (s === H_MISS) off.push(r.mood); });
+    if (on.length < 5 || off.length < 5) return null;
+    return { h, x: on.length / (on.length + off.length), y: lensMean(on) - lensMean(off), n: on.length };
+  }).filter(Boolean);
+  if (pts.length < 2) return '';
+  const W = 340, H = 220, L = 30, R = 330, T = 14, B = 196, my = Math.max(0.5, ...pts.map(p => Math.abs(p.y))) * 1.15;
+  const X = x => L + x * (R - L), Y = y => (T + B) / 2 - y / my * (B - T) / 2, nmax = Math.max(...pts.map(p => p.n));
+  let s = `<line x1="${L}" x2="${R}" y1="${Y(0)}" y2="${Y(0)}" class="lens-base"/><text x="${L}" y="${H - 6}" class="lens-ax">rarely</text><text x="${R}" y="${H - 6}" text-anchor="end" class="lens-ax">every day</text>
+    <text x="${L - 4}" y="${T + 8}" text-anchor="end" class="lens-ax">+${my.toFixed(1)}</text><text x="${L - 4}" y="${B}" text-anchor="end" class="lens-ax">−${my.toFixed(1)}</text>`;
+  pts.sort((a, b) => b.n - a.n).forEach(p => {
+    const r = 6 + 14 * Math.sqrt(p.n / nmax), col = p.y >= 0 ? '45,190,165' : '240,110,100', c = p.h.color || null;
+    s += `<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${r.toFixed(1)}" fill="${c ? escapeHtml(c) : `rgb(${col})`}" fill-opacity=".45" stroke="rgb(${col})" stroke-width="1.5"/>
+      <text x="${X(p.x).toFixed(1)}" y="${(Y(p.y) - r - 3).toFixed(1)}" text-anchor="middle" class="lens-v">${escapeHtml(String(p.h.label || p.h.key).slice(0, 16))}</text>`;
+  });
+  const best = pts.slice().sort((a, b) => b.y - a.y)[0];
+  return `<div class="card lens-card"><h2>🫧 Your habits on a map <span class="hint">across: how often · up: mood on days you do it · size: days done</span></h2>
+    <svg class="lens-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Habit map">${s}</svg>
+    ${best.y >= 0.3 ? `<div class="hint lens-say">On days with <b>${escapeHtml(best.h.label || best.h.key)}</b> your mood is <b>${best.y.toFixed(1)}</b> higher${best.x < 0.5 ? ', and you do it on fewer than half your days' : ''}.</div>` : ''}</div>`;
+}
+/* 5. Ridgeline: the shape of your mood, month by month (how spread, not only the average). */
+function lensRidge(days) {
+  const by = {};
+  days.forEach(r => { if (r.mood != null) (by[r.d.slice(0, 7)] = by[r.d.slice(0, 7)] || []).push(r.mood); });
+  const ms = Object.keys(by).filter(k => by[k].length >= 5).sort().slice(-6);
+  if (ms.length < 2) return '';
+  const W = 340, lw = 46, rh = 30, peak = 40, H = ms.length * rh + peak + 16, X = v => lw + (v - 1) / 9 * (W - lw - 6);
+  let s = '';
+  ms.forEach((k, i) => {
+    const v = by[k], base = peak + 4 + i * rh, dens = [];
+    for (let g = 1; g <= 10.001; g += 0.25) dens.push([g, lensMean(v.map(x => Math.exp(-((g - x) ** 2) / (2 * 0.7 * 0.7))))]);
+    const mx = Math.max(...dens.map(p => p[1])) || 1;
+    const path = `M${X(1)},${base} ` + dens.map(([g, y]) => `L${X(g).toFixed(1)},${(base - y / mx * peak).toFixed(1)}`).join(' ') + ` L${X(10)},${base} Z`, avg = lensMean(v);
+    s += `<path d="${path}" class="lens-ridge" style="--i:${i}"/><line x1="${X(avg).toFixed(1)}" x2="${X(avg).toFixed(1)}" y1="${base}" y2="${base - 8}" class="lens-avg"/>
+      <text x="0" y="${base - 2}" class="lens-lab">${escapeHtml(new Date(k + '-15T12:00:00').toLocaleDateString(undefined, { month: 'short' }))}</text>`;
+  });
+  s += [1, 4, 7, 10].map(g => `<text x="${X(g)}" y="${H - 2}" text-anchor="middle" class="lens-ax">${g}</text>`).join('');
+  return `<div class="card lens-card"><h2>⛰ The shape of your mood <span class="hint">month by month · tick = average</span></h2>
+    <svg class="lens-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mood by month">${s}</svg>
+    <div class="hint">A narrow peak is a steady month; a wide or double hump is a month of ups and downs.</div></div>`;
+}
+function lensHTML() {
+  const today = todayStr(), ents = DB.entries(), habits = (habitCfg() || []).filter(h => h && h.key && !h.hidden);
+  const days = lensDays(ents, healthStore(), stStore(), habits.map(h => h.key), today, 365);
+  const parts = [lensWeekHeat(days), lensShift(days, today), lensChance(days), lensHabitMap(days, ents, habits), lensRidge(days)].filter(Boolean);
+  return `<div class="lens-intro hint">New angles on everything you log, your phone counts and your band measures. Only you, against yourself.</div>
+    ${parts.join('') || '<div class="card"><div class="empty">Log a couple of weeks and these charts fill in: your week, what changed this month, what gives you a good day, your habits and the shape of your mood.</div></div>'}`;
 }
 function deepInsightsHTML(tag) {
   let list = [];

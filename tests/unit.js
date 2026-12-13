@@ -8674,6 +8674,34 @@
         const few = {}; Object.keys(apps).slice(0, 6).forEach(d => { few[d] = apps[d]; });
         ok('deep: under the floor (too few nights) → no late-night claim', !deepInsights(hs, few, ents, T).some(x => /Late-night/.test(x.head)));
       }
+      /* Lens (Stats ▸ Lens): 120 made-up days. Sleep drives mood, the "walk" habit lifts it, the last
+         30 days sleep more, Saturdays are long sleeps. */
+      { const T = '2026-06-30', ents = {}, hs = {}, apps = {}; let sd = 3;
+        const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+        for (let i = 0; i < 120; i++) {
+          const d = addDays(T, -i), sat = new Date(d + 'T12:00:00').getDay() === 6, recent = i < 30;
+          const sleep = 6 + (recent ? 1 : 0) + (sat ? 1.5 : 0) + r() * 1.5, walk = r() < 0.4;
+          ents[d] = { date: d, mood: Math.min(10, Math.max(1, Math.round(sleep - 2 + (walk ? 1.5 : 0) + r() * 2))), energy: 5 + Math.round(r() * 3), sleepHours: Math.round(sleep * 2) / 2, deepWorkHours: Math.round(r() * 8) / 2, habits: { lensWalk: walk, lensRead: r() < 0.6 } };
+          hs[d] = { steps: 3000 + Math.round(r() * 9000), rhr: 60 + Math.round(r() * 6) };
+          apps[d] = { t: 120 + Math.round(r() * 200) };
+        }
+        const days = lensDays(ents, hs, apps, ['lensWalk', 'lensRead'], T, 365);
+        ok('lens: one row per logged day, Log + band + phone merged', days.length === 120 && days[119].d === T && days[0].steps != null && days[0].screen != null && days[0].habits != null);
+        const heat = lensWeekHeat(days);
+        ok('lens: the week heatmap has a row per metric and a cell per weekday', (heat.match(/<rect/g) || []).length === 7 * 8 && /Sleep/.test(heat), (heat.match(/<rect/g) || []).length);
+        ok('lens: …and names the standout (Saturday sleep)', /Saturdays<\/b>: sleep/.test(heat), (heat.match(/lens-say">(.*?)<\/div>/) || [])[1]);
+        const sh = lensShift(days, T);
+        ok('lens: then-and-now draws every metric with 30 + 30 days', (sh.match(/class="lens-lab"/g) || []).length === 8);
+        ok('lens: …sleep went up and is drawn as better (teal)', /Sleep<\/text>(?:(?!lens-lab).)*#2dbea5/s.test(sh));
+        const ch = lensChance(days);
+        ok('lens: chance of a good day: sleep moves the odds the most', /<b>Sleep<\/b> moves your odds the most/.test(ch), (ch.match(/lens-say">(.*?)<\/div>/) || [])[1]);
+        const hm = lensHabitMap(days, ents, [{ key: 'lensWalk', label: 'Walk' }, { key: 'lensRead', label: 'Read' }]);
+        ok('lens: the habit map has a bubble per habit and names the mood lifter', (hm.match(/<circle/g) || []).length === 2 && /days with <b>Walk<\/b>/.test(hm));
+        const rd = lensRidge(days);
+        ok('lens: the mood ridgeline draws one hump per month (up to 6)', (rd.match(/class="lens-ridge"/g) || []).length >= 3 && (rd.match(/class="lens-ridge"/g) || []).length <= 6);
+        ok('lens: too little data → no chart, never a broken one', lensWeekHeat(days.slice(-5)) === '' && lensChance(days.slice(-10)) === '' && lensHabitMap(days.slice(-3), ents, [{ key: 'lensWalk' }]) === '' && lensRidge([]) === '');
+        ok('lens: a label is escaped', !/<script/.test(lensHabitMap(days, ents, [{ key: 'lensWalk', label: '<script>x' }, { key: 'lensRead', label: 'R' }])));
+      }
       { const pts = [{ lat: 12.9716, lon: 77.5946 }, { lat: 12.9800, lon: 77.6050 }, { lat: 12.9900, lon: 77.6100 }];
         const f = tripMapFrame(pts), html = tripMapHTML(pts);
         ok('trip map: zoom fits the route in the frame', f && f.z >= 12 && f.z <= 17, f);

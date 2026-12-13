@@ -5721,3 +5721,24 @@ button.nv-day:active i { transform: scale(.82); }
 
 /* Speed (12 Dec 2026): cards below the fold in Stats and History skip layout until scrolled near. */
 #s-dash .card, #s-dash .dash-more, #s-history .card { content-visibility: auto; contain-intrinsic-size: auto 320px; }
+
+/* Lens (Stats ▸ Lens, v301): new-angle charts. SVG text takes the card's colour. */
+.lens-intro { margin: 2px 4px 10px; }
+.lens-svg { width: 100%; height: auto; display: block; overflow: visible; color: inherit; }
+.lens-svg text { fill: currentColor; font-size: 10.5px; }
+.lens-svg .lens-ax { opacity: .55; font-size: 9.5px; }
+.lens-svg .lens-lab { font-weight: 600; font-size: 11px; opacity: .85; }
+.lens-svg .lens-v { font-size: 10px; font-variant-numeric: tabular-nums; }
+.lens-track { stroke: currentColor; stroke-opacity: .12; stroke-width: 6; stroke-linecap: round; }
+.lens-was { fill: none; stroke: currentColor; stroke-opacity: .55; stroke-width: 2; }
+.lens-base { stroke: currentColor; stroke-opacity: .3; stroke-dasharray: 3 3; }
+.lens-avg { stroke: currentColor; stroke-width: 2; stroke-opacity: .7; }
+.lens-ridge { fill: rgba(109, 140, 255, calc(.18 + var(--i) * .07)); stroke: #6d8cff; stroke-width: 1.5; }
+.lens-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+.lens-cell { min-width: 0; }
+.lens-ct { font-size: 12px; font-weight: 600; opacity: .85; }
+.lens-say { margin-top: 8px; }
+.lens-key { margin-top: 6px; display: flex; align-items: center; gap: 6px; }
+.lens-key .lk { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.lens-key .lk.good { background: rgba(45, 190, 165, .6); }
+.lens-key .lk.bad { background: rgba(240, 110, 100, .6); margin-left: 8px; }
