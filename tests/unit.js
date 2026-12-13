@@ -8683,7 +8683,7 @@
           const sleep = 6 + (recent ? 1 : 0) + (sat ? 1.5 : 0) + r() * 1.5, walk = r() < 0.4;
           ents[d] = { date: d, mood: Math.min(10, Math.max(1, Math.round(sleep - 2 + (walk ? 1.5 : 0) + r() * 2))), energy: 5 + Math.round(r() * 3), sleepHours: Math.round(sleep * 2) / 2, deepWorkHours: Math.round(r() * 8) / 2, habits: { lensWalk: walk, lensRead: r() < 0.6 } };
           hs[d] = { steps: 3000 + Math.round(r() * 9000), rhr: 60 + Math.round(r() * 6) };
-          apps[d] = { t: 120 + Math.round(r() * 200) };
+          apps[d] = { t: 7200 + Math.round(r() * 12000), a: { 'com.whatsapp': [3600 + Math.round(r() * 600), 20, 0], 'com.instagram.android': [1800, 12, 0], 'org.mozilla.firefox': [600, 3, 0] } };
         }
         const days = lensDays(ents, hs, apps, ['lensWalk', 'lensRead'], T, 365);
         ok('lens: one row per logged day, Log + band + phone merged', days.length === 120 && days[119].d === T && days[0].steps != null && days[0].screen != null && days[0].habits != null);
@@ -8708,6 +8708,11 @@
         const ev = lensAll(all, defs, T);
         ok('lens: "Everything you track" draws a card per number with data', (ev.match(/lens-all-c/g) || []).length === 8 + 3 && /Money spent/.test(ev) && /HRV/.test(ev), (ev.match(/lens-all-c/g) || []).length);
         ok('lens: chance of a good day weighs every number, not only six', /HRV|Money spent|Journal words|Sleep/.test(lensChance(all, defs)));
+        ok('lens: screen time is read in minutes (dp.apps keeps seconds)', days.every(x => x.screen == null || (x.screen >= 120 && x.screen <= 320)), days.slice(-3).map(x => x.screen));
+        const boxes = lensTreeLayout([{ v: 50 }, { v: 30 }, { v: 15 }, { v: 5 }], 0, 0, 340, 220);
+        ok('lens: treemap boxes fill the frame, each as big as its share', boxes.length === 4 && Math.abs(boxes.reduce((t, b) => t + b.w * b.h, 0) - 340 * 220) < 1 && Math.abs(boxes[0].w * boxes[0].h / (340 * 220) - 0.5) < 0.01);
+        const stt = lensScreenTree(apps, T);
+        ok('lens: screen-time treemap: one box per app, biggest named', (stt.match(/<rect/g) || []).length === 3 && /Biggest: <b>[^<]*<\/b>, 6\d%/.test(stt), (stt.match(/lens-say">(.*?)<\/div>/) || [])[1]);
         ok('lens: a label is escaped', !/<script/.test(lensHabitMap(days, ents, [{ key: 'lensWalk', label: '<script>x' }, { key: 'lensRead', label: 'R' }])));
       }
       /* "Have you tried…" (discPick): never too soon, never a screen you use, never nags. */

@@ -5760,3 +5760,6 @@ button.nv-day:active i { transform: scale(.82); }
 .disc-l { font-size: 14.5px; opacity: .8; line-height: 1.45; margin-bottom: 14px; }
 .disc-card .btn { width: 100%; margin-top: 6px; }
 .disc-off { background: none; border: 0; color: inherit; opacity: .55; font-size: 12.5px; margin-top: 8px; padding: 6px; text-decoration: underline; }
+.lens-tree text { fill: #fff; }
+.lens-svg .lens-tl { font-size: 11.5px; font-weight: 700; }
+.lens-svg .lens-tv { font-size: 10px; opacity: .92; }

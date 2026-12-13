@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v303';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v304';   // shown in More ▸ About so you can confirm the build on each device
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
@@ -2307,8 +2307,9 @@ function renderDeepSections() {
    Testers get silent web updates; this makes improvements visible so they keep
    giving feedback. Bump WHATS_NEW.v to re-show with new items. */
 const WHATS_NEW = {
-  v: 'w51',
+  v: 'w52',
   items: [
+    '🧩 <b>Where your time goes</b> — Stats ▸ Lens shows your tracked time and your screen time by app as boxes, each as big as its share of the last 30 days.',
     '📊 <b>Everything you track</b> — Stats ▸ Lens now shows every number Daylog keeps: your Log, habits, time tracker, focus, tasks, gym, trips, money, phone and band, each against the month before. "Chance of a good day" now weighs all of them.',
     '✨ <b>Lens</b> — a new Stats tab that looks at you from new angles: your week cell by cell, what changed this month, what gives you a good day, your habits on a map and the shape of your mood month by month.',
     '🚶 <b>Trips fixed</b> — sitting still no longer adds distance or a pace.',
@@ -15789,7 +15790,7 @@ function lensDays(ents, hs, apps, hkeys, today, n) {
       hkeys.forEach(k => { const s = hVal(e, k, d, ents); if (s === H_SKIP) return; all++; if (s === H_DONE) on++; });
       hab = all ? on / all : null;
     }
-    const scr = a && typeof a.t === 'number' ? a.t : null;
+    const scr = a && typeof a.t === 'number' && a.t > 0 ? a.t / 60 : num(h.screenMin);   // dp.apps keeps seconds
     const row = { d, mood: num(e && e.mood), energy: num(e && e.energy), sleep: num(e && e.sleepHours) != null ? num(e.sleepHours) : (num(h.sleepMin) != null ? h.sleepMin / 60 : null),
       deep: num(e && e.deepWorkHours), habits: hab, steps: num(h.steps), screen: scr != null && scr > 0 ? scr : null, rhr: num(h.rhr) };
     if (LENS_M.some(m => row[m.k] != null)) out.push(row);
@@ -16032,11 +16033,55 @@ function lensAll(days, defs, today) {
     <div class="lens-all">${cards.join('')}</div>
     <div class="hint">Your Log, habits, time tracker, focus, tasks, gym, trips, money, phone and band. Green = better for you, red = worse, grey = neither.</div></div>`;
 }
+/* 7. Treemaps: where your time and your screen time went in the last 30 days, each box as big as its share.
+   Layout: split the list where the sums are closest to half, cut the box along its long side, repeat. */
+function lensTreeLayout(items, x, y, w, h, out) {
+  out = out || [];
+  if (!items.length) return out;
+  if (items.length === 1) { out.push(Object.assign({ x, y, w, h }, items[0])); return out; }
+  const tot = items.reduce((t, i) => t + i.v, 0); let acc = 0, k = 0;
+  while (k < items.length - 1 && acc + items[k].v <= tot / 2) acc += items[k++].v;
+  if (k === 0) { acc = items[0].v; k = 1; }
+  const f = acc / tot, A = items.slice(0, k), B = items.slice(k);
+  if (w >= h) { lensTreeLayout(A, x, y, w * f, h, out); lensTreeLayout(B, x + w * f, y, w * (1 - f), h, out); }
+  else { lensTreeLayout(A, x, y, w, h * f, out); lensTreeLayout(B, x, y + h * f, w, h * (1 - f), out); }
+  return out;
+}
+const LENS_TREE_COL = ['#6d8cff', '#2dbea5', '#f5a524', '#f06e64', '#a78bfa', '#4ad6c0', '#fb923c', '#60a5fa', '#f472b6', '#84cc16', '#94a3b8', '#eab308'];
+function lensTree(items, head, sub, fmt) {
+  items = items.filter(i => i.v > 0).sort((a, b) => b.v - a.v);
+  if (items.length < 2) return '';
+  if (items.length > 12) { const rest = items.slice(11).reduce((t, i) => t + i.v, 0); items = items.slice(0, 11).concat([{ l: 'Everything else', v: rest, c: '#94a3b8' }]); }
+  const tot = items.reduce((t, i) => t + i.v, 0), W = 340, H = 220;
+  const boxes = lensTreeLayout(items.map((i, n) => Object.assign({ c: i.c || LENS_TREE_COL[n % LENS_TREE_COL.length] }, i)), 0, 0, W, H);
+  const s = boxes.map(b => {
+    const pct = Math.round(b.v / tot * 100), big = b.w > 56 && b.h > 30, mid = b.w > 34 && b.h > 18;
+    return `<rect x="${(b.x + 1).toFixed(1)}" y="${(b.y + 1).toFixed(1)}" width="${Math.max(0, b.w - 2).toFixed(1)}" height="${Math.max(0, b.h - 2).toFixed(1)}" rx="6" fill="${escapeHtml(b.c)}" fill-opacity=".8"><title>${escapeHtml(b.l)}: ${escapeHtml(fmt(b.v))}</title></rect>`
+      + (big ? `<text x="${(b.x + 7).toFixed(1)}" y="${(b.y + 16).toFixed(1)}" class="lens-tl">${escapeHtml(String(b.l).slice(0, Math.max(4, Math.floor(b.w / 7))))}</text><text x="${(b.x + 7).toFixed(1)}" y="${(b.y + 29).toFixed(1)}" class="lens-tv">${escapeHtml(fmt(b.v))} · ${pct}%</text>`
+        : mid ? `<text x="${(b.x + 5).toFixed(1)}" y="${(b.y + 14).toFixed(1)}" class="lens-tv">${pct}%</text>` : '');
+  }).join('');
+  return `<div class="card lens-card"><h2>${head} <span class="hint">${sub}</span></h2>
+    <svg class="lens-svg lens-tree" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(head.replace(/<[^>]+>/g, ''))}">${s}</svg>
+    <div class="hint lens-say">Biggest: <b>${escapeHtml(items[0].l)}</b>, ${Math.round(items[0].v / tot * 100)}% (${escapeHtml(fmt(items[0].v))}).</div></div>`;
+}
+function lensTimeTree(today) {
+  const tot = {};
+  try { for (let i = 0; i < 30; i++) { const t = actTotalsMs(segsForDay(addDays(today, -i))); Object.keys(t).forEach(id => { tot[id] = (tot[id] || 0) + t[id]; }); } } catch (e) { return ''; }
+  const items = Object.keys(tot).map(id => { const a = actById(id) || {}; return { l: ((a.emoji ? a.emoji + ' ' : '') + (a.name || 'Other')), v: tot[id] / 60000, c: a.color }; });
+  return lensTree(items, '⏱ Where your time goes', 'time tracker, last 30 days', v => LENS_FMT.min(v));
+}
+function lensScreenTree(apps, today) {
+  const tot = {}, meta = (() => { try { return stMeta(); } catch (e) { return {}; } })();
+  for (let i = 0; i < 30; i++) { const r = apps[addDays(today, -i)]; if (!r || !r.a || typeof r.a !== 'object') continue;
+    Object.keys(r.a).forEach(p => { const v = Array.isArray(r.a[p]) ? +r.a[p][0] : +r.a[p]; if (isFinite(v) && v > 0) tot[p] = (tot[p] || 0) + v; }); }
+  const items = Object.keys(tot).map(p => ({ l: (() => { try { return stName(p, meta); } catch (e) { return p; } })(), v: tot[p] / 60 }));
+  return lensTree(items, '📱 Where your screen time goes', 'apps, last 30 days', v => LENS_FMT.min(v));
+}
 function lensHTML() {
   const today = todayStr(), ents = DB.entries(), habits = (habitCfg() || []).filter(h => h && h.key && !h.hidden);
   const hs = healthStore(), apps = stStore(), defs = lensExtraDefs();
   const days = lensAddExtra(lensDays(ents, hs, apps, habits.map(h => h.key), today, 365), ents, hs, apps, lensExtStores(today, 365), defs, today, 365);
-  const parts = [lensWeekHeat(days), lensShift(days, today), lensChance(days, defs), lensHabitMap(days, ents, habits), lensRidge(days), lensAll(days, defs, today)].filter(Boolean);
+  const parts = [lensWeekHeat(days), lensShift(days, today), lensChance(days, defs), lensHabitMap(days, ents, habits), lensRidge(days), lensTimeTree(today), lensScreenTree(apps, today), lensAll(days, defs, today)].filter(Boolean);
   return `<div class="lens-intro hint">New angles on everything you log, your phone counts and your band measures. Only you, against yourself.</div>
     ${parts.join('') || '<div class="card"><div class="empty">Log a couple of weeks and these charts fill in: your week, what changed this month, what gives you a good day, your habits and the shape of your mood.</div></div>'}`;
 }
