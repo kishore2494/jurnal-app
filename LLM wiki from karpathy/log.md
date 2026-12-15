@@ -1,3 +1,19 @@
+## 2026-12-15 — Build 133 REJECTED (Health Connect declaration) → texts rewritten, resubmitted
+
+- Policy status: "Health Connect by Android Permissions policy: Insufficient Information to Verify Health Connect
+  Usage". The declarations for 13 types "do not clearly explain their specific purpose, the corresponding in-app
+  feature, and the direct benefit to the user": ActiveCaloriesBurned, BloodPressure, BodyFat, BodyTemperature,
+  Distance, FloorsClimbed, HRV, OxygenSaturation, RespiratoryRate, RestingHeartRate, Vo2Max, Weight, SkinTemperature.
+  Previous version stays on Google Play.
+- Lesson: the approved texts (steps, sleep, heart rate) were 340–500 chars with concrete examples; the rejected ones
+  were ~220-char "Daylog shows X on the day's page" lines. Each text must say Purpose / Feature (exact screen:
+  Stats > Health 'Band data' / 'Recovery' / 'What your data shows', the day page, Stats > Lens) / an example /
+  Benefit / privacy. Field limit is 10,000 chars.
+- New texts (14, incl. heart rate for the RHR estimate) in store/PASTE-8-health-declarations-133.json, filled in
+  App content > Health apps step 2 over CDP (Chrome profile ~/.config/daylog/play-chrome, port 9334), saved, then
+  Publishing overview > Send 2 changes for review (Production 133 + Health apps declaration).
+- Console ids: developer 5724262917689037597, app 4972103113300713052 (policy-center, app-content/health, publishing).
+
 ## 2026-12-13 — Lens treemaps + screen-time units fix (v304 LIVE); native 133 BUILT
 
 - Lens: "Where your time goes" (time tracker, actTotalsMs over 30 days, activity colours) and "Where your screen
