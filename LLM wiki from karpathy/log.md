@@ -1,3 +1,16 @@
+## 2026-12-19 — v305: Brain gym (3 original quick games) + build 133 approved
+
+- Kishore asked for "brain games like Matiks". Built an ORIGINAL Brain gym (no Matiks names, art or layout):
+  ☰ Menu ▸ Brain gym (`#s-brain`, `renderBrain`, `brainDrawerHTML`). Games: Speed maths (60 s, sums get harder:
+  level = floor(score/5); + − at levels 0–1, × from 2, ÷ from 4; answers whole and ≥ 0; auto-checks when the
+  typed length matches), Number memory (digits shown 700+450·n ms, one more digit per round, 2 lives), Colour clash
+  (45 s, does the word match its ink colour, ~50 % matches).
+- Storage `dp.brain` = `{day:{math,recall,clash,n}}` (day max, 800 days kept, in the backup list). Streak = days in a
+  row with any game. Stop keeps a score above 0. Scores feed Stats ▸ Lens as extra metrics x_bmath / x_brecall /
+  x_bclash, so they show up in "Everything you track" and the chance cards. Discover pop-up has a `brain` entry.
+- 6 unit tests (sum correctness/levels/difficulty, digits, clash ratio, streak+best). Play-tested at 390×844.
+- Build 133 (Trips still-zone fix + 5 Health Connect types) APPROVED, published 16 Dec 2026.
+
 ## 2026-12-15 — Build 133 REJECTED (Health Connect declaration) → texts rewritten, resubmitted
 
 - Policy status: "Health Connect by Android Permissions policy: Insufficient Information to Verify Health Connect
