@@ -8715,6 +8715,19 @@
         ok('lens: screen-time treemap: one box per app, biggest named', (stt.match(/<rect/g) || []).length === 3 && /Biggest: <b>[^<]*<\/b>, 6\d%/.test(stt), (stt.match(/lens-say">(.*?)<\/div>/) || [])[1]);
         ok('lens: a label is escaped', !/<script/.test(lensHabitMap(days, ents, [{ key: 'lensWalk', label: '<script>x' }, { key: 'lensRead', label: 'R' }])));
       }
+      /* Brain gym: sums are whole and get harder; digits, clash items and the streak. */
+      { let sd = 9; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+        const easy = [...Array(200)].map(() => brainSum(0, r)), hard = [...Array(200)].map(() => brainSum(6, r));
+        const evalQ = q => { const m = q.match(/^(\d+) ([+−×÷]) (\d+)$/); const a = +m[1], b = +m[3]; return m[2] === '+' ? a + b : m[2] === '−' ? a - b : m[2] === '×' ? a * b : a / b; };
+        ok('brain: every sum is right, whole and not negative', easy.concat(hard).every(x => Number.isInteger(x.a) && x.a >= 0 && evalQ(x.q) === x.a));
+        ok('brain: level 0 is only + and −; higher levels add × and ÷', easy.every(x => /[+−]/.test(x.q)) && hard.some(x => /×/.test(x.q)) && hard.some(x => /÷/.test(x.q)));
+        ok('brain: harder levels give bigger answers', hard.reduce((t, x) => t + x.a, 0) > 3 * easy.reduce((t, x) => t + x.a, 0));
+        ok('brain: number memory digits have the right length and no leading zero', [3, 7, 12].every(n => { const d = brainDigits(n, r); return d.length === n && d[0] !== '0' && /^\d+$/.test(d); }));
+        const cl = [...Array(400)].map(() => brainClashItem(r));
+        ok('brain: colour clash matches about half the time, and a match really matches', Math.abs(cl.filter(x => x.match).length - 200) < 40 && cl.every(x => x.match === (BRAIN_COLS.find(c => c[0] === x.word)[1] === x.ink)));
+        const T = '2026-06-30', st = { [T]: { n: 1, math: 12 }, [addDays(T, -1)]: { n: 2 }, [addDays(T, -2)]: { n: 1 }, [addDays(T, -4)]: { n: 1, math: 30 } };
+        ok('brain: streak counts days in a row with a game, best is the highest ever', brainStreak(st, T) === 3 && brainStreak(st, addDays(T, 1)) === 3 && brainBest(st, 'math') === 30);
+      }
       /* "Have you tried…" (discPick): never too soon, never a screen you use, never nags. */
       { const T = '2026-06-30', st0 = { last: '', shown: {}, off: false }, all = () => true;
         const used = { today: T, time: T, tasks: T, plans: T };

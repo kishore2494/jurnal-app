@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v304';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v305';   // shown in More ▸ About so you can confirm the build on each device
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
@@ -2307,8 +2307,9 @@ function renderDeepSections() {
    Testers get silent web updates; this makes improvements visible so they keep
    giving feedback. Bump WHATS_NEW.v to re-show with new items. */
 const WHATS_NEW = {
-  v: 'w52',
+  v: 'w53',
   items: [
+    '🧠 <b>Brain gym</b> — short games for your mind in the ☰ menu: Speed maths (60 s, harder as you go), Number memory and Colour clash. Daily bests, a streak, and your scores in Stats ▸ Lens next to your sleep and mood.',
     '🧩 <b>Where your time goes</b> — Stats ▸ Lens shows your tracked time and your screen time by app as boxes, each as big as its share of the last 30 days.',
     '📊 <b>Everything you track</b> — Stats ▸ Lens now shows every number Daylog keeps: your Log, habits, time tracker, focus, tasks, gym, trips, money, phone and band, each against the month before. "Chance of a good day" now weighs all of them.',
     '✨ <b>Lens</b> — a new Stats tab that looks at you from new angles: your week cell by cell, what changed this month, what gives you a good day, your habits on a map and the shape of your mood month by month.',
@@ -14565,6 +14566,7 @@ const BACKUP_KEYS = ['entries', 'tasks', 'notes', 'plans', 'projects', 'pjnames'
   'usageDisclosure', 'exactAsked',
   'meals', 'meallib', 'mealshop',   // Meals: the plan, your meals, the shopping list
   'letters',                        // v270: sealed letters to future you (their photos/voice ride the media section)
+  'brain',                          // Brain gym: best score per game per day
   'intentcfg',                      // the morning intention: on/off, and that its offer was answered
   'focusspace',                     // Focus space: last scene, sound mixes, volume (Your photo rides the media section)
   'pomomin',                        // focus minutes per day, from each session's own length (pomohist keeps the counts)
@@ -15975,17 +15977,21 @@ function lensExtraDefs() {
     { k: 'x_gym', src: 'x', key: 'gym', l: 'Exercises done', f: LENS_FMT.n },
     { k: 'x_trip', src: 'x', key: 'trip', l: 'Distance on trips', f: LENS_FMT.km },
     { k: 'x_spend', src: 'x', key: 'spend', l: 'Money spent', f: LENS_FMT.n, low: true },
+    { k: 'x_bmath', src: 'x', key: 'bmath', l: 'Speed maths', f: LENS_FMT.n },
+    { k: 'x_brecall', src: 'x', key: 'brecall', l: 'Number memory', f: LENS_FMT.n },
+    { k: 'x_bclash', src: 'x', key: 'bclash', l: 'Colour clash', f: LENS_FMT.n },
   ]);
 }
 /* Per-day totals from the app's other stores, keyed by day. Read-only. */
 function lensExtStores(today, n) {
-  const from = addDays(today, -(n || 365)), x = { time: {}, focus: {}, tasks: {}, gym: {}, trip: {}, spend: {} }, add = (m, d, v) => { if (d && d >= from && d <= today && isFinite(v)) m[d] = (m[d] || 0) + v; };
+  const from = addDays(today, -(n || 365)), x = { time: {}, focus: {}, tasks: {}, gym: {}, trip: {}, spend: {}, bmath: {}, brecall: {}, bclash: {} }, add = (m, d, v) => { if (d && d >= from && d <= today && isFinite(v)) m[d] = (m[d] || 0) + v; };
   try { DB.timelog().forEach(s => { if (s && s.end != null && s.start) add(x.time, todayStr(new Date(s.start)), Math.max(0, (s.end - s.start) / 60000)); }); } catch (e) {}
   try { const ph = safeParse(localStorage.getItem('dp.pomohist'), {}) || {}; Object.keys(ph).forEach(d => add(x.focus, d, +ph[d] || 0)); } catch (e) {}
   try { (DB.tasks() || []).forEach(t => { if (t && t.done && t.doneDate) add(x.tasks, t.doneDate, 1); }); } catch (e) {}
   try { const g = DB.gym() || {}; Object.keys(g).forEach(d => { const dn = g[d] && g[d].done; if (dn && typeof dn === 'object') add(x.gym, d, Object.keys(dn).filter(k => dn[k]).length); }); } catch (e) {}
   try { tripsAll().forEach(t => add(x.trip, t.day, +t.dist || 0)); } catch (e) {}
   try { finTx().forEach(t => { if (t && t.dir !== 'in' && t.dir !== 'xfer') add(x.spend, t.d, +t.a || 0); }); } catch (e) {}
+  try { const bs = brainStore(); Object.keys(bs).forEach(d => { add(x.bmath, d, +bs[d].math || 0); add(x.brecall, d, +bs[d].recall || 0); add(x.bclash, d, +bs[d].clash || 0); }); } catch (e) {}
   Object.keys(x).forEach(k => Object.keys(x[k]).forEach(d => { if (!x[k][d]) delete x[k][d]; }));
   return x;
 }
@@ -16698,6 +16704,7 @@ const DISC_LIST = [
   { s: 'meals', e: '🥗', t: 'Meals', l: 'Plan your meals for the week and get a shopping list from them.' },
   { s: 'notes', e: '📝', t: 'Notes', l: 'Quick notes and lists, searchable with everything else you write.' },
   { s: 'memories', e: '📸', t: 'Memories', l: 'Keep the moments worth remembering, with photos, and see them again on this day next year.' },
+  { s: 'brain', e: '🧠', t: 'Brain gym', l: 'Short games for your mind: speed maths, number memory and colour clash. Your scores show up next to your sleep.' },
   { s: 'letters', e: '✉️', t: 'Letters to the future', l: 'Write a letter to yourself that stays sealed until the day you choose.' },
   { s: 'dash', e: '✨', t: 'Stats ▸ Lens', l: 'New charts that show what gives you a good day, your week cell by cell and every number you track.' },
 ];
@@ -16752,6 +16759,151 @@ document.addEventListener('click', (ev) => {
   pop.remove();
   if (t.dataset.discGo) { if (t.dataset.discGo === 'dash') dashTab = 'lens'; navigateTo(t.dataset.discGo); }
 });
+/* ============================================================
+   BRAIN GYM — short games that wake your mind (19 Dec 2026, Kishore: "brain games, practising
+   brains, like the app Matiks"). Our own three: Speed maths (60 s of mental arithmetic that gets
+   harder as you go), Number memory (remember a growing string of digits) and Colour clash (does
+   the word match its ink?). Scores are kept per day (dp.brain), shown here as bests and a streak,
+   and go into Stats ▸ Lens so you can see what a good night's sleep does to your brain.
+   ============================================================ */
+const BRAIN_GAMES = [
+  { g: 'math', e: '➗', t: 'Speed maths', l: '60 seconds of sums. They get harder as you get them right.', unit: 'right' },
+  { g: 'recall', e: '🔢', t: 'Number memory', l: 'Remember the digits, type them back. One more each time.', unit: 'digits' },
+  { g: 'clash', e: '🎨', t: 'Colour clash', l: '45 seconds: does the word match the colour it is written in?', unit: 'points' },
+];
+const BRAIN_COLS = [['Red', '#ef4444'], ['Blue', '#3b82f6'], ['Green', '#22c55e'], ['Yellow', '#eab308']];
+var BRAIN_MATH_S = 60, BRAIN_CLASH_S = 45;
+let _br = null, _brTick = null;
+function brainStore() { const v = safeParse(localStorage.getItem('dp.brain'), {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
+function brainSave(g, score) {
+  const s = brainStore(), d = todayStr(), day = s[d] = s[d] || {};
+  day[g] = Math.max(+day[g] || 0, score); day.n = (+day.n || 0) + 1;
+  const keys = Object.keys(s).sort(); while (keys.length > 800) delete s[keys.shift()];
+  safeSet('dp.brain', JSON.stringify(s)); try { pushState(); } catch (e) {}
+}
+function brainBest(s, g) { let b = 0; Object.keys(s).forEach(d => { const v = +(s[d] && s[d][g]) || 0; if (v > b) b = v; }); return b; }
+function brainStreak(s, today) { let n = 0, d = s[today] ? today : addDays(today, -1); while (s[d] && s[d].n) { n++; d = addDays(d, -1); } return n; }
+/* A sum for this level. Level 0: small + and −; then ×, ÷ and bigger numbers. Answers are whole and ≥ 0. */
+function brainSum(level, rnd) {
+  rnd = rnd || Math.random; const R = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+  const ops = level < 2 ? ['+', '−'] : level < 4 ? ['+', '−', '×'] : ['+', '−', '×', '÷'];
+  const op = ops[Math.floor(rnd() * ops.length)], top = [9, 20, 50, 99, 150, 250][Math.min(level, 5)];
+  if (op === '+') { const a = R(1, top), b = R(1, top); return { q: `${a} + ${b}`, a: a + b }; }
+  if (op === '−') { const a = R(2, top), b = R(1, a); return { q: `${a} − ${b}`, a: a - b }; }
+  const m = level < 4 ? 9 : level < 6 ? 12 : 15;
+  if (op === '×') { const a = R(2, m), b = R(2, level < 5 ? 9 : 19); return { q: `${a} × ${b}`, a: a * b }; }
+  const b = R(2, m), a = R(1, m); return { q: `${a * b} ÷ ${b}`, a };
+}
+function brainDigits(n, rnd) { rnd = rnd || Math.random; let s = String(1 + Math.floor(rnd() * 9)); while (s.length < n) s += Math.floor(rnd() * 10); return s; }
+function brainClashItem(rnd) {
+  rnd = rnd || Math.random; const w = BRAIN_COLS[Math.floor(rnd() * 4)], same = rnd() < 0.5;
+  const ink = same ? w : BRAIN_COLS.filter(c => c !== w)[Math.floor(rnd() * 3)];
+  return { word: w[0], ink: ink[1], match: same };
+}
+
+function renderBrain() {
+  brainStop();
+  document.getElementById('screen-title').textContent = 'Brain gym';
+  document.getElementById('screen-sub').textContent = 'short games that wake your mind';
+  const sc = document.getElementById('s-brain'); if (!sc) return;
+  if (_br) { sc.innerHTML = brainPlayHTML(); brainArm(); return; }
+  const s = brainStore(), t = todayStr(), today = s[t] || {}, streak = brainStreak(s, t);
+  const last14 = [...Array(14)].map((_, i) => +((s[addDays(t, i - 13)] || {}).math) || 0), mx = Math.max(1, ...last14);
+  sc.innerHTML = `
+    <div class="card brain-top"><div class="brain-streak">${streak ? `🔥 <b>${streak}</b> day${streak === 1 ? '' : 's'} in a row` : 'Play one game a day to start a streak'}</div>
+      <div class="hint">A few minutes a day. Your scores go into Stats ▸ Lens, next to your sleep and mood.</div></div>
+    ${BRAIN_GAMES.map(x => `<button type="button" class="card brain-game" data-brain-go="${x.g}">
+      <span class="brain-e" aria-hidden="true">${x.e}</span>
+      <span class="brain-gt"><b>${x.t}</b><span class="hint">${x.l}</span>
+        <span class="brain-best">${today[x.g] ? `Today <b>${today[x.g]}</b> · ` : ''}${brainBest(s, x.g) ? `Best <b>${brainBest(s, x.g)}</b> ${x.unit}` : 'Not played yet'}</span></span>
+      <span class="brain-play">${icon('playFill', 18)}</span></button>`).join('')}
+    ${last14.some(v => v) ? `<div class="card"><h2>➗ Speed maths, last 14 days</h2><div class="brain-bars">${last14.map(v => `<i style="height:${Math.round(v / mx * 100)}%" title="${v}"></i>`).join('')}</div></div>` : ''}`;
+}
+function brainStart(g) {
+  _br = { g, phase: 'play', score: 0, in: '', t0: Date.now(), msg: '' };
+  if (g === 'math') { _br.level = 0; _br.item = brainSum(0); _br.dur = BRAIN_MATH_S; }
+  if (g === 'clash') { _br.item = brainClashItem(); _br.dur = BRAIN_CLASH_S; }
+  if (g === 'recall') { _br.n = 3; _br.lives = 2; brainRecallShow(); }
+  renderBrain(); buzz(8);
+}
+function brainRecallShow() { _br.digits = brainDigits(_br.n); _br.show = true; _br.in = ''; _br.showUntil = Date.now() + 700 + 450 * _br.n; }
+function brainLeft() { return _br && _br.dur ? Math.max(0, _br.dur - (Date.now() - _br.t0) / 1000) : null; }
+function brainPlayHTML() {
+  const b = _br, x = BRAIN_GAMES.find(z => z.g === b.g);
+  if (b.phase === 'done') {
+    const s = brainStore(), best = brainBest(s, b.g), isBest = b.score > 0 && b.score >= best;
+    return `<div class="card brain-done"><div class="brain-e big">${isBest ? '🏆' : x.e}</div><div class="brain-score">${b.score}</div><div class="hint">${x.unit}${isBest ? ' · a new best!' : best ? ` · your best is ${best}` : ''}</div>
+      <button type="button" class="btn btn-primary" data-brain-go="${b.g}">Play again</button><button type="button" class="btn btn-ghost" data-brain-back>All games</button></div>`;
+  }
+  const left = brainLeft(), bar = left == null ? '' : `<div class="brain-time"><i data-brain-bar style="width:${(left / b.dur * 100).toFixed(1)}%"></i></div>`;
+  const head = `<div class="brain-head"><button type="button" class="btn btn-ghost btn-sm" data-brain-quit>✕ Stop</button><span>${x.t}</span><b data-brain-score>${b.g === 'recall' ? '❤️'.repeat(b.lives) : b.score}</b></div>${bar}`;
+  const pad = submit => `<div class="brain-pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" data-brk="${n}">${n}</button>`).join('')}
+    <button type="button" data-brk="del" aria-label="Delete">⌫</button><button type="button" data-brk="0">0</button>${submit ? '<button type="button" data-brk="ok" class="ok" aria-label="Done">✓</button>' : '<span></span>'}</div>`;
+  if (b.g === 'math') return `<div class="card brain-play-card">${head}<div class="brain-q">${b.item.q}</div><div class="brain-in${b.msg ? ' ' + b.msg : ''}">${b.in || '&nbsp;'}</div>${pad(false)}</div>`;
+  if (b.g === 'recall') return `<div class="card brain-play-card">${head}<div class="hint brain-sub">${b.show ? 'Remember these' : `Type the ${b.n} digits`}</div>
+    <div class="brain-q mono">${b.show ? b.digits : (b.in || '&nbsp;')}</div><div class="brain-in${b.msg ? ' ' + b.msg : ''}">${b.msg === 'bad' ? 'It was ' + b.digits : '&nbsp;'}</div>${b.show ? '' : pad(true)}</div>`;
+  return `<div class="card brain-play-card">${head}<div class="hint brain-sub">Does the word match its colour?</div>
+    <div class="brain-q brain-word" style="color:${b.item.ink}">${b.item.word}</div><div class="brain-in${b.msg ? ' ' + b.msg : ''}">&nbsp;</div>
+    <div class="brain-yn"><button type="button" class="btn" data-brain-yn="0">✗ No</button><button type="button" class="btn btn-primary" data-brain-yn="1">✓ Yes</button></div></div>`;
+}
+function brainArm() {
+  brainStop();
+  if (!_br || _br.phase !== 'play') return;
+  _brTick = setInterval(() => {
+    if (!_br || !isOn('brain')) { brainStop(); return; }
+    const left = brainLeft();
+    if (left != null) { const el = document.querySelector('[data-brain-bar]'); if (el) el.style.width = (left / _br.dur * 100).toFixed(1) + '%'; if (left <= 0) brainEnd(); }
+    if (_br && _br.g === 'recall' && _br.show && Date.now() >= _br.showUntil) { _br.show = false; renderBrain(); }
+  }, 100);
+}
+function brainStop() { if (_brTick) { clearInterval(_brTick); _brTick = null; } }
+function brainEnd() { brainStop(); if (!_br) return; _br.phase = 'done'; brainSave(_br.g, _br.score); buzz(20); renderBrain(); }
+function brainFlash(cls) { _br.msg = cls; const el = document.querySelector('.brain-in'); if (el) { el.classList.remove('good', 'bad'); el.classList.add(cls); } }
+function brainKey(k) {
+  const b = _br; if (!b || b.phase !== 'play') return;
+  if (b.g === 'math') {
+    if (k === 'del') b.in = b.in.slice(0, -1); else if (/^\d$/.test(k) && b.in.length < 6) b.in += k;
+    const want = String(b.item.a);
+    if (b.in === want) { b.score++; b.level = Math.floor(b.score / 5); b.item = brainSum(b.level); b.in = ''; b.msg = 'good'; buzz(6); }
+    else if (b.in.length >= want.length) { b.msg = 'bad'; buzz(30); setTimeout(() => { if (_br === b && b.msg === 'bad') { b.in = ''; b.msg = ''; renderBrain(); } }, 350); }
+    else b.msg = '';
+    renderBrain(); return;
+  }
+  if (b.g === 'recall' && !b.show && b.msg !== 'bad') {
+    if (k === 'del') b.in = b.in.slice(0, -1); else if (/^\d$/.test(k) && b.in.length < b.n) b.in += k;
+    if (k === 'ok' || b.in.length === b.n) {
+      if (b.in === b.digits) { b.score = Math.max(b.score, b.n); b.n++; b.msg = 'good'; buzz(6); brainRecallShow(); renderBrain(); return; }
+      if (k !== 'ok' && b.in.length < b.n) { renderBrain(); return; }
+      b.lives--; b.msg = 'bad'; buzz(30); renderBrain();
+      setTimeout(() => { if (_br !== b) return; b.msg = ''; if (b.lives <= 0) brainEnd(); else { brainRecallShow(); renderBrain(); } }, 1200);
+      return;
+    }
+    renderBrain();
+  }
+}
+document.addEventListener('click', (ev) => {
+  const t = ev.target.closest && ev.target.closest('[data-brain-go], [data-brain-back], [data-brain-quit], [data-brk], [data-brain-yn]');
+  if (!t || !t.closest('#s-brain')) return;
+  if (t.dataset.brainGo) { brainStart(t.dataset.brainGo); return; }
+  if (t.hasAttribute('data-brain-back') || t.hasAttribute('data-brain-quit')) { brainStop(); if (_br && _br.phase === 'play' && _br.score > 0) brainSave(_br.g, _br.score); _br = null; renderBrain(); window.scrollTo(0, 0); return; }
+  if (t.dataset.brk) { brainKey(t.dataset.brk); return; }
+  if (t.dataset.brainYn && _br && _br.g === 'clash' && _br.phase === 'play') {
+    const right = (t.dataset.brainYn === '1') === _br.item.match;
+    _br.score = Math.max(0, _br.score + (right ? 1 : -1)); _br.msg = right ? 'good' : 'bad'; buzz(right ? 6 : 30);
+    _br.item = brainClashItem(); renderBrain();
+  }
+});
+document.addEventListener('keydown', (ev) => {
+  if (!_br || _br.phase !== 'play' || !isOn('brain') || ev.target.closest('input, textarea')) return;
+  if (/^\d$/.test(ev.key)) brainKey(ev.key); else if (ev.key === 'Backspace') brainKey('del'); else if (ev.key === 'Enter') brainKey('ok');
+});
+function brainDrawerHTML(cur) {
+  const s = brainStore(), st = brainStreak(s, todayStr()), td = s[todayStr()];
+  const peek = td && td.math ? 'Speed maths today: ' + td.math : st ? st + '-day streak' : 'Speed maths, memory, colours';
+  return `<button class="drawer-row${cur === 'brain' ? ' on' : ''}" data-screen="brain">
+      <span class="drawer-ico">${icon('zap', 21)}</span>
+      <span class="drawer-lbl"><span>Brain gym</span><span class="drawer-peek">${escapeHtml(peek)}</span></span></button>`;
+}
 /* ============================================================
    FIRST INSIGHT + DAY-5 QUESTION (v269, Kishore 2026-11-23: "show value sooner",
    "ask instead of track").
@@ -26834,7 +26986,7 @@ function renderDrawer() {
       }).join('')}</div>` : ''}
     </div>` : '';
   document.getElementById('drawer-list').innerHTML =
-    `<h3 class="drawer-sec">Your tabs</h3>${items.map(row).join('')}${recDrawerHTML(cur)}${letterDrawerHTML(cur)}${tripDrawerHTML(cur)}${stDrawerHTML(cur)}` + liftDrawerHTML(cur) + more;
+    `<h3 class="drawer-sec">Your tabs</h3>${items.map(row).join('')}${recDrawerHTML(cur)}${letterDrawerHTML(cur)}${tripDrawerHTML(cur)}${brainDrawerHTML(cur)}${stDrawerHTML(cur)}` + liftDrawerHTML(cur) + more;
   const st = navCfg().find(n => n.k === 'settings');
   document.getElementById('drawer-foot').innerHTML =
     `<button class="drawer-row ${cur === 'settings' || cur === 'custom' ? 'on' : ''}" data-screen="settings">
@@ -27184,6 +27336,7 @@ function renderMore() {
 /* ---------- Navigation ---------- */
 const RENDER = { awards: renderAwards, projects: renderProjects, money: renderMoney, ask: renderAsk, today: openToday, time: openTime, tasks: renderTasks, notes: renderNotes, plans: renderPlans, focus: renderFocus, waves: renderWaves, gym: openGym, habits: renderHabits, dash: renderDash, cal: renderCal, write: renderWrite, memories: renderMemories, lift: renderLift, recordings: renderRecordings, letters: renderLetters, history: renderHistory, settings: renderSettings, custom: renderCustom, more: renderMore, search: renderSearch };
 RENDER.meals = renderMeals;   // Meals (see the Meals block)
+RENDER.brain = renderBrain;   // Brain gym (see the Brain gym block)
 RENDER.trips = renderTrips;   // Trips (see the Trips block)
 RENDER.screen = renderScreen; // Screen time by app (see the Screen time block)
 /* The entrance: the screen's top-level blocks rise in, staggered. Marked per element and only
@@ -27227,7 +27380,8 @@ function show(name) {
   if (name !== 'today' && name !== 'history') _dayFrom = null;
   if (name !== 'memories') _memFromDay = null;      // "back to the day" only from the memory it opened
   if (name !== 'recordings') _recFor = null;          // "save it on that day" only from the Log that opened Recordings
-  if (name !== 'letters' && (_lt || _ltDelArm)) letterLeave();   // a draft is saved, an empty one dropped
+  if (name !== 'letters' && (_lt || _ltDelArm)) letterLeave();
+  if (name !== 'brain' && _br) { brainStop(); _br = null; }   // a game in progress ends when you leave   // a draft is saved, an empty one dropped
   const leaving = (document.querySelector('.screen.on') || {}).id !== 's-' + name;
   if (leaving) { const was = (document.querySelector('.screen.on') || {}).id;
     try { if (was === 's-memories' && curMem) docDiscardIfEmpty(curMem); if (was === 's-write' && curDoc) docDiscardIfEmpty(curDoc); } catch (e) {} }
