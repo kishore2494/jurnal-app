@@ -358,7 +358,8 @@ window.Dial = (function () {
     const end = $('#s-today .dl-end'); const say = () => { if (end) { end.innerHTML = `<div class="dl-kept"><b>${esc(new Date(logDate + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long' }))}, kept.</b><span>${esc(facts.join(' · '))}</span></div>`; end._h = closeHTML(); } };
     if (!st || !slot || calm() || !st.animate) { buzz(28); say(); return; }
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    setTimeout(() => {
+    const t0 = performance.now(), go = () => {
+      if (scrollY > 2 && performance.now() - t0 < 1200) { requestAnimationFrame(go); return; }   // measured only once the page has arrived at the top
       const a = st.getBoundingClientRect(), b = slot.getBoundingClientRect(), k = b.width / Math.min(a.width, 340);
       const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
       const an = st.animate([{ transform: 'none' }, { transform: 'scale(1.05)', offset: 0.18 }, { transform: `translate(${dx * 0.5}px,${dy * 0.35}px) scale(.42) rotate(200deg)`, offset: 0.6 }, { transform: `translate(${dx}px,${dy}px) scale(${k}) rotate(360deg)` }], { duration: 900, easing: 'cubic-bezier(.5,0,.3,1)' });
@@ -366,7 +367,8 @@ window.Dial = (function () {
         slot.innerHTML = coin(logDate, draft, null, 40); slot.classList.remove('clink'); void slot.offsetWidth; slot.classList.add('clink'); buzzPattern([26, 40, 12]); burst(slot.getBoundingClientRect(), 12); say();
         st.animate([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 260, fill: 'backwards', easing: 'cubic-bezier(.2,.9,.3,1)' });
       };
-    }, scrollY > 10 ? 320 : 0);
+    };
+    go();
   }
 
   /* ---------- All days: every coin you have ===== */
@@ -453,8 +455,12 @@ window.Dial = (function () {
   });
   document.addEventListener('input', ev => { const i = ev.target.closest && ev.target.closest('[data-dl-range]'); if (i && live()) onRange(i, false); });
   document.addEventListener('change', ev => { const i = ev.target.closest && ev.target.closest('[data-dl-range]'); if (i && live()) onRange(i, true); });
-  // A tap exactly on the resting middle of an unset rail changes nothing for the browser, but it is an answer.
-  document.addEventListener('click', ev => { const i = ev.target.closest && ev.target.closest('[data-dl-range]'); if (i && live() && !(has(draft[i.dataset.dlRange]) && +draft[i.dataset.dlRange] >= 1)) onRange(i, true); });
+  /* A tap exactly on the resting middle of an unset rail changes nothing for the browser (no input event, and on
+     a phone no click either: the slider swallows the touch), but it is an answer. A finger that was scrolling the
+     page ends in pointercancel, so it never counts. The click is for a mouse and for screen readers. */
+  const restTap = ev => { const i = ev.target.closest && ev.target.closest('[data-dl-range]'); if (!i || !live()) return;
+    setTimeout(() => { if (i.isConnected && !(has(draft[i.dataset.dlRange]) && +draft[i.dataset.dlRange] >= 1)) onRange(i, true); }, 0); };
+  document.addEventListener('pointerup', restTap); document.addEventListener('click', restTap);
   // swipe the dial: the day before, the day after · drag a sheet down to close it
   let g = null;
   document.addEventListener('touchstart', ev => { g = null; if (!live() || ev.touches.length !== 1) return; const t = ev.target.closest && ev.target.closest('.dl-stage, .dl-grab, .dl-ph'); if (t) g = { x: ev.touches[0].clientX, y: ev.touches[0].clientY, s: t.classList.contains('dl-stage'), p: t.closest('.dl-panel') }; }, { passive: true });

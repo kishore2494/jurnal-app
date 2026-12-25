@@ -52,6 +52,7 @@
 :root.dl[data-style] .streak-badge { background: var(--bg-card); border: 0; box-shadow: 0 3px 0 var(--dl-edge); color: var(--text); font-family: var(--dl-num); }
 :root.dl.dl-home[data-style] .topbar, :root.dl.dl-home[data-style] #home-greet { display: none; }
 :root.dl.dl-home[data-style] .app { padding-top: calc(14px + var(--safe-top)); }
+:root.dl.dl-home, :root.dl.dl-home body { overflow-anchor: none; }   /* with reduced motion Chrome's scroll anchoring opened the Log 618 px down */
 :root.dl.dl-lock, :root.dl.dl-lock body { overflow: hidden; }
 
 /* ---------- shared pieces on every screen ---------- */
@@ -232,7 +233,7 @@
 .dl-h:active .dl-hb { transform: translateY(6px); box-shadow: 0 0 0 var(--dl-edge); }
 .dl-h[style] { background: none !important; border: 0 !important; box-shadow: none !important; }   /* app.js tints a coloured habit's chip; here the key itself has the colour */
 .dl-h.on { color: var(--text); }
-.dl-h.on .dl-hb { background: var(--c); color: #0f2137; transform: translateY(4px); box-shadow: 0 2px 0 color-mix(in srgb, var(--c) 70%, #0f2137); }
+.dl-h.on .dl-hb { background: var(--c); color: #0f2137; transform: translateY(4px); box-shadow: 0 2px 0 rgba(15, 33, 55, .5); }
 .dl-h.on:active .dl-hb { transform: translateY(6px); box-shadow: none; }
 .dl-h.on .dl-hb i { opacity: 0; }
 .dl-hk { position: absolute; right: -6px; top: -7px; width: 24px; height: 24px; border-radius: 50%; background: #0f2137; color: #ffffff; display: grid; place-items: center; transform: scale(0); transition: transform .35s var(--spring) .05s; }

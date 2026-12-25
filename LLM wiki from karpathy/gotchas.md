@@ -600,3 +600,13 @@ internal track.
   the old app.js. Unregister it and clear caches first, or serve with `Cache-Control: no-store` on a fresh port.
 - **gstack browse `eval <file>`** resolves a relative path against the daemon's folder (the main checkout), not
   the worktree. Give the absolute path, or you run main's seed script.
+- **`color-mix()` inside `box-shadow` on older WebViews (seen on 113, 2026-12-26):** the shadow takes the text colour, so the
+  Mood / Energy / Polymath tiles on Stats get dark outlines there. The same colour in `border-color` or `background` is
+  right. For a coloured ring, prefer a border or outline, or a plain rgba().
+- **Test unreleased web code inside the real app:** copy `daily-pulse-native` to a scratch folder (without `build`, `.gradle`, keystores),
+  delete the `signingConfigs` block, set `server.url` to `http://localhost:8791/index.html` + `cleartext: true` in
+  `app/src/main/assets/capacitor.config.json`, add a debug manifest with `usesCleartextTraffic`, `./gradlew assembleDebug`.
+  Then `ssh -R 8791:127.0.0.1:8791 -L 9229:127.0.0.1:9229 inbook`, `adb reverse tcp:8791 tcp:8791`, and
+  drive the WebView over CDP on 9229. The debug build has a devtools socket; the release build does not.
+- **Old WebViews scroll smoothly even with `behavior: 'instant'`** in `scrollIntoView` (html has `scroll-behavior: smooth`). Code that
+  measures after a scroll must wait for the scroll to end, not for a fixed time.

@@ -1,3 +1,19 @@
+## 2026-12-26 — v306 (built, NOT deployed): Recurring thoughts + "Dial", a second test design; AI plan; listing test judged
+
+- **Recurring thoughts** (Stats ▸ Lens): words and phrases that come back in the journal, the days, the mood on them. Details in
+  features.md. Crisis words are never counted; the card offers Lift instead.
+- **Dial** (Settings ▸ Labs ▸ "Try the Dial design (testing)", off by default): the Log rebuilt as a 24-hour dial with
+  habit beads, a mood face, past days as coins, sheets, a quick-add button and its own look on every screen. Own files, loaded
+  only when on. Design, hooks and the stale-sheet trap are in features.md ▸ Dial.
+- **Checked:** 3,237 unit tests in 4 timezones (27 new for Dial, 20 for thoughts), the suite again with the story look on, all release
+  checks. Browser at 320, 360, 390 and 1280 px in light, dark and black. On Android 14 (inbook emulator, WebView 113) inside a
+  debug APK pointed at the local code: 16 steps with real touch events plus the hardware Back button, all passed. Frame times on a 4x
+  slowed desktop CPU: the Dial Log draws in 23 ms, same as the current Log. **Not tested on a physical phone:** the connected
+  OnePlus was locked.
+- **On-device AI:** plan only, on-device-ai-plan.md. First step would be a speed test of a 23 MB embedding model.
+- **Listing test (text changed 21 Nov) judged:** visitors +21%, installs from the listing −18%, conversion 47% → 32%. By Kishore's rule it
+  fails; rollback waits for his OK. Numbers in store/metrics-log.md. New option: `play.mjs metrics --split YYYY-MM-DD`.
+
 ## 2026-12-19 — v305: Brain gym (3 original quick games) + build 133 approved
 
 - Kishore asked for "brain games like Matiks". Built an ORIGINAL Brain gym (no Matiks names, art or layout):
