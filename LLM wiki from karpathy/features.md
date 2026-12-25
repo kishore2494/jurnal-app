@@ -347,7 +347,7 @@ block "New version" at the end of styles.css. Evidence and numbers: `~/Documents
   `~/Documents/p/daylog/docs/retention/driver/` (`persona.mjs`, `summarize.mjs`, `styles-shot.mjs`, results JSON;
   not in the repo). Move it into `tools/` (and the README) if it should run in CI.
 
-## Dial — test design no. 2, Settings ▸ Labs (built 2026-12-26, off by default)
+## Dial — test design no. 2, Settings ▸ Labs (LIVE in v306, 2026-12-26, off by default)
 
 Kishore: "rebuild the UI and UX from scratch … not straight to the app, it is for testing … we already have one testing
 UI, like that we need another … a lot of animations". `dp.labsNew`: no key = current app, `'1'` = story look
@@ -370,7 +370,7 @@ UI, like that we need another … a lot of animations". `dp.labsNew`: no key = c
   phone only). No guilt (an empty day is an empty slot, never red), no urgency, no random rewards, no new notifications.
 - Motion is transform, opacity, stroke-dashoffset and clip-path; "reduce motion" shows everything at once.
 
-## Recurring thoughts — Stats ▸ Lens (built 2026-12-26)
+## Recurring thoughts — Stats ▸ Lens (LIVE in v306, 2026-12-26)
 
 Words and phrases (1–4 words) that come back in the journal, with their days and the mood on them. No #tags, no AI:
 `rtFind(ents, today)` counts, `rtHTML` draws the card, a tap opens the Threads page for that phrase (`tagThread` accepts a phrase).

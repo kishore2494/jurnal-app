@@ -1,4 +1,4 @@
-## 2026-12-26 — v306 (built, NOT deployed): Recurring thoughts + "Dial", a second test design; AI plan; listing test judged
+## 2026-12-26 — v306 LIVE: Recurring thoughts + "Dial", a second test design; AI plan; listing test judged
 
 - **Recurring thoughts** (Stats ▸ Lens): words and phrases that come back in the journal, the days, the mood on them. Details in
   features.md. Crisis words are never counted; the card offers Lift instead.
@@ -12,7 +12,8 @@
   OnePlus was locked.
 - **On-device AI:** plan only, on-device-ai-plan.md. First step would be a speed test of a 23 MB embedding model.
 - **Listing test (text changed 21 Nov) judged:** visitors +21%, installs from the listing −18%, conversion 47% → 32%. By Kishore's rule it
-  fails; rollback waits for his OK. Numbers in store/metrics-log.md. New option: `play.mjs metrics --split YYYY-MM-DD`.
+  fails. Kishore approved the rollback: the title, short and full text from before 21 Nov were put back 26 Dec with
+  `play.mjs set-listing` (Google reviews it before the store shows it; icon and screenshots stay). Numbers in store/metrics-log.md. New option: `play.mjs metrics --split YYYY-MM-DD`.
 
 ## 2026-12-19 — v305: Brain gym (3 original quick games) + build 133 approved
 
