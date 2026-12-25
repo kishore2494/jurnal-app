@@ -2307,8 +2307,9 @@ function renderDeepSections() {
    Testers get silent web updates; this makes improvements visible so they keep
    giving feedback. Bump WHATS_NEW.v to re-show with new items. */
 const WHATS_NEW = {
-  v: 'w53',
+  v: 'w54',
   items: [
+    '💭 <b>Recurring thoughts</b> — Stats ▸ Lens now shows the words that keep coming back in your journal, on which days, and your mood on them. No #tags needed. Found on your phone, no AI, nothing sent.',
     '🧠 <b>Brain gym</b> — short games for your mind in the ☰ menu: Speed maths (60 s, harder as you go), Number memory and Colour clash. Daily bests, a streak, and your scores in Stats ▸ Lens next to your sleep and mood.',
     '🧩 <b>Where your time goes</b> — Stats ▸ Lens shows your tracked time and your screen time by app as boxes, each as big as its share of the last 30 days.',
     '📊 <b>Everything you track</b> — Stats ▸ Lens now shows every number Daylog keeps: your Log, habits, time tracker, focus, tasks, gym, trips, money, phone and band, each against the month before. "Chance of a good day" now weighs all of them.',
@@ -16083,11 +16084,143 @@ function lensScreenTree(apps, today) {
   const items = Object.keys(tot).map(p => ({ l: (() => { try { return stName(p, meta); } catch (e) { return p; } })(), v: tot[p] / 60 }));
   return lensTree(items, '📱 Where your screen time goes', 'apps, last 30 days', v => LENS_FMT.min(v));
 }
+/* ---------- v306 Recurring thoughts (Stats ▸ Lens) ----------
+   Threads needs a #tag; most people never type one. This finds the words and short phrases that keep
+   coming back in the journal by itself: counted in DAYS, not mentions, over the last 30 days (90 when
+   little was written). No AI, no network, and nothing is stored: it is worked out on every render, so
+   an edited or deleted entry is gone from it at once. A tap opens the Threads page for the phrase.
+   Which words count is a word list, not a model:
+     RT_STOP  grammar words: never alone, never at either end of a phrase
+     RT_NEG   "not", "can't", "no": may START a phrase ("can't sleep", "not good enough")
+     RT_WEAK  everyday words ("went", "good", "work"): only inside a phrase with a stronger word
+   Known limit: a phrase made only of grammar words ("what she said") is not found. */
+const RT_STOP = new Set(('a an the and or but if so as at by for from in into of off on onto out over to up down with about after again all am are be because been before being between both each few further he her here hers herself him himself his how i im ive id ill i\'m i\'ve i\'d i\'ll it it\'s its itself me mine more most my myself nor now only other our ours ourselves own same she she\'s he\'s some such than that that\'s thats the their theirs them themselves then there there\'s these they they\'re this those through too under until us very was we we\'re we\'ve were what what\'s when where which while who whom why will would you you\'re your yours yourself also just really still even much many any every ever yet already else is do does did done doing have has had having can could should shall may might must let let\'s got get gets getting going gonna wanna go goes went gone come came coming though although however maybe perhaps quite rather bit lot lots kind sort like etc ok okay oh yeah yes hey well actually basically literally around back away since during till upto one two three first second next last another new old').split(' '));
+const RT_NEG = new Set(('no not never cannot can\'t cant don\'t dont didn\'t didnt doesn\'t doesnt won\'t wont couldn\'t couldnt wasn\'t wasnt isn\'t isnt aren\'t haven\'t havent hasn\'t shouldn\'t wouldn\'t without').split(' '));
+const RT_WEAK = new Set(('day days today yesterday tomorrow tonight morning afternoon evening night week weeks weekend month months year years time times hour hours minute minutes thing things something anything everything nothing someone everyone anyone people person way place part stuff good bad better best worse worst great nice fine little big small long short high low full whole half enough feel feels feeling felt think thinking thought know knew knowing want wanted wanting need needed needs make makes made making take takes took taking give gave see saw seen seeing look looked looking say said saying says tell told talk talked talking ask asked use used using try tried trying start started starting finish finished end ended keep kept put work worked working home house left leave leaving stay stayed watch watched watching read reading eat ate eating lunch dinner breakfast food sleep slept wake woke went spent spend spending able sure able right early late soon usual usually always sometimes often daily normal busy happy completed complete complet did didn journal log entry wrote write writing').split(' '));
+// Never a statistic. When one of these is there the card points to Lift (helplines) instead.
+const RT_HARD = /suicid\p{L}*|kill(?:ing)? myself|(?:want|wanna|ready|wish i could)(?: to)? die\b|wish i (?:was|were) dead|end(?:ing)? (?:my life|it all)|(?:hurt|harm|cut)(?:ting|ing)? myself|self[- ]?harm\p{L}*|better off (?:dead|without me)|don['’]?t want to (?:live|be alive|exist)/giu;
+const RT_DAYS = 3, RT_SIDE = 5, RT_WRITTEN = 8;   // days a phrase must be on · days each side of a mood gap · days written before it says anything
+function rtHard(text) { return String(text || '').search(RT_HARD) >= 0; }
+/* "deadlines" and "deadline" are one thought. Only a plain plural s goes: "stress", "focus" and "crisis" keep theirs. */
+function rtKey(w) {
+  w = w.toLowerCase().replace(/’/g, "'");
+  if (RT_STOP.has(w) || RT_NEG.has(w) || RT_WEAK.has(w)) return w;
+  w = w.replace(/'s$/, '');
+  return w.length > 4 && /[^siu]s$/.test(w) ? w.slice(0, -1) : w;
+}
+/* The words of an entry with where each one is and which run it belongs to (a run ends at punctuation,
+   a new line, or anything taken out), so a phrase never jumps a sentence. Taken out, at the same length
+   so positions still fit the text: links, #tags (they have Threads), headings such as "Grateful for:",
+   lines an import wrote, and crisis words (RT_HARD). */
+function rtWords(text) {
+  const t = String(text || ''), blank = m => m.replace(/[^\n]/g, '.');
+  const c = t.replace(/(^|\n[ \t]*\n)[ \t]*From my old sheets:[\s\S]*?(?=\n[ \t]*\n|$)/g, blank)
+    .replace(/^[ \t]*Activities:.*$/gm, blank)
+    .replace(RT_HARD, blank)
+    .replace(/(?:https?:\/\/|www\.)\S+/gi, blank)
+    .replace(/#[\p{L}\p{M}\p{N}_-]+/gu, blank)
+    .replace(/^[ \t]*(?:[-•*][ \t]*)?(?:[\p{L}\p{M}\p{N}'’]+[ \t]+){0,5}[\p{L}\p{M}\p{N}'’]+[ \t]*:(?!\d)/gmu, blank);
+  const out = [], re = /[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+)*/gu; let run = 0, end = 0;
+  for (const m of c.matchAll(re)) {
+    if (/[^ \t\-"“”‘’'*_]/.test(c.slice(end, m.index))) run++;
+    end = m.index + m[0].length;
+    out.push({ k: rtKey(m[0]), i: m.index, e: end, run });
+  }
+  return out;
+}
+/* Every phrase of 1–4 words in an entry that could be a thought: key → the text as written (first time). */
+function rtGrams(text) {
+  const t = String(text || ''), w = rtWords(t), out = new Map();
+  const stop = k => RT_STOP.has(k) || /^\p{N}+$/u.test(k), strong = k => !stop(k) && !RT_NEG.has(k) && !RT_WEAK.has(k) && [...k].length >= 3;
+  for (let a = 0; a < w.length; a++) {
+    if (stop(w[a].k)) continue;
+    let has = false;
+    for (let b = a; b < w.length && b < a + 4 && w[b].run === w[a].run; b++) {
+      const k = w[b].k; if (strong(k)) has = true;
+      if (stop(k) || RT_NEG.has(k)) continue;                        // a phrase does not end on these
+      if (!has && !(b > a && RT_NEG.has(w[a].k))) continue;           // "good day" says nothing; "not enough" does
+      const key = w.slice(a, b + 1).map(x => x.k).join(' ');
+      if (!out.has(key)) out.set(key, t.slice(w[a].i, w[b].e).replace(/\s+/g, ' '));
+    }
+  }
+  return out;
+}
+// Where a phrase is in an entry: { i, e } or null. The same words and runs rtGrams counted.
+function rtAt(text, key) {
+  const ks = String(key || '').split(' '), low = String(text || '').toLowerCase().replace(/’/g, "'");
+  if (!ks[0] || !ks.every(k => low.includes(k))) return null;        // cheap: most days stop here
+  const w = rtWords(text);
+  for (let a = 0; a + ks.length <= w.length; a++)
+    if (w[a].run === w[a + ks.length - 1].run && ks.every((k, j) => w[a + j].k === k)) return { i: w[a].i, e: w[a + ks.length - 1].e };
+  return null;
+}
+// The spelling used most; on a draw the one without a capital (a sentence start is not a name).
+function rtSay(forms) {
+  const n = {}; forms.forEach(f => { n[f] = (n[f] || 0) + 1; });
+  return Object.keys(n).sort((a, b) => n[b] - n[a] || (b === b.toLowerCase()) - (a === a.toLowerCase()) || (a < b ? -1 : 1))[0] || '';
+}
+/* → { span, written, hard, items: [{ key, say, days, mood }] }, most days first. mood is { on, off } only
+   with RT_SIDE days on both sides and a gap of 1 or more on the 1–10 scale. */
+function rtFind(ents, today) {
+  const real = d => ents[d] && !ents[d].sample, text = d => (real(d) && typeof ents[d].journal === 'string') ? ents[d].journal : '';
+  const win = n => { const a = []; for (let i = n - 1; i >= 0; i--) a.push(addDays(today, -i)); return a; };
+  let span = 30, all = win(30), wrote = all.filter(d => rtWords(text(d)).length);
+  if (wrote.length < RT_WRITTEN) { span = 90; all = win(90); wrote = all.filter(d => rtWords(text(d)).length); }
+  const res = { span, written: wrote.length, hard: wrote.some(d => rtHard(text(d))), items: [] };
+  if (wrote.length < RT_WRITTEN) return res;
+  const by = new Map();
+  wrote.forEach(d => rtGrams(text(d)).forEach((form, key) => {
+    let g = by.get(key); if (!g) by.set(key, g = { key, n: key.split(' ').length, days: [], forms: [] });
+    g.days.push(d); g.forms.push(form);
+  }));
+  /* A single word on more than half the days is how this person writes (or a grammar word of a language
+     the list does not know), not a thought. A whole phrase that often is worth saying. */
+  let c = [...by.values()].filter(g => g.days.length >= RT_DAYS && !(g.n === 1 && g.days.length > wrote.length / 2));
+  // One thought, one row: of a phrase and a part of it, the longer one stays if it covers most of the same days.
+  const inside = (a, b) => (' ' + b.key + ' ').includes(' ' + a.key + ' ');
+  c.sort((a, b) => b.n - a.n || b.days.length - a.days.length);
+  const gone = new Set();
+  c.forEach(l => { if (!gone.has(l)) c.forEach(x => { if (x.n < l.n && !gone.has(x) && !gone.has(l) && inside(x, l)) gone.add(l.days.length >= x.days.length * 0.7 ? x : l); }); });
+  c = c.filter(g => !gone.has(g)).sort((a, b) => b.days.length - a.days.length || b.n - a.n || (b.days[b.days.length - 1] > a.days[a.days.length - 1] ? 1 : -1));
+  // …and two overlapping phrases from the same days ("call with manager", "with manager again") are one too.
+  const keep = [];
+  for (const g of c) {
+    if (keep.length >= 6) break;
+    const set = new Set(g.days);
+    if (keep.some(k => g.key.split(' ').some(w => !RT_STOP.has(w) && k.key.split(' ').includes(w)) && k.days.filter(d => set.has(d)).length >= g.days.length * 0.8)) continue;
+    keep.push(g);
+  }
+  const mood = ds => ds.map(d => real(d) && ents[d].mood != null && ents[d].mood !== '' ? +ents[d].mood : NaN).filter(v => !isNaN(v));
+  const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+  res.items = keep.map(g => {
+    const set = new Set(g.days), on = mood(g.days), off = mood(all.filter(d => !set.has(d)));
+    const m = on.length >= RT_SIDE && off.length >= RT_SIDE ? { on: mean(on), off: mean(off) } : null;
+    return { key: g.key, say: rtSay(g.forms), days: g.days, mood: m && Math.abs(m.on - m.off) >= 1 ? m : null };
+  });
+  return res;
+}
+function rtHTML(ents, today) {
+  const r = rtFind(ents, today); if (!r.written) return '';
+  const lift = r.hard ? `<button type="button" class="rt-lift" data-lift-open>Some of what you wrote sounds heavy. You do not have to carry it alone: see who you can talk to ${icon('chevR', 14)}</button>` : '';
+  const head = `<h2>💭 Recurring thoughts <span class="hint">last ${r.span} days</span></h2>`;
+  if (!r.items.length) return `<div class="card rt-card">${head}${lift}<div class="hint">${r.written < RT_WRITTEN
+    ? `Write in your journal on ${RT_WRITTEN} days and the words that keep coming back show up here. So far: ${r.written} of ${RT_WRITTEN}.`
+    : 'Nothing has come back on 3 or more days. Your entries are about different things.'}</div></div>`;
+  const first = addDays(today, -(r.span - 1)), n1 = v => (Math.round(v * 10) / 10).toFixed(1);
+  const pos = d => (Math.round((new Date(d + 'T12:00:00') - new Date(first + 'T12:00:00')) / 86400000) + 0.5) / r.span * 100;
+  return `<div class="card rt-card">${head}${lift}
+    ${r.items.map(x => `<button type="button" class="rt-row" data-th-open="${escapeHtml(x.key)}">
+      <span class="rt-top"><b class="rt-say">“${escapeHtml(x.say)}”</b><span class="rt-n">${x.days.length} days</span></span>
+      <span class="rt-line" aria-hidden="true">${x.days.map(d => `<i style="left:${pos(d).toFixed(1)}%"></i>`).join('')}</span>
+      ${x.mood ? `<span class="hint rt-mood">Mood ${n1(x.mood.on)} on those days, ${n1(x.mood.off)} on the others</span>` : ''}
+    </button>`).join('')}
+    <div class="hint rt-foot">Found on your phone in what you wrote. No AI, nothing sent. Tap one to see its days. A pattern, not a cause.</div></div>`;
+}
 function lensHTML() {
   const today = todayStr(), ents = DB.entries(), habits = (habitCfg() || []).filter(h => h && h.key && !h.hidden);
   const hs = healthStore(), apps = stStore(), defs = lensExtraDefs();
   const days = lensAddExtra(lensDays(ents, hs, apps, habits.map(h => h.key), today, 365), ents, hs, apps, lensExtStores(today, 365), defs, today, 365);
-  const parts = [lensWeekHeat(days), lensShift(days, today), lensChance(days, defs), lensHabitMap(days, ents, habits), lensRidge(days), lensTimeTree(today), lensScreenTree(apps, today), lensAll(days, defs, today)].filter(Boolean);
+  const parts = [lensWeekHeat(days), lensShift(days, today), lensChance(days, defs), lensHabitMap(days, ents, habits), lensRidge(days), rtHTML(ents, today), lensTimeTree(today), lensScreenTree(apps, today), lensAll(days, defs, today)].filter(Boolean);
   return `<div class="lens-intro hint">New angles on everything you log, your phone counts and your band measures. Only you, against yourself.</div>
     ${parts.join('') || '<div class="card"><div class="empty">Log a couple of weeks and these charts fill in: your week, what changed this month, what gives you a good day, your habits and the shape of your mood.</div></div>'}`;
 }
@@ -21140,7 +21273,11 @@ const TH_MIN = 5;
 function tagThread(tag) {
   const e = DB.entriesRO(), today = todayStr();
   const all = Object.keys(e).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && e[d] && !e[d].sample).sort();
-  const on = all.filter(d => hasTag(e[d].journal || '', tag)), set = new Set(on);
+  /* v306: a phrase from Recurring thoughts opens the same page. It has no '#', and its days are found by its
+     words (rtAt), exactly as the Lens card counted them. */
+  const phrase = tag[0] !== '#', at = {};
+  const on = all.filter(d => phrase ? (at[d] = rtAt(e[d].journal, tag)) : hasTag(e[d].journal || '', tag)), set = new Set(on);
+  const forms = phrase ? on.map(d => String(e[d].journal).slice(at[d].i, at[d].e).replace(/\s+/g, ' ')) : [];
   const num = (d, k) => { const v = e[d] && e[d][k]; return (v != null && v !== '' && !isNaN(+v)) ? +v : null; };
   const mean = a => a.length ? a.reduce((x, z) => x + z, 0) / a.length : null;
   const cmp = (k, shift) => {
@@ -21156,12 +21293,16 @@ function tagThread(tag) {
   }
   const since = on.length ? Math.round((new Date(today + 'T12:00:00') - new Date(on[on.length - 1] + 'T12:00:00')) / 86400000) : null;
   const snip = d => {
+    if (phrase) {   // cut around the words themselves, in the text they were found in
+      const j = String(e[d].journal), a = Math.max(0, at[d].i - 50), b = Math.min(j.length, at[d].e + 60);
+      return (a > 0 ? '…' : '') + j.slice(a, b).replace(/\s+/g, ' ').trim() + (b < j.length ? '…' : '');
+    }
     const t = yrOwnText(e[d].journal || '').replace(/\s+/g, ' '), i = t.toLowerCase().indexOf(tag.toLowerCase());
     if (i < 0) return filmClip(t, 110);
     const a = Math.max(0, i - 50), b = Math.min(t.length, i + tag.length + 60);
     return (a > 0 ? '…' : '') + t.slice(a, b).trim() + (b < t.length ? '…' : '');
   };
-  return { tag, days: on, n: on.length, first: on[0] || null, last: on[on.length - 1] || null, since, months,
+  return { tag, label: phrase ? '“' + (rtSay(forms) || tag) + '”' : tag, find: phrase ? (forms.slice().sort((a, b) => a.length - b.length)[0] || tag) : tag, days: on, n: on.length, first: on[0] || null, last: on[on.length - 1] || null, since, months,
     mood: cmp('mood'), sleep: cmp('sleepHours'), next: cmp('mood', true),
     recent: on.slice(-8).reverse().map(d => ({ d, text: snip(d) })) };
 }
@@ -21186,17 +21327,17 @@ function thRender() {
     return `<div class="mr-row"><span class="mr-row-n">${lab}</span><span class="yr-vs"><b>${n1(c.with)}${unit}</b> vs ${n1(c.without)}${unit}</span><span class="mr-row-v yr-d${same ? '' : d > 0 ? ' up' : ' down'}">${same ? 'about the same' : (d > 0 ? '+' : '−') + n1(Math.abs(d))}</span></div>`;
   };
   el.innerHTML = `<div class="ss-inner">
-    <div class="ss-head"><span class="mr-title">${escapeHtml(r.tag)}</span><button type="button" class="ss-x" id="th-close" aria-label="Close">✕</button></div>
+    <div class="ss-head"><span class="mr-title">${escapeHtml(r.label)}</span><button type="button" class="ss-x" id="th-close" aria-label="Close">✕</button></div>
     <div class="card mr-card th-card">
       <div class="mr-grid">
         ${big(r.n, r.n === 1 ? 'day' : 'days')}
         ${big(r.since == null ? '–' : r.since === 0 ? 'today' : r.since + 'd', 'since last')}
       </div>
       ${r.first ? `<div class="hint mr-note">First ${escapeHtml(prettyDate(r.first))}${r.first.slice(0, 4) !== todayStr().slice(0, 4) ? ' ' + r.first.slice(0, 4) : ''} · last ${escapeHtml(prettyDate(r.last))}${r.last.slice(0, 4) !== todayStr().slice(0, 4) ? ' ' + r.last.slice(0, 4) : ''}</div>` : ''}
-      <div class="yr-months th-months" role="img" aria-label="Days with ${escapeHtml(r.tag)} in each of the last 12 months">${r.months.map(m => `<div class="yr-m${m.n ? '' : ' none'}"><b>${m.n || ''}</b><i style="height:${m.n ? Math.max(8, Math.round(m.n / max * 100)) : 3}%;${m.n ? 'background:var(--accent)' : ''}"></i><span>${'JFMAMJJASOND'[m.m]}</span></div>`).join('')}</div>
+      <div class="yr-months th-months" role="img" aria-label="Days with ${escapeHtml(r.label)} in each of the last 12 months">${r.months.map(m => `<div class="yr-m${m.n ? '' : ' none'}"><b>${m.n || ''}</b><i style="height:${m.n ? Math.max(8, Math.round(m.n / max * 100)) : 3}%;${m.n ? 'background:var(--accent)' : ''}"></i><span>${'JFMAMJJASOND'[m.m]}</span></div>`).join('')}</div>
     </div>
     <div class="card mr-card th-card">
-      <h2 class="mr-card-t">On days with ${escapeHtml(r.tag)}</h2>
+      <h2 class="mr-card-t">On days with ${escapeHtml(r.label)}</h2>
       ${row('Mood', r.mood, '')}
       ${row('Sleep', r.sleep, 'h')}
       ${row('Mood the day after', r.next, '')}
@@ -21215,7 +21356,7 @@ document.addEventListener('click', ev => {
   const dd = t.closest('[data-th-day]');
   // leaving for a day or Search closes the year deck or chapter the tag page sat on, or it would cover where you went
   if (dd) { const d = dd.dataset.thDay; thClose(); yrClose(); chClose(); dayOpen(d); return; }
-  if (t.closest('[data-th-search]') && thTag) { searchQ = thTag; thClose(); yrClose(); chClose(); navigateTo('search'); return; }
+  if (t.closest('[data-th-search]') && thTag) { searchQ = tagThread(thTag).find; thClose(); yrClose(); chClose(); navigateTo('search'); return; }
 });
 /* v281 Life chapters: name stretches of your life ("Final year", "Bangalore job") and see each one
    as a whole — days logged, mood and sleep against your overall average, top #tags and habits.

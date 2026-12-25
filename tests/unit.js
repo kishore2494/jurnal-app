@@ -8715,6 +8715,40 @@
         ok('lens: screen-time treemap: one box per app, biggest named', (stt.match(/<rect/g) || []).length === 3 && /Biggest: <b>[^<]*<\/b>, 6\d%/.test(stt), (stt.match(/lens-say">(.*?)<\/div>/) || [])[1]);
         ok('lens: a label is escaped', !/<script/.test(lensHabitMap(days, ents, [{ key: 'lensWalk', label: '<script>x' }, { key: 'lensRead', label: 'R' }])));
       }
+      /* Recurring thoughts (Stats ▸ Lens): phrases that come back in the journal, counted in days. */
+      { const T = '2026-06-30', mk = (n, f) => { const e = {}; for (let i = 0; i < n; i++) { const d = addDays(T, -i), r = f(i); if (r) e[d] = r; } return e; };
+        const topics = ['Rain and tea', 'Bought shoes', 'Cricket with Arun', 'Fixed the bicycle', 'Movie at the mall', 'Long bus ride', 'Paid the rent', 'Garden looks lovely'];
+        const ents = mk(24, i => ({ mood: i % 4 === 0 ? 4 : 7, journal: topics[i % 8] + '. ' + (i % 4 === 0 ? (i % 8 ? "I can’t sleep again, the deadline is close" : "Can't sleep. Deadlines everywhere!") : 'Nothing else') }));
+        const r = rtFind(ents, T), by = k => r.items.find(x => x.key === k);
+        ok('thoughts: "can\'t sleep" is found, both apostrophes as one', !!by("can't sleep") && by("can't sleep").days.length === 6, r.items.map(x => [x.key, x.days.length]));
+        ok('thoughts: deadline and deadlines are one thought', !!by('deadline') && by('deadline').days.length === 6, r.items.map(x => x.key));
+        ok('thoughts: mood on those days next to the others', by('deadline').mood && by('deadline').mood.on === 4 && by('deadline').mood.off === 7, by('deadline'));
+        ok('thoughts: something on 3 days is in, grammar words never are', r.items.every(x => x.days.length >= 3 && !/^(the|and|again|with)$/.test(x.key)), r.items.map(x => x.key));
+        ok('thoughts: counted in days, not mentions', rtFind(mk(10, i => ({ journal: i === 0 ? 'visa visa visa visa' : topics[i % 8] })), T).items.every(x => x.key !== 'visa'));
+        ok('thoughts: under 8 written days it claims nothing and says how far you are', rtFind(mk(5, () => ({ journal: 'exam stress' })), T).items.length === 0 && /5 of 8/.test(rtHTML(mk(5, () => ({ journal: 'exam stress' })), T)));
+        ok('thoughts: no journal, no card', rtHTML(mk(20, () => ({ mood: 6 })), T) === '');
+        const long = rtFind(mk(20, i => ({ journal: i % 4 ? topics[i % 8] : 'Fight with my brother about money' })), T).items.map(x => x.key);
+        ok('thoughts: a phrase and its parts make one row, the longest', long.filter(k => /fight|brother|money/.test(k)).length === 1, long);
+        ok('thoughts: a phrase never jumps a sentence, a line or a #tag', ![...rtGrams('Saw Priya. Exam over\nMoney gone #work stress').keys()].some(k => /priya exam|over money|gone stress|work/.test(k)), [...rtGrams('Saw Priya. Exam over\nMoney gone #work stress').keys()]);
+        ok('thoughts: headings, imports and links are not thoughts', [...rtGrams("Grateful for:\n1. \nBest moment today: coffee\n\nActivities: gym, chess\n\nFrom my old sheets: Water 3 litres\n\nhttps://example.com/abc").keys()].join() === 'coffee', [...rtGrams("Grateful for:\n1. \nBest moment today: coffee\n\nActivities: gym, chess\n\nFrom my old sheets: Water 3 litres\n\nhttps://example.com/abc").keys()]);
+        ok('thoughts: a clock time is not a heading', rtGrams('Woke at 7:30 with fever').has('fever'));
+        ok('thoughts: a word on most days is a habit of writing, not a thought', !rtFind(mk(20, i => ({ journal: 'machan ' + topics[i % 8] })), T).items.some(x => x.key === 'machan'));
+        ok('thoughts: Tamil and Hindi words are whole words', rtGrams('அம்மா பேசினாள்').has('அம்மா') && rtGrams('परीक्षा कल है').has('परीक्षा'));
+        const dark = mk(12, i => ({ journal: i % 3 ? topics[i % 8] : 'I want to die, exam results' })), dr = rtFind(dark, T);
+        ok('thoughts: a crisis phrase is never a statistic; the card points to Lift', dr.hard && !dr.items.some(x => rtHard(x.say) || /\bdie\b/.test(x.key)) && /data-lift-open/.test(rtHTML(dark, T)), dr.items.map(x => x.key));
+        ok('thoughts: everyday talk is not a crisis', !['this traffic is killing me slowly', 'I could die laughing', 'dead tired', 'end of my exams', 'cut my hair'].some(rtHard));
+        ok('thoughts: sample days are left out', rtHTML(mk(20, () => ({ journal: 'exam stress', sample: true })), T) === '');
+        ok('thoughts: what you wrote is escaped', !/<img/.test(rtHTML(mk(20, i => ({ journal: i % 3 ? topics[i % 8] : 'boss <img src=x> shouting' })), T)));
+        // the page a row opens finds the same days
+        const keepE = localStorage.getItem('dp.entries'), now = todayStr(), live = {};
+        for (let i = 0; i < 24; i++) live[addDays(now, -i)] = { mood: i % 4 === 0 ? 4 : 7, journal: i % 8 === 0 ? 'Again the Deadlines' : i % 4 === 0 ? 'Deadlines, one more time' : topics[i % 8] };
+        DB.saveEntries(live);
+        const lf = rtFind(DB.entriesRO(), now).items.find(x => x.key === 'deadline'), pg = tagThread('deadline');
+        ok('thoughts: its page finds the same days, and says it the way you wrote it', lf && pg.n === lf.days.length && pg.label === '“Deadlines”' && pg.mood.ok && pg.mood.with === 4, [lf, pg.n, pg.label, pg.mood]);
+        ok('thoughts: …with the words around it, and a search that finds them', /Again the Deadlines/.test(pg.recent[0].text) && pg.find === 'Deadlines');
+        ok('thoughts: a #tag page is unchanged', tagThread('#none').label === '#none' && tagThread('#none').find === '#none');
+        if (keepE == null) localStorage.removeItem('dp.entries'); else DB.saveEntries(JSON.parse(keepE));
+      }
       /* Brain gym: sums are whole and get harder; digits, clash items and the streak. */
       { let sd = 9; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
         const easy = [...Array(200)].map(() => brainSum(0, r)), hard = [...Array(200)].map(() => brainSum(6, r));

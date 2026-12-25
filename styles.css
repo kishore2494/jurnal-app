@@ -5795,3 +5795,15 @@ button.nv-day:active i { transform: scale(.82); }
 .brain-done { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .brain-done .brain-score { font-size: 56px; font-weight: 800; line-height: 1; }
 .brain-done .btn { width: 100%; }
+
+/* v306 Recurring thoughts (Stats ▸ Lens) */
+.rt-row { display: block; width: 100%; padding: 11px 0; border: 0; border-top: 1px solid var(--border); background: none; text-align: left; font: inherit; color: var(--text); cursor: pointer; }
+.rt-card h2 + .rt-row { border-top: 0; }
+.rt-top { display: flex; align-items: baseline; gap: 10px; }
+.rt-say { flex: 1 1 auto; min-width: 0; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.rt-n { flex: 0 0 auto; font-size: 12.5px; font-weight: 700; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.rt-line { position: relative; display: block; height: 8px; margin: 8px 0 2px; border-radius: 99px; background: var(--bg-input); }
+.rt-line i { position: absolute; top: 0; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--accent); }
+.rt-mood { display: block; margin-top: 5px; }
+.rt-foot { margin-top: 8px; }
+.rt-lift { display: block; width: 100%; margin: 2px 0 10px; padding: 11px 13px; border: 0; border-radius: 12px; background: var(--bg-input); text-align: left; font: 600 13.5px/1.45 var(--font-ui); color: var(--text); cursor: pointer; }
