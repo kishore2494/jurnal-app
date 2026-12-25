@@ -2494,7 +2494,7 @@ try {
   SP.removeItem = function () { _lsRev++; return ri.apply(this, arguments); };
   SP.clear = function () { _lsRev++; return cl.apply(this, arguments); };
 } catch (e) {}
-function todayCacheKey() { return _lsRev + '|' + todayStr() + '|' + logDate + '|' + labsNew() + '|' + Math.floor(Date.now() / 60000); }
+function todayCacheKey() { return _lsRev + '|' + todayStr() + '|' + logDate + '|' + labsNew() + dialOn() + '|' + Math.floor(Date.now() / 60000); }
 function openToday() {
   const sc = document.getElementById('s-today');
   if (!/jsdom/i.test(navigator.userAgent || '') && sc && sc.childElementCount && _todayKey === todayCacheKey()) { logHeroWatch(); return; }
@@ -2941,6 +2941,7 @@ function logHeroFootHTML() {
 /* Re-draw the ring in place after any edit, so the dial visibly moves as you fill the form. */
 let _ringWasFull = false;
 function refreshTodayRing() {
+  if (dialOn()) { Dial.sync(); return; }   // DIAL (test design no. 2): the dial shows the change
   const foot = document.querySelector('#s-today .lh-foot');
   if (foot) foot.innerHTML = logHeroFootHTML();
   const card = document.querySelector('.ring-card'); if (!card) return;
@@ -3409,7 +3410,8 @@ document.addEventListener('click', ev => {
 }, true);
 document.addEventListener('contextmenu', ev => { if (ev.target && ev.target.closest && ev.target.closest('#s-today [data-habit]')) ev.preventDefault(); });
 function refreshHabitChip(key) {
-  const el = document.querySelector(`[data-habit="${key}"]`); if (!el) return;
+  if (dialOn()) Dial.habit(key);   // DIAL: its own key; the chip in an open Habits sheet still updates below
+  const el = document.querySelector(`[data-habit="${key}"]${dialOn() ? ':not(.dl-h)' : ''}`); if (!el) return;
   const h = HABITS.find(x => x.key === key); if (!h) return;
   const tmp = document.createElement('div'); tmp.innerHTML = habitChipHTML(h);
   const n = tmp.firstElementChild;
@@ -3534,6 +3536,13 @@ function renderToday() {
       <div class="field"><label>Wins this week</label><textarea data-txt="weekWins" placeholder="Write a line or two…">${escapeHtml(draft.weekWins||'')}</textarea></div>
       <div class="field"><label>Focus for next week</label><textarea data-txt="weekFocus" placeholder="Write a line or two…">${escapeHtml(draft.weekFocus||'')}</textarea></div></div>` : ''),
   };
+  if (dialOn()) {   // DIAL (dial.js): the same sections, shown as a dial, keys and sheets
+    const on = id => logSecCfg().some(x => x.id === id && !x.hidden);
+    const more = core.filter(f => f.type === 'scale' && f.key !== 'mood' && f.key !== 'energy').map(f => scaleField(f.key, f.label, f.req)).join('') + simpleRows;   // mood and energy are its rails
+    SEC.core = () => (more ? `<div class="card glance core-more">${more}</div>` : '');
+    Dial.today({ wide: wideNums, cell: numCell, html: id => (SEC[id] && on(id) ? SEC[id]() || '' : ''), extra: whatsNewHTML() + playNudgeHTML() + intentSlotHTML() });
+    logHeroWatch(); return;
+  }
   const secHTML = logSecCfg()
     .filter(sec => !sec.hidden && SEC[sec.id])
     .map(sec => SEC[sec.id]())
@@ -8996,6 +9005,11 @@ function cfgSectionHTML(page) {
     const curAccent = DB.settings().accent || 'indigo';
     const curMode = DB.settings().mode || 'auto';
     const st = uiStyle();
+    if (dialOn()) return `<div class="card nv-style-note"><h2>✨ Style</h2>
+      <p class="hint" style="margin:-4px 0 0">The Dial design has its own look, in light or dark. Your style, <b>${escapeHtml(st.name)}</b>, is kept and comes back when you turn Dial off in Settings ▸ Labs.</p></div>
+      <div class="card"><h2>🌗 Light or dark</h2>
+      <div class="mode-row">${THEME_MODES.map(m => `<button class="mode-btn ${m.id === curMode ? 'on' : ''}" data-thememode="${m.id}">
+        <span class="mode-chip" style="background:${m.chip}"></span>${m.label}</button>`).join('')}</div></div>`;
     if (labsNew()) return `<div class="card nv-style-note"><h2>✨ Style</h2>   ${/* NEW VERSION round 3: its own look */''}
       <p class="hint" style="margin:-4px 0 0">The new version has its own look: today’s colour, bold type and the dark dock, in light or dark. Your style, <b>${escapeHtml(st.name)}</b>, is kept and comes back when you turn the new version off in Settings ▸ Labs.</p></div>
       <div class="card"><h2>🌗 Light or dark</h2>
@@ -12252,7 +12266,7 @@ function renderSettings() {
     ? `<button class="back-btn set-back" id="set-back">← All settings</button>${pg.html}`
     : `${C.alarmHealth}
     ${group('Make it yours',
-      row('id="open-style"', 'palette', 'Style &amp; appearance', labsNew() ? 'The new version’s own look · light or dark' : `${uiStyle().name} · tap to change the look`) +
+      row('id="open-style"', 'palette', 'Style &amp; appearance', labsNew() || dialOn() ? 'The test design’s own look · light or dark' : `${uiStyle().name} · tap to change the look`) +
       row('id="open-custom"', 'sparkle', 'Customize', 'Tabs, habits, log fields, gym, theme') +
       row('data-set-page="widgets"', 'layers', 'Log screen', 'Show or hide the ring, mood grid and more') +
       row('id="set-weekstart"', 'calendar', 'Week starts on', `${weekFirst() ? 'Monday' : 'Sunday'} · tap to switch to ${weekFirst() ? 'Sunday' : 'Monday'}`))}
@@ -14608,7 +14622,7 @@ const BACKUP_EXCLUDED = [
   /* The new version (testing, Settings ▸ Labs) is switched on per phone: a restore onto another phone
      must not turn it on there. Its card dismissals, reminder switch and the record of when each
      "Log my day" was due describe this install too. */
-  'labsNew', 'nvFirst', 'nvWeek', 'nvRemAuto', 'nvRang',
+  'labsNew', 'nvFirst', 'nvWeek', 'nvRemAuto', 'nvRang', 'dlClosed',
   'filmSeen',                          // v270: which month's film the Log already offered here
   'yrSeen',                            // v281: which year's review the Log already offered here
   'backSeen',                          // v281: the day the welcome-back card was last dismissed here
@@ -17235,7 +17249,33 @@ document.addEventListener('click', (ev) => {
    ============================================================ */
 function labsNew() { try { return localStorage.getItem('dp.labsNew') === '1'; } catch (e) { return false; } }
 const nvD = d => new Date(d + 'T12:00:00');   // fmtDate takes a Date
+/* Test design no. 2, "Dial" (dial.js + dial.css): dp.labsNew = '2', so the two designs are never on
+   together. Its files load only while it is on: at launch by the loader in index.html, or here the
+   moment it is switched on. If they cannot load (offline, first time), the app stays as it is. */
+function dialWanted() { try { return localStorage.getItem('dp.labsNew') === '2'; } catch (e) { return false; } }
+function dialOn() { return !!window.Dial && dialWanted(); }
+function dialLoad() {
+  if (window.Dial) return Promise.resolve();
+  const q = '?v=' + APP_VERSION.slice(1);
+  const add = (tag, o) => new Promise((ok, no) => { const el = Object.assign(document.createElement(tag), o); el.onload = ok; el.onerror = () => { el.remove(); no(new Error('dial')); }; document.head.appendChild(el); });
+  return Promise.all([add('link', { rel: 'stylesheet', href: 'dial.css' + q }), add('script', { src: 'dial.js' + q })]);
+}
+function dialSet(on) {
+  if (!on) {
+    if (dialWanted()) try { localStorage.removeItem('dp.labsNew'); } catch (e) {}
+    if (window.Dial) Dial.off();
+    dialApply(); return Promise.resolve(false);
+  }
+  return dialLoad().then(() => { safeSet('dp.labsNew', '2'); dialApply(); return true; });
+}
+function dialApply() {
+  try { applyTheme(); } catch (e) {}
+  _todayKey = null;
+  const c = (document.querySelector('.screen.on') || {}).id; if (dialOn()) Dial.enter((c || 's-today').slice(2), null, false);
+  try { renderNav(); scheduleInactivityReminder(); } catch (e) {}
+}
 function labsSet(on) {
+  try { if (window.Dial) Dial.off(); } catch (e) {}    // one test design at a time
   try { if (on) safeSet('dp.labsNew', '1'); else localStorage.removeItem('dp.labsNew'); } catch (e) {}
   try { scheduleInactivityReminder(); } catch (e) {}   // "Log my day" follows the switch at once
   try { applyTheme(); } catch (e) {}                   // round 3: the new look comes and goes with it
@@ -17587,8 +17627,22 @@ function labsRowHTML() {
       <span class="set-ico">${icon('sparkle', 21)}</span>
       <span class="set-txt"><span class="set-lbl">Try the new version (testing)</span>
         <span class="set-sub">${on ? 'On · ' : ''}One tap logs your day, your week as dots, a weekly summary, the reminder at your usual time. Switch back any time, nothing is lost.</span></span>
+      <span class="at-tog ${on ? 'on' : ''}" aria-hidden="true"><span class="at-knob"></span></span></button>` + dialRowHTML();
+}
+function dialRowHTML() {
+  const on = dialOn();
+  return `<button class="set-row set-labs" id="set-labs2" ${togAria(on, 'Try the Dial design (testing)')}>
+      <span class="set-ico">${icon('clock', 21)}</span>
+      <span class="set-txt"><span class="set-lbl">Try the Dial design (testing)</span>
+        <span class="set-sub">${on ? 'On · ' : ''}Your day as a 24-hour dial, habits as beads that drop into it, every past day a coin. Only one test design is on at a time. Switch back any time, nothing is lost.</span></span>
       <span class="at-tog ${on ? 'on' : ''}" aria-hidden="true"><span class="at-knob"></span></span></button>`;
 }
+document.addEventListener('click', (ev) => {
+  if (!ev.target.closest || !ev.target.closest('#set-labs2')) return;
+  const on = !dialOn(); buzz(12);
+  dialSet(on).then(() => { renderSettingsIfShown(); toast(on ? 'Dial is on. Open the Log to see it.' : 'Back to the current version. Nothing was lost.'); },
+    () => toast('Could not load the Dial design. Connect to the internet once and try again.', 'err'));
+});
 document.addEventListener('click', (ev) => {
   if (!ev.target.closest || !ev.target.closest('#set-labs')) return;
   const on = !labsNew();
@@ -27090,6 +27144,7 @@ function renderNav() {
   const onIdx = [...navEl.children].findIndex(b => b.classList.contains('on'));
   navEl.style.setProperty('--nav-n', btns.length); navEl.style.setProperty('--nav-i', Math.max(0, onIdx));
   navEl.classList.toggle('no-ind', onIdx < 0);
+  if (dialOn()) Dial.nav(navEl);
   // Back-to-menu affordance for any screen that isn't a pinned bottom-bar tab
   const back = document.getElementById('nav-back');
   if (back) back.hidden = primaryKeys.has(curKey) || curKey === 'today';
@@ -27221,6 +27276,7 @@ function handleBack() {
   if (ssh && ssh.classList.contains('on')) { shareSheetClose(); return; }
   const svh = document.getElementById('savesheet');
   if (svh && svh.classList.contains('on')) { saveSheetClose(); return; }
+  if (dialOn() && !document.querySelector('.copy-modal.on, .drawer.on, .mview.on, .milestone.on, .disc-pop.on') && Dial.back()) return;   // DIAL: its sheet, wall or quick-add menu
   // v281 sheets (same z-index as the share sheet): a tag page sits over the year deck or a chapter it was opened from
   for (const [id, close] of [['thsheet', thClose], ['chsheet', chClose], ['yrdeck', yrClose]]) {
     const x = document.getElementById(id); if (x && x.classList.contains('on')) { close(); return; }
@@ -27435,14 +27491,15 @@ function applyTheme() {
   // NEW VERSION: its own look (html.nv, styles.css ▸ "the story look") on Midnight's base; the chosen style waits, unchanged
   const _nv = labsNew();
   document.documentElement.classList.toggle('nv', _nv);
-  const _st = _nv ? UI_STYLES[0] : uiStyle();
+  const _dl = dialOn(); document.documentElement.classList.toggle('dl', _dl);   // DIAL: its own look on Midnight's base too
+  const _st = _nv || _dl ? UI_STYLES[0] : uiStyle();
   let _mode = _pref === 'auto' ? (_sysDark ? 'navy' : 'light') : _pref;
   if (_st.mode === 'dark' && _mode === 'light') _mode = 'navy';       // the style decides
   if (_st.mode === 'light') _mode = 'light';
   document.documentElement.setAttribute('data-mode', _mode);
   document.documentElement.setAttribute('data-style', _st.id);
   // keep the Android status bar in step with the theme
-  const _tc = _nv ? nvBarColor(_mode)   // NEW VERSION
+  const _tc = _dl ? Dial.bar(_mode) : _nv ? nvBarColor(_mode)   // DIAL · NEW VERSION
     : _st.id !== 'midnight' ? (_mode === 'light' ? _st.tc.light : _st.tc.dark) || '#f4f6fb'
     : { light: '#f4f6fb', navy: '#070b14', black: '#000000' }[_mode] || '#f4f6fb';
   try { nvDaySync(); } catch (e) {}   // NEW VERSION: today's colour, for the whole app
@@ -27454,7 +27511,7 @@ function applyTheme() {
   const t = THEMES.find(x => x.id === (DB.settings().accent || 'indigo')) || THEMES[0];
   const r = document.documentElement.style;
   // Accent colours belong to Midnight; every other style brings its own palette.
-  if (_st.id !== 'midnight') { ['--accent', '--grad-accent', '--glow-accent'].forEach(p => r.removeProperty(p)); return; }
+  if (_dl || _st.id !== 'midnight') { ['--accent', '--grad-accent', '--glow-accent'].forEach(p => r.removeProperty(p)); return; }
   r.setProperty('--accent', t.a);
   r.setProperty('--grad-accent', `linear-gradient(135deg, ${t.a} 0%, ${t.b} 100%)`);
   r.setProperty('--glow-accent', `0 6px 22px ${t.a}52`);
@@ -27541,8 +27598,9 @@ function show(name) {
   const finish = () => {
     (RENDER[name] || (()=>{}))();
     try { homeGreetSync(name); } catch (e) {}
-    if (entering) screenRise(sec);
+    if (entering && !(name === 'today' && dialOn())) screenRise(sec);
     if (sec) decorateHeaders(sec);   // swap leading header/menu emoji → clean icons app-wide
+    if (dialOn()) Dial.enter(name, sec, entering);   // DIAL: quick-add button, count-up numbers, charts that wipe in
   };
   // Speed (12 Dec 2026, measured in the app on a mid-range phone): Stats and History take 100–200 ms
   // to build. When they already hold a page, switch to it at once (the tap answers in one frame) and

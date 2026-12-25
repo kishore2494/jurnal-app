@@ -57,6 +57,8 @@
     @media (prefers-reduced-motion:reduce){#splash *{animation:none!important}}
   </style>
   <link rel="stylesheet" href="styles.css?v=305">
+  <!-- Test design no. 2 (Settings ▸ Labs ▸ Dial): its two files load only on a phone that switched it on. -->
+  <script>try { if (localStorage.getItem('dp.labsNew') === '2') { document.documentElement.classList.add('dl'); document.write('<link rel="stylesheet" href="dial.css?v=305"><script src="dial.js?v=305"><\/script>'); } } catch (e) {}</script>
   <!-- App lock (v273): hide the app before the first paint when a PIN is set, so the journal
        never flashes on screen before app.js puts the keypad up. app.js drops the class if the
        stored lock turns out to be unusable. -->

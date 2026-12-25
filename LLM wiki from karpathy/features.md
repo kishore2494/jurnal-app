@@ -347,6 +347,39 @@ block "New version" at the end of styles.css. Evidence and numbers: `~/Documents
   `~/Documents/p/daylog/docs/retention/driver/` (`persona.mjs`, `summarize.mjs`, `styles-shot.mjs`, results JSON;
   not in the repo). Move it into `tools/` (and the README) if it should run in CI.
 
+## Dial — test design no. 2, Settings ▸ Labs (built 2026-12-26, off by default)
+
+Kishore: "rebuild the UI and UX from scratch … not straight to the app, it is for testing … we already have one testing
+UI, like that we need another … a lot of animations". `dp.labsNew`: no key = current app, `'1'` = story look
+(`labsNew()`), `'2'` = Dial (`dialOn()`). Never both. Rows `#set-labs` and `#set-labs2`.
+
+- **Idea:** a day is a 24-hour dial, noon up and midnight down, so a sun (a moon at night) travels the ring with the clock.
+  The ring fills with Time blocks and sleep, each habit is a bead, the face in the middle is the mood (asleep until you
+  set one). A past day is a coin; the shelf shows 7, "All days" (`Dial.wall`) shows every one by month.
+- **Files:** `dial.js` (`window.Dial`), `dial.css` (all rules under `:root.dl`), `fonts/self/unbounded.woff2`. Loaded only when
+  the switch is on: an inline script in the head of `index.html`, or `dialLoad()` when it is switched on. `bump.sh`
+  updates their `?v=`; `sw.js` precaches them, so a tester works offline.
+- **Hooks in app.js:** `renderToday` hands its section builders (`SEC`) to `Dial.today()`; `refreshTodayRing` → `Dial.sync()`;
+  `refreshHabitChip` → `Dial.habit()`; `show()` → `Dial.enter()`; `renderNav` → `Dial.nav()`; `handleBack` → `Dial.back()`;
+  `applyTheme` sets the class and the status-bar colour.
+- **Same data, same handlers.** Input goes through `draft` + `autosaveDraft()`. Each Log section opens in a sheet inside
+  `#s-today`. Switching back loses nothing. Hidden sections stay hidden, in the person's own order.
+- **Trap:** section HTML is a string made at render time. `Dial.open()` calls `freshCtx()` first, or a reopened Write sheet
+  would show the old text and overwrite the new. Unit test: "a sheet opened again holds the text just written".
+- **Reward rules** (same as the story look): each tap leaves something visible, the day can be closed (`dp.dlClosed`, this
+  phone only). No guilt (an empty day is an empty slot, never red), no urgency, no random rewards, no new notifications.
+- Motion is transform, opacity, stroke-dashoffset and clip-path; "reduce motion" shows everything at once.
+
+## Recurring thoughts — Stats ▸ Lens (built 2026-12-26)
+
+Words and phrases (1–4 words) that come back in the journal, with their days and the mood on them. No #tags, no AI:
+`rtFind(ents, today)` counts, `rtHTML` draws the card, a tap opens the Threads page for that phrase (`tagThread` accepts a phrase).
+
+- Shown at `RT_DAYS` = 3 days or more, once 8 days have text. Looks at 30 days, then 90. The mood line needs 5 days on each side.
+- Links, #tags, "Heading:" lines, imported "Activities:" and "From my old sheets:" text do not count.
+- **Crisis words (`RT_HARD`) are never shown as a statistic.** The card offers the Lift page instead.
+- Known limit: a phrase made only of grammar words ("what she said") is not found.
+
 ## Trips — GPS walks, runs and rides (web side LIVE in v287, 2026-12-08; the Play app needs native build 125; share picture built 2026-12-08, NOT deployed)
 
 Kishore, 2026-12-08: "record trips with phone GPS", "route shape only" (no map tiles, nothing leaves the phone).

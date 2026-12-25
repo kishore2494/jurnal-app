@@ -134,6 +134,11 @@ if (typeof w.hoursToHM !== "function") {
   process.exit(1);
 }
 
+// dial.js (test design no. 2) loads in the app only when its switch is on. Here it is always loaded, so
+// the suite also proves it does nothing while the switch is off; its own tests switch it on.
+w.eval(readFileSync(join(ROOT, "dial.js"), "utf8"));
+if (!w.Dial) { console.error("\n\x1b[31m✗ dial.js did not load — its tests would be skipped.\x1b[0m\n"); process.exit(1); }
+
 let summary;
 try {
   summary = w.eval(readFileSync(join(ROOT, "tests/unit.js"), "utf8"));
