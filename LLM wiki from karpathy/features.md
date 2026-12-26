@@ -1042,6 +1042,6 @@ What was on the device just before a restore, or before connecting Google Drive,
 - **Where:** gzip in IndexedDB `daylog-before`, its times and reasons in `dp.copies` (device only, never in a backup or a sync). At most three: the first of a row and the last two.
 - **What:** everything a backup file has, without photos and videos (neither action removes any). `_none` lists the stores that were not there, so going back removes them again. Removed, never
   set to an empty list: without a stored list the built-in one shows (exercises, money accounts).
-- **Code:** `copyNow`, `copyBack`, `keptHTML` in drive.js; `importData(file, after, back)` in app.js asks, makes the copy, then restores. No room for the copy: it asks a second time.
-- **Going back is a restore too**, so it makes a copy itself. It waits while Drive is connected: the other devices would bring everything back.
+- **Code:** `copyNow`, `copyBack`, `keptHTML` in drive.js; `importData(file, after, back)` in app.js asks, makes the copy, then restores. No room for the copy, or a database that does not answer in 8 seconds: it asks a second time.
+- **Going back is a restore too**, so it makes a copy itself. It refuses while Drive is connected or a Sheet is linked: the other devices would bring everything back.
 - "Delete everything" removes the copies.

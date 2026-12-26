@@ -9312,6 +9312,199 @@
     ok(`${sheet ? 'sheet' : 'drive'} join: three devices with their own Daylogs, any order (${runs} runs, ${both} in the same second): nothing of anybody is missing, all agree, and then it is quiet`, !bad.length && both > 1, bad);
   });
 
+  /* What an independent review found on 2026-12-26, each with the steps that lost or broke something: a storage that fills up in the middle of a merge,
+     an answer that comes after the link was changed, changes made without a connection around a joining, a phone with an older Daylog on the same Sheet,
+     two phones that move from one Sheet to Drive, a device that leaves and comes back, and damaged lists. */
+  (function () {
+    const T = Drive._t, U = 'https://script.google.com/macros/s/TEST/exec', fetchW = window.fetch, toastW = window.toast, nowW = Date.now, setW = Storage.prototype.setItem;
+    const before = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('dp.')) before[k] = localStorage.getItem(k); }
+    let clock = nowW() - 9e8; Date.now = () => (clock += 7); window.toast = () => {};
+    let cell = '', posts = 0, down = false, limit = 0; window.fetch = async (u, o) => { if (down) throw new Error('offline'); const b = JSON.parse(o.body); if (b.type === 'state') { cell = o.body; posts++; } return {}; };
+    const total = (k0, v0) => { let n = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k !== k0) n += k.length + localStorage.getItem(k).length; } return n + (k0 ? k0.length + String(v0).length : 0); };
+    Storage.prototype.setItem = function (k, v) { if (limit && total(k, v) > limit) { const e = new Error('QuotaExceededError'); e.name = 'QuotaExceededError'; throw e; } return setW.call(this, k, v); };
+    const all = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('dp.')) o[k] = localStorage.getItem(k); } return o; };
+    const load = o => { limit = 0; _sheetFull = ''; Object.keys(all()).forEach(k => localStorage.removeItem(k)); Object.keys(o).forEach(k => localStorage.setItem(k, o[k])); reloadCfg(); };
+    const H = (...k) => k.map(x => ({ key: x, emoji: '*', label: x })), keys = () => habitCfg().map(h => h.key).join();
+    const dev = (n, o) => { const x = {}; Object.keys(o).forEach(k => { x['dp.' + k] = JSON.stringify(o[k]); }); return { n, o: x, on: false }; };
+    const as = (d, f) => { load(d.o); const r = f(); flushPush(); limit = 0; d.o = all(); return r; };
+    const hk = d => (JSON.parse(d.o['dp.habitcfg'] || 'null') || DEFAULT_HABITS).map(h => h.key).join();
+    const world = () => { const files = new Map(); let id = 0;
+      const go = (d, room, push) => { load(d.o); clock += 6e4; if (!d.on) { T.begin({ email: 'x', root: 'R' }); d.on = true; }
+        if (room != null) limit = total() + room;
+        const g = T.round(push ? { push: true } : {}); let res; try { let r = g.next(); while (!r.done) { const o = r.value; let v;
+          if (o.op === 'list') v = [...files.values()].map(f => ({ id: f.id, dev: f.dev, t: f.t, saw: f.saw })); else if (o.op === 'get') v = files.get(o.id).text;
+          else if (o.op === 'put') { const b = JSON.parse(o.text), k = o.id || 'f' + (++id); files.set(k, { id: k, dev: b.dev, t: o.t, saw: o.saw, text: o.text }); v = { id: k }; }
+          else if (o.op === 'mark') { files.get(o.id).saw = Object.assign({}, files.get(o.id).saw, o.saw); } else if (o.op === 'drop') o.ids.forEach(i => files.delete(i)); else v = false;
+          r = g.next(v); } res = r.value; } catch (e) { res = 'threw ' + (e.why || e.message); }
+        limit = 0; d.o = all(); return res; };
+      return { files, go }; };
+    const E = (k) => ({ [todayStr()]: { mood: 5, habits: { [k]: true }, updatedAt: new Date(clock).toISOString() } });
+    const step = (n, f) => { try { cell = ''; down = false; f(); } catch (e) { ok(n + ' THREW ' + (e && e.stack || e), false); } };
+    try {
+      // T1: Drive, two devices that have met; the storage of B is nearly full when A's longer text / longer habit list comes
+      step('T1', () => { const w = world(), A = dev('A', { habitcfg: H('walk'), notes: [{ id: 'n1', text: 'short', created: todayStr() }], entries: E('walk') }), B = dev('B', { entries: E('walk') });
+        w.go(A); w.go(B); w.go(A); w.go(B); w.go(A);
+        as(A, () => { const n = DB.notes(); n[0].text = 'LONG ' + 'x'.repeat(3000); DB.saveNotes(n); }); w.go(A);
+        const r1 = w.go(B, 1000), t1 = JSON.parse(B.o['dp.notes'])[0].text.length, r2 = w.go(B, 1000), r3 = w.go(A), r4 = w.go(B, 1000);
+        ok('T1a Drive full: a longer note written on A survives a full phone B', JSON.parse(A.o['dp.notes'])[0].text.length > 1000, { r1, t1, r2, r3, r4, A: JSON.parse(A.o['dp.notes'])[0].text.slice(0, 20) });
+        as(A, () => saveHabitCfg(habitCfg().concat({ key: 'violin', emoji: '*', label: 'V'.repeat(300) }))); w.go(A);
+        const q1 = w.go(B, 100), q2 = w.go(B, 100), q3 = w.go(A);
+        ok('T1b Drive full: a habit added on A survives a full phone B', hk(A).includes('violin'), { q1, q2, q3, A: hk(A), B: hk(B) }); });
+      // T2: Sheet: a phone with little room links to the Sheet that holds years of days
+      step('T2', () => { const days = {}; for (let i = 1; i < 28; i++) days['2025-03-' + String(i).padStart(2, '0')] = { journal: 'y'.repeat(300), updatedAt: '2025-03-28T00:00:00.000Z' };
+        const A = dev('A', { settings: { syncUrl: U }, entries: days }); as(A, () => pushState(true)); const n0 = Object.keys(JSON.parse(cell).entries).length;
+        const P = dev('P', { entries: { '2024-01-01': { journal: 'mine', updatedAt: '2024-01-01T00:00:00.000Z' } }, habitcfg: H('walk') });
+        let err = ''; as(P, () => { DB.saveSettings(Object.assign(DB.settings(), { syncUrl: U })); Drive.sheetLink(U); pullFirstSet(U); limit = total() + 5000; try { sheetTake(U, JSON.parse(cell)); } catch (e) { err = e.message; } });
+        ok('T2 Sheet, first read with little room: the days in the Sheet are still there', Object.keys(JSON.parse(cell).entries).length >= n0, { n0, now: Object.keys(JSON.parse(cell).entries).length, err, hold: P.o['dp.pullFirst'] || null }); });
+      // T3: the link is cleared (or Drive connected) while the Sheet is still answering
+      step('T3', () => { const A = dev('A', { settings: { syncUrl: U }, entries: E('walk') }); as(A, () => { saveHabitCfg(H('walk')); pushState(true); });
+        const P = dev('P', { habitcfg: H('chess', 'violin'), entries: E('chess'), touched: 5 });
+        as(P, () => { DB.saveSettings(Object.assign(DB.settings(), { syncUrl: U })); Drive.sheetLink(U, ''); pullFirstSet(U); let res; const before = new Set(Object.keys(window)); pullState((o, y) => { res = [o, y]; });
+          const cb = Object.keys(window).find(k => /^dpcb/.test(k) && !before.has(k) ); DB.saveSettings(Object.assign(DB.settings(), { syncUrl: '' })); Drive.sheetLink('', U); pullFirstSet(''); window[cb](JSON.parse(cell), { script: 2 }); });
+        ok('T3 Sheet link cleared before the answer came: the habits of this phone stay', /chess/.test(hk(P)), { P: hk(P), url: P.o['dp.settings'] }); });
+      // T4: N new version, A still on v309 (its state has no `has`)
+      const old = f => { cell && (cell = JSON.stringify(Object.assign(JSON.parse(cell), { has: undefined }))); };
+      const pairs = () => { const A = dev('A', { settings: { syncUrl: U }, entries: E('walk') }); as(A, () => { saveHabitCfg(H('walk', 'run')); pushState(true); }); old();
+        const N = dev('N', { habitcfg: H('chess', 'yoga'), entries: E('chess') }); as(N, () => { DB.saveSettings(Object.assign(DB.settings(), { syncUrl: U })); Drive.sheetLink(U, ''); pullFirstSet(U); sheetTake(U, JSON.parse(cell)); });
+        const pullA = () => as(A, () => { clock += 6e4; const p = posts; applyRemoteState(JSON.parse(cell)); flushPush(); if (posts !== p) old(); }), pullN = () => as(N, () => { clock += 6e4; sheetTake(U, JSON.parse(cell)); });
+        const delA = k => { as(A, () => { clock += 6e4; saveHabitCfg(habitCfg().filter(h => h.key !== k)); }); old(); }; pullA(); pullN(); return { A, N, pullA, pullN, delA }; };
+      step('T4a', () => { const { A, N, pullA, pullN, delA } = pairs(), s0 = hk(A) + ' | ' + hk(N); delA('chess'); pullN(); pullA(); const s1 = hk(A) + ' | ' + hk(N); delA('run'); pullN(); pullA(); const s2 = hk(A) + ' | ' + hk(N); delA('chess'); pullN(); pullA();
+        ok('T4a Sheet, A on v309 deletes a joined habit: stays deleted', !/chess/.test(hk(A) + hk(N)), { s0, s1, s2, end: hk(A) + ' | ' + hk(N) }); });
+      step('T4b', () => { const { A, N, pullA, pullN, delA } = pairs(), s0 = hk(A) + ' | ' + hk(N); as(N, () => { clock += 6e4; saveHabitCfg(habitCfg().filter(h => h.key !== 'chess')); }); pullA(); const s1 = hk(A) + ' | ' + hk(N); delA('run'); pullN(); pullA(); const s2 = hk(A) + ' | ' + hk(N); delA('run'); pullN(); pullA();
+        ok('T4b Sheet, N deleted a joined habit; later A on v309 deletes another: stays deleted', !/run/.test(hk(A) + hk(N)), { s0, s1, s2, end: hk(A) + ' | ' + hk(N) }); });
+      // T5: C adds a habit offline, P joins and then adds one too, C comes online
+      step('T5', () => { const w = world(), C = dev('C', { habitcfg: H('walk'), entries: E('walk') }), P = dev('P', { habitcfg: H('chess'), entries: E('chess') });
+        w.go(C); as(C, () => saveHabitCfg(habitCfg().concat(H('yoga')))); clock += 36e5; w.go(P); as(P, () => saveHabitCfg(habitCfg().concat(H('guitar')))); w.go(P); for (let i = 0; i < 3; i++) { w.go(C); w.go(P); }
+        ok('T5 Drive: a habit added offline on C before P joined and P added one: it stays', /yoga/.test(hk(C)) && /yoga/.test(hk(P)), { C: hk(C), P: hk(P) }); });
+      // T7: C's clock runs behind the stamp its list has
+      step('T7', () => { const w = world(), C = dev('C', { habitcfg: H('walk'), cfgAt: { habitcfg: clock + 36e5 }, entries: E('walk') }), P = dev('P', { habitcfg: H('chess'), entries: E('chess') });
+        w.go(C); as(C, () => saveHabitCfg(habitCfg().concat(H('yoga')))); w.go(P); for (let i = 0; i < 3; i++) { w.go(C); w.go(P); }
+        ok('T7 Drive: the same, P changes nothing, C clock an hour behind its last stamp', /yoga/.test(hk(C)) && /yoga/.test(hk(P)), { C: hk(C), P: hk(P) }); });
+      // T6: A and B share a Sheet for months, in step; A moves to Drive, deletes a habit; then B moves
+      step('T6', () => { const w = world(), A = dev('A', { settings: { syncUrl: U }, entries: E('walk') }), B = dev('B', { settings: { syncUrl: U }, entries: E('walk') }); as(A, () => { saveHabitCfg(H('walk', 'run', 'swim')); pushState(true); }); as(B, () => sheetTake(U, JSON.parse(cell))); as(A, () => sheetTake(U, JSON.parse(cell)));
+        const move = d => as(d, () => { Drive.sheetLink('', U); DB.saveSettings(Object.assign(DB.settings(), { syncUrl: '' })); pullFirstSet(''); });
+        move(A); w.go(A); as(A, () => saveHabitCfg(habitCfg().filter(h => h.key !== 'run'))); w.go(A); const s = hk(A) + ' | ' + hk(B); move(B); for (let i = 0; i < 3; i++) { w.go(B); w.go(A); }
+        ok('T6 two phones of one Sheet move to Drive one after the other: a habit deleted in between stays deleted', !/run/.test(hk(A) + hk(B)), { s, end: hk(A) + ' | ' + hk(B) }); });
+      // T8: reconnect unchanged after the sync file was deleted by hand; then a second device joins
+      step('T8', () => { const w = world(), P = dev('P', { habitcfg: H('chess', 'yoga'), entries: E('chess') }), Q = dev('Q', { habitcfg: H('walk'), entries: E('walk') });
+        w.go(P); as(P, () => Drive.disconnect()); P.on = false; w.files.clear(); w.go(P); const has = JSON.parse(P.o['dp.drive']).has; for (let i = 0; i < 3; i++) { w.go(Q); w.go(P); }
+        ok('T8 Drive: reconnect after the file was deleted by hand, then a second device joins: habits of the first stay', /chess/.test(hk(P)) && /chess/.test(hk(Q)), { has, P: hk(P), Q: hk(Q) }); });
+      const days = (n, len) => { const o = {}; for (let i = 0; i < n; i++) o[addDays('2025-03-01', i)] = { journal: 'y'.repeat(len), updatedAt: '2025-03-28T00:00:00.000Z' }; return o; };
+      // U1: Sheet, first read; room for the set-up but not for the days
+      [20000, 60000].forEach(room => step('U1 ' + room, () => {
+        const A = dev('A', { settings: { syncUrl: U }, entries: days(300, 300) }); as(A, () => pushState(true)); const n0 = Object.keys(JSON.parse(cell).entries).length;
+        const P = dev('P', { entries: { '2024-01-01': { journal: 'mine', updatedAt: '2024-01-01T00:00:00.000Z' } }, habitcfg: H('walk') });
+        let err = '', used0; as(P, () => { DB.saveSettings(Object.assign(DB.settings(), { syncUrl: U })); Drive.sheetLink(U); pullFirstSet(U); used0 = total(); limit = used0 + room; try { sheetTake(U, JSON.parse(cell)); } catch (e) { err = e.message; } });
+        ok('U1 Sheet, first read, room ' + room + ': the days in the Sheet are still there', Object.keys(JSON.parse(cell).entries).length >= n0, { n0, now: Object.keys(JSON.parse(cell).entries).length, err, hold: P.o['dp.pullFirst'] || null }); }));
+      // U2: Sheet, both linked for months, new version on both; B's storage is nearly full
+      step('U2', () => { const A = dev('A', { settings: { syncUrl: U }, entries: E('walk') }), B = dev('B', { settings: { syncUrl: U }, entries: E('walk') });
+        as(A, () => { DB.saveNotes([{ id: 'n1', text: 'short', created: todayStr() }]); pushState(true); }); as(B, () => sheetTake(U, JSON.parse(cell))); as(A, () => sheetTake(U, JSON.parse(cell))); as(B, () => sheetTake(U, JSON.parse(cell)));
+        as(A, () => { clock += 6e4; const n = DB.notes(); n[0].text = 'LONG ' + 'x'.repeat(3000); DB.saveNotes(n); });
+        let err = []; for (let i = 0; i < 2; i++) as(B, () => { clock += 6e4; limit = total() + 1000; try { sheetTake(U, JSON.parse(cell)); } catch (e) { err.push(e.message); } }); const inCell = JSON.parse(cell).notes[0].text.length; as(A, () => { clock += 6e4; sheetTake(U, JSON.parse(cell)); });
+        ok('U2 Sheet: a longer note written on A survives a full phone B', JSON.parse(A.o['dp.notes'])[0].text.length > 1000, { err, inCell, A: JSON.parse(A.o['dp.notes'])[0].text.slice(0, 20) }); });
+      // U3b: the same without any joining, two devices that met long ago (what v309 does as well)
+      step('U3b', () => { const w = world(), C = dev('C', { habitcfg: H('walk'), entries: E('walk') }), P = dev('P', { habitcfg: H('chess'), entries: E('chess') }); for (let i = 0; i < 3; i++) { w.go(C); w.go(P); }
+        as(C, () => saveHabitCfg(habitCfg().concat(H('yoga')))); clock += 36e5; as(P, () => saveHabitCfg(habitCfg().concat(H('guitar')))); w.go(P); for (let i = 0; i < 3; i++) { w.go(C); w.go(P); } ok('U3b devices that met long ago, both add a habit offline: both stay', /yoga/.test(hk(C)) && /guitar/.test(hk(C)), { C: hk(C), P: hk(P) }); });
+      // U4: damaged lists, one kind at a time
+      [['tasks', [null, { id: 't1', text: 'a', created: todayStr() }]], ['notes', [null]], ['events', [null]], ['reminders', [null]], ['fintx', [null]], ['projects', [null]], ['timelog', [null, 5]], ['deepcfg', [{ id: 'zz', title: 'Z', nums: [null] }]], ['habitcfg', [{ emoji: 'x' }]], ['finset', []], ['gymcfg', { ex: null }], ['daycfg', [{ id: 'q' }]]].forEach(([k, v]) => step('U4 ' + k, () => {
+        const A = dev('A', { settings: { syncUrl: U }, entries: E('walk') }); as(A, () => pushState(true)); const s = Object.assign(JSON.parse(cell), { [k]: v, touched: 9e12, cfgAt: { [k]: 9e12 } }), P = dev('P', { entries: E('walk') }), bad = []; let err = '', ok0 = [];
+        as(P, () => { const run = to => { Object.keys(RENDER).forEach(n => { try { RENDER[n](); } catch (e) { to.push(n + ': ' + e.message.slice(0, 70)); } }); ['reloadCfg', 'checkReminders'].forEach(f => { try { window[f](); } catch (e) { to.push(f + ': ' + e.message.slice(0, 70)); } }); }; run(ok0);
+          DB.saveSettings(Object.assign(DB.settings(), { syncUrl: U })); Drive.sheetLink(U); pullFirstSet(U); try { sheetTake(U, s); } catch (e) { err = e.message; } run(bad); });
+        ok('U4 damaged ' + k + ' breaks no screen', bad.length === ok0.length, { err, bad: bad.slice(0, 5), before: ok0.length, stored: String(P.o['dp.' + k]).slice(0, 80) }); }));
+      // U5: P deletes a habit, its last upload was made without reading; it disconnects and comes back unchanged
+      step('U5', () => { const w = world(), C = dev('C', { habitcfg: H('walk'), entries: E('walk') }), P = dev('P', { habitcfg: H('chess', 'yoga'), entries: E('chess') }); for (let i = 0; i < 3; i++) { w.go(C); w.go(P); }
+        as(C, () => DB.saveTasks([{ id: 'ct', text: 'c', created: todayStr() }])); w.go(C, null, true); as(P, () => saveHabitCfg(habitCfg().filter(h => h.key !== 'yoga'))); w.go(P, null, true); as(P, () => Drive.disconnect()); P.on = false; const s = hk(P); for (let i = 0; i < 3; i++) { w.go(P); w.go(C); }
+        ok('U5 Drive: a habit deleted, then disconnect and connect again: it stays deleted', !/yoga/.test(hk(P) + hk(C)), { s, was: P.o['dp.driveWas'], P: hk(P), C: hk(C) }); });
+      // U6: Sheet: v309 phone A drops `has`; N joined earlier, N2 joins later; N2 deletes a habit everybody has
+      step('U6', () => { const old = () => { cell = JSON.stringify(Object.assign(JSON.parse(cell), { has: undefined })); }, A = dev('A', { settings: { syncUrl: U }, entries: E('walk') }); as(A, () => { saveHabitCfg(H('walk', 'run')); pushState(true); }); old();
+        const j = d => as(d, () => { clock += 6e4; DB.saveSettings(Object.assign(DB.settings(), { syncUrl: U })); Drive.sheetLink(U, ''); pullFirstSet(U); sheetTake(U, JSON.parse(cell)); }), N = dev('N', { habitcfg: H('chess'), entries: E('chess') }), M = dev('M', { habitcfg: H('swim'), entries: E('swim') });
+        j(N); as(A, () => { clock += 6e4; applyRemoteState(JSON.parse(cell)); DB.saveTasks([{ id: 'x', text: 'x', created: todayStr() }]); }); old(); j(M); const s = hk(M); as(M, () => { clock += 6e4; saveHabitCfg(habitCfg().filter(h => h.key !== 'run')); }); as(N, () => { clock += 6e4; sheetTake(U, JSON.parse(cell)); }); as(M, () => { clock += 6e4; sheetTake(U, JSON.parse(cell)); });
+        ok('U6 Sheet: A on v309, N and M joined; M deletes a habit all three have: it stays deleted', !/run/.test(hk(M) + hk(N)), { s, N: hk(N), M: hk(M) }); });
+      // U7: the link in Settings is swapped for Drive while the Sheet is still answering
+      step('U7', () => { const w = world(), A = dev('A', { settings: { syncUrl: U }, entries: E('walk') }); as(A, () => { saveHabitCfg(H('walk')); saveActCfg(actCfg().concat({ id: 'aa', name: 'AA', emoji: '*', color: '#fff' })); pushState(true); });
+        const P = dev('P', { habitcfg: H('chess'), actcfg: DEFAULT_TIME_ACTS.concat({ id: 'violin', name: 'Violin', emoji: '*', color: '#abc' }), entries: E('chess'), timelog: [{ id: 'v1', act: 'violin', start: clock - 9e6, end: clock - 6e6, upd: clock - 6e6 }] });
+        as(P, () => { DB.saveSettings(Object.assign(DB.settings(), { syncUrl: U })); Drive.sheetLink(U, ''); pullFirstSet(U); pullState(() => {}); const cb = Object.keys(window).filter(k => /^dpcb/.test(k)).sort().pop(); Drive.sheetLink('', U); DB.saveSettings(Object.assign(DB.settings(), { syncUrl: '' })); pullFirstSet(''); T.begin({ root: 'R' }); window[cb](JSON.parse(cell), { script: 2 }); }); P.on = true; w.go(P);
+        ok('U7 Drive connected before the Sheet answered: own habits and activities stay', /chess/.test(hk(P)) && /violin/.test(P.o['dp.actcfg']), { P: hk(P), acts: JSON.parse(P.o['dp.actcfg']).map(a => a.id).slice(-2) }); });
+      // a phone linked for months with little room left: what does not fit there stays in the Sheet
+      const day = (d, j) => { const e = DB.entries(); e[d] = { journal: j, updatedAt: new Date(Date.now()).toISOString() }; DB.saveEntries(e); };
+      [30000, 0].forEach(big => { cell = '';
+        const A = dev('A', { settings: { syncUrl: U } }), B = dev('B', { settings: { syncUrl: U } });
+        as(A, () => { day('2026-12-01', 'first'); pushState(true); }); for (let i = 0; i < 2; i++) [B, A].forEach(d => as(d, () => { clock += 6e4; sheetTake(U, JSON.parse(cell)); }));
+        as(A, () => { clock += 6e4; for (let i = 2; i < 7; i++) day('2026-12-0' + i, 'a day written on A'); DB.saveTasks([{ id: 'ta', text: 'task of A', created: '2026-12-02' }]); if (big) DB.saveDocs([{ id: 'doc', title: 'long', body: 'x'.repeat(big), created: 1 }]); });
+        const before = Object.keys(JSON.parse(cell).entries).length; let err = '';
+        as(B, () => { clock += 6e4; limit = total() + 6000; try { sheetTake(U, JSON.parse(cell)); } catch (e) { err = e.message; } flushPush(); clock += 6e4; day('2026-12-08', 'B'); });
+        const now = JSON.parse(cell); ok('Z1 Sheet, B linked for months has 6 kB left, A wrote 5 days and ' + (big ? 'a long article' : 'no article') + ', B opens and logs a day: the days of A are still in the Sheet', Object.keys(now.entries).length >= before, { before, after: Object.keys(now.entries), tasks: now.tasks.length, docs: now.docs.length, err, onB: Object.keys(JSON.parse(B.o['dp.entries'])).length }); });
+      step('Z1b', () => { const P = dev('P', { settings: { syncUrl: U }, entries: E('walk') }); as(P, () => pushState(true)); const big = JSON.parse(cell); big.notes = [{ id: 'big', text: 'x'.repeat(30000), created: todayStr() }]; big.listAt = { notes: { big: clock } }; big.touched = clock + 1; const p0 = posts;
+        as(P, () => { limit = total() + 6000; try { sheetTake(U, big); } catch (e) {} limit = 0; pushState(true); }); const held = posts === p0, mark = P.o['dp.pullFirst'];
+        as(P, () => sheetTake(U, big)); const free = JSON.parse(P.o['dp.notes'] || '[]').length === 1 && !P.o['dp.pullFirst']; as(P, () => { day('2026-12-09', 'P'); pushState(true); });
+        ok('Z1b Sheet: a phone that could not take it in sends nothing, also after a restart; with room again it reads, then sends', held && !!mark && free && posts > p0 && JSON.parse(cell).notes.length === 1, { held, mark, free, posts, p0 }); });
+    } finally { limit = 0; Storage.prototype.setItem = setW; try { flushPush(); } catch (e) {} load(before); Date.now = nowW; window.toast = toastW; window.fetch = fetchW; }
+  })();
+
+  /* Daily life after they met: three devices on one Drive add and remove habits and activities, often without a connection, with clocks that
+     differ, late lists, uploads made without reading or whose answer never came, a storage that is full for a moment, and a device that leaves and comes back.
+     What one device added and nobody removed is on all of them; what was gone everywhere stays gone; they agree; and then it is quiet. */
+  (function () {
+    const T = Drive._t, U = 'https://script.google.com/macros/s/TEST/exec', setW = Storage.prototype.setItem, toastW = window.toast, nowW = Date.now, was = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('dp.')) was[k] = localStorage.getItem(k); }
+    let limit = 0, skew = 0, clock = nowW() - 9e8; Date.now = () => (clock += 7) + skew; window.toast = () => {};
+    const total = (k0, v0) => { let n = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k !== k0) n += k.length + localStorage.getItem(k).length; } return n + (k0 ? k0.length + String(v0).length : 0); };
+    Storage.prototype.setItem = function (k, v) { if (limit && total(k, v) > limit) { const e = new Error('QuotaExceededError'); e.name = 'QuotaExceededError'; throw e; } return setW.call(this, k, v); };
+    const all = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('dp.')) o[k] = localStorage.getItem(k); } return o; };
+    const load = d => { limit = 0; Object.keys(all()).forEach(k => localStorage.removeItem(k)); Object.keys(d.o).forEach(k => localStorage.setItem(k, d.o[k])); skew = d.skew; reloadCfg(); }, save = d => { limit = 0; d.o = all(); };
+    const bad = []; let runs = 0, fulls = 0;
+    try {
+      for (let seed = 1; seed <= 14 && bad.length < 3; seed++) {
+        let x = seed * 7919 + 5; const rnd = n => { x = (x * 1103515245 + 12345) & 0x7fffffff; return (x >> 8) % n; };
+        const files = new Map(), old = []; let id = 0, n = 0; const live = new Set(), dead = new Set(), fromSheet = rnd(2) === 1, trace = [];
+        const names = () => habitCfg().map(h => 'h:' + h.key).concat(actCfg().map(a => 'a:' + a.id));
+        const dev = ['a', 'b', 'c'].map((q, i) => {
+          const d = { q, on: false, o: {}, skew: [0, 0, 9e4, -9e4, -36e5][rnd(5)] }; load(d); const s = fromSheet ? 'x' : q;
+          saveHabitCfg([{ key: s + '1', emoji: '⭐', label: 'one' }, { key: s + '2', emoji: '⭐', label: 'two' }]); DB.saveNotes([{ id: s + 'n', text: 'note of ' + s, created: '2026-01-01' }]);
+          if (fromSheet) { const st = DB.settings(); st.syncUrl = U; DB.saveSettings(st); Drive.sheetSeen(U, Drive.setupIn(syncState(0))); Drive.sheetLink('', U); st.syncUrl = ''; DB.saveSettings(st); }
+          names().filter(k => /^h:/.test(k)).forEach(k => live.add(k)); save(d); return d;
+        });
+        const go = (d, o) => {
+          load(d); clock += 1000 * (1 + rnd(90)); if (!d.on) { T.begin({ email: 'x', root: 'R' }); d.on = true; }
+          if (o.room != null) limit = total() + o.room;
+          const g = T.round(o.push ? { push: true } : {}); let res;
+          try {
+            let r = g.next();
+            while (!r.done) {
+              const q = r.value; let v;
+              if (q.op === 'list') { const now = [...files.values()].map(f => ({ id: f.id, dev: f.dev, t: f.t, saw: f.saw })); v = o.late && old.length ? old[old.length - 1].filter(f => files.has(f.id)) : now; old.push(now); }
+              else if (q.op === 'get') v = files.get(q.id).text;
+              else if (q.op === 'put') { const b = JSON.parse(q.text), k = q.id && files.has(q.id) ? q.id : 'f' + (++id); files.set(k, { id: k, dev: b.dev, t: q.t, saw: q.saw, text: q.text }); v = { id: k }; if (o.lost) throw T.bad('offline'); }
+              else if (q.op === 'mark') { const f = files.get(q.id); if (f) f.saw = Object.assign({}, f.saw, q.saw); } else if (q.op === 'drop') q.ids.forEach(i => files.delete(i)); else v = false;
+              r = g.next(v);
+            }
+            res = r.value;
+          } catch (e) { res = 'threw ' + (e.why || e.message); if (e.why === 'full') fulls++; else if (e.why !== 'offline') bad.push(['seed ' + seed, d.q, res]); }
+          save(d); trace.push(d.q + (o.push ? ' push ' : o.late ? ' late ' : o.room != null ? ' full ' : ' sync ') + res); return res;
+        };
+        const settle = () => { for (let i = 0; i < 4; i++) dev.forEach(d => go(d, {})); };
+        for (let step = 0; step < 34 && bad.length < 3; step++) {
+          const d = dev[rnd(3)], act = rnd(12);
+          if (act < 3) { load(d); const k = 'k' + (++n); if (d.on || !fromSheet) { if (rnd(3)) { saveHabitCfg(habitCfg().concat({ key: k, emoji: '⭐', label: k + ' ' + 'y'.repeat(rnd(300)) })); live.add('h:' + k); } else { saveActCfg(actCfg().concat({ id: k, name: k, emoji: '⭐', color: '#fff' })); live.add('a:' + k); } trace.push(d.q + ' adds ' + k); } save(d); }
+          else if (act === 3) { load(d); const l = habitCfg(), h = l[rnd(l.length)]; if (h && l.length > 1 && d.on) { saveHabitCfg(l.filter(y => y !== h)); live.delete('h:' + h.key); trace.push(d.q + ' removes ' + h.key); } save(d); }
+          else if (act < 7) go(d, { lost: rnd(5) === 0 });
+          else if (act === 7) { if (d.on) go(d, { push: true }); }
+          else if (act === 8) go(d, { late: true });
+          else if (act === 9) { load(d); const st = DB.notes(); if (st[0]) st[0].text += ' ' + step + 'z'.repeat(rnd(500)); DB.saveNotes(st); save(d); go(dev[rnd(3)], { room: rnd(1200) }); }
+          else if (act === 10) { if (d.on && !/threw/.test(go(d, {}))) { load(d); Drive.disconnect(); d.on = false; save(d); trace.push(d.q + ' leaves'); for (let i = 0; i < rnd(3); i++) go(dev.filter(y => y !== d)[rnd(2)], {}); go(d, {}); } }
+          else {
+            settle(); load(dev[0]); const have = new Set(names()); save(dev[0]);
+            live.forEach(k => { if (!have.has(k)) bad.push(['seed ' + seed, step, 'lost ' + k, trace.slice(-25)]); }); dead.forEach(k => { if (have.has(k)) bad.push(['seed ' + seed, step, 'came back ' + k, trace.slice(-25)]); });
+            have.forEach(k => { if (/^h:/.test(k)) live.add(k); }); for (let i = 1; i <= n; i++) if (!have.has('h:k' + i) && !have.has('a:k' + i)) dead.add('h:k' + i);
+            ['dp.habitcfg', 'dp.actcfg', 'dp.notes'].forEach(k => { if (new Set(dev.map(y => canonJSON(JSON.parse(y.o[k] || 'null') || (k === 'dp.actcfg' ? DEFAULT_TIME_ACTS : [])))).size > 1) bad.push(['seed ' + seed, step, 'not the same: ' + k, dev.map(y => String(y.o[k]).slice(0, 200)), trace.slice(-25)]); });
+            const at = () => [...files.values()].map(f => f.t).join(), t0 = at(); dev.forEach(y => go(y, {})); if (at() !== t0) bad.push(['seed ' + seed, step, 'still writing with nothing new', trace.slice(-12)]);
+          }
+        }
+        runs++;
+      }
+    } finally { limit = 0; skew = 0; Storage.prototype.setItem = setW; Date.now = nowW; window.toast = toastW; Object.keys(all()).forEach(k => localStorage.removeItem(k)); Object.keys(was).forEach(k => localStorage.setItem(k, was[k])); reloadCfg(); }
+    ok(`drive life: three devices add and remove things in any order, offline, late, full, leaving and coming back (${runs} runs, ${fulls} with a full storage): nothing added is lost, nothing removed comes back, all agree`, !bad.length && fulls > 1, bad);
+  })();
+
   if (snapshot != null) localStorage.setItem('dp.tasks', snapshot); else localStorage.removeItem('dp.tasks');
 
   const summary = { pass, fail, results: R };

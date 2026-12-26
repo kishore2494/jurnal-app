@@ -7,9 +7,13 @@
 - **The same loss is in the live app for a Google Sheet link** (v309 and before): a second phone that links to a Sheet lost its own habit list, activities, tabs and gym plan, and its old
   lists. Fixed with the same rule. Phones that are already linked see no change. Goes live with the next deploy.
 - **Reviewed by a second reader, who found seven faults in the first version** (used habits could be hidden, an older offline edit lost, deletes made on an older Daylog undone, and more).
-  All fixed, each with a test. Details: drive-sync-plan.md ▸ Joining; the lessons are in gotchas.md.
+  All fixed, each with a test. A second review of the fixes found eight more. Three of them are old faults in the live app (v309 and before), for Sheet users:
+  a phone with little free storage could empty the Sheet or send old text as the newest; a late answer from a removed link was still merged; one bad entry in a list broke its screen.
+  Fixed too (a merge is now stored whole or not at all). A third review looked only at what gets worse than v309, and found two things: a full phone could still remove the other phone's
+  newest days from the Sheet, and a restore could hang when the browser's database never answers. Fixed. Details: drive-sync-plan.md ▸ Joining; the lessons are in gotchas.md.
 - **New: Kept copies.** Restoring a backup said "cannot be undone", and it was true: a wrong, old file replaced everything newer. Daylog now keeps what was here before every restore (and
   before connecting Drive) for 30 days, with "Go back to it" on Settings ▸ Backup & restore. Details: features.md ▸ Kept copies.
+- **The Drive fuzzer has a new rule** (`tests/sync-fuzz.js`): two phones that change the same habit list without knowing of each other keep both changes. For a Sheet the old rule stays.
 - **Also fixed:** files lost right after their upload are looked for again after 11 minutes, not a day.
 - **Must be deployed before the client id goes into `CLIENT`.** For What's new in that version: "Restored the wrong backup? Daylog now keeps what was here before, for 30 days".
 

@@ -62,6 +62,12 @@ check("object onto a fresh device", {}, "dp.finset", { cur: "INR" }, true);
 check("unparseable local value", { "dp.tasks": "{not json" }, "dp.tasks", [{ id: 1 }], true);
 check("local primitive", { "dp.tasks": '"was a string"' }, "dp.tasks", [{ id: 1 }], true);
 
+// Two stores are read field by field at the start, so one bad part inside stops every screen.
+check("own fields with a null inside", {}, "dp.deepcfg", [{ id: "a", nums: [null] }], false);
+check("own fields that are fine", {}, "dp.deepcfg", [{ id: "a", nums: [{ key: "x" }], checks: { key: "c", options: ["1"] } }, { id: "b" }], true);
+check("gym plan without its parts", {}, "dp.gymcfg", { ex: null }, false);
+check("gym plan that is fine", {}, "dp.gymcfg", { ex: {}, custom: { chest: [{ id: "a" }] } }, true);
+
 // And it has to be CALLED. A correct function nobody invokes protects nothing — this repo has
 // shipped that shape before. Matched as a call with an argument, not as `remoteSectionOk(` on
 // its own: the declaration is `function remoteSectionOk(store, value)`, so a naive pattern

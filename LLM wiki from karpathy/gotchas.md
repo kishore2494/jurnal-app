@@ -625,6 +625,9 @@ internal track.
   (`has` in drive.js). A time window is not proof: devices can join in the same second.
 - **Never stamp a combined store "now" (2026-12-26).** Put together from two old copies, it is as old as they are: stamp it `max(both) + 1`. With "now" it beats an offline edit made
   yesterday on a third device that has not synced yet.
+- **A merge that half fits is worse than none (2026-12-26; in the live app up to v309).** `safeSet` returns false on a full phone and the code goes on: the small change times were stored, the long text
+  was not, and the old text then won everywhere as "the newest". Merges run inside `mergeWhole()`. New code that writes several stores that belong together needs the same.
+- **An answer can arrive after its question no longer applies.** The Sheet's reply (up to 30 s) was merged after the link had been cleared. Check that the link is still the same before using a reply.
 - **A random test proves only what its moves can reach.** 660 clean runs missed seven faults that a second reader found, because no random device hid a shipped habit, edited offline before
   joining, or ran an older version. For sync changes: list the kinds of device and move first, then write the random test.
 - **A missing IndexedDB record reads as `undefined`, not as an error.** `new Uint8Array(undefined)` is empty, so the "copy" would have been saved as an empty file. Check the size first.

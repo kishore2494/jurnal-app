@@ -292,6 +292,7 @@
     // the habit list is one whole setting: its latest save wins as a whole (v277 dp.cfgAt)
     const hc = canonJSON(habitCfg());
     // the stamp the app actually wrote (v281: max(now, last + 1)), like the day fields' fieldAt
+    if (hc !== b.cfg) habitCfg().forEach(h => { (truth.labels[h.key] = truth.labels[h.key] || new Set()).add(h.label); });
     if (hc !== b.cfg) stampIt(truth.cfg, 'habitcfg', { stamp: +objOf(listMeta('dp.cfgAt')).habitcfg || now, phone: p, json: hc });
     const ic = canonJSON(intentCfg());   // the morning intention's switch: another whole setting
     if (ic !== b.icfg) stampIt(truth.cfg, 'intentcfg', { stamp: +objOf(listMeta('dp.cfgAt')).intentcfg || now, phone: p, json: ic });
@@ -507,6 +508,8 @@
     };
     const files = listing().sort((a, b) => a.t - b.t), text = f => DR.files.get(f.id).text, keep = drv().toRead(files, {}).read;
     const m = new Set(machine), some = read(keep.map(text)), all = read(files.map(text)); machine = m;
+    // the same summary text with another time beside it is the same: each phone sums it from the time blocks, whenever it looks (seed 1038)
+    Object.keys(some.entries || {}).forEach(d => { const x = some.entries[d], y = (all.entries || {})[d]; if (y && x.timeSummary === y.timeSummary && x.autoAt && y.autoAt) { delete x.autoAt.timeSummary; delete y.autoAt.timeSummary; } });
     ['entries', 'tasks', 'notes', 'timelog', 'gym', 'habitcfg', 'intentcfg'].forEach(name => {
       if (canonJSON(by(some[name])) !== canonJSON(by(all[name]))) fail('skip', 'reading ' + keep.length + ' of ' + files.length + ' files gives other ' + name + ' than reading all: ' + where(by(some[name]), by(all[name])), { section: name });
     });
@@ -592,6 +595,14 @@
     Object.keys(truth.cfg).forEach(key => {
       const g = truth.cfg[key];
       counters.cfg++;
+      /* Drive (2026-12-26): two phones that change the same list without knowing of each other's change get both changes. So the list has the habits
+         of the latest save, each with the name it has there; one that still has its shipped name there may have a name another phone gave it. */
+      if (cfg.drive && key === 'habitcfg') {
+        const l = JSON.parse(g.json), now = v[key] || [], ship = k => (DEFAULT_HABITS.find(h => h.key === k) || {}).label;
+        const wrong = l.filter(h => { const n = now.find(q => q.key === h.key); return !n || (n.label !== h.label && !(h.label === ship(h.key) && (truth.labels[h.key] || new Set()).has(n.label))); });
+        if (wrong.length || now.length !== l.length) fail('no-loss', 'habitcfg has ' + short(canonJSON(now.map(h => [h.key, h.label]))) + ', the latest save (by ' + g.phone + ' @' + rel(g.stamp) + ') had ' + short(canonJSON(l.map(h => [h.key, h.label]))), { key: 'cfg:' + key });
+        return;
+      }
       if (canonJSON(v[key]) !== g.json) fail('no-loss', key + ' is ' + short(canonJSON(v[key])) + ', the latest save (by ' + g.phone + ' @' + rel(g.stamp) + ') was ' + short(g.json), { key: 'cfg:' + key });
     });
     const gym = objOf(v.gym);
@@ -637,7 +648,7 @@
     if (cur !== null) { park(); cur = null; }
     Object.keys(phones).forEach(k => delete phones[k]);
     DR.files.clear(); DR.n = 0; DR.old = null; DR.stale = false; SHEET.state = null; SHEET.hist = []; SHEET.log = []; net.inflight = []; net.sent = 0; toasts = [];
-    truth = { list: { tasks: {}, notes: {} }, tl: {}, field: {}, habit: {}, hnote: {}, gym: {}, cfg: {}, saves: {}, vals: {} };
+    truth = { list: { tasks: {}, notes: {} }, tl: {}, field: {}, habit: {}, hnote: {}, gym: {}, cfg: {}, labels: {}, saves: {}, vals: {} };
     machine = new Set(); trace = []; fails = []; ver = 0; killedDays = new Set();
     counters = { items: 0, blocks: 0, fields: 0, habits: 0, hnote: 0, gym: 0, cfg: 0, sums: 0, wo: 0 };
     T = T0 - 3600 * 1000 * 3;

@@ -1559,7 +1559,7 @@ async function syncEntry(date, data) {
 async function resyncAll() {
   const url = DB.settings().syncUrl;
   if (!url) { toast('Add your Sheet link in More first', true); return; }
-  localStorage.removeItem(PULL_FIRST);   // "Push all" is the person choosing this phone's copy
+  localStorage.removeItem(PULL_FIRST); _sheetFull = '';   // "Push all" is the person choosing this phone's copy
   const e = DB.entries(); const dates = Object.keys(e).sort();
   let ok = 0;
   for (const d of dates) { if (await syncEntry(d, e[d])) ok++; }
@@ -1655,9 +1655,14 @@ function syncState(touched) {
     awards: safeParse(localStorage.getItem('dp.awards'), {}),
     timelogDel: timelogDels(), listAt: listMeta('dp.listAt'), listDel: listMeta('dp.listDel'), gymAt: listMeta('dp.gymAt'), cfgAt: listMeta('dp.cfgAt') };
 }
+/* Saving to the Sheet replaces its copy whole. So a phone that has not taken in what the Sheet holds, because it was linked a moment ago
+   (PULL_FIRST) or because it does not fit (sheetFull), sends nothing until a read worked: that copy may be the only one. */
+let _sheetFull = '';   // in memory as well: on a full phone even the small mark may not fit
+const sheetHeld = url => localStorage.getItem(PULL_FIRST) === url || _sheetFull === url;
+function sheetFull(url) { _sheetFull = url; try { localStorage.setItem(PULL_FIRST, url); } catch (e) {} }
 function pushState(now) {
   const url = DB.settings().syncUrl, dr = !!(window.Drive && Drive.on()); if (!url && !dr) return;
-  if (url && localStorage.getItem(PULL_FIRST) === url) return;
+  if (url && sheetHeld(url)) return;
   if (dr && !url && !Drive.pulled()) return;   // the same rule for Drive: a new device reads before anything here counts as newer
   const touched = Date.now();
   localStorage.setItem('dp.touched', String(touched));
@@ -1665,6 +1670,7 @@ function pushState(now) {
   if (!url) return;
   clearTimeout(pushTimer);
   const send = () => {
+    if (sheetHeld(url)) { _pushPending = null; return; }   // held since: what the Sheet has did not fit here
     const payload = syncState(touched); if (window.Drive) payload.has = Drive.sheetHas(url);
     _pushPending = null;
     fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) }).catch(() => {});
@@ -1692,17 +1698,46 @@ function sheetScriptOld(url) {
   const seen = safeParse(localStorage.getItem('dp.sheetScript'), null);
   return !!(url && seen && seen.url === url && seen.v < SHEET_SCRIPT);
 }
+/* A merge from the Sheet or from Drive is stored whole or not at all. Half of one is worse than none: a list that did not fit, beside
+   change times that did, made the old copy look like the newest and sent it to every other device; and a first read that took no
+   days then replaced the days in the Sheet. applyRemoteState calls mergeStored() when everything is written and before anything is sent. */
+const storageFull = () => Object.assign(new Error('the storage is full'), { full: true });
+let _merging = false;
+function mergeStored(fails) { if (_setFails !== fails) throw storageFull(); _merging = false; }
+function mergeWhole(run) {
+  flushAutosave(); flushGymSave();   // what was just typed stays, whatever happens to the merge
+  const was = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('dp.')) was[k] = localStorage.getItem(k); }
+  const fails = _setFails; _merging = true;
+  try { run(); if (_merging && _setFails !== fails) throw storageFull(); }
+  catch (e) {
+    const full = _merging && e && (e.full || /quota/i.test(e.name + ' ' + e.message)); _merging = false;
+    if (!full) throw e;
+    const warned = localStorage.getItem('dp.quotaWarn');   // when the "storage is full" message was last shown: once an hour is enough
+    Object.keys(localStorage).forEach(k => { if (k.startsWith('dp.') && !(k in was)) localStorage.removeItem(k); });
+    // what gets smaller goes first, so the rest fits: together it is what was here before
+    const d = k => was[k].length - (localStorage.getItem(k) || '').length;
+    Object.keys(was).filter(k => localStorage.getItem(k) !== was[k]).map(k => [d(k), k]).sort((a, b) => a[0] - b[0]).forEach(([, k]) => { try { localStorage.setItem(k, was[k]); } catch (x) { reportCrash('merge not undone: ' + k, 'mergeWhole'); } });
+    if (warned) try { localStorage.setItem('dp.quotaWarn', warned); } catch (x) {}
+    reloadCfg(); loadDraft(); renderNav();
+    throw e.full ? e : storageFull();
+  } finally { _merging = false; }
+}
 /* What the Sheet holds, merged into what is here. A device that was linked a moment ago may have a habit list, activities or
    tabs of its own; those stores travel whole, so the two are put together first (sheetMeet in drive.js). */
 function sheetTake(url, remote) {
-  const real = !!window.Drive && !!remote && typeof remote === 'object' && !!remote.touched && !_wiped && DB.settings().syncUrl === url, there = real && Drive.setupIn(remote);
+  if (_wiped || DB.settings().syncUrl !== url) return;   // an answer that arrives after the link was changed or cleared has no say here
+  const real = !!window.Drive && !!remote && typeof remote === 'object' && !!remote.touched, there = real && Drive.setupIn(remote); let met = true;
   if (real && localStorage.getItem(PULL_FIRST) === url) {   // the first read: what an older Daylog left there without change times or delete records must not count as deleted, on either side
     remote.listAt = joinStamp(objOf(remote.listAt), k => remote[k]); remote.timelogDel = objOf(remote.timelogDel);
   }
-  const met = real ? Drive.sheetMeet(url, remote) : true;
-  if (!met) throw new Error('the storage is full');
-  if (localStorage.getItem(PULL_FIRST) === url) localStorage.removeItem(PULL_FIRST);   // read once: pushes may go (apply's own included)
-  applyRemoteState(remote);
+  const held = _sheetFull;
+  try { mergeWhole(() => {
+    if (real) met = Drive.sheetMeet(url, remote);
+    if (!met) throw storageFull();
+    if (localStorage.getItem(PULL_FIRST) === url) localStorage.removeItem(PULL_FIRST);   // read once: pushes may go (apply's own included)
+    _sheetFull = '';
+    applyRemoteState(remote);
+  }); } catch (e) { _sheetFull = held; if (e && e.full) sheetFull(url); throw e; }
   if (met === 'more') pushState(true);   // the merge found both sides equal and would not send it
   else if (real) Drive.sheetSeen(url, there);
 }
@@ -1713,6 +1748,8 @@ function sheetTake(url, remote) {
      unreadable  it loaded but never called back: a reply that does not parse (a _State the
                  Sheet broke, a very old script), or a state the merge could not take
      timeout     no answer in PULL_WAIT; Apps Script can take seconds to wake, not this long
+     full        it does not fit on this phone, so nothing of it was taken (mergeWhole)
+     changed     the link was changed or cleared before the answer came
    Before, the last two never called done at all, so the restore screens sat on "Connecting…". */
 const PULL_WAIT = 30000;
 function pullState(done) {
@@ -1730,8 +1767,9 @@ function pullState(done) {
   window[cb] = (remote, meta) => {   // finish() swaps this out, so it never runs after settling
     sheetScriptSeen(url, meta);
     const first = localStorage.getItem(PULL_FIRST) === url;
+    if (DB.settings().syncUrl !== url) { finish(false, 'changed'); return; }
     try { sheetTake(url, remote); }
-    catch (e) { if (first) pullFirstSet(url); reportCrash('sync pull: ' + (e && e.message || e), 'applyRemoteState'); finish(false, 'unreadable'); return; }
+    catch (e) { if (first) pullFirstSet(url); if (e && e.full) { finish(false, 'full'); return; } reportCrash('sync pull: ' + (e && e.message || e), 'applyRemoteState'); finish(false, 'unreadable'); return; }
     finish(true);
   };
   script.onerror = () => finish(false, navigator.onLine === false ? 'offline' : 'unreachable');
@@ -1744,6 +1782,8 @@ function pullState(done) {
 function syncFailMsg(why) {
   return why === 'offline' ? 'You are offline, so nothing synced. It will when you open Daylog online.'
     : why === 'timeout' ? 'Your Sheet did not answer in time. Try Sync now again in a minute.'
+    : why === 'full' ? 'Storage is full here, so this phone and your Sheet cannot sync. Free up space, then tap Sync now.'
+    : why === 'changed' ? 'The sync link changed, so the old Sheet’s answer was not used.'
     : why === 'unreadable' ? 'Your Sheet answered, but its copy could not be read. Update the Sheet script (see the setup page).'
     : 'Could not reach your Sheet. Check the link ends in /exec and the script is deployed for Anyone.';
 }
@@ -1772,9 +1812,14 @@ function syncFailMsg(why) {
 function remoteSectionOk(store, value) {
   if (value === null || typeof value !== 'object') return false;   // never adopt a primitive
   const cur = safeParse(localStorage.getItem(store), null);
+  // two stores are read field by field when the app starts, so one bad part inside them stops every screen
+  const obj = v => !!v && typeof v === 'object' && !Array.isArray(v), objs = v => v == null || (Array.isArray(v) && v.every(x => x && typeof x === 'object'));
+  if (store === 'dp.deepcfg' && !(Array.isArray(value) && value.every(s => !obj(s) || (objs(s.scales) && objs(s.nums) && objs(s.texts))))) return false;
+  if (store === 'dp.gymcfg' && !(['ex', 'custom'].every(k => value[k] === undefined || obj(value[k])) && Object.values(value.custom || {}).every(objs))) return false;
   if (cur === null || typeof cur !== 'object') return true;        // nothing local to compare with
   return Array.isArray(cur) === Array.isArray(value);              // a list must stay a list
 }
+const realItems = l => l.filter(x => x && typeof x === 'object' && !Array.isArray(x));   // a null or a word in a list breaks its screen at every open
 
 /* Habits merge per habit, newest change first. The old rule was a union ("never drop a tick from
    either side"), but clearing a habit deletes its key, so a habit un-ticked on one phone came back
@@ -1968,6 +2013,7 @@ function applyRemoteState(remote) {
   flushAutosave();   // merge what was just typed, rather than re-render it away
   flushGymSave();    // …in the Gym too: a late save would write back the day as it was before the pull
   if (!remote || !remote.touched) return;            // nothing in the cloud yet
+  const fails = _setFails;
   const localTouched = +(localStorage.getItem('dp.touched') || 0);
   const remoteNewer = remote.touched > localTouched; // the other device changed more recently
   let changed = false;
@@ -2076,9 +2122,9 @@ function applyRemoteState(remote) {
       if (!remote[key]) return;
       if (!Array.isArray(remote[key]) || !remoteSectionOk(store, remote[key])) { skippedSections.push(key); return; }
       const cur = safeParse(localStorage.getItem(store), null);
-      const local = Array.isArray(cur) ? cur : key === 'exercises' ? DB.exercises() : [];
-      const m = key === 'plans' ? mergePlans(local, remote[key], at, remote.listAt, del, rdel, remoteNewer)
-        : mergeList(local, remote[key], obj(at[key]), obj(remote.listAt[key]), obj(del[key]), obj(rdel[key]), remoteNewer);
+      const local = realItems(Array.isArray(cur) ? cur : key === 'exercises' ? DB.exercises() : []), theirs = realItems(remote[key]);
+      const m = key === 'plans' ? mergePlans(local, theirs, at, remote.listAt, del, rdel, remoteNewer)
+        : mergeList(local, theirs, obj(at[key]), obj(remote.listAt[key]), obj(del[key]), obj(rdel[key]), remoteNewer);
       if (key === 'timeacts') rememberActNames(remote[key]);   // deleted on the other phone
       const s = JSON.stringify(m.list);
       if (s !== (localStorage.getItem(store) || 'null')) { safeSet(store, s); changed = true; }
@@ -2123,7 +2169,8 @@ function applyRemoteState(remote) {
   if (remoteNewer && !itemwise) {
     LIST_SYNC.map(k => [k, 'dp.' + k]).forEach(([key, store]) => {
       if (!remote[key]) return;
-      if (!remoteSectionOk(store, remote[key])) { skippedSections.push(key); return; }
+      if (!Array.isArray(remote[key]) || !remoteSectionOk(store, remote[key])) { skippedSections.push(key); return; }
+      remote[key] = realItems(remote[key]);
       if (JSON.stringify(remote[key]) !== (localStorage.getItem(store) || 'null')) {
         if (key === 'timeacts' && Array.isArray(remote[key])) rememberActNames(remote[key]);   // deleted on the other phone
         if (LIST_SYNC.includes(key)) adoptList(store, remote[key], +remote.touched); else safeSet(store, JSON.stringify(remote[key]));
@@ -2160,6 +2207,8 @@ function applyRemoteState(remote) {
   }
 
 
+  if (_setFails !== fails) throw storageFull();
+  if (!changed) mergeStored(fails);
   if (changed) {
     localStorage.setItem('dp.touched', String(Date.now()));
     reloadCfg();                // custom habits/activities may have changed
@@ -2173,6 +2222,7 @@ function applyRemoteState(remote) {
     // so this settles instead of going back and forth.
     if (tlDays && tlDays.size && syncOn()) updateTimeSummaries(tlDays);
     if (gymDays.length) gymRederive(gymDays);   // the same for the gym's count and list
+    mergeStored(fails);
     renderNav(); applyTheme();
     pushState(true);            // push the merged superset back so all devices converge
     refreshStreak(); setupReminders();
@@ -28280,7 +28330,7 @@ setTimeout(() => {
 // Only now that ?go= and ?alarm= are gone from the URL: the guard entries copy the current URL,
 // and a guard still carrying ?alarm= would ring the alarm again on a reload.
 hbInit();
-pullState();   // multi-device: pull latest from your Sheet on open
+pullState((ok, why) => { if (why === 'full') toast(syncFailMsg(why), true); });   // multi-device: pull latest from your Sheet on open
 if (window.Drive) Drive.start();   // …or from Google Drive (drive.js)
 setTimeout(discMaybe, 6000);   // "Have you tried…": after the logo screen and the first look at the day
 if ('serviceWorker' in navigator) {
