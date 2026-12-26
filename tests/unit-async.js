@@ -33,7 +33,7 @@
     const db = {
       name, onversionchange: null,
       get objectStoreNames() { return { contains: n => stores.has(n) }; },
-      createObjectStore(n, opts) { const m = new Map(); m.keyPath = opts.keyPath; stores.set(n, m); return { createIndex() {} }; },
+      createObjectStore(n, opts) { const m = new Map(); m.keyPath = opts && opts.keyPath; stores.set(n, m); return { createIndex() {} }; },
       close() { db.closed = true; },
       transaction(n, mode) {
         const data = stores.get(n);
@@ -41,10 +41,11 @@
         const ops = [];
         const failWith = shim.failNext; shim.failNext = null;
         tx.objectStore = () => ({
-          put(v) { const r = req(); ops.push(() => { data.set(v[data.keyPath], v); r.result = v[data.keyPath]; }); ops.push(r); return r; },
+          put(v, key) { const r = req(), k = data.keyPath ? v[data.keyPath] : key; ops.push(() => { data.set(k, v); r.result = k; }); ops.push(r); return r; },
           delete(k) { const r = req(); ops.push(() => { data.delete(k); }); ops.push(r); return r; },
           get(k) { const r = req(); ops.push(() => { r.result = data.get(k); }); ops.push(r); return r; },
           clear() { const r = req(); ops.push(() => { data.clear(); }); ops.push(r); return r; },
+          getAllKeys() { const r = req(); ops.push(() => { r.result = [...data.keys()]; }); ops.push(r); return r; },
           getAll() { const r = req(); ops.push(() => { r.result = [...data.values()]; }); ops.push(r); return r; },
         });
         later(() => {
@@ -2418,6 +2419,29 @@
       try { await DriveMedia.off(); } catch (e) {} KEYS.forEach((k, i) => { if (was[i] != null) localStorage.setItem(k, was[i]); else localStorage.removeItem(k); });
       _media.clear(); _recs.delete('h3'); window.indexedDB = idb; _mediaDbP = null; window.confirm = conf; window.toast = tS; window.mediaDecode = dec; URL.createObjectURL = uC; URL.revokeObjectURL = uR;
     }
+  }
+
+  /* ---- Google Drive: the copy of this device from just before it connects ---- */
+  {
+    const D = Drive._t, KEYS = ['dp.drive', 'dp.driveCopy', 'dp.driveWas', 'dp.tasks', 'dp.listAt', 'dp.settings'], was = KEYS.map(k => localStorage.getItem(k)), idb = window.indexedDB, sF = window.saveFile, tS = window.toast, nowW = Date.now, rsp = window.Response; let clock = nowW(), saved = null;
+    try {
+      window.Response = class { constructor(b) { this.b = b; } arrayBuffer() { return new Promise(f => { const r = new FileReader(); r.onload = () => f(r.result); r.readAsArrayBuffer(this.b); }); } };   // jsdom has none, and no CompressionStream: the copy is plain text here
+      window.indexedDB = fakeIDB; window.toast = () => {}; window.saveFile = async (n, text) => { saved = [n, text]; return 'saved'; }; Date.now = () => clock; localStorage.removeItem('dp.driveCopy'); localStorage.removeItem('dp.drive');
+      const task = id => DB.saveTasks([{ id, text: 'task ' + id, done: false, created: T }]); task('before1');
+      const t1 = await D.copyNow(); ok('drive copy: made, and only its time is in the small storage', D.copies().join() === String(t1) && shim.dbs.has(D.COPY_DB) && localStorage.getItem('dp.driveCopy').length < 40, localStorage.getItem('dp.driveCopy'));
+      ok('…the page offers it', new RegExp('data-drv-copy="' + t1 + '"').test(D.copyHTML()) && /30 days/.test(D.copyHTML()));
+      task('after'); await D.copySave(t1); const o = JSON.parse(saved[1]); ok('drive copy: saved as a backup file with what was here then, not now', /^daylog-before-drive-\d{4}-\d\d-\d\d-\d{4}\.json$/.test(saved[0]) && JSON.stringify(o).includes('task before1') && !JSON.stringify(o).includes('task after'), saved[0]);
+      ok('…one that Restore takes', validateBackup(o).ok !== false, validateBackup(o)); ok('…with no Google pass, link or connection in it', !/driveTok|"dp\.drive|driveCopy|driveWas/.test(saved[1]));
+      clock += 1000; const t2 = await D.copyNow(); clock += 1000; const t3 = await D.copyNow(); clock += 1000; const t4 = await D.copyNow(); await D.copyTrim();
+      ok('drive copy: at most three, and the first one stays', D.copies().join() === [t1, t3, t4].join(), [t1, t2, t3, t4, D.copies()]);
+      saved = null; await D.copySave(t1); ok('…and can still be read', saved && saved[1].includes('task before1')); saved = null; ok('…the one in between is really gone', await D.copySave(t2) === 'blocked' && !saved);
+      await D.copyKeep(D.copies().filter(t => t !== t4)); saved = null; ok('drive copy: "Cancel" takes only the newest away', D.copies().join() === [t1, t3].join() && await D.copySave(t4) === 'blocked' && !saved); clock += 1000; await D.copyNow();
+      localStorage.setItem('dp.drive', JSON.stringify({ on: true, dev: 'devA', name: 'x' })); Drive.disconnect(); await Promise.resolve(); ok('drive copy: Disconnect keeps it', shim.dbs.has(D.COPY_DB) && D.copies().length === 3 && /drv-copies/.test(D.copyHTML()));
+      clock += 31 * 864e5; ok('drive copy: after 30 days it is not offered any more', !D.copies().length && D.copyHTML() === ''); clock -= 31 * 864e5;
+      ok('drive copy: "Delete everything" takes it too', await Drive.copyForget() === true && !shim.dbs.has(D.COPY_DB) && !localStorage.getItem('dp.driveCopy'));
+      shim.failNext = 'QuotaExceededError'; let e1 = ''; try { await D.copyNow(); } catch (e) { e1 = String(e && (e.why || e.name) || e); } shim.failNext = null; ok('drive copy: no room for it: it says so, and offers none', !!e1 && !D.copies().length, e1);
+    } catch (e) { fail++; R.push('FAIL the Drive copy tests threw: ' + (e && e.stack || e)); }
+    finally { Date.now = nowW; if (rsp) window.Response = rsp; else delete window.Response; window.indexedDB = idb; window.saveFile = sF; window.toast = tS; KEYS.forEach((k, i) => { if (was[i] != null) localStorage.setItem(k, was[i]); else localStorage.removeItem(k); }); reloadCfg(); }
   }
 
   /* ---- Google Drive in the Play app: the pass from Google Play services (a mocked DriveAuth plugin) ---- */

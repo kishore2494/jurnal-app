@@ -118,8 +118,7 @@ const DEFAULT_CORE_FIELDS = [
   { key: 'improve',       label: 'One thing to improve tomorrow 🎯', type: 'text' },
   { key: 'journal',       label: 'Journal entry',                    type: 'journal' },
 ];
-function coreCfg() {
-  const v0 = safeParse(localStorage.getItem('dp.corecfg'), null);
+function coreCfg(v0 = safeParse(localStorage.getItem('dp.corecfg'), null)) {   // coreCfg(null): as Daylog ships it
   const cfg = Array.isArray(v0) ? v0 : DEFAULT_CORE_FIELDS.map(f => Object.assign({}, f));
   DEFAULT_CORE_FIELDS.forEach(d => { if (!cfg.find(f => f.key === d.key)) cfg.push(Object.assign({}, d)); });
   // Backfill flags added in later versions onto older stored configs.
@@ -357,6 +356,24 @@ function listMetaSave(at, del) {
     safeSet(store, JSON.stringify(m));
   });
 }
+/* A device with data of its own starts to sync (a Sheet link, Google Drive). What it saved before items carried change
+   times has none, and mergeList then lets the side that saved last decide: everything such a phone alone had would go.
+   So every item without a time gets the oldest one there is. A real change or a delete still beats it; being missing on
+   the other side no longer does. `listOf(key)` gives each list, `at` is its dp.listAt. */
+function joinStamp(at, listOf) {
+  LIST_SYNC.forEach(key => {
+    const v = listOf(key); if (!Array.isArray(v)) return;
+    const a = objOf(at[key]), F = key === 'plans' ? (at.planFields = objOf(at.planFields)) : null, I = F ? (at.planItems = objOf(at.planItems)) : null;
+    v.forEach(x => {
+      const id = x && x.id != null ? String(x.id) : ''; if (!id || +a[id] > 0) return;
+      a[id] = 1;
+      if (F && !(id in F)) { F[id] = 1; const st = {}; planItemsOf(x).forEach(i => { if (i && i.id != null) st[i.id] = 1; }); if (Object.keys(st).length) I[id] = st; }
+    });
+    at[key] = a;
+  });
+  return at;
+}
+function joinStampHere() { listMetaSave(joinStamp(listMeta('dp.listAt'), key => safeParse(localStorage.getItem('dp.' + key), null)), listMeta('dp.listDel')); }
 /* What each list held when this session last saved it, item by item, so a keystroke in a note
    does not re-read and re-serialise the whole list to find what changed. Checked against the
    stored text first: a pull or a restore that wrote the list since makes it rebuild. */
@@ -1616,7 +1633,7 @@ function syncOn() { return !!DB.settings().syncUrl || !!(window.Drive && Drive.o
    pushed its empty lists over the very data it came to restore (audit 3). Existing links never
    get the flag, so nothing changes for them. "Push all" is an explicit choice and clears it. */
 const PULL_FIRST = 'dp.pullFirst';
-function pullFirstSet(url) { if (url) safeSet(PULL_FIRST, url); else localStorage.removeItem(PULL_FIRST); }
+function pullFirstSet(url) { if (url) { joinStampHere(); safeSet(PULL_FIRST, url); } else localStorage.removeItem(PULL_FIRST); }
 /* Everything that syncs, as one object: what goes to the Sheet's _State tab and into this device's file in Drive. */
 function syncState(touched) {
   return { type: 'state', touched,
@@ -1648,7 +1665,7 @@ function pushState(now) {
   if (!url) return;
   clearTimeout(pushTimer);
   const send = () => {
-    const payload = syncState(touched);
+    const payload = syncState(touched); if (window.Drive) payload.has = Drive.sheetHas(url);
     _pushPending = null;
     fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) }).catch(() => {});
   };
@@ -1675,6 +1692,15 @@ function sheetScriptOld(url) {
   const seen = safeParse(localStorage.getItem('dp.sheetScript'), null);
   return !!(url && seen && seen.url === url && seen.v < SHEET_SCRIPT);
 }
+/* What the Sheet holds, merged into what is here. A device that was linked a moment ago may have a habit list, activities or
+   tabs of its own; those stores travel whole, so the two are put together first (sheetMeet in drive.js). */
+function sheetTake(url, remote) {
+  const met = window.Drive && remote && typeof remote === 'object' && remote.touched && !_wiped && DB.settings().syncUrl === url ? Drive.sheetMeet(url, remote) : true;
+  if (!met) throw new Error('the storage is full');
+  if (localStorage.getItem(PULL_FIRST) === url) localStorage.removeItem(PULL_FIRST);   // read once: pushes may go (apply's own included)
+  applyRemoteState(remote);
+  if (met === 'more') pushState(true);   // the merge found both sides equal and would not send it
+}
 /* done(ok, why) runs exactly once. A failed pull says why, so nobody is told "Synced ✅" when
    nothing was reached:
      offline     the phone has no connection
@@ -1699,8 +1725,7 @@ function pullState(done) {
   window[cb] = (remote, meta) => {   // finish() swaps this out, so it never runs after settling
     sheetScriptSeen(url, meta);
     const first = localStorage.getItem(PULL_FIRST) === url;
-    if (first) localStorage.removeItem(PULL_FIRST);   // read once: pushes may go (apply's own included)
-    try { applyRemoteState(remote); }
+    try { sheetTake(url, remote); }
     catch (e) { if (first) pullFirstSet(url); reportCrash('sync pull: ' + (e && e.message || e), 'applyRemoteState'); finish(false, 'unreadable'); return; }
     finish(true);
   };
@@ -12325,7 +12350,7 @@ document.addEventListener('click', async (ev) => {
   if (ev.target.id === 'save-sync') {
     const was = s.syncUrl;
     s.syncUrl = document.getElementById('sync-url').value.trim(); DB.saveSettings(s);
-    if (s.syncUrl !== was) pullFirstSet(s.syncUrl);
+    if (s.syncUrl !== was) { if (window.Drive) Drive.sheetLink(s.syncUrl, was); pullFirstSet(s.syncUrl); }
     if (s.syncUrl) { toast('Connected — loading your data…'); pullState((ok, why) => { renderSettings(); toast(ok ? 'Logged in & synced ✅' : syncFailMsg(why), !ok); }); }
     else { renderSettings(); toast('Link cleared'); }
   }
@@ -12496,7 +12521,7 @@ document.addEventListener('click', async (ev) => {
     // The photo database must really go too. A flag survives the reload so a delete that was
     // blocked or slow is finished at the next start; the time limit means the reload always comes.
     try { localStorage.setItem('dp.mediaWipe', '1'); } catch (e) {}
-    const wiped = Promise.all([mediaWipe(), recWipe(), tripWipe(), window.DriveMedia && DriveMedia.wipe ? DriveMedia.wipe() : true]).then(([ok, ok2]) => { if (ok && ok2) localStorage.removeItem('dp.mediaWipe'); });
+    const wiped = Promise.all([mediaWipe(), recWipe(), tripWipe(), window.DriveMedia && DriveMedia.wipe ? DriveMedia.wipe() : true, window.Drive ? Drive.copyForget() : true]).then(([ok, ok2]) => { if (ok && ok2) localStorage.removeItem('dp.mediaWipe'); });
     Promise.all([Promise.race([wiped, new Promise(r => setTimeout(r, 5000))]), new Promise(r => setTimeout(r, 900))])
       .then(() => location.reload());
     return;
@@ -14672,7 +14697,7 @@ const BACKUP_EXCLUDED = [
   'lastBackup',                        // when this device last exported; restoring it misreports
   'quotaWarn',                         // storage-pressure warning state
   'sampleMeta',                        // marks which rows are seeded demo data on this install
-  'drive', 'driveTok', 'driveClient', 'labsDrive',   // Google Drive sync: this device's connection and its one-hour pass (never in a file)
+  'drive', 'driveTok', 'driveClient', 'labsDrive', 'driveWas', 'driveCopy', 'sheetHas', 'linkWas',   // Google Drive sync: this device's connection and its one-hour pass (never in a file)
   'touched', 'pausedAct', 'pausedPid', 'timelogDel', 'listAt', 'listDel', 'gymAt', 'cfgAt',
   'tlDirty',                           // days whose time summary waits for a re-sum on this install
   'sheetScript',                       // which script version this device's sync link answered with
@@ -27134,8 +27159,7 @@ const NAV_DEF = [
   { k: 'history',  ico: 'history',  label: 'History', blurb: 'Every day you have logged, in one list.' },
   { k: 'settings', ico: 'settings', label: 'Settings' },
 ];
-function navCfg() {
-  const v0 = safeParse(localStorage.getItem('dp.navcfg'), null);
+function navCfg(v0 = safeParse(localStorage.getItem('dp.navcfg'), null)) {   // navCfg(null): as Daylog ships it
   /* Fresh install: advanced destinations start hidden. Saved config: left exactly alone —
      this must never take a screen away from someone already using it. */
   let cfg = Array.isArray(v0) ? v0
@@ -27857,7 +27881,7 @@ let obRestore = false;   // the welcome-back panel is open instead of the step
    than none), and an empty sheet is reported as empty, never as a restore. */
 function syncLinkRestore(raw, onOutcome) {
   if (!/^https:\/\/script\.google(usercontent)?\.com\/.+\/exec/.test(raw || '')) { onOutcome('bad-url', 0); return; }
-  const st = DB.settings(); st.syncUrl = raw; DB.saveSettings(st); pullFirstSet(raw);
+  const st = DB.settings(); st.syncUrl = raw; DB.saveSettings(st); if (window.Drive) Drive.sheetLink(raw); pullFirstSet(raw);
   pullState((ok, why) => {
     const days = ok ? contentDates().length : 0;
     if (ok && days) return onOutcome('restored', days);
@@ -28156,7 +28180,7 @@ refreshStreak();
 if (localStorage.getItem('dp.tlDirty')) syncTimelog();   // days a time-log change left un-summed when the app was killed
 // A delete-everything whose photo database did not finish going is finished first.
 if (localStorage.getItem('dp.mediaWipe') === '1' && mediaSupported()) {
-  Promise.race([Promise.all([mediaWipe(), recWipe(), window.DriveMedia && DriveMedia.wipe ? DriveMedia.wipe() : true]).then(([ok, ok2]) => { if (ok && ok2) localStorage.removeItem('dp.mediaWipe'); }), new Promise(r => setTimeout(r, 5000))])
+  Promise.race([Promise.all([mediaWipe(), recWipe(), window.DriveMedia && DriveMedia.wipe ? DriveMedia.wipe() : true, window.Drive ? Drive.copyForget() : true]).then(([ok, ok2]) => { if (ok && ok2) localStorage.removeItem('dp.mediaWipe'); }), new Promise(r => setTimeout(r, 5000))])
     .then(() => { mediaLoad(); recBoot(); });
 } else { mediaLoad(); recBoot(); }   // recBoot: reattach to a recording that kept going while the app was closed
 // Returning from the standalone How-to guide (index.html?go=settings) lands on Settings, not home.

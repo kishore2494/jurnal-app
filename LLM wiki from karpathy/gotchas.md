@@ -614,10 +614,16 @@ internal track.
   a change in the number of columns waits one frame. The app's error handler also ignores that browser note, or it shows the crash pop-up.
 - **inbook PowerShell blocks `npm` and `npx`** (script policy). Use `npm.cmd` / `npx.cmd`. Playwright's WebKit does not start there (missing DLLs):
   test Safari's engine on the Mac or in CI.
-- **Unit suite memory:** each timezone run takes about 1.1 GB. On this 8 GB Mac run the four one after the other when other sessions are open.
+- **Unit suite memory:** each timezone run takes 1.1 to 1.7 GB. On this 8 GB Mac run the four one after the other when other sessions are open. On inbook start
+  two at a time, not four: other sessions render and compute there, and four once left it 0.3 GB free (2026-12-26).
+  The sync fuzzer takes 1.1 GB too. On the Mac run one of these programs at a time, and only with more than 3,000 MB free (`df -m /System/Volumes/Data`): two at once took the disk
+  down to 386 MB, because macOS moves memory to the disk.
 - **Stamps must only go up (2026-12-26, found by the Drive fuzzer):** a removed time summary was stamped with plain `Date.now()`. On a device whose clock
   runs behind, that stamp was older than the line it removed, so the line came back at the next sync. Every stamp is `Math.max(Date.now(), last + 1)`.
 - **Google Drive has no "write only if unchanged"** in its v3 docs. Never let two devices write one file; give each its own (drive-sync-plan.md).
+- **"The newest wins" is not safe between devices that never met (2026-12-26).** Before a whole store may replace another, know that the winner already contains the loser
+  (`has` in drive.js). A time window is not proof: devices can join in the same second.
+- **A missing IndexedDB record reads as `undefined`, not as an error.** `new Uint8Array(undefined)` is empty, so the "copy" would have been saved as an empty file. Check the size first.
 - **A stand-in for IndexedDB must pass an event** (`onsuccess({ target })`). The one in `tests/unit-async.js` did not, code that reads `ev.target.result` threw
   inside a timer, jsdom swallowed it, and the suite hung with no message. If the suite hangs, run the new block alone with a time limit.
 - **jsdom never answers for pictures:** `mediaDecode` waits for ever there. Replace it in a test that stores a photo.

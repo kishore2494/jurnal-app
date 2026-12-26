@@ -1,3 +1,14 @@
+## 2026-12-26 — Drive: tested on the real Google, and joining made safe (NOT deployed)
+
+- **Real Google, two rounds with sample data:** sign-in, sync, photos, voice, an 18 MB video, edits both ways, delete, disconnect, a folder thrown away by hand. Results:
+  drive-sync-plan.md ▸ The real Google.
+- **Found by asking Kishore's question ("nothing on my phone will get cleared, right?"):** a phone with older data that connects second lost its lists, habits, activities and gym plan.
+  Nobody was hit, Drive is invisible. Fixed: both sides are put together, and a copy from before is kept for 30 days. Details: drive-sync-plan.md ▸ Joining.
+- **The same loss is in the live app for a Google Sheet link** (v309 and before): a second phone that links to a Sheet lost its own habit list, activities, tabs and gym plan, and its old
+  lists. Fixed with the same rule. Phones that are already linked see no change. Goes live with the next deploy.
+- **Also fixed:** files lost right after their upload are looked for again after 11 minutes, not a day.
+- **Must be deployed before the client id goes into `CLIENT`.**
+
 ## 2026-12-26 — Google Cloud set up for Drive sync (no app change, nothing deployed)
 
 - **Done in Kishore's personal Google account, with his OK:** project `daylog-518915`, Drive and Sheets services on, consent page in production with only

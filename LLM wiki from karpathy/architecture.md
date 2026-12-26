@@ -136,7 +136,8 @@ backup, which is why adding a store means editing that list.
    plans, projects, reminders, exercises, timeacts, events, docs, timebox, goals, finaccts,
    fintx, finmarks) merge **item by item** (`mergeList`, since v253); settings-like stores
    (`CFG_SYNC`: habitcfg, actcfg, deepcfg, gymcfg, corecfg, daycfg, gymgroups, navcfg, pjnames,
-   finbudget, fincats, finset) sync whole, **each by its own change time** (`dp.cfgAt`, since v277):
+   finbudget, fincats, finset) sync whole, **each by its own change time** (`dp.cfgAt`, since v277; devices that never met put
+  them together first, see drive-sync-plan.md ▸ Joining):
    save them through `cfgSave()`, which stamps only while a sync link is set (like `dp.touched`) and, since
    v281, stamps `max(now, last + 1)` so a phone whose clock runs behind still wins with its later edit, so
    a new phone's pre-link defaults never beat the Sheet. Unstamped on both sides, or from an older

@@ -1,7 +1,8 @@
 // Google Drive sync in real browsers: two or three devices on one pretend Google Drive, through the real screens.
-//   node tests/drive-flow.mjs [chromium|firefox|webkit] [state|files|phone]      needs: npm i --no-save playwright
+//   node tests/drive-flow.mjs [chromium|firefox|webkit] [state|files|phone|join]      needs: npm i --no-save playwright
 //   state = days, tasks, the Sheet · files = photos, videos, voice notes, recordings ·
-//   phone = the Play app: Google's Android sign-in, its own recorder's files · none named = all, side by side
+//   phone = the Play app: Google's Android sign-in, its own recorder's files ·
+//   join = a phone that already has a Daylog connects to a Drive that holds another one: nothing of either may go · none named = all, side by side
 // CI runs it on Linux in all three engines (.github/workflows/drive.yml). Sample data only. SHOTS=dir keeps pictures.
 import http from 'node:http';
 import path from 'node:path';
@@ -15,7 +16,7 @@ import { google, listen, swap, G, states, live } from './fake-google.mjs';
 const ME = fileURLToPath(import.meta.url), ROOT = path.join(path.dirname(ME), '..'), eng = process.argv[2] || 'chromium', part = process.argv[3], SHOTS = process.env.SHOTS;
 if (!part) {
   const run = p => new Promise(f => { const c = spawn(process.execPath, [ME, eng, p], { env: process.env }); let o = ''; c.stdout.on('data', d => o += d); c.stderr.on('data', d => o += d); c.on('close', n => { console.log(`--- ${p}\n${o}`); f(n); }); });
-  process.exit((await Promise.all([run('state'), run('files'), run('phone')])).some(Boolean) ? 1 : 0);
+  process.exit((await Promise.all([run('state'), run('files'), run('phone'), run('join')])).some(Boolean) ? 1 : 0);
 }
 const pw = await import(process.env.PLAYWRIGHT || 'playwright'), engine = (pw.default || pw)[eng];
 const SEED = readFileSync(path.join(ROOT, 'tools/seed-store-data.js'), 'utf8');
@@ -175,6 +176,11 @@ async function filesFlow() {
   G.files.get(inDrive(id.v3)[0].id).trashed = true; await sync(A); ok('one binned by hand: not noticed at once', !inDrive(id.v3).length); await old(A); await A.evaluate(() => Drive._t.patch({ checked: 0 })); await sync(A); ok('…but by the daily look: there again', inDrive(id.v3).length === 1 && sha(inDrive(id.v3)[0]) === await sum(A, id.v3));
   const all = live('media').length; await old(A); G.files.get(live('root')[0].id).trashed = true; await sync(A, A, B, A); ok('the whole folder binned by hand: everything is there again', live('root').length === 1 && live('media').length === all && live('dir').length === 4, [live('root').length, live('media').length, all, live('dir').map(f => f.name)]);
 
+  // one binned a moment after it went up: Google's list may be behind, so the look skips it, and looks again soon instead of a day later
+  id.v8 = await make(A, { k: 'photo', seed: 21 }); await sync(A); G.files.get(inDrive(id.v8)[0].id).trashed = true; await A.evaluate(() => Drive._t.patch({ checked: 0 })); await sync(A);
+  const next = await A.evaluate(() => Drive._t.S().checked + 86400000 - Date.now()); ok('a file binned right after it went up: looked at again within 11 minutes', !inDrive(id.v8).length && next > 9 * 60000 && next <= 11 * 60000, next);
+  await old(A); await A.evaluate(() => Drive._t.patch({ checked: Drive._t.S().checked - 12 * 60000 })); await sync(A); ok('…and then it is there again', inDrive(id.v8).length === 1 && sha(inDrive(id.v8)[0]) === await sum(A, id.v8));
+
   // no space
   G.quota = { limit: '16106127360', usage: String(16106127360 - 200 * 1048576) }; await A.reload(); await A.waitForTimeout(1500); id.v6 = await make(A, { k: 'video', seed: 15, mb: 6 }); id.p3 = await make(A, { k: 'photo', seed: 16 }); await sync(A);
   ok('Google almost full: the video waits, the photo goes', !inDrive(id.v6).length && inDrive(id.p3).length === 1, [inDrive(id.v6).length, inDrive(id.p3).length]); await drivePage(A); ok('…and the page says so', /almost full/.test(await text(A, '#drv-mline')), await text(A, '#drv-mline')); await shot(A, 'full-A');
@@ -243,9 +249,61 @@ async function phoneFlow() {
   await P.click('#drv-connect'); await P.waitForTimeout(500); await settle(P); ok('connecting again lets the person choose an account', PS.asked.filter(a => a.interactive).pop().account === '', PS.asked.filter(a => a.interactive).pop()); await sync(P); ok('…and nothing is doubled', inDrive('r9').length === 1);
   return [P, B];
 }
+/* Kishore, 2026-12-26: "if I connect the same Drive in my mobile too, all the data and videos will stay safe, nothing will get cleared, right?"
+   A is a computer whose Daylog is in the Drive. P is the phone: a year of days, every list, its own habits, tabs and gym plan, photos, a video, the
+   recorder's files, all saved before anything carried a change time. */
+async function joinFlow() {
+  const [A, P] = await Promise.all([dev('A', 1366, 768, false), dev('P', 390, 844, true, playServices)]); PS.on = 'ok';
+  await A.evaluate(() => { saveHabitCfg([{ key: 'walk', emoji: '🚶', label: 'Walk' }, { key: 'reading', emoji: '📖', label: 'Read' }]); DB.saveTasks([{ id: 'at', text: 'from the computer', done: false, created: todayStr() }]); DB.saveNotes([{ id: 'an', text: 'computer note', color: '', created: todayStr() }]);
+    const e = DB.entries(); e[todayStr()] = { mood: 9, journal: 'written on the computer', updatedAt: new Date().toISOString() }; DB.saveEntries(e); });
+  const aPhoto = await make(A, { k: 'photo', seed: 31, cap: 'Computer photo' });
+  await P.evaluate(() => {
+    const L = localStorage, T = todayStr(), one = k => ({ id: 'ph-' + k, name: 'phone ' + k, text: 'phone ' + k, title: 'phone ' + k, date: T, d: T, day: T, start: T, a: 100, dir: 'out', ac: 'x', c: 'food', n: 'tea', time: '10:00', slot: 'lunch', created: T, blocks: [{ id: 'b', type: 'text', text: 'x' }], items: [{ id: 'i1', text: 'step' }] });
+    LIST_SYNC.forEach(k => { const v = JSON.parse(L.getItem('dp.' + k) || '[]'); L.setItem('dp.' + k, JSON.stringify((Array.isArray(v) ? v : []).concat(one(k)))); });
+    L.setItem('dp.habitcfg', JSON.stringify([{ key: 'workout', emoji: '🏋️', label: 'Gym' }, { key: 'chess', emoji: '♟️', label: 'Chess' }]));
+    L.setItem('dp.gymgroups', JSON.stringify([{ id: 'neck', name: 'Neck', emoji: '🦒', color: '#fff' }]));
+    L.setItem('dp.actcfg', JSON.stringify(actCfg().concat({ id: 'violin', emoji: '🎻', name: 'Violin', color: '#abc' })));
+    ['listAt', 'listDel', 'cfgAt', 'touched'].forEach(k => L.removeItem('dp.' + k)); reloadCfg();
+  });
+  await P.reload(); await P.waitForTimeout(1200);
+  const uri = 'file:///data/rec/r9.m4a'; await P.evaluate(async u => { const r = { id: 'r9', src: 'native', state: 'done', uri: u, ts: Date.now() - 9e5, day: todayStr(), mime: 'audio/mp4', dur: 60000, size: 6 * 1048576, title: 'Long talk' }; await recBoot(); await recTx('recs', s => s.put(r)); _recs.set('r9', r); }, uri);
+  const id = { p1: await make(P, { k: 'photo', seed: 41, cap: 'Phone photo' }), p2: await make(P, { k: 'photo', seed: 42 }), v1: await make(P, { k: 'video', seed: 43, mb: 18, cap: 'Phone video' }), a1: await make(P, { k: 'voice', seed: 44, mb: 1 }) }, bytes = {}; for (const k in id) bytes[k] = await sum(P, id[k]);
+  await drivePage(A); await A.click('#drv-connect'); await A.waitForTimeout(500); await settle(A); await sync(A);
+
+  const snap = p => p.evaluate(() => ({ days: DB.entries(), lists: Object.fromEntries(LIST_SYNC.map(k => [k, JSON.parse(localStorage.getItem('dp.' + k) || '[]').map(x => x.id)])), habits: habitCfg().map(h => h.label), acts: actCfg().map(a => a.name), gym: (JSON.parse(localStorage.getItem('dp.gymgroups') || '[]')).map(g => g.name), tl: DB.timelog().length, gymlog: Object.keys(DB.gym()).length }));
+  const was = await snap(P); ok('the phone is full: a year of days, an item in every list', Object.keys(was.days).length > 300 && Object.values(was.lists).every(l => l.length), Object.keys(was.days).length);
+  // first the person says no
+  P.removeAllListeners('dialog'); P.once('dialog', d => { P.dlg = d.message(); d.dismiss(); }); await drivePage(P); await P.click('#drv-connect'); await P.waitForTimeout(900);
+  ok('it asks first, and says that nothing is deleted and that a copy is kept', /already holds a Daylog/.test(P.dlg || '') && /Nothing is deleted/.test(P.dlg) && /kept here for 30 days/.test(P.dlg), P.dlg);
+  ok('Cancel: not connected, nothing changed, no copy offered', await P.evaluate(() => !Drive.on() && !document.getElementById('drv-copies') && !Drive._t.copies().length) && JSON.stringify(await snap(P)) === JSON.stringify(was));
+  P.on('dialog', d => { P.dlg = d.message(); d.accept(); });
+  await drivePage(P); await P.click('#drv-connect'); await P.waitForTimeout(700); await settle(P); await sync(P, A, P, A);
+  const missing = (now, who) => { const m = []; for (const d in was.days) for (const f in was.days[d]) { const a = was.days[d][f], b = (now.days[d] || {})[f]; if (f === 'updatedAt' || a === '' || a == null) continue; if (d === Object.keys(was.days).sort().pop() && (f === 'mood' || f === 'journal')) continue; if (f === 'habits' ? Object.keys(a).some(h => !(h in (b || {}))) : JSON.stringify(a) !== JSON.stringify(b)) m.push(who + ' ' + d + '.' + f); }
+    for (const k in was.lists) was.lists[k].forEach(i => { if (!now.lists[k].includes(i)) m.push(`${who} ${k}:${i}`); }); for (const k of ['habits', 'acts', 'gym']) was[k].forEach(i => { if (!now[k].includes(i)) m.push(`${who} ${k}:${i}`); }); if (now.tl < was.tl || now.gymlog < was.gymlog) m.push(who + ' time or gym'); return m; };
+  const p1 = await snap(P), a1 = await snap(A), mp = missing(p1, 'P'), ma = missing(a1, 'A');
+  ok('the phone still has everything it had: days, lists, habits, activities, gym', !mp.length, mp.slice(0, 12)); ok('…and the computer now has it too', !ma.length, ma.slice(0, 12));
+  ok('what the computer had is on both', [p1, a1].every(s => s.lists.tasks.includes('at') && s.lists.notes.includes('an') && s.habits.includes('Walk') && s.habits.includes('Chess')), [p1.habits, a1.habits]);
+  const today = await P.evaluate(() => DB.entries()[todayStr()].journal); ok('the same day written on both: the newer text, as with any two devices', today === await A.evaluate(() => DB.entries()[todayStr()].journal), today);
+  for (const k in id) ok(`${k} on the phone is untouched, and in Drive`, await sum(P, id[k]) === bytes[k] && inDrive(id[k]).length === 1 && sha(inDrive(id[k])[0]) === bytes[k], [await sum(P, id[k]), bytes[k]]);
+  ok('the recorder’s file is still on the phone’s own storage, and in Drive', await P.evaluate(() => { const r = _recs.get('r9'); return r.uri === 'file:///data/rec/r9.m4a' && !r.cloud; }) && inDrive('r9').length === 1 && sha(inDrive('r9')[0]) === NATIVE_SUM);
+  ok('the computer’s photo came to the phone', await sum(P, aPhoto) === await sum(A, aPhoto) && await sum(P, aPhoto) !== 'none');
+  await P.reload(); await P.waitForTimeout(1500); const p2 = await snap(P); ok('after opening the app again it is all still there', !missing(p2, 'P').length && await sum(P, id.v1) === bytes.v1, missing(p2, 'P').slice(0, 5));
+  await P.evaluate(() => navigateTo('today')); await P.waitForTimeout(400); ok('both sides’ habits are on the Log', await P.evaluate(() => /Chess/.test(document.getElementById('s-today').innerText) && /Walk/.test(document.getElementById('s-today').innerText))); await shot(P, 'join-log');
+
+  // the copy from before
+  await drivePage(P); await P.evaluate(() => document.getElementById('drv-copies').scrollIntoView({ block: 'center', behavior: 'instant' })); await P.waitForTimeout(500); await shot(P, 'join-copy'); const n = await P.locator('#drv-copies [data-drv-copy]').count(); ok('the page offers the copy from before connecting, one', n === 1, n);
+  ok('nothing runs out of the screen', await P.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#drv-copies button')].every(b => b.getBoundingClientRect().right <= innerWidth)));
+  const file = await P.evaluate(async () => { let out; const real = window.saveFile; window.saveFile = async (n, t) => { out = [n, t]; return 'saved'; }; document.querySelector('#drv-copies [data-drv-copy]:last-child').click(); for (let i = 0; i < 40 && !out; i++) await new Promise(f => setTimeout(f, 50)); window.saveFile = real; return out; });
+  const cp = file && JSON.parse(file[1]); ok('the copy is a backup file with exactly what the phone had', cp && Object.keys(cp.entries).length === Object.keys(was.days).length && cp.tasks.map(t => t.id).join() === was.lists.tasks.join() && !cp.tasks.some(t => t.id === 'at'), file && file[0]);
+
+  // later on the two behave as ever: a habit deleted is deleted, on both
+  await A.evaluate(() => saveHabitCfg(habitCfg().filter(h => h.key !== 'walk'))); await sync(A, P, A); ok('a habit deleted afterwards is gone on both and does not come back', !(await snap(A)).habits.includes('Walk') && !(await snap(P)).habits.includes('Walk') && (await snap(P)).habits.includes('Chess'), (await snap(P)).habits);
+  await drivePage(P); await P.click('#drv-off'); await P.waitForTimeout(500); const p3 = await snap(P); ok('Disconnect: everything stays on the phone', JSON.stringify(p3.lists) === JSON.stringify((await snap(A)).lists) && await sum(P, id.v1) === bytes.v1 && await sum(P, id.p1) === bytes.p1);
+  return [A, P];
+}
 const dbs = p => p.evaluate(async () => indexedDB.databases ? (await indexedDB.databases()).map(d => d.name) : []);
 
 let ps = [];
-try { ps = await ({ state: stateFlow, phone: phoneFlow }[part] || filesFlow)(); } catch (e) { ok('the run finished', false, String(e && e.stack || e)); }
+try { ps = await ({ state: stateFlow, phone: phoneFlow, join: joinFlow }[part] || filesFlow)(); } catch (e) { ok('the run finished', false, String(e && e.stack || e)); }
 ok('Google refused no request', !G.bad.length, G.bad); ok('no page errors', !ps.some(p => p.errs.length), ps.map(p => p.errs));
 console.log(R.filter(Boolean).length + ' of ' + R.length + ' passed'); if (b) await b.close(); for (const [c, dir] of open) { await c.close(); rmSync(dir, { recursive: true, force: true }); } srv.close(); gs.close(); process.exit(R.every(Boolean) ? 0 : 1);

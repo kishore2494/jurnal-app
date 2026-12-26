@@ -1,10 +1,12 @@
 # Google Drive sync — plan and state
 
-**State 2026-12-26: steps 1, 2 and 3 are built (`drive.js`, `drive-media.js`, native `DriveAuthPlugin`), tested against a pretend Google only, and
-invisible in the app** until a Google client id is put in `CLIENT` at the top of `drive.js`. See the "What is built" parts below. Steps 1 and 3 are live since
+**State 2026-12-26: steps 1, 2 and 3 are built (`drive.js`, `drive-media.js`, native `DriveAuthPlugin`), the web part is tested on the real Google with
+sample data, and it is invisible in the app** until a Google client id is put in `CLIENT` at the top of `drive.js`. See the "What is built" parts below. Steps 1 and 3 are live since
 v308 (still invisible). Step 2: its web side is live since v309, its native side is build 134, not uploaded. Step 4 is still plan.
 **The Google Cloud side exists since 2026-12-26** (project, consent page in production, three clients: see "The Google Cloud project"). Its web client id is not in
-the code yet, and nobody has signed in with it yet.
+the code yet.
+**Joining safely** (a phone full of data connects to a Drive that already holds a Daylog) was made safe on 2026-12-26 and is NOT deployed: v309 still has the old
+way. Do not put the client id live without it.
 
 Kishore asked: instead of the Google Sheet script, one "Connect Google Drive" that makes the Sheet by itself and also keeps
 memories, photos, videos, voice notes and recordings. Answer: **yes, it can be done**, free, with no Daylog server.
@@ -124,6 +126,41 @@ Sheet carries no photos, and backup files carry no videos or recordings.
 **Not known yet:** how it behaves on the real Google; whether files made by the web client are visible to the Android client of the same project; whether
 a github.io address counts as an own domain for the logo on the consent page (the console accepted `kishore2494.github.io` as an authorized domain).
 
+## Joining: a device that already has a Daylog connects (built 2026-12-26, not deployed)
+
+Kishore: "If I connect the same Drive in my mobile too, all the data and videos will stay safe, nothing will get cleared, right?" With the code of v309 the answer
+was **no** for a phone with older data: items saved before v263 have no change time, the side that saved last then decided, and the phone's lists (tasks, notes, plans,
+money …), habits, activities and gym plan were replaced by the other device's. Nobody was hit: Drive is invisible. Days, gym history, photos and videos were never at risk.
+
+- **Lists:** an item without a change time gets the oldest one there is, `1` (`joinStamp` / `joinStampHere` in app.js). A real change or a delete still beats it; being
+  missing on the other side does not. Done when Drive connects, on every state that arrives from Drive, and when a Google Sheet link is set.
+- **Settings-like stores** (habit list, activities, own fields, gym plan, tabs; `CFG_SYNC`) travel whole and the newest wins, so they need more. Every sync file says
+  in **`has`** whose set-ups are already part of its own. A newer one wins whole only if it has everything the other has. Otherwise `bring()` puts the two together, item by
+  item and field by field against what Daylog ships. So nothing is lost when devices have not met yet, and a habit deleted after they met stays deleted. A file
+  without `has` counts as having only its own device.
+- **`dp.driveWas`** (this Drive's folder and a hash of the set-up, written by Disconnect): a device that comes back unchanged has nothing of its own to bring, so it does
+  not bring back what was deleted meanwhile. One that changed something brings it.
+- **The copy from before:** connecting with data first stores a backup (gzip) in IndexedDB `daylog-before`: 30 days, at most three, the first always stays. The Drive page shows
+  "Before you connected" with a button that saves it as a normal backup file. Cancel leaves no copy, Disconnect keeps it, "Delete everything" removes it.
+- **The Google Sheet link joins the same way** (`sheetLink`, `sheetMeet` in drive.js, `sheetTake` in app.js). All devices share one state there, so `has` is in the state, and
+  `dp.sheetHas` holds this device's own. Devices linked before this existed count as one group, `sheet`: nothing changes between them. Only a device that links from now
+  on brings its own set-up. `dp.linkWas` is to a Sheet what `driveWas` is to a Drive. No "copy from before" there.
+- **Tried and dropped:** a saved "joining" set-up, and a 10-minute window. Both lost a habit when two devices joined in the same second.
+- **Proof:** the "drive join" and "drive bring" parts of `tests/unit.js` (the old code fails 23 of the first 26), 520 random runs on Drive and 140 on a Sheet with three devices joining in any order, "sheet link" in the same file, and
+  `node tests/drive-flow.mjs chromium join`.
+
+## The real Google, tested 2026-12-26 (sample data, Kishore's personal account)
+
+Two "devices": `localhost:8791` and `kishore2494.github.io` in one browser.
+- The consent screen says "Daylog", asks only for its own files, and shows no "unverified" warning. First sync 10–14 s. The second device needs one click and no second permission.
+- Files are byte for byte the same (photo, voice note, recording, an 18 MB video). The Sheet is right; a task starting with `=` stays text.
+- A phone full of data joined second: nothing missing on either side, nothing doubled.
+- **Google's file list lags** for a moment after a change. The daily look skips files sent in the last 10 minutes, so files lost right after their upload used to wait a day.
+  Now the look comes again after 11 minutes (`audit()` returns `late`).
+- Not tested yet: native build 134 on a real phone with a Google account.
+- **To test again without touching the live site:** serve the app on port 8791, open the live address in the same test browser and answer its requests from the local
+  folder (CDP `Fetch.enable` plus `Network.setBypassServiceWorker`). Clean up with the app's own "Delete the copy in Drive".
+
 ## The Google Cloud project (made 2026-12-26 in Kishore's personal account, with his OK)
 
 | Thing | Value |
@@ -168,10 +205,10 @@ Certificate fingerprints are public (anyone can read them from an installed app)
 
 ## Order of work
 
-1. **Built 2026-12-26.** Connect + state file + Sheet, on the web, behind a Labs switch. Still to do: a run on the real Google.
+1. **Built 2026-12-26.** Connect + state file + Sheet, on the web, behind a Labs switch. Tested on the real Google 2026-12-26. Next: joining made safe goes live, then the client id (both need Kishore's "deploy").
 2. **Built 2026-12-26 as native build 134.** Privacy page updated. Still to do: the upload (Kishore's OK), the real Google, and the Data safety form
    (`store/PASTE-9-data-safety-drive.txt`).
-3. **Built 2026-12-26 for the web.** Photos, voice notes, videos and recordings. Still to do: the real Google, and the Play app after step 2.
+3. **Built 2026-12-26 for the web.** Photos, voice notes, videos and recordings. Tested on the real Google 2026-12-26. Still to do: the Play app after step 2.
 4. Out of Labs, with the new wording below in the same deploy.
 
 ## Wording to change on the day it leaves Labs (not before: until then nobody can use it, and the old lines are true)

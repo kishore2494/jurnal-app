@@ -67,15 +67,111 @@
     if (!r || typeof r !== 'object' || r.app !== 'daylog' || !(+r.t > 0) || !r.dev || !r.state || typeof r.state !== 'object' || !r.state.touched) return 'bad';
     if (+r.fmt > FMT) return 'newer';
     const fails = _setFails;
+    r.state.listAt = joinStamp(objOf(r.state.listAt), k => r.state[k]);
+    if (r.dev !== S().dev && !meet(r)) return 'full';
     try { applyRemoteState(r.state); } catch (e) { reportCrash('drive merge: ' + (e && e.message || e), 'applyRemoteState'); return 'bad'; }
     if (_setFails !== fails) return 'full';
     const saw = Object.assign({}, r.saw, { [r.dev]: +r.t });
     if (hold) Object.assign(hold, { saw, media: Array.isArray(r.media) ? r.media : [] }); else sawUp(saw);
     return 'ok';
   }
+
+  /* ---------- a device that already has a Daylog joins ----------
+     Nothing it holds may go. Days, gym and time blocks are put together by the merge, and list items by their change times
+     (joinStamp in app.js gives one to those that have none). The settings-like stores (habit list, activities, own fields, gym plan,
+     tabs …) normally travel whole, the newest wins; a phone's own habits would leave its list that way. So two devices
+     that meet with different ones put them together: item by item, field by field. A list nobody arranged has no say, except for a
+     habit, an activity or a field this device has really used. Where both changed the same thing, the newer set-up's is taken. */
+  const isO = v => !!v && typeof v === 'object' && !Array.isArray(v), eq = (a, b) => canonJSON(a) === canonJSON(b), filled = v => v != null && v !== '' && v !== false;
+  const idOf = x => isO(x) ? 'i' + (x.key != null ? x.key : x.id != null ? x.id : x.k != null ? x.k : canonJSON(x)) : 'v' + x;
+  const dayList = () => Object.values(DB.entriesRO()).filter(isO);
+  const BASE = { habitcfg: () => DEFAULT_HABITS, actcfg: () => DEFAULT_TIME_ACTS, deepcfg: () => DEFAULT_DEEP_SECTIONS, navcfg: () => navCfg(null), daycfg: () => WORKOUT_DAYS, gymcfg: () => ({ ex: {}, custom: {} }),
+    corecfg: () => coreCfg(null).map(f => f.key === 'mood' || f.key === 'energy' ? Object.assign(f, { hidden: true }) : f), finset: () => ({ cur: '₹', dp: 2 }), pomo: () => POMO_DEFAULTS };
+  const USED = { habitcfg: x => dayList().some(e => isO(e.habits) && x.key in e.habits), actcfg: x => DB.timelog().some(s => s && s.act === x.id), corecfg: x => dayList().some(e => filled(e[x.key])), navcfg: x => !!scrSeen()[x.k],
+    deepcfg: x => [].concat(x.scales || [], x.nums || [], x.texts || [], x.checks || []).some(f => dayList().some(e => filled(e[f.key]))) };
+  function bringItems(k, d, t, m) {
+    const by = l => new Map((Array.isArray(l) ? l : []).map(x => [idOf(x), x])), D = by(d), T = by(t), M = by(m), out = [], fresh = !!k && eq(m, d);   // fresh: never arranged here
+    const asShipped = X => [...X.keys()].filter(i => D.has(i)).join() === [...D.keys()].filter(i => X.has(i)).join();
+    const lead = asShipped(T) && !asShipped(M) ? M : T;   // whose order: the one somebody arranged
+    new Set([...lead.keys(), ...T.keys(), ...M.keys()]).forEach(i => {
+      const x = D.get(i), y = T.get(i), z = M.get(i);
+      const v = z === undefined || (fresh && x !== undefined && !(USED[k] && USED[k](z))) ? y : y === undefined ? z : isO(y) && isO(z) ? bringFields(x || {}, y, z) : y;
+      if (v !== undefined) out.push(v);
+    });
+    return out;
+  }
+  function bringFields(d, t, m) {
+    const o = {};
+    new Set([...Object.keys(t), ...Object.keys(m)]).forEach(k => {
+      const x = d[k], y = t[k], z = m[k];
+      if (k === 'hidden') { const h = !!y === !!x ? !!z : !!y && !!z; if (h || k in m || k in t) o[k] = h; return; }   // hidden there and in use here: it stays in sight
+      o[k] = y === undefined || (z !== undefined && eq(y, x)) ? z : z === undefined || eq(z, x) ? y
+        : Array.isArray(y) && Array.isArray(z) ? bringItems('', x, y, z) : isO(y) && isO(z) ? bringFields(isO(x) ? x : {}, y, z) : y;
+    });
+    return o;
+  }
+  function bring(k, t, m) {
+    const d = BASE[k] ? BASE[k]() : Array.isArray(m) ? [] : {};
+    if (!t || typeof t !== 'object' || (m && Array.isArray(t) !== Array.isArray(m)) || eq(t, d) || eq(t, m)) return m;
+    if (!m) return t;
+    if (!Array.isArray(t)) return bringFields(d, t, m);
+    const out = bringItems(k, d, t, m);
+    if (k === 'navcfg') {   // which tabs are pinned is one choice: one side's, not a mix with too many
+      const pins = l => l.filter(n => n.primary && !n.hidden).map(n => n.k).sort().join(), from = pins(m) !== pins(d) ? m : t;
+      out.forEach(n => { const f = from.find(q => q.k === n.k); if (f) n.primary = !!f.primary; });
+    }
+    return out;
+  }
+  const setup = () => { const st = syncState(0), o = {}; CFG_SYNC.forEach(([k]) => { if (st[k] !== undefined) o[k] = st[k]; }); return JSON.parse(JSON.stringify(o)); };
+  const hasData = () => Object.keys(DB.entriesRO()).length > 0 || LIST_SYNC.some(k => (safeParse(localStorage.getItem('dp.' + k), null) || []).length > 0);
+  /* `has`: the devices whose set-up is already part of the one here. It travels in the file. Whoever wins (the newest, as always) wins
+     whole only when it has everything the other one has; otherwise the two are put together. So a habit is never lost because two devices
+     had not met yet, and one deleted after they met stays deleted. `driveWas`: this device was in this same Drive before and
+     has not changed its set-up since, so there is nothing of its own to bring. */
+  const setupHash = () => hash(canonJSON(setup()));
+  function begin(o) {
+    const root = o.root || '', dev = rid(), w = safeParse(localStorage.getItem('dp.driveWas'), null), again = !!root && isO(w) && w.root === root && w.h === setupHash();
+    joinStampHere();
+    localStorage.setItem(KEY, JSON.stringify({ on: true, dev, name: deviceName(), email: o.email || '', since: Date.now(), root, sheet: o.sheet || '', has: again ? [] : [dev] }));
+  }
+  const hasOf = (v, none) => (Array.isArray(v) ? v : [none]).filter(x => typeof x === 'string' && /^[a-z0-9]{1,12}$/.test(x));
+  function meet(r) { return meetWith(r.state, S().has || [], hasOf(r.has, String(r.dev)), has => patch({ has })); }
+  /* Done before the merge, on both copies: the merge then finds them equal. False: the storage is full, and nothing was lost.
+     `st` is their state, M and R are whose set-ups mine and theirs hold. 'more': they lack something that is here now. */
+  function meetWith(st, M, R, keep) {
+    const mAll = R.every(x => M.includes(x)), rAll = M.every(x => R.includes(x)); let more = !rAll;
+    if (mAll && rAll) return true;
+    const mine = setup(), at = listMeta('dp.cfgAt'), rat = st.cfgAt = objOf(st.cfgAt); let hit = false;
+    const pick = (k, t, m, l, q) => { const theirs = q > l || (q === l && !mAll); return theirs ? (rAll ? t : bring(k, t, m)) : mAll ? m : bring(k, m, t); };
+    for (const [k, store] of CFG_SYNC) {
+      const t = st[k], m = mine[k]; if (!t || typeof t !== 'object' || !remoteSectionOk(store, t) || eq(t, m)) continue;
+      const l = +at[k] || 0, q = +rat[k] || 0, v = m === undefined ? t : pick(k, t, m, l, q), when = eq(v, t) || eq(v, m) ? Math.max(l, q) : Math.max(Date.now(), l + 1, q + 1);
+      if (!eq(v, t)) more = true;
+      if (!eq(v, m)) { if (!safeSet(store, JSON.stringify(v))) return false; hit = true; }
+      if (when) { at[k] = when; if (!safeSet('dp.cfgAt', JSON.stringify(at))) return false; rat[k] = when; }
+      st[k] = JSON.parse(JSON.stringify(v));
+    }
+    const p = DB.pomo(), c = p && isO(p.cfg) && isO(st.pomo) && isO(st.pomo.cfg) && pick('pomo', st.pomo.cfg, p.cfg, 0, 0);
+    if (c) { st.pomo.cfg = c; if (!eq(c, p.cfg) && !safeSet('dp.pomo', JSON.stringify(Object.assign({}, p, { cfg: c })))) return false; }
+    keep([...new Set([...M, ...R])].sort());
+    if (hit) { reloadCfg(); renderNav(); }
+    return more ? 'more' : true;
+  }
+  /* The same for a Google Sheet link, whose one state is shared by all devices. `dp.sheetHas` = { u: which link, has }. Devices linked before this
+     existed have met already: they, and a state without `has`, count as 'sheet', so nothing changes between them. Only a device that
+     links from now on brings a set-up nobody has. `dp.linkWas` is to a Sheet what `driveWas` is to a Drive. */
+  const linkId = url => hash(String(url)), sheetHas = url => { const v = safeParse(localStorage.getItem('dp.sheetHas'), null); return isO(v) && v.u === linkId(url) ? hasOf(v.has, 'sheet') : ['sheet']; };
+  function sheetLink(url, was) {   // the link in Settings changes from `was` to `url`; before pullFirstSet
+    if (was && localStorage.getItem('dp.pullFirst') !== was) safeSet('dp.linkWas', JSON.stringify({ u: linkId(was), h: setupHash() }));
+    if (!url) { localStorage.removeItem('dp.sheetHas'); return; }
+    const w = safeParse(localStorage.getItem('dp.linkWas'), null), again = isO(w) && w.u === linkId(url) && w.h === setupHash();
+    safeSet('dp.sheetHas', JSON.stringify({ u: linkId(url), has: again ? [] : [rid()] }));
+  }
+  function sheetMeet(url, st) { return meetWith(st, sheetHas(url), hasOf(st.has, 'sheet'), has => safeSet('dp.sheetHas', JSON.stringify({ u: linkId(url), has }))); }
+
   const stopped = () => _wiped || !on();
   const DM = () => window.DriveMedia && window.DriveMedia.can && window.DriveMedia.can() ? window.DriveMedia : null;   // photos, videos, recordings (drive-media.js)
-  function mineNow(med) { const st = syncState(+localStorage.getItem('dp.touched') || 0), was = st.touched; delete st.touched; const media = med ? DM().index() : undefined, h = hash(JSON.stringify(st) + (media ? JSON.stringify(media) : '')); st.touched = was; return { st, h, media }; }
+  function mineNow(med) { const st = syncState(+localStorage.getItem('dp.touched') || 0), was = st.touched; delete st.touched; const media = med ? DM().index() : undefined, h = hash(JSON.stringify(st) + (media ? JSON.stringify(media) : '') + (S().has || []).join()); st.touched = was; return { st, h, media }; }
 
   /* One round: read what is new, merge it, write my own file if it says something new.
      push: only the writing half, for when the person is typing (a merge redraws the screen). */
@@ -113,7 +209,7 @@
     if (me.h !== s.hash || (files && !mine) || fix) {
       const t = Math.max(Date.now(), (s.t || 0) + 1, ((s.seen || {})[s.dev] || 0) + 1, mine ? mine.t + 1 : 0);
       if (!+me.st.touched) { me.st.touched = Date.now(); safeSet('dp.touched', String(me.st.touched)); }
-      const r = yield { op: 'put', id: files ? mine && mine.id : s.file, t, saw, text: JSON.stringify({ app: 'daylog', fmt: FMT, v: APP_VERSION, dev: s.dev, name: s.name, t, saw, state: me.st, media: me.media }) };
+      const r = yield { op: 'put', id: files ? mine && mine.id : s.file, t, saw, text: JSON.stringify({ app: 'daylog', fmt: FMT, v: APP_VERSION, dev: s.dev, name: s.name, t, saw, has: S().has || [], state: me.st, media: me.media }) };
       if (stopped()) return 'off';
       patch({ t, hash: me.h, file: r && r.id || s.file }); sawUp({ [s.dev]: t });
       const old = (files || []).filter(f => f.dev === s.dev && f.id !== S().file && f.t < t);
@@ -395,6 +491,7 @@
   }
   function changed() { if (!on()) return; clearTimeout(timer); timer = setTimeout(() => run(free() || !S().pulled ? {} : { push: true }), WAIT); }
   function start() {
+    copyTidy();
     if (!on()) return;
     if (!native()) gis().catch(() => {});
     if (DM()) DM().prepare().catch(() => {});   // what is only in Drive shows at once, signed in or not
@@ -415,24 +512,68 @@
     const o = /Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iPhone' : /Windows/.test(u) ? 'Windows' : /Macintosh/.test(u) ? 'Mac' : /CrOS/.test(u) ? 'Chromebook' : /Linux|X11/.test(u) ? 'Linux' : 'device';
     return native() ? 'Daylog app, ' + o : b + ' on ' + o;
   }
+  /* ---------- the copy from just before connecting ----------
+     Everything a backup file holds (photos and videos are not changed by a merge), kept on this device for 30 days, so a person who
+     does not like the result can go back. In its own small database: localStorage may be nearly full. At most three; the first stays. */
+  const COPY_DB = 'daylog-before', COPY_KEEP = 30 * 864e5;
+  const copies = () => { const v = safeParse(localStorage.getItem('dp.driveCopy'), []); return (Array.isArray(v) ? v : []).filter(t => +t > 0 && Date.now() - t < COPY_KEEP); };
+  function copyTx(mode, fn) {
+    return new Promise((res, rej) => {
+      const rq = indexedDB.open(COPY_DB, 1); rq.onupgradeneeded = () => rq.result.createObjectStore('c'); rq.onerror = () => rej(rq.error);
+      rq.onsuccess = () => { const db = rq.result, t = db.transaction('c', mode), o = fn(t.objectStore('c')); t.oncomplete = () => { db.close(); res(o && o.result); }; t.onerror = t.onabort = () => { db.close(); rej(t.error); }; };
+    });
+  }
+  async function copyNow() {
+    const at = Date.now(), out = Object.assign(backupBlob().data, { _at: at, _stamps: { at: listMeta('dp.listAt'), del: listMeta('dp.listDel'), cfg: listMeta('dp.cfgAt') } }), body = await gzip(JSON.stringify(out));
+    const buf = await new Response(body).arrayBuffer();
+    await copyTx('readwrite', s => s.put(buf, at));
+    if ((await copyTx('readonly', s => s.get(at)) || {}).byteLength !== buf.byteLength) throw bad('full');
+    if (!safeSet('dp.driveCopy', JSON.stringify(copies().concat(at)))) throw bad('full');
+    return at;
+  }
+  function copyKeep(list) {   // these stay, the others go
+    if (!list.length) return copyForget();
+    safeSet('dp.driveCopy', JSON.stringify(list));
+    return copyTx('readwrite', s => { s.getAllKeys().onsuccess = ev => ev.target.result.forEach(k => { if (!list.includes(k)) s.delete(k); }); }).then(() => true, () => false);
+  }
+  const copyTrim = () => { const l = copies(); return l.length > 3 ? copyKeep(l.slice(0, 1).concat(l.slice(-2))) : Promise.resolve(true); };
+  async function copySave(at) {
+    let text; try { const buf = await copyTx('readonly', s => s.get(at)); if (!buf || !buf.byteLength) throw 0; text = await gunzip(buf); } catch (e) { toast('That copy could not be read.', true); return 'blocked'; }
+    const d = new Date(at), p = n => String(n).padStart(2, '0');
+    return saveFile(`daylog-before-drive-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`, text, 'application/json');
+  }
+  function copyForget() {   // Delete everything
+    localStorage.removeItem('dp.driveCopy'); if (typeof indexedDB === 'undefined' || !indexedDB) return Promise.resolve(true);
+    return new Promise(res => { try { const rq = indexedDB.deleteDatabase(COPY_DB); rq.onsuccess = () => res(true); rq.onerror = rq.onblocked = () => res(false); } catch (e) { res(false); } });
+  }
+  function copyTidy() { const raw = localStorage.getItem('dp.driveCopy'), l = copies(); if (raw && l.length !== (safeParse(raw, []) || []).length) copyKeep(l); }
+  function copyHTML() {
+    const l = copies(); if (!l.length) return '';
+    const when = t => fmtDate(new Date(t), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    return `<div class="card" id="drv-copies"><h2>Before you connected</h2><p class="hint" style="margin-bottom:9px">Daylog kept a copy of what was on this ${thing()} just before it connected, for 30 days. To go back to it: save it as a file, disconnect, then Settings ▸ Backup & restore ▸ Restore. Photos and videos are not in it: connecting does not change them.</p>
+      <div class="btn-row">${l.map(t => `<button class="btn btn-ghost btn-sm" data-drv-copy="${+t}">Save the copy of ${escapeHtml(when(t))}</button>`).join('')}</div></div>`;
+  }
   async function connect() {
     try { await ask(); } catch (e) { toast(msg(e.why), true); return e.why || 'bug'; }
     if (on()) { const r = await run({ now: true }); paint(); toast(r === 'sent' || r === 'same' ? 'Synced with your Google Drive ✅' : msg(r), !(r === 'sent' || r === 'same')); return r; }
     let email = '', there = [];
     try { email = ((await api('GET', API + '/about?fields=user(emailAddress)')).user || {}).emailAddress || ''; there = await io.list(); }
     catch (e) { toast(msg(e.why), true); return e.why || 'bug'; }
-    const have = Object.keys(DB.entries()).length, url = DB.settings().syncUrl;
-    if (there.length && have && !confirm('This Google Drive already holds a Daylog, and this ' + thing() + ' has one too.\n\nDaylog will bring both together. Days, tasks and lists are kept from both sides. For settings like your habit list, the ones in the Drive are used.\n\nTip: export a backup first if you want to be able to go back.')) return 'no';
-    if (url && !confirm('Daylog will use Google Drive instead of your Sheet script.\n\nYour old Sheet stays where it is, but it will no longer be updated from this ' + thing() + '.')) return 'no';
-    if (url) { const s = DB.settings(); s.syncUrl = ''; DB.saveSettings(s); pullFirstSet(''); }
-    localStorage.setItem(KEY, JSON.stringify({ on: true, dev: rid(), name: deviceName(), email, since: Date.now(), root: S().root || '', sheet: S().sheet || '' }));
+    const have = hasData(), url = DB.settings().syncUrl;
+    let kept = 0; const no = () => { if (kept) copyKeep(copies().filter(t => t !== kept)); return 'no'; };   // not connected after all: no copy "from before" either
+    if (have) { flushAutosave(); flushGymSave(); try { kept = await copyNow(); } catch (e) { reportCrash('drive copy: ' + (e && e.message || e), 'copyNow'); } }
+    if (there.length && have && !confirm('This Google Drive already holds a Daylog, and this ' + thing() + ' has one too.\n\nDaylog will bring both together. Nothing is deleted: days, tasks, notes, habits and lists are kept from both sides. Where both changed the same thing, the newer one is used, and for settings the one in the Drive.\n\n'
+      + (kept ? 'A copy of what is on this ' + thing() + ' now is kept here for 30 days, in case you want to go back.' : 'Tip: export a backup first (Settings ▸ Backup & restore) if you want to be able to go back.'))) return no();
+    if (url && !confirm('Daylog will use Google Drive instead of your Sheet script.\n\nYour old Sheet stays where it is, but it will no longer be updated from this ' + thing() + '.')) return no();
+    if (url) { sheetLink('', url); const s = DB.settings(); s.syncUrl = ''; DB.saveSettings(s); pullFirstSet(''); }
+    begin({ email, root: S().root, sheet: S().sheet }); copyTrim();
     paint(); toast('Connected. Copying your data…');
     const r = await run({ now: true });
     toast(r === 'sent' || r === 'same' ? 'Your data is in your Google Drive ✅' : msg(r), !(r === 'sent' || r === 'same'));
     return r;
   }
   /* Only this device forgets. The pass is not taken back at Google: that would sign out every other device too. */
-  function disconnect() { clearTimeout(timer); timer = null; localStorage.removeItem(KEY); dropToken(); sheetFile = null; if (DM()) DM().off(); paint(); }
+  function disconnect() { const s = S(); if (s.pulled && s.root && !_wiped) safeSet('dp.driveWas', JSON.stringify({ root: s.root, h: setupHash() })); clearTimeout(timer); timer = null; localStorage.removeItem(KEY); dropToken(); sheetFile = null; if (DM()) DM().off(); paint(); }
   /* After a restore from a backup file the copy here is older than what was merged: read everything again. */
   function reread() { if (on()) { patch({ seen: {}, pulled: false }); changed(); } }
   async function erase() {
@@ -471,7 +612,7 @@
         <p><b>To stop:</b> Disconnect. To take Daylog’s permission away for good, open <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener">your Google Account’s connections</a>.</p></div></details>`;
     if (!s.on) return `<div class="card"><h2>Google Drive <span class="hint">testing</span></h2>
       <p class="hint" style="margin-bottom:11px">Keep your Daylog in your own Google Drive and use it on all your devices. Daylog makes a folder with a Google Sheet you can read and your photos, videos and recordings, and keeps it up to date.</p>
-      <div class="btn-row"><button class="btn btn-primary" id="drv-connect">Connect Google Drive</button></div>${what}</div>`;
+      <div class="btn-row"><button class="btn btn-primary" id="drv-connect">Connect Google Drive</button></div>${what}</div>${copyHTML()}`;
     const tap = st === 'tap';
     return `<div class="card" id="drv-card"><h2>Google Drive <span class="hint">${tap ? 'needs a tap' : 'connected ●'}</span></h2>
       <p class="hint" style="margin-bottom:4px">${s.email ? `<b>${escapeHtml(s.email)}</b><br>` : ''}<span id="drv-line" role="status">${escapeHtml(line())}</span></p>
@@ -481,7 +622,7 @@
         ${s.root ? `<a class="btn btn-ghost btn-sm" style="text-decoration:none" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/${encodeURIComponent(s.root)}">Open the folder</a>` : ''}</div>
       <p class="hint" style="margin-top:9px">Connect the same account on your other devices to see the same Daylog there. When two devices changed the same thing, the newer change wins; everything else is kept from both.</p>
       ${what}
-      <div class="btn-row" style="margin-top:9px"><button class="btn btn-ghost btn-sm" id="drv-off">Disconnect</button><button class="btn btn-ghost btn-sm" id="drv-erase">Delete the copy in Drive</button></div></div>${DM() ? DM().cardHTML() : ''}`;
+      <div class="btn-row" style="margin-top:9px"><button class="btn btn-ghost btn-sm" id="drv-off">Disconnect</button><button class="btn btn-ghost btn-sm" id="drv-erase">Delete the copy in Drive</button></div></div>${DM() ? DM().cardHTML() : ''}${copyHTML()}`;
   }
   function paintMedia(all) { const l = document.getElementById('drv-mline'); if (all) renderSettingsIfShown(); else if (l && DM()) { const h = DM().status(); if (h && l.innerHTML !== h) l.innerHTML = h; } if (DM()) DM().paintGets(); }
   let lastPaint = '';
@@ -491,7 +632,8 @@
     if (now !== lastPaint) { lastPaint = now; try { if (settingsPage === 'drive' || r) renderSettingsIfShown(); if (window.Desk) Desk.nav(); } catch (e) {} }
   }
   document.addEventListener('click', ev => {
-    const t = ev.target.closest && ev.target.closest('#drv-connect, #drv-sync, #drv-off, #drv-erase, #set-labs-drive'); if (!t) return;
+    const t = ev.target.closest && ev.target.closest('#drv-connect, #drv-sync, #drv-off, #drv-erase, #set-labs-drive, [data-drv-copy]'); if (!t) return;
+    if (t.dataset.drvCopy) { copySave(+t.dataset.drvCopy); return; }
     if (t.id === 'set-labs-drive') { if (labs()) localStorage.removeItem('dp.labsDrive'); else safeSet('dp.labsDrive', '1'); renderSettingsIfShown(); return; }
     if (t.id === 'drv-connect') connect();
     else if (t.id === 'drv-sync') tapSync();
@@ -505,6 +647,6 @@
     toast(ok ? 'Synced with your Google Drive ✅' : msg(r), !ok); return r;
   }
 
-  window.Drive = { on, pulled: () => !!S().pulled, changed, start, run, connect, disconnect, reread, tapSync, state, rowHTML, labsRow, cardHTML, offered, thing,
-    _t: { round, toRead, take, tabs, sheetReqs, listTab, hash, io, writeSheet, S, patch, keepToken, KEY, FMT, SAW_MAX, api, bad, token, ready, quiet, nap, root, ask, plugin, msg, paintMedia, API, UP, q } };
+  window.Drive = { on, sheetLink, sheetHas, sheetMeet, copyForget, pulled: () => !!S().pulled, changed, start, run, connect, disconnect, reread, tapSync, state, rowHTML, labsRow, cardHTML, offered, thing,
+    _t: { round, toRead, take, begin, bring, copyNow, copyTrim, copyKeep, copySave, copies, copyHTML, COPY_DB, tabs, sheetReqs, listTab, hash, io, writeSheet, S, patch, keepToken, KEY, FMT, SAW_MAX, api, bad, token, ready, quiet, nap, root, ask, plugin, msg, paintMedia, API, UP, q } };
 })();
