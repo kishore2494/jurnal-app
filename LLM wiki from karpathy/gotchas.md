@@ -623,3 +623,4 @@ internal track.
 - **jsdom never answers for pictures:** `mediaDecode` waits for ever there. Replace it in a test that stores a photo.
 - **Playwright's `route.fulfill` hides what matters for uploads:** no CORS, no real `308`, and `postData` of a Blob is empty. Test uploads against a real server
   on another port (`tests/fake-google.mjs`).
+- **Playwright's WebKit context is a private window:** it cannot store blobs in IndexedDB. A test that saves photos there needs `launchPersistentContext`.

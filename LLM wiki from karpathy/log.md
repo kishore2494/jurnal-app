@@ -7,8 +7,8 @@
 - **Privacy page:** says what is sent, what never is, and that a deleted photo sits in the Drive's bin for 30 days.
 - **New release check:** `tools/check-media-fuzz.mjs` (deploy.sh, CI, README). It found five real bugs while this was being built, among them a deleted photo that
   came back when a download was running. New CI job `drive.yml`: `tests/drive-flow.mjs` in three browser engines.
-- **Checked:** 3,318 unit tests in each of 4 timezones, all release checks, 2,300 fuzz runs, and two devices in a real Chromium against a pretend Google: 40 of 40
-  for days and tasks, 56 of 56 for files (broken connection half way, app closed half way, files and folders deleted by hand, Google full).
+- **Checked:** 3,318 unit tests in each of 4 timezones, all release checks, 2,300 fuzz runs, and two devices against a pretend Google in Chromium, Firefox and WebKit
+  on Linux: 40 of 40 for days and tasks, 57 of 57 for files (broken connection half way, app closed half way, files and folders deleted by hand, Google full).
 - **Not checked:** the real Google, the Play app, a real phone, and recordings made by the Play app's own recorder.
 
 ## 2026-12-26 — Google Drive sync, step 1 built (NOT deployed, invisible until a client id is set); v307 live
