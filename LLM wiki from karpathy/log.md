@@ -10,6 +10,7 @@
   said "this phone" on a computer and "uninstalling erases it" in a browser, where clearing the browser's data is what does it.
 - **Not checked:** a real install on each system, a real Safari, a real tablet (the Play app on a tablet gets this layout too).
 - **New test:** `tests/desk-flow.mjs` + `.github/workflows/desk.yml` run the checks on Linux in three engines when the layout files change.
+  First run 26 Dec: 34 of 34 in Chromium, Firefox and WebKit on Ubuntu.
 - **Drive:** drive-sync-plan.md. Yes, possible with the narrow `drive.file` permission; needs a one-time Google Cloud setup by Kishore.
 
 ## 2026-12-26 — TRIBE v2 ran on Kaggle: the "reward" score does NOT work, no verdict on any design
