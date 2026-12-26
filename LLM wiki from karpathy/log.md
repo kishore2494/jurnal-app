@@ -1,3 +1,19 @@
+## 2026-12-26 — TRIBE v2 ran on Kaggle: the "reward" score does NOT work, no verdict on any design
+
+- **It runs now:** Kaggle T4, private kernels `daylog-tribe-run` (4 clips, 278 min) and `daylog-tribe-dial-run` (new 58 s clip of the Dial Log,
+  32 min). About 31 s of GPU per second of video. The old failure was a missing `--accelerator NvidiaTeslaT4`.
+- **Reward score failed its own check.** The reward-photo feed (meant to be 100) gave +0.016 in the reward network, the plain text page (meant to be
+  0) +0.030. Same order after removing the whole-cortex level and after dropping the first 10 s. Region alignment was checked and is right.
+  So the numbers for Daylog (old light +0.005, old dark +0.005, Dial +0.023) must not be read as "more or less rewarding".
+  Values also drift upward inside a clip, so clips of different length cannot be compared.
+- **What did pass:** vision areas behave (feed +0.076, text −0.064). On that 0-100 scale the Log screen scores Dial 55 (90% range 41-78), current
+  light 11 (−4 to 22), current dark −8 (−27 to 9). It means the picture is visually stronger, NOT that people like it or come back more. Vision was
+  the control in the plan, so treat this as a side finding. One clip per design, different app versions (v29x against v306).
+- **Decision aid:** judge Dial with people (Labs switch, then installs and return visits), not with TRIBE.
+- **Files in `daylog/tribe/`:** `collect.sh <kernel>` fetches and scores; `score.py` now refuses a scale whose ceiling is not above its floor;
+  `parts.py out/kaggle visual` scores each screen; `diag.py` the checks; `recorder/record-dial.mjs`; `kaggle/` the job sources. nilearn's atlas
+  download returns a bot-check page, so the Destrieux 2009 atlas comes from TemplateFlow (`atlas/`).
+
 ## 2026-12-26 — v306 LIVE: Recurring thoughts + "Dial", a second test design; AI plan; listing test judged
 
 - **Recurring thoughts** (Stats ▸ Lens): words and phrases that come back in the journal, the days, the mood on them. Details in
