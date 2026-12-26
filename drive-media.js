@@ -502,17 +502,22 @@
   const typing = () => { const a = document.activeElement; return !!(a && a.closest && a.closest('input, textarea, [contenteditable=""], [contenteditable="true"]')); };
   function screens() { ghosts(); refreshMediaSlots(); recRefresh(); if (!typing()) mediaAfterNote(); if (_mview) { const r = _media.get(_mview.ids[_mview.i]); if (!r || (!r.cloud && document.querySelector('#media-view [data-mget]'))) mediaViewPaint(); } }
 
-  /* What is in Drive and not here shows on the screens as a stand-in record: { cloud: 1 }, never stored. */
+  const same = (a, b) => { const k = Object.keys(b); return !!a && Object.keys(a).length === k.length && k.every(x => a[x] === b[x] || (typeof b[x] === 'object' && JSON.stringify(a[x]) === JSON.stringify(b[x]))); };
+  /* What is in Drive and not here shows on the screens as a stand-in record: { cloud: 1 }, never stored.
+     Says whether that changed anything: a round that brought nothing must not draw the Log again. */
   function ghosts() {
-    if (!C) return;
+    let news = false;
+    if (!C) return news;
     C.rows.forEach((r, id) => {
       const rec = r.m ? r.m.k === 'rec' : null;
       if (r.x || !r.f || C.has(id)) return;
       const M = rec ? _recs : _media, old = M.get(id); if (old && !old.cloud) return;
-      M.set(id, rec ? onRec(slim({ id, src: 'web', state: 'done', cloud: 1, ts: r.m.ts, mime: r.m.mi, dur: r.m.du, size: r.m.sz }), r.m)
-        : onMedia(slim({ id, kind: r.m.k, cloud: 1, th: r.m.th, mime: r.m.mi, ts: r.m.ts, w: r.m.w, h: r.m.h, dur: r.m.du, size: r.m.sz }), r.m));
+      const g = rec ? onRec(slim({ id, src: 'web', state: 'done', cloud: 1, ts: r.m.ts, mime: r.m.mi, dur: r.m.du, size: r.m.sz }), r.m)
+        : onMedia(slim({ id, kind: r.m.k, cloud: 1, th: r.m.th, mime: r.m.mi, ts: r.m.ts, w: r.m.w, h: r.m.h, dur: r.m.du, size: r.m.sz }), r.m);
+      if (!same(old, g)) { M.set(id, g); news = true; }
     });
-    [_media, _recs].forEach(M => [...M.values()].forEach(r => { if (r.cloud) { const x = C.rows.get(r.id); if (!x || x.x || !x.f) M.delete(r.id); } }));
+    [_media, _recs].forEach(M => [...M.values()].forEach(r => { if (r.cloud) { const x = C.rows.get(r.id); if (!x || x.x || !x.f) { M.delete(r.id); news = true; } } }));
+    return news;
   }
   function noGhosts() { [_media, _recs].forEach(M => [...M.values()].forEach(r => { if (r.cloud) M.delete(r.id); })); }
 
@@ -522,7 +527,8 @@
     if (!ready) ready = (async () => { await mine(); if (!C) C = core(env); })().catch(e => { ready = null; throw e; });
     await ready; await recBoot();
     await C.load(); if (dirty || force) { dirty = false; try { await C.scan(); } catch (e) { dirty = true; throw e; } }
-    ghosts(); return true;
+    if (ghosts()) paintSoon(true);
+    return true;
   }
   const lock = f => navigator.locks && navigator.locks.request ? navigator.locks.request('daylog-drive-files', { ifAvailable: true }, l => l ? f() : null) : f();   // another window is at it already
   function kick() {
@@ -534,7 +540,7 @@
       const did = await C.work();
       if (!env.stopped()) patch({ mwhy: did.why });
     }).catch(e => { if (!env.stopped()) { patch({ mwhy: e && e.why || 'bug' }); if (!(e && e.why)) env.crash(e); } })
-      .then(() => { lane = null; if (pubT) { clearTimeout(pubT); pubT = null; } env.tell(); });
+      .then(() => { lane = null; if (pubT) { clearTimeout(pubT); pubT = null; } env.tell('up'); });   // the words on the Drive page; what came has drawn itself
     paintSoon(); return lane;
   }
   let dirtyT = null;

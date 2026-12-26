@@ -38,6 +38,8 @@
 - `checkReminders()` early-returns in the native shell so the web layer doesn't double-ring over the native alarms.
 - Force-stopping the app cancels its AlarmManager alarms — to test alarms survive, use HOME + gentle kill, not force-stop.
 - The `browse` gstack daemon wedges on stale state fairly often: `kill -9 $(lsof -ti :9400); rm -f /tmp/browse-server.json` then retry.
+- **Browser tests wait for a condition, never for a fixed time.** A step that is green here and red on CI can be the slower machine, but also the faster one: CI reached "the Log is not
+  drawn again" before a late redraw, and that redraw was a real one (27 Dec 2026). Find what draws before adding a wait. Two flows at a time on CI; four at once time out.
 - Local server for browser testing dies between turns; restart `python3 -m http.server 8471` in the app dir as needed.
 
 ## Not part of the app

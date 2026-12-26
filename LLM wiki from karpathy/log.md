@@ -15,6 +15,7 @@
   before connecting Drive) for 30 days, with "Go back to it" on Settings ▸ Backup & restore. Details: features.md ▸ Kept copies.
 - **The Drive fuzzer has a new rule** (`tests/sync-fuzz.js`): two phones that change the same habit list without knowing of each other keep both changes. For a Sheet the old rule stays.
 - **Also fixed:** files lost right after their upload are looked for again after 11 minutes, not a day.
+- **Smoother with Drive on:** every sync round drew the Log's photos and the recordings list again, even with nothing new. Now only when something came or changed (`ghosts()` in drive-media.js says so).
 - **Must be deployed before the client id goes into `CLIENT`.** For What's new in that version: "Restored the wrong backup? Daylog now keeps what was here before, for 30 days".
 
 ## 2026-12-26 — Google Cloud set up for Drive sync (no app change, nothing deployed)
