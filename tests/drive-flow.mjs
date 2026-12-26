@@ -26,7 +26,7 @@ const NATIVE = Buffer.from(Array.from({ length: 6 * 1048576 }, (_, i) => (i * 31
 const NATIVE_SUM = createHash('sha1').update(NATIVE).digest('hex');
 const srv = http.createServer(async (q, r) => {
   if (q.url.startsWith('/_capacitor_file_/')) { r.writeHead(200, { 'Content-Type': 'audio/mp4' }); return r.end(NATIVE); }   // a file of the phone's own recorder, as Capacitor serves it
-  try { const f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (!f.startsWith(ROOT)) throw 0; let b = await readFile(f); if (f.endsWith('/drive.js')) b = swap(b.toString()); r.writeHead(200, { 'Content-Type': TYPES[f.split('.').pop()] || 'application/octet-stream' }); r.end(b); }
+  try { const f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (!f.startsWith(ROOT)) throw 0; let b = await readFile(f); if (path.basename(f) === 'drive.js') b = swap(b.toString()); r.writeHead(200, { 'Content-Type': TYPES[f.split('.').pop()] || 'application/octet-stream' }); r.end(b); }
   catch { r.writeHead(404); r.end(); }
 });
 await new Promise(res => srv.listen(0, '127.0.0.1', res)); const gs = await listen();
@@ -147,7 +147,7 @@ async function filesFlow() {
   ok('B: the stand-ins are not stored', await B.evaluate(async () => !(await mediaReadAll()).concat(await recGetAll('recs')).some(r => r.cloud)));
   ok('B: storage counts only what is here', await B.evaluate(() => mediaTotals().videos === undefined || mediaTotals().videos === 0), await B.evaluate(() => mediaTotals()));
   await drivePage(B); ok('B: the Drive page says what is only in Drive', /only in your Drive/.test(await text(B, '#drv-mline')), await text(B, '#drv-mline')); await shot(B, 'files-B');
-  await B.evaluate(() => navigateTo('today')); await B.waitForTimeout(3000);
+  await B.evaluate(() => navigateTo('today')); await B.waitForFunction(() => document.querySelector('#s-today .media-slot, #s-today #media-slot')?.children.length); await B.waitForTimeout(2000);   // the photo strip fills in once, a moment after the Log opens
   const drawn = await B.evaluate(() => new Promise(f => { let n = 0; const o = new MutationObserver(l => { n += l.length; }); o.observe(document.getElementById('s-today'), { childList: true, subtree: true }); setTimeout(() => { o.disconnect(); f(n); }, 5000); })); ok('B: with nothing new, the Log is not drawn again', drawn === 0, drawn);
   const tile = B.locator(`#s-today [data-mview="${id.v1}"]`).first(); ok('B: the video has a tile on the Log', await tile.count() === 1);
   await tile.evaluate(e => e.scrollIntoView({ block: 'center' })); await B.waitForTimeout(300); await shot(B, 'log-B'); await tile.click(); await B.waitForTimeout(400); ok('B: the viewer says where it is', /in your Google Drive, not on this (phone|computer)/.test(await text(B, '#media-view')), await text(B, '#media-view')); await shot(B, 'viewer-B');
