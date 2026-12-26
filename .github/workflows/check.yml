@@ -61,6 +61,9 @@ jobs:
       - name: two or three phones syncing converge without losing data (seeded fuzz)
         run: node tools/check-sync-fuzz.mjs
 
+      - name: Photos and recordings in Google Drive (none lost, back or doubled)
+        run: node tools/check-media-fuzz.mjs
+
       - name: CSV export escaping is correct
         run: node tools/check-export.mjs
 

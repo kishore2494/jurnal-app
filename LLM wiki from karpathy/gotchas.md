@@ -618,3 +618,8 @@ internal track.
 - **Stamps must only go up (2026-12-26, found by the Drive fuzzer):** a removed time summary was stamped with plain `Date.now()`. On a device whose clock
   runs behind, that stamp was older than the line it removed, so the line came back at the next sync. Every stamp is `Math.max(Date.now(), last + 1)`.
 - **Google Drive has no "write only if unchanged"** in its v3 docs. Never let two devices write one file; give each its own (drive-sync-plan.md).
+- **A stand-in for IndexedDB must pass an event** (`onsuccess({ target })`). The one in `tests/unit-async.js` did not, code that reads `ev.target.result` threw
+  inside a timer, jsdom swallowed it, and the suite hung with no message. If the suite hangs, run the new block alone with a time limit.
+- **jsdom never answers for pictures:** `mediaDecode` waits for ever there. Replace it in a test that stores a photo.
+- **Playwright's `route.fulfill` hides what matters for uploads:** no CORS, no real `308`, and `postData` of a Blob is empty. Test uploads against a real server
+  on another port (`tests/fake-google.mjs`).

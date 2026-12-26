@@ -43,11 +43,13 @@
         tx.objectStore = () => ({
           put(v) { const r = req(); ops.push(() => { data.set(v[data.keyPath], v); r.result = v[data.keyPath]; }); ops.push(r); return r; },
           delete(k) { const r = req(); ops.push(() => { data.delete(k); }); ops.push(r); return r; },
+          get(k) { const r = req(); ops.push(() => { r.result = data.get(k); }); ops.push(r); return r; },
+          clear() { const r = req(); ops.push(() => { data.clear(); }); ops.push(r); return r; },
           getAll() { const r = req(); ops.push(() => { r.result = [...data.values()]; }); ops.push(r); return r; },
         });
         later(() => {
           const snapshot = new Map(data);
-          for (let i = 0; i < ops.length; i += 2) { ops[i](); const r = ops[i + 1]; r.onsuccess && r.onsuccess(); }
+          for (let i = 0; i < ops.length; i += 2) { ops[i](); const r = ops[i + 1]; r.onsuccess && r.onsuccess({ target: r }); }
           if (failWith) {
             // the requests "succeeded"; the transaction now aborts and nothing is kept
             data.clear(); snapshot.forEach((v, k) => data.set(k, v));
@@ -2376,6 +2378,45 @@
       window.Capacitor = capSnapB; if (window.Capacitor === undefined) delete window.Capacitor;
       sn.forEach(([k, v]) => { if (v != null) localStorage.setItem(k, v); else localStorage.removeItem(k); });
       logDate = logSnapB; loadDraft(); navigateTo('today');
+    }
+  }
+
+  /* ---- Google Drive: photos and recordings, the part that stores them (drive-media.js) ---- */
+  {
+    const KEYS = ['dp.drive', 'dp.driveTok'], was = KEYS.map(k => localStorage.getItem(k)), idb = window.indexedDB, conf = window.confirm, tS = window.toast, says = [], dec = window.mediaDecode, uC = URL.createObjectURL, uR = URL.revokeObjectURL;
+    URL.createObjectURL = () => 'blob:test'; URL.revokeObjectURL = () => {};
+    window.mediaDecode = () => Promise.reject(new Error('jsdom draws no pictures'));
+    const M = DriveMedia._t, photo = (id, x) => Object.assign({ id, kind: 'photo', mime: 'image/jpeg', blob: new Blob(['abc'], { type: 'image/jpeg' }), day: T, ctx: 'log', ts: 5000, size: 3 }, x), tx = async f => { try { await f(); return 'ok'; } catch (e) { return e.why || String(e); } };
+    try {
+      window.indexedDB = fakeIDB; _mediaDbP = null; _media.clear(); window.toast = m => says.push(m);
+      localStorage.setItem('dp.drive', JSON.stringify({ on: true, dev: 'devA', name: 'x', pulled: true, seen: { b: 5 } }));
+      await mediaAdd(photo('g1', { caption: 'one' })); await mediaAdd(photo('g2', { ctx: 'letter:L1' })); await mediaAdd(photo('g3', { ctx: 'focus' }));
+      ok('drive files: getting ready works', await DriveMedia.prepare(true) === true && !!M.core(), M.core());
+      ok('…rows of another connection count as nothing: every device’s file is read again', !Drive._t.S().pulled && !Object.keys(Drive._t.S().seen).length);
+      const C = M.core(), row = async id => (await M.rows.all()).find(r => r.id === id);
+      ok('…the photo has a row, the letter’s photo and the Focus photo have none', !!(await row('g1')) && !(await row('g2')) && !(await row('g3')) && !C.rows.has('g2'));
+      ok('…nothing says it is in Drive before it is', DriveMedia.index().length === 0 && (await row('g1')).f === '');
+      const ent = (id, o, m) => Object.assign({ id, at: Date.now(), f: 'F' + id, fa: Date.now(), w: '', m: Object.assign({ k: 'photo', d: T, c: 'log', mi: 'image/jpeg', ts: 6000, sz: 3 }, m) }, o);
+      await DriveMedia.keep([ent('h1', {}, { cp: 'from the laptop' }), ent('h2', {}, { k: 'video', mi: 'video/mp4', du: 9000 }), ent('h3', {}, { k: 'rec', c: undefined, mi: 'audio/webm', ti: 'Walk' }), ent('bad"', {})]); await DriveMedia.prepare(true);
+      ok('drive files: another device’s photo, video and recording show here at once', _media.get('h1').cloud === 1 && _media.get('h1').caption === 'from the laptop' && _media.get('h2').cloud === 1 && _recs.get('h3').title === 'Walk' && !_media.has('bad"'));
+      ok('…but are not stored as if they were here', !(await mediaReadAll()).some(r => r.cloud) && !(await recGetAll('recs')).some(r => r.cloud));
+      const bk = await mediaForBackup(); ok('…and are not in a backup file', bk.items.map(i => i.id).sort().join() === 'g1,g2,g3', bk.items.map(i => i.id));
+      shim.failNext = 'QuotaExceededError'; ok('drive files: a full phone is reported, and the photo is not shown as here', await tx(() => M.local.put('h1', C.rows.get('h1').m, new Blob(['abc'], { type: 'image/jpeg' }))) === 'full' && _media.get('h1').cloud === 1 && !(await mediaReadAll()).some(r => r.id === 'h1'));
+      shim.failNext = 'QuotaExceededError'; ok('…a full phone cannot make a file count as read either', await tx(() => DriveMedia.keep([ent('h4')])) === 'full' && !(await row('h4')) && !C.rows.has('h4'));
+      await M.local.put('h1', C.rows.get('h1').m, new Blob(['abc'], { type: 'image/jpeg' })); await DriveMedia.prepare(true);
+      ok('drive files: once it is here it is an ordinary photo, caption and all', !_media.get('h1').cloud && _media.get('h1').caption === 'from the laptop' && (await mediaReadAll()).some(r => r.id === 'h1' && r.day === T));
+      await DriveMedia.keep([ent('h1', { at: Date.now() + 9 }, { cp: 'new words' })]); await DriveMedia.prepare(); ok('…a caption changed on another device arrives', (await mediaReadAll()).find(r => r.id === 'h1').caption === 'new words' && _media.get('h1').caption === 'new words');
+      window.confirm = m => { says.push(m); return false; }; await mediaConfirmDelete('h1'); ok('drive files: Delete says it is for all devices', /on all your devices/.test(says[says.length - 1]) && _media.has('h1'), says.slice(-1));
+      window.confirm = () => true; await mediaDelete(['h1', 'h2']); await until(() => (C.rows.get('h2') || {}).x);
+      ok('…and leaves a record of it, with the file to put in the bin', (await row('h1')).x === 1 && (await row('h1')).bin.join() === 'Fh1' && (await row('h2')).x === 1 && !_media.has('h2') && DriveMedia.index().filter(e => e.x).length === 2, [await row('h1'), await row('h2')]);
+      await DriveMedia.prepare(true); ok('…it does not come back', !_media.has('h1') && !_media.has('h2'));
+      const res = await mediaRestore([{ id: 'h1', kind: 'photo', day: T, ctx: 'log', data: 'AAAA', mime: 'image/jpeg', ts: 6000 }]); await DriveMedia.prepare(true);
+      ok('drive files: a deleted photo restored from a backup file is wanted again', res.added === 1 && _media.has('h1') && !(await row('h1')).x && !(await row('h1')).f, await row('h1'));
+      await DriveMedia.off(); ok('drive files: Disconnect forgets the list and the stand-ins, not the photos', !shim.dbs.has('daylog-drive') && !_recs.has('h3') && _media.has('g1') && _media.has('h1'));
+    } catch (e) { fail++; R.push('FAIL the Drive files tests threw: ' + (e && e.stack || e)); }
+    finally {
+      try { await DriveMedia.off(); } catch (e) {} KEYS.forEach((k, i) => { if (was[i] != null) localStorage.setItem(k, was[i]); else localStorage.removeItem(k); });
+      _media.clear(); _recs.delete('h3'); window.indexedDB = idb; _mediaDbP = null; window.confirm = conf; window.toast = tS; window.mediaDecode = dec; URL.createObjectURL = uC; URL.revokeObjectURL = uR;
     }
   }
   return { pass, fail, results: R };

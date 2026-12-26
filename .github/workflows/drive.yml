@@ -1,0 +1,23 @@
+name: Google Drive sync
+
+# Two devices on one pretend Google Drive, on Linux, in the three browser engines (Chrome/Edge, Firefox, Safari's WebKit).
+# Only runs when something that can change the sync did; it does not block a deploy.
+on:
+  push:
+    branches: [main]
+    paths: [app.js, drive.js, drive-media.js, index.html, tests/drive-flow.mjs, tests/fake-google.mjs, .github/workflows/drive.yml]
+  workflow_dispatch:
+
+jobs:
+  drive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: { engine: [chromium, firefox, webkit] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save playwright@1.66.1 && npx playwright install --with-deps ${{ matrix.engine }}
+      - run: node tests/drive-flow.mjs ${{ matrix.engine }}

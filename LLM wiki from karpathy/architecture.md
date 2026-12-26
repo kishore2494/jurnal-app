@@ -6,6 +6,7 @@ Vanilla HTML/CSS/JS — **no framework, no build step**. Three core files in `da
 - `app.js` (~14,600 lines) — everything: storage, screens, sync, native bridges. Single file, section-commented (`SCREEN: …`).
 - `styles.css` (~2,480 lines) — "dark instrument panel" theme (Sora + DM Sans, glassy nav, gradient accents, glow + grain background). Revert-safe: `git checkout pre-ux-v40 -- styles.css`.
 - `desk.js` + `desk.css` — the computer and big-tablet layout (sidebar, card columns, install, keys). The CSS only loads its rules at 760×480 px and up. See features.md ▸ Desk.
+- `drive.js` + `drive-media.js` — Google Drive sync: days and the Sheet, then photos, videos, voice notes and recordings. See drive-sync-plan.md.
 - `sw.js` — network-first service worker + cache-bust on `controllerchange`. Bumped by `tools/bump.sh` — see gotchas.md ▸ Deploy / git.
 - `manifest.webmanifest`, `icons/`, `guide.html` (how-to), `privacy.html`, `google-apps-script/Code.gs`.
 
@@ -155,6 +156,8 @@ Plus `google-apps-script/Code.gs` if it needs a human-readable Sheet tab.
 Two carriers for the same state, one at a time per device: the Google Sheet script (below) and Google Drive (`drive.js`, see drive-sync-plan.md, in testing).
 `syncState(touched)` builds the state, `applyRemoteState()` merges it, `syncOn()` says whether either is on. A new store that should sync goes into
 `syncState` and then travels with both.
+Photos, videos, voice notes and recordings travel only with Drive (`drive-media.js`), item by item, with their list in IndexedDB `daylog-drive`. Code that walks
+`_media` or `_recs` must expect stand-ins with `cloud: 1` and no `blob`: skip them where the file itself is needed.
 
 The Google Sheet **link is the login**. `google-apps-script/Code.gs` is a Web App (Execute as Me, access Anyone). Full-state snapshot chunked into a hidden `_State` tab (cut by `cut_()` only where neither side is a character Sheets changes — see gotchas); pulled via **JSONP** (`pullState`) to dodge CORS; pushed via `no-cors` POST (`pushState`, debounced 1.2s). Readable tabs also written: `Log`, `Time Log`, `Events`, `Articles`, `Notes`, `Reminders`, `Feedback`. **When Code.gs changes, the user must re-paste it and redeploy a new version** — the Sheet's Log columns are FIXED, so brand-new custom fields sync between devices but don't auto-create Sheet columns.
 

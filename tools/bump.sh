@@ -30,7 +30,7 @@ for f in app.js workout-anims.js workout-plan.js; do
   perl -pi -e "s/(src=\"$f)(\?v=[0-9]+)?\"/\${1}?v=$NEW\"/" index.html
 done
 # dial.* (test design, inside an inline script string), desk.* (computer layout), drive.js (Google Drive sync)
-perl -pi -e "s/((?:dial|desk|drive)\.(?:css|js))\?v=[0-9]+/\${1}?v=$NEW/g" index.html
+perl -pi -e "s/((?:dial|desk|drive|drive-media)\.(?:css|js))\?v=[0-9]+/\${1}?v=$NEW/g" index.html
 echo "--- index.html now references ---"
 grep -oE '(href|src)="(styles\.css|app\.js|workout-[a-z]+\.js)\?v=[0-9]+"' index.html
 # Verify every substitution actually landed. A bump that silently does nothing is worse than
@@ -38,7 +38,7 @@ grep -oE '(href|src)="(styles\.css|app\.js|workout-[a-z]+\.js)\?v=[0-9]+"' index
 fail=0
 grep -q "APP_VERSION = 'v$NEW'" app.js || { echo "!! bump: app.js APP_VERSION was NOT updated"; fail=1; }
 grep -q "daily-pulse-v$NEW" sw.js     || { echo "!! bump: sw.js CACHE was NOT updated — offline users would stay on the old shell"; fail=1; }
-for f in styles.css app.js workout-anims.js workout-plan.js dial.css dial.js desk.css desk.js drive.js; do
+for f in styles.css app.js workout-anims.js workout-plan.js dial.css dial.js desk.css desk.js drive.js drive-media.js; do
   grep -q "$f?v=$NEW" index.html || { echo "!! bump: index.html still lacks $f?v=$NEW"; fail=1; }
 done
 [ "$fail" = 0 ] || { echo "!! bump FAILED — do not deploy this build"; exit 1; }

@@ -3768,6 +3768,7 @@
     ok('fmtClipLen rounds to the second', fmtClipLen(2600) === '0:03', fmtClipLen(2600));
     ok('fmtBytes', fmtBytes(500) === '500 B' && fmtBytes(2048) === '2 KB' && fmtBytes(5 * 1048576) === '5.0 MB' && fmtBytes(30 * 1048576) === '30 MB',
       [fmtBytes(500), fmtBytes(2048), fmtBytes(5 * 1048576), fmtBytes(30 * 1048576)]);
+    ok('count text: a video is a video, not a voice note', mediaCountText({ p: 2, m: 1, v: 1 }) === '2 photos · 1 video · 1 voice note', mediaCountText({ p: 2, m: 1, v: 1 }));
     ok('count text', mediaCountText({ p: 1, v: 2 }) === '1 photo · 2 voice notes', mediaCountText({ p: 1, v: 2 }));
 
     /* A backup is the one file the user hands back to us; a damaged or hostile item must be
@@ -9066,6 +9067,31 @@
       ok('drive: after a restore everything is read again before anything is written', !Drive.pulled() && !seen().b);
       ok('drive: needs a tap when Google’s pass has run out', Drive.state() === 'tap' && /Tap to sync/.test(Drive.cardHTML()) && !/connected ●/.test(Drive.cardHTML()));
       T.keepToken('p', 3600); ok('drive: …and is fine with a new one', Drive.state() === 'ok');
+      // photos, videos and recordings (drive-media.js; the engine itself: tools/check-media-fuzz.mjs)
+      { const M = DriveMedia._t, m = (o) => Object.assign({ k: 'photo', d: '2026-01-02', c: 'log', mi: 'image/webp', ts: 5 }, o), e = (o, mm) => Object.assign({ id: 'm1', at: 10, f: 'F1', fa: 10, w: '', m: m(mm) }, o);
+        ok('drive files: a good entry is taken', M.clean(e()) && M.clean(e({}, { k: 'rec', c: undefined, mi: 'audio/webm;codecs=opus' })) && M.clean({ id: 'm1', at: 3, x: 1 }).x === 1);
+        ok('drive files: junk or something that could break the page is refused', [null, 'x', e({ id: '"><img' }), e({ at: 'x' }), e({ f: 'a/b' }), e({}, { k: 'html' }), e({}, { d: '2026' }), e({}, { mi: 'text/html' }), e({}, { mi: 'image/webp"onload=' }), e({}, { c: 'letter:a' }), e({}, { c: 'focus' }), { id: 'm1', at: 1 }].every(x => M.clean(x) === null));
+        ok('drive files: a picture inside an entry must be a small image', !('th' in M.clean(e({}, { th: 'https://example.com/x.png' })).m) && !('th' in M.clean(e({}, { th: 'data:image/svg+xml;base64,AAAA' })).m) && M.clean(e({}, { th: 'data:image/webp;base64,AAAA' })).m.th);
+        const a = e(), b = e({ at: 12, f: 'F0', fa: 9 }, { cp: 'later' }), d = { id: 'm1', at: 12, x: 1, f: '', fa: 12, w: '' };
+        const ab = M.join(M.join(null, a), b), ba = M.join(M.join(null, b), a);
+        ok('drive files: the later caption and the later file win, in any order', JSON.stringify(ab) === JSON.stringify(ba) && ab.m.cp === 'later' && ab.f === 'F1', [ab, ba]);
+        ok('drive files: a delete wins against an edit of the same moment, and its file goes to the bin', M.join(ab, d).x === 1 && M.join(ab, d).bin.join() === 'F1' && M.join(M.join(null, d), b).x === 1);
+        ok('drive files: an edit made after the delete brings it back', !M.join(M.join(null, d), e({ at: 13 })).x);
+        const nm = M.fileName(m({ ts: new Date(2026, 0, 2, 9, 5).getTime(), cp: 'a/b: "c"\n<d>' }));
+        ok('drive files: a file name every computer accepts', nm === '2026-01-02 09.05 a b c d.webp', nm); ok('drive files: …for a recording too', M.fileName({ k: 'rec', d: '2026-01-02', ts: new Date(2026, 0, 2, 23, 0).getTime(), mi: 'audio/mp4', ti: 'x'.repeat(90) }).length < 90); }
+      { put({ on: true, dev: 'a', name: 'x' }); const got = {}; ok('drive files: with photos in it, a file counts as read only after they are stored', T.take(good({ media: [{ id: 'z' }] }), got) === 'ok' && !seen().b && got.media.length === 1 && got.saw.b === 50); }
+      { const real = DriveMedia.can; put({ on: true, dev: 'a', name: 'x' }); DriveMedia.can = () => true;
+        const F = () => [f('b', 50)], run = (ready) => { const g = T.round({}), ops = []; let r = g.next(); while (!r.done) { ops.push(r.value.op); if (r.value.op === 'put') { ops.sent = JSON.parse(r.value.text); r = g.next({ id: 'mine' }); } else r = g.next(r.value.op === 'media' ? ready : r.value.op === 'list' ? F() : r.value.op === 'get' ? good({ media: [{ id: 'z1', at: 5, x: 1 }] }) : undefined); } return ops; };
+        let o = run(false); ok('drive files: a browser that cannot store them says it has read nothing, so nobody skips a file because of it', o.join() === 'media,list,get,put' && T.S().blind === true && !Object.keys(o.sent.saw).length && !o.sent.media, [o.join(), o.sent && o.sent.saw]);
+        o = run(true); ok('drive files: …and once it can, it reads everything again', o.join() === 'media,list,get,keep,put' && T.S().blind === false && o.sent.saw.b === 50 && Array.isArray(o.sent.media), [o.join(), o.sent && o.sent.saw]);
+        DriveMedia.can = real; put({ on: true, dev: 'a', name: 'x' }); }
+      { const on = DriveMedia.on, shared = DriveMedia.shared; ok('drive files: without Drive the app says the photos stay here', mediaKept('here', 'drive') === 'here' && !mediaShared(['m1']).length);
+        DriveMedia.on = () => true; ok('drive files: with it, it says where they go', mediaKept('here', 'drive') === 'drive' && mediaKept('here', 'drive', true) === 'drive'); T.patch({ big: false }); ok('drive files: …but not for videos when those are switched off', mediaKept('here', 'drive', true) === 'here' && mediaKept('here', 'drive') === 'drive'); T.patch({ big: true });
+        const g = { id: 'gh1', kind: 'video', cloud: 1, day: todayStr(), ctx: 'log', ts: 1, mime: 'video/mp4', size: 9e9, dur: 4000, th: 'data:image/webp;base64,AAAA' }, t0 = mediaTotals(), r0 = recTotals(); _media.set('gh1', g); _recs.set('gh2', { id: 'gh2', src: 'web', state: 'done', cloud: 1, day: todayStr(), ts: 1, mime: 'audio/webm', size: 9e9, dur: 5000 });
+        ok('drive files: what is only in Drive uses no space here', JSON.stringify(mediaTotals()) === JSON.stringify(t0) && JSON.stringify(recTotals()) === JSON.stringify(r0));
+        ok('drive files: it shows on its day, with its small picture and a cloud', /data-mview="gh1"/.test(mediaTileHTML(g)) && /data:image\/webp;base64,AAAA/.test(mediaTileHTML(g)) && mediaDayCount(todayStr()).m >= 1);
+        ok('drive files: a recording says it is in Drive, without a player', /in your Google Drive/.test(recItemHTML(_recs.get('gh2'))) && !/rec-player/.test(recItemHTML(_recs.get('gh2'))));
+        _media.delete('gh1'); _recs.delete('gh2'); DriveMedia.on = on; DriveMedia.shared = shared; }
       ok('drive: the connection and the pass are never in a backup file', !/dp\.drive/.test(JSON.stringify(backupBlob())));
     } catch (e) { fail++; R.push('FAIL the Drive tests threw: ' + (e && e.stack || e)); }
     finally { Drive.disconnect(); KEYS.forEach((k, i) => { if (was[i] != null) localStorage.setItem(k, was[i]); else localStorage.removeItem(k); }); }

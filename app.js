@@ -2561,7 +2561,7 @@ function throwbackHTML() {
     { d: addDays(logDate, -365), label: 'A year ago' },
   ];
   // A day with only a photo counts too: a picture from a year ago is the best "on this day".
-  const hits = marks.filter(m => entryHasContent(e[m.d]) || mediaDayCount(m.d).p || memsOn(m.d).length);   // audit 4: a ghost day (a habit tapped and untapped) is not a card
+  const hits = marks.filter(m => entryHasContent(e[m.d]) || (c => c.p || c.m)(mediaDayCount(m.d)) || memsOn(m.d).length);   // audit 4: a ghost day (a habit tapped and untapped) is not a card
   const rd = rediscoverDay(hits.map(m => m.d)), poolN = rediscoverPool().length;
   if (rd) hits.push({ d: rd, label: 'Rediscovered', rd: true });
   if (!hits.length) return '';
@@ -7905,7 +7905,7 @@ function fmtHours(h) {
    a voice note: it used to show as an empty "—" row and count in "N entries". */
 function histDays(ents) {
   const e = ents || DB.entriesRO();
-  return Object.keys(e).filter(d => entryHasContent(e[d]) || (c => c.p + c.v > 0)(mediaDayCount(d))).sort();
+  return Object.keys(e).filter(d => entryHasContent(e[d]) || (c => c.p + c.v + c.m > 0)(mediaDayCount(d))).sort();
 }
 function histNeighbours(d) {
   const all = histDays();
@@ -8038,7 +8038,7 @@ function historyDayHTML(d) {
     ${tilesHTML}
     ${sec('target', 'Intention', intentDayHTML(d, en))}
     ${sec('book', 'Reflection', refl)}
-    ${sec('camera', 'Photos &amp; voice', pics + vl, mediaCountText({ p: photos.length, v: voices.length }))}
+    ${sec('camera', 'Photos &amp; voice', pics + vl, mediaCountText(mediaDayCount(d)))}
     ${sec('image', mems.length === 1 ? 'A memory from this day' : 'Memories from this day', memHTML, mems.length > 1 ? String(mems.length) : '')}
     ${sec('check', 'Checklist', habs + (en && en.hnotes ? `<div class="hd-hnotes">${Object.keys(en.hnotes).filter(k => hnoteGet(en, k)).map(k => `<div class="hd-hnote"><b>${escapeHtml((habitCfg().find(h => h.key === k) || {}).label || k)}</b> ${hdText(en.hnotes[k])}</div>`).join('')}</div>` : ''), en && HABITS.length ? hDone + ' of ' + HABITS.length + ' done' : '')}
     ${sec('clock', 'Where the time went', timeHTML)}
@@ -8685,7 +8685,7 @@ function memEditHTML(m) {
     </div>
     ${memLinkOpen ? `<div class="mem-linkpick"><input type="text" inputmode="search" autocomplete="off" id="mem-link-q" placeholder="Find a memory or article…" value="${escapeHtml(memLinkQ)}" aria-label="Find a page to link"><div class="mem-linkpick-list" id="mem-link-list">${memLinkPickerHTML(m)}</div></div>` : ''}
     ${docMediaActsHTML(m, memDate(m))}
-    <div class="hint" style="margin-top:8px">Photos, videos and voice notes stay on this phone. Backups keep the photos and voice notes, <b>not videos</b>.</div>
+    <div class="hint" style="margin-top:8px">${mediaKept('Photos, videos and voice notes stay on this phone.', 'Photos, videos and voice notes are copied to your own Google Drive.')} Backups keep the photos and voice notes, <b>not videos</b>.</div>
     <div class="btn-row" style="margin-top:12px"><button class="btn btn-ghost btn-sm" data-mem-del style="color:var(--bad)">🗑 Delete memory</button></div>
   </div>`;
 }
@@ -11634,6 +11634,7 @@ function storageRows() {
   const tb = DB.timelog().length; if (tb) sub('time', tb + ' block' + (tb === 1 ? '' : 's'));
   let pb = 0, pn = 0, vb = 0, vn = 0, vms = 0, xb = 0, xn = 0, xms = 0;
   _media.forEach(r => {
+    if (r.cloud) return;   // in Google Drive, not on this device
     if (r.kind === 'photo') { pn++; pb += r.size || 0; }
     else if (r.kind === 'video') { xn++; xb += r.size || 0; xms += r.dur || 0; }
     else { vn++; vb += r.size || 0; vms += r.dur || 0; }
@@ -11676,7 +11677,7 @@ function storagePageHTML() {
         : `<button class="btn btn-primary" id="st-shrink">Shrink ${ns} photo${ns === 1 ? '' : 's'}</button>`}
     </div>` : '') + `
     <div class="hint st-note">New photos are saved small (usually 100–300 KB each) and voice notes at about 180 KB a minute.
-      Videos are kept exactly as your camera made them, often 30–100 MB a minute, and stay on this phone only: <b>backup files do not carry videos</b>.
+      Videos are kept exactly as your camera made them, often 30–100 MB a minute${mediaKept(', and stay on this phone only', '')}: <b>backup files do not carry videos</b>${mediaKept('', ', your Google Drive does', true)}.
       Android's <b>Settings ▸ Apps ▸ Daylog</b> shows a bigger number than this page, because it also counts the app itself and its temporary files.
       <b>Clear storage</b> there deletes everything listed above, so export a backup first.</div>`;
 }
@@ -12494,7 +12495,7 @@ document.addEventListener('click', async (ev) => {
     // The photo database must really go too. A flag survives the reload so a delete that was
     // blocked or slow is finished at the next start; the time limit means the reload always comes.
     try { localStorage.setItem('dp.mediaWipe', '1'); } catch (e) {}
-    const wiped = Promise.all([mediaWipe(), recWipe(), tripWipe()]).then(([ok, ok2]) => { if (ok && ok2) localStorage.removeItem('dp.mediaWipe'); });
+    const wiped = Promise.all([mediaWipe(), recWipe(), tripWipe(), window.DriveMedia && DriveMedia.wipe ? DriveMedia.wipe() : true]).then(([ok, ok2]) => { if (ok && ok2) localStorage.removeItem('dp.mediaWipe'); });
     Promise.all([Promise.race([wiped, new Promise(r => setTimeout(r, 5000))]), new Promise(r => setTimeout(r, 900))])
       .then(() => location.reload());
     return;
@@ -12747,12 +12748,17 @@ function mediaOpen() {
 /* Resolves only when the transaction COMMITS. A put() request succeeding is not the write
    landing on disk — a quota failure aborts the transaction after the request "succeeded" —
    and this app has had to unlearn reporting success it had not earned more than once. */
+/* Photos, videos, voice notes and recordings can also live in the person's own Google Drive (drive-media.js). A record with
+   `cloud` is one that is there and not here yet: it is only in memory, it has no blob, and nothing may store it. */
+function driveMedia() { return window.DriveMedia && window.DriveMedia.on && window.DriveMedia.on() ? window.DriveMedia : null; }
+function mediaChanged() { if (window.DriveMedia && window.DriveMedia.touched) window.DriveMedia.touched(); }
+function mediaShared(ids) { const D = window.DriveMedia; return D && D.shared ? D.shared(ids) : []; }   // asked before a delete: which of these do the other devices have? (also right after the start, when the list is not loaded yet)
 async function mediaWrite(fn) {
   const db = await mediaOpen();
   return new Promise((res, rej) => {
     const tx = db.transaction('media', 'readwrite');
     fn(tx.objectStore('media'));
-    tx.oncomplete = () => res(true);
+    tx.oncomplete = () => { mediaChanged(); res(true); };
     tx.onerror = () => rej(tx.error);
     tx.onabort = () => rej(tx.error || new Error('aborted'));
   });
@@ -12771,6 +12777,7 @@ async function mediaLoad() {
     const all = await mediaReadAll();
     _mediaUrls.forEach(u => URL.revokeObjectURL(u)); _mediaUrls.clear();
     _media.clear(); all.forEach(r => { if (r && r.id) _media.set(r.id, r); });
+    const D = driveMedia(); if (D) D.ghosts();
   } catch (e) { /* stays empty; mediaSlotHTML says it cannot open storage */ }
   _mediaReady = true;
   refreshMediaSlots();
@@ -12798,12 +12805,15 @@ function mediaRevoke(id) {
 async function mediaDelete(ids) {
   ids = [].concat(ids).filter(id => _media.has(id));
   if (!ids.length) return true;
+  const tell = mediaShared(ids);
   try { await mediaWrite(s => ids.forEach(id => s.delete(id))); }
   catch (e) { toast('Could not delete it — try again', true); return false; }
   ids.forEach(id => { if (_play && _play.id === id) voiceHalt(); clearTimeout(_capTimers.get(id)); _capTimers.delete(id); mediaRevoke(id); _media.delete(id); });
+  if (tell.length) window.DriveMedia.removed(tell);
   return true;
 }
 function mediaUrl(rec, which) {
+  if (rec.cloud) return rec.th || (window.DriveMedia && window.DriveMedia.CLOUD) || '';
   const key = rec.id + ':' + which;
   if (!_mediaUrls.has(key)) {
     const b = which === 't' && rec.thumb ? rec.thumb : rec.blob;
@@ -12817,6 +12827,8 @@ function mediaList(ctx, day) {
   return out.sort((a, b) => a.ts - b.ts);
 }
 function mediaHas(ctx) { for (const r of _media.values()) if (r.ctx === ctx) return true; return false; }
+/* What a screen says about where photos and recordings are kept. big: about videos and recordings, which can be switched off for Drive. */
+function mediaKept(here, drive, big) { const D = driveMedia(); return D && (!big || Drive._t.S().big !== false) ? drive : here; }
 /* "Photo note" / "Voice note" on the Notes screen. The note is created only AFTER the media is
    safely written — a cancelled camera or a full disk must not leave an empty note behind. */
 function mediaNewNoteId() { return 'n' + Date.now(); }
@@ -12859,15 +12871,16 @@ function mediaAfterNote() {
   if (sc && sc.classList.contains('on')) renderNotes();
 }
 function mediaDayCount(day) {
-  let p = 0, v = 0;
-  _media.forEach(r => { if (r.day === day && r.ctx === 'log') { if (r.kind === 'photo') p++; else v++; } });
-  return { p, v };
+  let p = 0, v = 0, m = 0;   // photos, voice notes, videos
+  _media.forEach(r => { if (r.day === day && r.ctx === 'log') { if (r.kind === 'photo') p++; else if (r.kind === 'video') m++; else v++; } });
+  return { p, v, m };
 }
 /* `bytes` is what a backup would carry: photos and voice notes. Videos are kept apart, because
    no backup file carries them (see mediaForBackup). */
 function mediaTotals() {
   let photos = 0, voice = 0, videos = 0, bytes = 0, vbytes = 0;
   _media.forEach(r => {
+    if (r.cloud) return;
     if (r.kind === 'video') { videos++; vbytes += r.size || 0; return; }
     if (r.kind === 'photo') photos++; else voice++;
     bytes += r.size || 0;
@@ -12879,7 +12892,7 @@ function mediaVisual(r) { return !!r && (r.kind === 'photo' || r.kind === 'video
 /* One grid tile. A video shows its still (when one could be made) with its length over it. */
 function mediaTileHTML(r, which, label) {
   if (r.kind === 'video') {
-    return `<button class="mthumb mvid" data-mview="${escapeHtml(r.id)}" aria-label="${escapeHtml(label || 'Video')}${r.dur ? ', ' + fmtClipLen(r.dur) : ''}">${r.thumb ? `<img src="${mediaUrl(r, 't')}" alt="" loading="lazy" decoding="async">` : ''}<span class="mvid-badge" aria-hidden="true">${icon('playFill', 13)}${r.dur ? fmtClipLen(r.dur) : ''}</span></button>`;
+    return `<button class="mthumb mvid" data-mview="${escapeHtml(r.id)}" aria-label="${escapeHtml(label || 'Video')}${r.dur ? ', ' + fmtClipLen(r.dur) : ''}">${r.thumb || r.cloud ? `<img src="${mediaUrl(r, 't')}" alt="" loading="lazy" decoding="async">` : ''}<span class="mvid-badge" aria-hidden="true">${icon(r.cloud ? 'cloud' : 'playFill', 13)}${r.dur ? fmtClipLen(r.dur) : ''}</span></button>`;
   }
   return `<button class="mthumb" data-mview="${escapeHtml(r.id)}" aria-label="${escapeHtml(label || 'Photo')}${r.caption ? ': ' + escapeHtml(r.caption) : ''}"><img src="${mediaUrl(r, which || 't')}" alt="" loading="lazy" decoding="async"></button>`;
 }
@@ -12953,7 +12966,7 @@ async function mediaPhotoRecord(file, ctx, day) {
    current settings and replaced only when the result is clearly smaller (by 10% or more), so
    running it again changes nothing and a photo is never re-compressed over and over. A
    photo that cannot be decoded is left exactly as it is. */
-function mediaShrinkable(r) { return !!r && r.kind === 'photo' && (r.enc || 0) < MEDIA_ENC; }
+function mediaShrinkable(r) { return !!r && !r.cloud && r.kind === 'photo' && (r.enc || 0) < MEDIA_ENC; }
 function mediaShrinkCount() { let n = 0; _media.forEach(r => { if (mediaShrinkable(r)) n++; }); return n; }
 let _shrinking = false, _shrinkNow = null;   // _shrinkNow: the running shrink's progress, for a redrawn Storage page
 async function mediaShrinkAll(onStep) {
@@ -13212,6 +13225,7 @@ function voiceToggle(id) {
   if (_play && _play.id === id) { if (_play.a.paused) _play.a.play().catch(() => {}); else _play.a.pause(); return; }
   voiceHalt();
   const rec = _media.get(id); if (!rec) return;
+  if (rec.cloud) { const D = driveMedia(); if (D) { toast('Fetching it from your Google Drive…'); D.fetchOne(id).then(ok => { if (ok) voiceToggle(id); }); } return; }
   const a = new Audio(mediaUrl(rec, 'f'));
   _play = { id, a };
   a.ontimeupdate = voicePaint; a.onplay = voicePaint; a.onpause = voicePaint;
@@ -13265,7 +13279,7 @@ function mediaSlotHTML(ctx, day, opts) {
   if (opts.recOnly) return recBar;   // a page's own blocks show its media; this slot only shows a recording in progress
   if (opts.compact) return grid + (vlist ? `<div class="vlist">${vlist}</div>` : '') + recBar;
   const empty = !items.length && !recHere && !opts.noEmpty
-    ? `<div class="media-empty">A photo of something from today, or a voice note while it is fresh. They stay on this phone and are saved in your backup file.</div>` : '';
+    ? `<div class="media-empty">A photo of something from today, or a voice note while it is fresh. ${mediaKept('They stay on this phone and are saved in your backup file.', 'They are copied to your own Google Drive and saved in your backup file.')}</div>` : '';
   const acts = recHere ? '' : `<div class="media-acts">
       <button class="m-act" data-madd="camera" data-mctx="${escapeHtml(ctx)}" data-mday="${escapeHtml(day)}">${icon('camera', 20)}<span>Camera</span></button>
       <button class="m-act" data-madd="gallery" data-mctx="${escapeHtml(ctx)}" data-mday="${escapeHtml(day)}">${icon('image', 20)}<span>Photos</span></button>
@@ -13297,8 +13311,9 @@ function refreshMediaSlots() {
 function mediaCountText(c) {
   const bits = [];
   if (c.p) bits.push(c.p + ' photo' + (c.p === 1 ? '' : 's'));
+  if (c.m) bits.push(c.m + ' video' + (c.m === 1 ? '' : 's'));
   if (c.v) bits.push(c.v + ' voice note' + (c.v === 1 ? '' : 's'));
-  return bits.join(' · ') || 'stays on this phone';
+  return bits.join(' · ') || mediaKept('stays on this phone', 'copied to your Google Drive');
 }
 function mediaLogCardHTML(day) {
   return `<div class="card media-card">
@@ -13333,18 +13348,18 @@ function mediaViewPaint() {
       <div class="mview-when"><b>${escapeHtml(prettyDate(rec.day))}</b><span>${escapeHtml(mediaWhen(rec.ts))}${n > 1 ? ' · ' + (_mview.i + 1) + ' of ' + n : ''}</span></div>
       <button class="mview-x" data-mview-close aria-label="Close">${icon('x', 22)}</button>
     </div>
-    <div class="mview-stage">${vid
+    <div class="mview-stage">${rec.cloud ? `<div class="mview-cloud"><img src="${mediaUrl(rec, 't')}" alt=""><p>This ${vid ? 'video' : 'photo'} is in your Google Drive, not on this ${window.Drive ? Drive.thing() : 'phone'} yet.</p>${driveMedia() ? driveMedia().getHTML(rec) : ''}</div>` : vid
       ? `<video class="mview-img mview-vid" src="${mediaUrl(rec, 'f')}"${rec.thumb ? ` poster="${mediaUrl(rec, 't')}"` : ''} controls playsinline preload="metadata" aria-label="${escapeHtml(rec.caption || 'Video')}"></video>`
       : `<img class="mview-img" src="${mediaUrl(rec, 'f')}" alt="${escapeHtml(rec.caption || 'Photo')}">`}</div>
     ${n > 1 ? `<button class="mview-nav prev" data-mview-step="-1" aria-label="Previous"${_mview.i === 0 ? ' disabled' : ''}>${icon('chevL', 26)}</button>
       <button class="mview-nav next" data-mview-step="1" aria-label="Next"${_mview.i === n - 1 ? ' disabled' : ''}>${icon('chevR', 26)}</button>` : ''}
     <div class="mview-bar">
-      <input class="mview-cap" type="text" maxlength="200" data-mcap="${rec.id}" placeholder="Add a caption…" value="${escapeHtml(rec.caption || '')}" aria-label="Caption">
+      ${rec.cloud ? `<div class="mview-cap">${escapeHtml(rec.caption || '')}</div>` : `<input class="mview-cap" type="text" maxlength="200" data-mcap="${rec.id}" placeholder="Add a caption…" value="${escapeHtml(rec.caption || '')}" aria-label="Caption">`}
       <div class="mview-acts">
         ${rec.ctx === 'log' && !(logDate === rec.day && document.getElementById('s-today').classList.contains('on'))
             && !(histDay === rec.day && document.getElementById('s-history').classList.contains('on'))
           ? `<button class="mview-btn" data-mview-day="${rec.day}">${icon('calendar', 18)}<span>Open day</span></button>` : ''}
-        ${canShare ? `<button class="mview-btn" data-mshare="${rec.id}">${icon('share', 18)}<span>Share</span></button>` : ''}
+        ${canShare && !rec.cloud ? `<button class="mview-btn" data-mshare="${rec.id}">${icon('share', 18)}<span>Share</span></button>` : ''}
         <button class="mview-btn danger" data-mdel="${rec.id}">${icon('trash', 18)}<span>Delete</span></button>
       </div>
     </div>`;
@@ -13374,7 +13389,7 @@ function mediaSwipe(el) {
 }
 const _capTimers = new Map();   // one per photo: a shared timer dropped photo A's caption when B was edited
 function mediaSaveCaption(id, text) {
-  const rec = _media.get(id); if (!rec) return;
+  const rec = _media.get(id); if (!rec || rec.cloud) return;
   rec.caption = String(text || '').slice(0, 200);
   clearTimeout(_capTimers.get(id));
   _capTimers.set(id, setTimeout(() => {
@@ -13447,7 +13462,7 @@ async function mediaShare(id) {
 async function mediaConfirmDelete(id) {
   const rec = _media.get(id); if (!rec) return;
   const what = rec.kind === 'photo' ? 'photo' : rec.kind === 'video' ? 'video' : 'voice note';
-  if (!confirm(`Delete this ${what}? This cannot be undone.`)) return;
+  if (!confirm(mediaShared([id]).length ? `Delete this ${what} on all your devices?\n\nIts file goes to your Google Drive's bin, where Google keeps it for 30 days.` : `Delete this ${what}? This cannot be undone.`)) return;
   if (!(await mediaDelete(id))) return;
   if (rec.ctx.indexOf('doc:') === 0) docDropBlocks(rec.ctx.slice(4), b => isMediaBlk(b) && b.mid === id);
   if (_mview) {
@@ -13576,7 +13591,7 @@ async function mediaRestoreRun(list, res) {
   if (!_mediaReady) await mediaLoad();
   for (const it of list) {
     if (!mediaItemValid(it)) { res.bad++; continue; }
-    if (_media.has(it.id)) { res.had++; continue; }
+    if (_media.has(it.id) && !_media.get(it.id).cloud) { res.had++; continue; }
     let rec;
     try {
       const mime = it.mime || (it.kind === 'photo' ? b64ImageMime(it.data) : 'audio/webm');
@@ -13769,7 +13784,7 @@ async function recTx(store, fn) {
   return new Promise((res, rej) => {
     const tx = db.transaction(store, 'readwrite');
     fn(tx.objectStore(store));
-    tx.oncomplete = () => res(true);
+    tx.oncomplete = () => { if (store === 'recs') mediaChanged(); res(true); };
     tx.onerror = () => rej(tx.error);
     tx.onabort = () => rej(tx.error || new Error('aborted'));
   });
@@ -13782,7 +13797,7 @@ async function recGetAll(store) {
     rq.onerror = () => rej(rq.error);
   });
 }
-async function recPut(r) { await recTx('recs', s => s.put(r)); _recs.set(r.id, r); return true; }
+async function recPut(r) { if (r.cloud) { _recs.set(r.id, r); return true; } await recTx('recs', s => s.put(r)); _recs.set(r.id, r); return true; }
 async function recForget(id) { await recTx('recs', s => s.delete(id)); _recs.delete(id); }
 async function recDropChunks(id) {
   let all = [];
@@ -14214,8 +14229,9 @@ async function recDelete(id) {
     delete x.del; recPut(x).catch(() => {}); recRefresh();
   });
 }
-async function recHardDelete(id) {
+async function recHardDelete(id, synced) {   // synced: another device deleted it, so nobody has to be told
   const r = _recs.get(id); if (!r) return;
+  const tell = synced ? [] : mediaShared([id]);
   if (r.src === 'native') {
     const LR = recNative();
     if (!LR) return;   // keep the record (flagged) until a build that can delete the file
@@ -14234,6 +14250,7 @@ async function recHardDelete(id) {
   if (_rp && _rp.id === id) recPlayHalt();
   await recForget(id);
   await recDropChunks(id);
+  if (tell.length) window.DriveMedia.removed(tell);
 }
 /* The transcript into that day's journal, through the Log's own save path, so streaks, sync,
    the widget and the stamps all see an ordinary edit. Synchronous; the record is saved after. */
@@ -14338,6 +14355,7 @@ function recPlayToggle(id) {
   }
   if (_rec) voiceStop(false);
   voiceHalt();
+  if ((_recs.get(id) || {}).cloud) { const D = driveMedia(); if (D) { if (_recOpen !== id) _recOpen = id; toast('Fetching it from your Google Drive…'); D.fetchOne(id).then(ok => { if (ok && _recOpen === id) recPlayToggle(id); }); } return; }
   if (recPlayLoad(id, true, 0)) { if (_recOpen !== id) { _recOpen = id; recRefresh(); } }
 }
 function recPlayPos(id) { return _rp && _rp.id === id ? (_rp.ready ? _rp.a.currentTime * 1000 : _rp.seekTo || 0) : 0; }
@@ -14437,7 +14455,7 @@ function recItemHTML(r) {
   const open = _recOpen === r.id, ed = _recEdit && _recEdit.id === r.id ? _recEdit : null;
   const dur = recDurOf(r), pos = recPlayPos(r.id);
   const meta = r.missing ? 'The file is not on this phone' + (dur ? ' · ' + fmtRecLen(dur) : '')
-    : [dur ? fmtRecLen(dur) : '', r.size ? fmtBytes(r.size) : '', r.cut ? 'saved after Daylog closed' : ''].filter(Boolean).join(' · ');
+    : [r.cloud ? 'in your Google Drive' : '', dur ? fmtRecLen(dur) : '', r.size ? fmtBytes(r.size) : '', r.cut ? 'saved after Daylog closed' : ''].filter(Boolean).join(' · ');
   const title = ed && ed.kind === 'title'
     ? `<div class="rec-edit"><input type="text" data-rec-title-in="${r.id}" value="${escapeHtml(ed.text)}" maxlength="80" aria-label="Name" enterkeyhint="done">
         <div class="btn-row rec-edit-btns"><button class="btn btn-ghost btn-sm" data-rec-edit-cancel>Cancel</button><button class="btn btn-primary btn-sm" data-rec-title-save="${r.id}">Save name</button></div></div>`
@@ -14455,7 +14473,7 @@ function recItemHTML(r) {
         <button class="rec-more" data-rec-toggle="${r.id}" aria-label="${open ? 'Less' : 'More'}">${icon(open ? 'x' : 'chevR', 18)}</button>
       </div>
       ${title}
-      ${open && !r.missing ? `<div class="rec-player">
+      ${open && !r.missing && !r.cloud ? `<div class="rec-player">
           <input type="range" class="rec-scrub" data-rec-scrub="${r.id}" min="0" max="${Math.max(1, Math.round(dur))}" step="1000" value="${Math.round(pos)}" aria-label="Position">
           <div class="rec-ptime"><span class="rec-pos">${fmtRecLen(pos)}</span><span class="rec-dur">${fmtRecLen(dur)}</span></div>
           <div class="rec-skip">
@@ -14463,7 +14481,7 @@ function recItemHTML(r) {
             <button data-rec-skip="15" data-rec-for="${r.id}" aria-label="Forward 15 seconds">15${icon('fwd15', 18)}</button>
           </div>
         </div>` : ''}
-      ${open ? `<div class="rec-acts">
+      ${open && r.cloud ? `<div class="rec-acts">${driveMedia() ? driveMedia().getHTML(r) : ''}<button class="rec-act danger" data-rec-del="${r.id}">${icon('trash', 16)} Delete</button></div>` : open ? `<div class="rec-acts">
           <button class="rec-act" data-rec-rename="${r.id}">${icon('pencil', 16)} Rename</button>
           <label class="rec-act rec-day-pick"><span>Day</span><input type="date" data-rec-day="${r.id}" value="${r.day}" max="${todayStr()}" aria-label="Which day it belongs to"></label>
           ${r.missing ? '' : `<button class="rec-act" data-rec-share="${r.id}">${icon('share', 16)} Share</button>`}
@@ -14477,7 +14495,7 @@ function recListHTML() {
   if (!recSupported()) return '<div class="card"><div class="hint">This browser cannot keep recordings.</div></div>';
   if (!_recReady) return '<div class="hint rec-empty">Loading…</div>';
   const groups = recGroups([..._recs.values()]);
-  const foot = '<div class="hint rec-foot">Recordings stay on this phone. They are not in backup files and are not synced. Share one to keep a copy somewhere else.</div>';
+  const foot = `<div class="hint rec-foot">${mediaKept('Recordings stay on this phone. They are not in backup files and are not synced. Share one to keep a copy somewhere else.', 'Recordings are copied to your own Google Drive and show on your other devices. They are not in backup files.', true)}</div>`;
   if (!groups.length) return `<div class="rec-empty"><b>No recordings yet</b><span>Talk about your day. You can add the words to your journal later.</span></div>${foot}`;
   return groups.map(g => {
     const tot = g.items.reduce((s, r) => s + (recDurOf(r) || 0), 0);
@@ -14584,7 +14602,7 @@ async function recWipe() {
 }
 function recTotals() {
   let n = 0, bytes = 0, ms = 0;
-  recShown([..._recs.values()]).forEach(r => { n++; if (!r.missing) bytes += r.size || 0; ms += r.dur || 0; });
+  recShown([..._recs.values()]).forEach(r => { if (r.cloud) return; n++; if (!r.missing) bytes += r.size || 0; ms += r.dur || 0; });
   return { n, bytes, ms };
 }
 
@@ -14784,6 +14802,8 @@ async function exportData() {
   } else if (saveOk(r) && media.skipped) {
     toast(media.skipped < 0 ? 'Backed up, but your photos and voice notes could not be read and are NOT in this file'
       : `Backed up, but ${media.skipped} photo(s)/voice note(s) could not be read and were left out`, true);
+  } else if (saveOk(r) && (vids || recTotals().n) && mediaKept('', 'x', true)) {
+    toast('Backed up. Videos and recordings are not in the file: they are in your Google Drive.');
   } else if (saveOk(r) && vids && !recTotals().n) {
     toast(`Backed up. Your ${vids} video${vids === 1 ? '' : 's'} stay${vids === 1 ? 's' : ''} on this phone only: backup files do not carry videos.`);
   } else if (saveOk(r) && recTotals().n) {
@@ -18286,7 +18306,7 @@ function filmData(ym) {
   let photo = null;
   try {
     const ph = [];
-    _media.forEach(m => { if (m.kind === 'photo' && m.ctx === 'log' && typeof m.day === 'string' && m.day.slice(0, 7) === ym) ph.push(m); });
+    _media.forEach(m => { if (m.kind === 'photo' && !m.cloud && m.ctx === 'log' && typeof m.day === 'string' && m.day.slice(0, 7) === ym) ph.push(m); });
     const moodOf = d => { const c = cells.find(x => x.d === d); return c && c.mood != null ? c.mood : 0; };
     ph.sort((a, b) => (moodOf(b.day) - moodOf(a.day)) || ((b.ts || 0) - (a.ts || 0)));
     photo = ph[0] || null;
@@ -22380,7 +22400,7 @@ const CARD_KINDS = [
    any. The only card that carries the user's own pictures — the sheet says so before Share. */
 async function cardPhotoSet() {
   const ph = [];
-  _media.forEach(r => { if (r.kind === 'photo' && r.ctx === 'log') ph.push(r); });
+  _media.forEach(r => { if (r.kind === 'photo' && !r.cloud && r.ctx === 'log') ph.push(r); });
   const cur = todayStr().slice(0, 7);
   if (!ph.length) return { ym: cur, bmps: [], total: 0 };
   const months = {};
@@ -28135,7 +28155,7 @@ refreshStreak();
 if (localStorage.getItem('dp.tlDirty')) syncTimelog();   // days a time-log change left un-summed when the app was killed
 // A delete-everything whose photo database did not finish going is finished first.
 if (localStorage.getItem('dp.mediaWipe') === '1' && mediaSupported()) {
-  Promise.race([Promise.all([mediaWipe(), recWipe()]).then(([ok, ok2]) => { if (ok && ok2) localStorage.removeItem('dp.mediaWipe'); }), new Promise(r => setTimeout(r, 5000))])
+  Promise.race([Promise.all([mediaWipe(), recWipe(), window.DriveMedia && DriveMedia.wipe ? DriveMedia.wipe() : true]).then(([ok, ok2]) => { if (ok && ok2) localStorage.removeItem('dp.mediaWipe'); }), new Promise(r => setTimeout(r, 5000))])
     .then(() => { mediaLoad(); recBoot(); });
 } else { mediaLoad(); recBoot(); }   // recBoot: reattach to a recording that kept going while the app was closed
 // Returning from the standalone How-to guide (index.html?go=settings) lands on Settings, not home.

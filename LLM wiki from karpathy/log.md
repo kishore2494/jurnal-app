@@ -1,3 +1,16 @@
+## 2026-12-26 — Google Drive sync, step 3 built: photos, videos, voice notes, recordings (NOT deployed)
+
+- **Built:** `drive-media.js`. Each file goes to its own folder in the person's Drive under a readable name. Other devices show it: photos and voice notes
+  come by themselves, videos and recordings after a tap. A delete in Daylog reaches every connected device. How it works and what is left out: drive-sync-plan.md.
+- **Still invisible** until the Google client id is set. The Play app needs a native sign-in first (step 2).
+- **Fixed on the way, for everyone:** the Log card and the day page counted a video as a voice note. "On this day" now also takes a day that has only a video.
+- **Privacy page:** says what is sent, what never is, and that a deleted photo sits in the Drive's bin for 30 days.
+- **New release check:** `tools/check-media-fuzz.mjs` (deploy.sh, CI, README). It found five real bugs while this was being built, among them a deleted photo that
+  came back when a download was running. New CI job `drive.yml`: `tests/drive-flow.mjs` in three browser engines.
+- **Checked:** 3,318 unit tests in each of 4 timezones, all release checks, 2,300 fuzz runs, and two devices in a real Chromium against a pretend Google: 40 of 40
+  for days and tasks, 56 of 56 for files (broken connection half way, app closed half way, files and folders deleted by hand, Google full).
+- **Not checked:** the real Google, the Play app, a real phone, and recordings made by the Play app's own recorder.
+
 ## 2026-12-26 — Google Drive sync, step 1 built (NOT deployed, invisible until a client id is set); v307 live
 
 - **v307 deployed** on Kishore's word: the computer layout is live.

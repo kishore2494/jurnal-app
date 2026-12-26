@@ -31,7 +31,7 @@
   const WAIT = 8000, SHEET_EVERY = 60000, LOOK_EVERY = 3 * 60000, SAW_MAX = 24;
 
   /* ---------- what this device remembers (dp.drive: never in a backup, never synced) ----------
-     on, dev (this device's short id), name, email, root / sheet / file (ids in Drive), t (my file's last `t`), hash (of the
+     on, dev (this device's short id), name, email, root / sheet / file / dirs (ids in Drive), t (my file's last `t`), hash (of the
      state I last sent), seen { device: t merged here }, pulled (first read done), ok (last good sync), err */
   const S = () => safeParse(localStorage.getItem(KEY), null) || {};
   const patch = o => { const s = Object.assign(S(), o); safeSet(KEY, JSON.stringify(s)); return s; };
@@ -61,7 +61,7 @@
   function sawUp(more) { const seen = Object.assign({}, S().seen); Object.keys(more || {}).forEach(d => { if (+more[d] > (+seen[d] || 0)) seen[d] = +more[d]; }); patch({ seen }); }
   /* Merge one file. Marked as seen only when every part of it is really stored here: `seen` tells the other
      devices they may skip that file, so a merge the full storage swallowed must not count. */
-  function take(text) {
+  function take(text, hold) {   // hold: the caller stores the photos' part first, and then counts the file as read (drive-media.js)
     if (text == null) return 'gone';
     let r; try { r = JSON.parse(text); } catch (e) { return 'bad'; }
     if (!r || typeof r !== 'object' || r.app !== 'daylog' || !(+r.t > 0) || !r.dev || !r.state || typeof r.state !== 'object' || !r.state.touched) return 'bad';
@@ -69,16 +69,21 @@
     const fails = _setFails;
     try { applyRemoteState(r.state); } catch (e) { reportCrash('drive merge: ' + (e && e.message || e), 'applyRemoteState'); return 'bad'; }
     if (_setFails !== fails) return 'full';
-    sawUp(Object.assign({}, r.saw, { [r.dev]: +r.t }));
+    const saw = Object.assign({}, r.saw, { [r.dev]: +r.t });
+    if (hold) Object.assign(hold, { saw, media: Array.isArray(r.media) ? r.media : [] }); else sawUp(saw);
     return 'ok';
   }
   const stopped = () => _wiped || !on();
-  function mineNow() { const st = syncState(+localStorage.getItem('dp.touched') || 0), was = st.touched; delete st.touched; const h = hash(JSON.stringify(st)); st.touched = was; return { st, h }; }
+  const DM = () => window.DriveMedia && window.DriveMedia.can && window.DriveMedia.can() ? window.DriveMedia : null;   // photos, videos, recordings (drive-media.js)
+  function mineNow(med) { const st = syncState(+localStorage.getItem('dp.touched') || 0), was = st.touched; delete st.touched; const media = med ? DM().index() : undefined, h = hash(JSON.stringify(st) + (media ? JSON.stringify(media) : '')); st.touched = was; return { st, h, media }; }
 
   /* One round: read what is new, merge it, write my own file if it says something new.
      push: only the writing half, for when the person is typing (a merge redraws the screen). */
   function* round(o) {
     let files = null, mine = null, newer = false, fix = false;
+    const med = DM() ? yield { op: 'media' } : false;   // is the photos' part ready? (false: this browser cannot store it now)
+    if (stopped()) return 'off';
+    if (med && S().blind) patch({ blind: false, seen: {}, pulled: false });   // it was not, once: read everything again
     if (!(o && o.push)) {
       files = yield { op: 'list' };
       if (stopped()) return 'off';
@@ -86,7 +91,11 @@
       while (q.length) {
         const f = q.shift(), text = yield { op: 'get', id: f.id };
         if (stopped()) return 'off';
-        const r = take(text);
+        const got = {}, r = take(text, got);
+        if (r === 'ok') {
+          if (got.media.length) { if (med) { yield { op: 'keep', list: got.media }; if (stopped()) return 'off'; } else patch({ blind: true }); }
+          sawUp(got.saw);
+        }
         if (r === 'full') throw bad('full');
         if (r === 'newer') newer = true;
         if (r === 'bad' && f.dev === S().dev) fix = true;   // my own file is damaged: write it again
@@ -99,12 +108,12 @@
       mine = p.mine[S().dev] || null;
     } else if (!S().pulled) return 'wait';   // a new device reads before it writes anything
     flushAutosave();
-    const s = S(), me = mineNow();
-    const saw = {}; Object.keys(s.seen || {}).filter(d => d !== s.dev && (!files || files.some(f => f.dev === d))).sort((a, b) => s.seen[b] - s.seen[a]).slice(0, SAW_MAX).forEach(d => { saw[d] = s.seen[d]; });
+    const s = S(), me = mineNow(med);
+    const saw = {}; if (!s.blind) Object.keys(s.seen || {}).filter(d => d !== s.dev && (!files || files.some(f => f.dev === d))).sort((a, b) => s.seen[b] - s.seen[a]).slice(0, SAW_MAX).forEach(d => { saw[d] = s.seen[d]; });
     if (me.h !== s.hash || (files && !mine) || fix) {
       const t = Math.max(Date.now(), (s.t || 0) + 1, ((s.seen || {})[s.dev] || 0) + 1, mine ? mine.t + 1 : 0);
       if (!+me.st.touched) { me.st.touched = Date.now(); safeSet('dp.touched', String(me.st.touched)); }
-      const r = yield { op: 'put', id: files ? mine && mine.id : s.file, t, saw, text: JSON.stringify({ app: 'daylog', fmt: FMT, v: APP_VERSION, dev: s.dev, name: s.name, t, saw, state: me.st }) };
+      const r = yield { op: 'put', id: files ? mine && mine.id : s.file, t, saw, text: JSON.stringify({ app: 'daylog', fmt: FMT, v: APP_VERSION, dev: s.dev, name: s.name, t, saw, state: me.st, media: me.media }) };
       if (stopped()) return 'off';
       patch({ t, hash: me.h, file: r && r.id || s.file }); sawUp({ [s.dev]: t });
       const old = (files || []).filter(f => f.dev === s.dev && f.id !== S().file && f.t < t);
@@ -162,6 +171,7 @@
       const j = await r.json().catch(() => null), e = j && j.error || {}, why = (e.errors && e.errors[0] && e.errors[0].reason) || e.status || '';
       if (r.status === 401) { dropToken(); throw bad('tap'); }
       if (r.status === 404 || r.status === 410) throw bad('gone');
+      if (r.status === 409) throw bad('exists');
       if (/storageQuota/i.test(why)) throw bad('driveFull');
       if ((r.status === 429 || r.status >= 500 || /rateLimit|RESOURCE_EXHAUSTED/i.test(why)) && n < 4) { await nap(Math.min(32000, 1000 * 2 ** n + Math.random() * 1000)); continue; }
       throw bad(r.status === 403 ? 'refused' : 'http', r.status + ' ' + why);
@@ -188,14 +198,15 @@
     async list() {
       const all = []; let page = '';
       do {
-        const j = await api('GET', API + '/files?' + q(Object.assign({ q: `trashed=false and (${kind('state')} or ${kind('sheet')} or ${kind('root')})`, spaces: 'drive', pageSize: '200',
+        const j = await api('GET', API + '/files?' + q(Object.assign({ q: `trashed=false and (${kind('state')} or ${kind('sheet')} or ${kind('root')} or ${kind('dir')})`, spaces: 'drive', pageSize: '200',
           fields: 'nextPageToken,files(id,name,createdTime,webViewLink,properties)' }, page ? { pageToken: page } : {})));
         all.push(...(j.files || [])); page = j.nextPageToken || '';
       } while (page);
       // two devices connecting in the same second can make two folders or two Sheets: everybody uses the oldest
       const first = k => all.filter(f => (f.properties || {}).dl === k).sort((a, b) => a.createdTime < b.createdTime ? -1 : 1)[0] || null;
       sheetFile = first('sheet');
-      patch({ root: (first('root') || {}).id || '', sheet: (sheetFile || {}).id || '' });
+      const dirs = {}; all.filter(f => (f.properties || {}).dl === 'dir').sort((a, b) => a.createdTime < b.createdTime ? 1 : -1).forEach(f => { dirs[f.properties.k] = f.id; });
+      patch({ root: (first('root') || {}).id || '', sheet: (sheetFile || {}).id || '', dirs });
       return all.filter(f => (f.properties || {}).dl === 'state').map(f => ({ id: f.id, dev: f.properties.dev, t: parseInt(f.properties.t, 36) || 0, saw: sawIn(f.properties) }));
     },
     async get(o) {
@@ -219,6 +230,8 @@
       try { return await send(null); }   // the file was deleted by hand…
       catch (e) { if (e.why !== 'gone') throw e; patch({ root: '' }); return send(null); }   // …and the folder with it
     },
+    media: () => DM().prepare().catch(e => { reportCrash('drive media: ' + (e && e.message || e), 'prepare'); return false; }),
+    keep: o => DM().keep(o.list),
     mark: o => api('PATCH', `${API}/files/${o.id}?fields=id`, { json: { properties: sawOut(o.saw) } }),
     async drop(o) { for (const id of o.ids) await api('PATCH', `${API}/files/${id}?fields=id`, { json: { trashed: true } }).catch(() => {}); },
   };
@@ -271,6 +284,7 @@
         return Object.keys(Object.assign({}, dn, lg)).filter(k => dn[k] || lg[k]).map(k => [d, exName(k.split('/').pop()), val(!!dn[k]), val(lg[k])]); }))],
       ['Goals', listTab(DBgoals(), [])],
       ['Life chapters', listTab(chList(), [])],
+      ['Photos and recordings', DM() ? DM().sheetRows() : []],
     ];
     return out.filter(t => t[1].length > 1).map(([name, rows]) => ({ name, rows, id: 7100 + out.findIndex(x => x[0] === name) + 1 }));
   }
@@ -345,6 +359,7 @@
         const r = await lock(() => play(round(o)));
         if (r !== 'off' && !o.push) { try { await writeSheet(!!o.now); } catch (e) { if (e.why !== 'gone' && e.why !== 'refused') throw e; patch({ sheet: '' }); } }
         if (r !== 'off') patch({ ok: Date.now(), err: r === 'newer' ? 'newer' : '' });
+        if (r !== 'off' && DM()) { if (o.now && DM().counts()) DM()._t.core().retry(); setTimeout(() => DM().kick(), 50); }   // the files go on their own, after this
         return r;
       } catch (e) {
         const why = e && e.why || 'bug';
@@ -363,6 +378,7 @@
   function start() {
     if (!on()) return;
     if (!native()) gis().catch(() => {});
+    if (DM()) DM().prepare().catch(() => {});   // what is only in Drive shows at once, signed in or not
     setTimeout(() => run(), 1200);
   }
   document.addEventListener('visibilitychange', () => {
@@ -397,7 +413,7 @@
     return r;
   }
   /* Only this device forgets. The pass is not taken back at Google: that would sign out every other device too. */
-  function disconnect() { clearTimeout(timer); timer = null; localStorage.removeItem(KEY); dropToken(); sheetFile = null; paint(); }
+  function disconnect() { clearTimeout(timer); timer = null; localStorage.removeItem(KEY); dropToken(); sheetFile = null; if (DM()) DM().off(); paint(); }
   /* After a restore from a backup file the copy here is older than what was merged: read everything again. */
   function reread() { if (on()) { patch({ seen: {}, pulled: false }); changed(); } }
   async function erase() {
@@ -429,12 +445,11 @@
     const what = `<details class="sync-what"><summary>Exactly what gets sent, and where</summary><div class="hint">
         <p><b>It goes to your own Google Drive.</b> Daylog has no server and no account, and the person who built it cannot see your files.</p>
         <p><b>Daylog can only see the files it made.</b> Not your documents, not your photos, nothing else in the Drive.</p>
-        <p><b>Sent:</b> your days, habits, journal, tasks, notes, plans, projects, calendar, time blocks, gym log, money, meals, goals and app settings.</p>
-        <p><b>Not sent yet:</b> photos, videos and voice notes. They come in a later version.</p>
-        <p><b>Never sent:</b> Health Connect readings, trips, screen time by app and your App lock.</p>
+        <p><b>Sent:</b> your days, habits, journal, tasks, notes, plans, projects, calendar, time blocks, gym log, money, meals, goals and app settings, and your photos, videos, voice notes and recordings.</p>
+        <p><b>Never sent:</b> Health Connect readings, trips, screen time by app, letters to yourself, your Focus photo and your App lock.</p>
         <p><b>To stop:</b> Disconnect. To take Daylog’s permission away for good, open <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener">your Google Account’s connections</a>.</p></div></details>`;
     if (!s.on) return `<div class="card"><h2>Google Drive <span class="hint">testing</span></h2>
-      <p class="hint" style="margin-bottom:11px">Keep your Daylog in your own Google Drive and use it on all your devices. Daylog makes a folder with a Google Sheet you can read, and keeps it up to date.</p>
+      <p class="hint" style="margin-bottom:11px">Keep your Daylog in your own Google Drive and use it on all your devices. Daylog makes a folder with a Google Sheet you can read and your photos, videos and recordings, and keeps it up to date.</p>
       <div class="btn-row"><button class="btn btn-primary" id="drv-connect">Connect Google Drive</button></div>${what}</div>`;
     const tap = st === 'tap';
     return `<div class="card" id="drv-card"><h2>Google Drive <span class="hint">${tap ? 'needs a tap' : 'connected ●'}</span></h2>
@@ -445,8 +460,9 @@
         ${s.root ? `<a class="btn btn-ghost btn-sm" style="text-decoration:none" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/${encodeURIComponent(s.root)}">Open the folder</a>` : ''}</div>
       <p class="hint" style="margin-top:9px">Connect the same account on your other devices to see the same Daylog there. When two devices changed the same thing, the newer change wins; everything else is kept from both.</p>
       ${what}
-      <div class="btn-row" style="margin-top:9px"><button class="btn btn-ghost btn-sm" id="drv-off">Disconnect</button><button class="btn btn-ghost btn-sm" id="drv-erase">Delete the copy in Drive</button></div></div>`;
+      <div class="btn-row" style="margin-top:9px"><button class="btn btn-ghost btn-sm" id="drv-off">Disconnect</button><button class="btn btn-ghost btn-sm" id="drv-erase">Delete the copy in Drive</button></div></div>${DM() ? DM().cardHTML() : ''}`;
   }
+  function paintMedia(all) { const l = document.getElementById('drv-mline'); if (all) renderSettingsIfShown(); else if (l && DM()) { const h = DM().status(); if (h && l.innerHTML !== h) l.innerHTML = h; } if (DM()) DM().paintGets(); }
   let lastPaint = '';
   function paint() {
     const now = state() + '|' + on(); const l = document.getElementById('drv-line'), r = document.getElementById('drv-row');
@@ -463,6 +479,6 @@
   });
   function tapSync() { return token() || plugin() ? run({ now: true }).then(r => { toast(r === 'sent' || r === 'same' ? 'Synced with your Google Drive ✅' : msg(r), !(r === 'sent' || r === 'same')); return r; }) : connect(); }
 
-  window.Drive = { on, pulled: () => !!S().pulled, changed, start, run, connect, disconnect, reread, tapSync, state, rowHTML, labsRow, cardHTML, offered,
-    _t: { round, toRead, take, tabs, sheetReqs, listTab, hash, io, writeSheet, S, patch, keepToken, KEY, FMT, SAW_MAX } };
+  window.Drive = { on, pulled: () => !!S().pulled, changed, start, run, connect, disconnect, reread, tapSync, state, rowHTML, labsRow, cardHTML, offered, thing,
+    _t: { round, toRead, take, tabs, sheetReqs, listTab, hash, io, writeSheet, S, patch, keepToken, KEY, FMT, SAW_MAX, api, bad, token, nap, root, ask, plugin, msg, paintMedia, API, UP, q } };
 })();
