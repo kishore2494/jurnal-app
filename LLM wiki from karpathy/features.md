@@ -347,8 +347,14 @@ block "New version" at the end of styles.css. Evidence and numbers: `~/Documents
   `~/Documents/p/daylog/docs/retention/driver/` (`persona.mjs`, `summarize.mjs`, `styles-shot.mjs`, results JSON;
   not in the repo). Move it into `tools/` (and the README) if it should run in CI.
 
+## Google Drive sync — Settings ▸ Labs (built 2026-12-26, invisible until a Google client id is set)
+`drive.js`, stores `dp.drive`, `dp.driveTok`, `dp.driveClient`, `dp.labsDrive` (none in a backup file, none synced). One tap makes a Daylog folder in the
+person's own Drive with a Sheet to read and one sync file per device. It replaces the Sheet script on a device that connects (one sync at a time).
+Everything else (rules, limits, tests, what is still missing) is in [drive-sync-plan.md](drive-sync-plan.md).
+
 ## Desk — the computer and big-tablet layout (built 2026-12-26 for v307)
-Kishore chose the browser-installed web app for computers (no Play, no Windows store, no Tauri). The WINDOW picks the shape, live:
+Kishore chose the browser-installed web app for computers (no Play, no Windows store, no Tauri). The rule for every app, now and later, is in
+architecture.md ▸ "Every app is a shell". The WINDOW picks the shape, live:
 
 | Window | Shape |
 |---|---|

@@ -1998,7 +1998,7 @@
   // ---- Custom goals ----
   const gSnapG = localStorage.getItem('dp.goals'), gSnapE2 = localStorage.getItem('dp.entries');
   ok('goals join BACKUP_KEYS', BACKUP_KEYS.includes('goals'));
-  ok('goals reach the sync payload', /goals: DBgoals\(\)/.test(pushState.toString()));
+  ok('goals reach the sync payload', JSON.stringify(syncState(1).goals) === JSON.stringify(DBgoals()) && /syncState\(/.test(pushState.toString()));
   ok('goals sync item by item', LIST_SYNC.includes('goals') && /listSave\('dp\.goals'/.test(saveGoals.toString()));
   ok('nine measures offered free', GOAL_METRICS.length === 9, GOAL_METRICS.length);
   ok('three timeframes offered', Object.keys(GOAL_PERIODS).length === 3);
@@ -9003,6 +9003,72 @@
     ok('desk: Esc and Back close its dialog', (() => { Desk.install(); const d = document.getElementById('dk-sheet'), open = d && d.classList.contains('on'); handleBack(); return open && !d.classList.contains('on'); })());
     const st0 = settingsPage; settingsPage = null; renderSettings(); ok('desk: Settings offers Install in a browser', !!document.getElementById('set-install')); settingsPage = st0;
     ok('desk: the browser note about a resize loop is not a crash', (() => { const n = (safeParse(localStorage.getItem('dp.errlog'), []) || []).length; window.dispatchEvent(new ErrorEvent('error', { message: 'ResizeObserver loop completed with undelivered notifications.' })); return (safeParse(localStorage.getItem('dp.errlog'), []) || []).length === n && !document.getElementById('crash-reload'); })());
+  })();
+
+  /* ---------- Google Drive sync (drive.js). The merge itself is proved by tools/check-sync-fuzz.mjs; here: the rules around it ---------- */
+  (function () {
+    const T = Drive._t, KEYS = ['dp.drive', 'dp.driveTok', 'dp.driveClient', 'dp.labsDrive', 'dp.touched'], was = KEYS.map(k => localStorage.getItem(k));
+    const put = o => localStorage.setItem('dp.drive', JSON.stringify(o)), f = (dev, t, saw) => ({ id: 'f' + dev + t, dev, t, saw: saw || {} });
+    const row = () => 'ROW', keep = (o) => T.toRead(o.files, o.seen || {}).read.map(x => x.dev + x.t).join();
+    try {
+      KEYS.forEach(k => localStorage.removeItem(k));
+      ok('drive: nothing about it shows until the person asks for it', !Drive.on() && !Drive.offered() && Drive.rowHTML(row) === '' && Drive.state() === 'off');
+      localStorage.setItem('dp.driveClient', 'test'); localStorage.setItem('dp.labsDrive', '1');
+      ok('drive: the Labs switch adds the row under Your data', Drive.offered() && Drive.rowHTML(row) === 'ROW' && /set-labs-drive/.test(Drive.labsRow()));
+      window.Capacitor = Object.assign({}, window.Capacitor, { isNativePlatform: () => true }); const plug = window.Capacitor.Plugins; window.Capacitor.Plugins = {};
+      ok('drive: the Play app shows nothing before a build that has Google’s Android sign-in', !Drive.offered() && Drive.labsRow() === '');
+      window.Capacitor.Plugins = plug; delete window.Capacitor.isNativePlatform; if (!plug) delete window.Capacitor;
+
+      // which files to read
+      ok('drive: reads only what is new here, oldest first', keep({ files: [f('a', 5), f('b', 9), f('c', 7)], seen: { c: 7 } }) === 'a5,b9');
+      ok('drive: a file a newer one already merged is skipped', keep({ files: [f('a', 5), f('b', 9, { a: 5 })] }) === 'b9');
+      ok('drive: …but not when it was written again after that', keep({ files: [f('a', 6), f('b', 9, { a: 5 })] }) === 'a6,b9');
+      ok('drive: two files that name each other are never both skipped', keep({ files: [f('a', 9, { b: 9 }), f('b', 9, { a: 9 })] }) === 'a9');
+      ok('drive: of two copies by one device the newer counts; a file without a number is left alone', keep({ files: [f('a', 5), f('a', 8), f('b', 0), { id: 'x' }] }) === 'a8');
+
+      // merging one file
+      const seen = () => T.S().seen || {}, good = o => JSON.stringify(Object.assign({ app: 'daylog', fmt: T.FMT, dev: 'b', t: 50, saw: { c: 40 }, state: syncState(1) }, o));
+      put({ on: true, dev: 'a', name: 'x' });
+      ok('drive: a deleted, damaged or foreign file is refused and not counted as read', T.take(null) === 'gone' && T.take('{"app":"day') === 'bad' && T.take('null') === 'bad' && T.take(good({ app: 'other' })) === 'bad' && T.take(good({ state: null })) === 'bad' && !seen().b);
+      ok('drive: a file from a newer Daylog is refused, not half read', T.take(good({ fmt: T.FMT + 1 })) === 'newer' && !seen().b);
+      { const real = window.applyRemoteState; window.applyRemoteState = () => { _setFails++; };
+        ok('drive: a merge that a full storage swallowed does not count as read', T.take(good()) === 'full' && !seen().b); window.applyRemoteState = real; }
+      ok('drive: a good file counts, with everything it had merged itself', T.take(good()) === 'ok' && seen().b === 50 && seen().c === 40);
+      T.take(good({ t: 30, saw: { c: 10 } })); ok('drive: what was read never goes backwards', seen().b === 50 && seen().c === 40);
+
+      // one round
+      put({ on: true, dev: 'a', name: 'x' });
+      { const g = T.round({ push: true }), r = g.next(); ok('drive: a new device never writes before it has read', r.done && r.value === 'wait'); }
+      let g = T.round({}), r = g.next(); ok('drive: a round starts by asking what is there', r.value.op === 'list' && !Drive.pulled());
+      r = g.next([]); const sent = r.value, body = JSON.parse(sent.text);
+      ok('drive: an empty Drive gets this device’s file, marked as its own', sent.op === 'put' && !sent.id && body.dev === 'a' && body.t === sent.t && body.app === 'daylog' && body.state.touched > 0);
+      ok('drive: health readings, trips and the App lock are not in it', !/"dp\.(auto|trips|lock|hcsleep|drive)/.test(sent.text) && !['auto', 'trips', 'lock'].some(k => k in body.state), Object.keys(body.state));
+      r = g.next({ id: 'mine' }); ok('drive: the file is remembered once Drive has it', r.done && r.value === 'sent' && T.S().file === 'mine' && T.S().hash);
+      const mineF = () => ({ id: 'mine', dev: 'a', t: T.S().t, saw: {} });
+      g = T.round({}); g.next(); r = g.next([mineF()]); ok('drive: nothing new, nothing written', r.done && r.value === 'same');
+      g = T.round({}); g.next(); r = g.next([]); ok('drive: a file deleted by hand is written again', !r.done && r.value.op === 'put');
+      put(Object.assign(T.S(), { seen: {} })); g = T.round({}); g.next(); r = g.next([mineF()]); const asks = r.value.op; r = g.next('not json');
+      ok('drive: its own damaged file is written again', asks === 'get' && !r.done && r.value.op === 'put' && r.value.t > mineF().t);
+      g = T.round({}); g.next(); Drive.disconnect(); r = g.next([]); ok('drive: Disconnect in the middle of a sync stops it before anything is written', r.done && r.value === 'off');
+
+      // the Sheet
+      const lt = T.listTab([{ id: 'q', text: '=1+1', done: true, tags: ['x', 'y'], extra: 'z' }, { text: 'b'.repeat(60000), done: false }], ['text', 'done']);
+      ok('drive sheet: named columns first, then what else is filled in; no internal ids', lt[0].join() === 'text,done,tags,extra' && lt[1].join() === '=1+1,Yes,x, y,z', lt[0]);
+      ok('drive sheet: a very long text fits a cell', lt[2][0].length <= 50000);
+      const req = T.sheetReqs([{ sheetId: 0, title: 'Money' }, { sheetId: 7102, title: 'Zeit' }], [{ id: 7109, name: 'Money', rows: lt }, { id: 7102, name: 'Time', rows: [['date'], ['2026-01-01']] }]);
+      ok('drive sheet: a tab the person made is never touched, not even one with the same name', !/"sheetId":0\b/.test(JSON.stringify(req)) && req[0].addSheet.properties.title === 'Money (Daylog)');
+      ok('drive sheet: a tab they renamed keeps their name', !req.some(x => x.addSheet && x.addSheet.properties.sheetId === 7102) && !/"title":"Time"/.test(JSON.stringify(req)));
+      ok('drive sheet: text goes in as text, so nothing in a journal can turn into a formula', /"stringValue":"=1\+1"/.test(JSON.stringify(req)) && !/formulaValue/.test(JSON.stringify(req)));
+      const tabs = T.tabs(); ok('drive sheet: every tab has its own fixed number', new Set(tabs.map(x => x.id)).size === tabs.length && tabs.every(x => x.id > 7100 && x.id < 7200));
+
+      // the rest of the app
+      put({ on: true, dev: 'a', name: 'x', pulled: true, seen: { b: 9 }, t: 5 }); Drive.reread();
+      ok('drive: after a restore everything is read again before anything is written', !Drive.pulled() && !seen().b);
+      ok('drive: needs a tap when Google’s pass has run out', Drive.state() === 'tap' && /Tap to sync/.test(Drive.cardHTML()) && !/connected ●/.test(Drive.cardHTML()));
+      T.keepToken('p', 3600); ok('drive: …and is fine with a new one', Drive.state() === 'ok');
+      ok('drive: the connection and the pass are never in a backup file', !/dp\.drive/.test(JSON.stringify(backupBlob())));
+    } catch (e) { fail++; R.push('FAIL the Drive tests threw: ' + (e && e.stack || e)); }
+    finally { Drive.disconnect(); KEYS.forEach((k, i) => { if (was[i] != null) localStorage.setItem(k, was[i]); else localStorage.removeItem(k); }); }
   })();
 
   if (snapshot != null) localStorage.setItem('dp.tasks', snapshot); else localStorage.removeItem('dp.tasks');

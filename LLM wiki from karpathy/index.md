@@ -8,7 +8,7 @@ One-line catalog of every page. Start here.
 - **[gotchas.md](gotchas.md)** — hard-won lessons and traps (MIUI, emoji, push auth, keystore, full-screen-intent policy, cache bumps, shared emulator…).
 - **[play-store.md](play-store.md)** — Play Store launch status, listing, policy notes, and the exact remaining steps.
 - **[roadmap.md](roadmap.md)** — decided-but-not-built work (Google sign-in + Cloudflare blob sync, pay-what-you-want sub, foreground service, feedback endpoint) and open questions.
-- [drive-sync-plan.md](drive-sync-plan.md) — plan (nothing built): one-tap Google Drive sync that makes the Sheet and keeps photos, videos and recordings; what Google allows, the steps
+- [drive-sync-plan.md](drive-sync-plan.md) — one-tap Google Drive sync: what is built (step 1, web, not switched on), what Google allows, what is still plan (native sign-in, photos, videos, recordings)
 - **[on-device-ai-plan.md](on-device-ai-plan.md)** — plan only, nothing built: small AI models that run on the phone (which, how big, what for, how to fine-tune for free, when to stop).
 - **[schema.md](schema.md)** — the rules this wiki follows (ingest / query / lint).
 - **[log.md](log.md)** — reverse-chronological timeline of changes and decisions.

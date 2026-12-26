@@ -152,6 +152,10 @@ backup, which is why adding a store means editing that list.
 Plus `google-apps-script/Code.gs` if it needs a human-readable Sheet tab.
 
 ## Multi-device sync (optional)
+Two carriers for the same state, one at a time per device: the Google Sheet script (below) and Google Drive (`drive.js`, see drive-sync-plan.md, in testing).
+`syncState(touched)` builds the state, `applyRemoteState()` merges it, `syncOn()` says whether either is on. A new store that should sync goes into
+`syncState` and then travels with both.
+
 The Google Sheet **link is the login**. `google-apps-script/Code.gs` is a Web App (Execute as Me, access Anyone). Full-state snapshot chunked into a hidden `_State` tab (cut by `cut_()` only where neither side is a character Sheets changes — see gotchas); pulled via **JSONP** (`pullState`) to dodge CORS; pushed via `no-cors` POST (`pushState`, debounced 1.2s). Readable tabs also written: `Log`, `Time Log`, `Events`, `Articles`, `Notes`, `Reminders`, `Feedback`. **When Code.gs changes, the user must re-paste it and redeploy a new version** — the Sheet's Log columns are FIXED, so brand-new custom fields sync between devices but don't auto-create Sheet columns.
 
 ### Day fields other screens fill in, and the time summary (v257, v263)
@@ -214,6 +218,13 @@ The Google Sheet **link is the login**. `google-apps-script/Code.gs` is a Web Ap
   merge threw — logged to `dp.errlog`) or `timeout` (`PULL_WAIT`, 30 s). `syncFailMsg(why)`
   is the user wording. While a pull is open (`_pullsOpen`), a bare "Script error." does not
   raise the crash sheet — it is the pull's failure. A failed Sync now does not push.
+
+## Every app is a shell (rule from Kishore, 2026-12-26)
+Android, Windows, Mac, Linux and any later app work the same way: the app on the device is only a capsule, and its whole interface comes from the live
+web app. So one web deploy updates every platform, and no screen is ever built twice.
+- **Android:** the Capacitor shell below. Native code only for what a web page cannot do (alarms, Health Connect, billing …).
+- **Windows, Mac, Linux:** the web app installed from the browser (features.md ▸ Desk). It already works this way.
+- If a computer ever needs its own installer, it must be a thin window that opens the live address, never a bundled copy of the interface.
 
 ## Native shell (Android)
 Two wrappers exist; **Capacitor is current**:

@@ -78,7 +78,19 @@
    that check is redundant here; not covered: plans (planItems), the other LIST_SYNC stores, the
    settings-like stores, older-app (unstamped) states and restores.
 
-   Config (window.__syncFuzz): { seed, seeds, trace, strict, shrink }. Returns
+   Drive mode ({ drive: true }, MODE=drive)
+   -----------------------------------------
+   The same phones, edits and invariants, but the transport is Google Drive (drive.js): every phone writes its
+   own file and reads the others'. The REAL round() runs; it is a generator, so this file answers its requests
+   from a pretend Drive and can stop it half way, let other phones act, and go on. The network ops mean:
+     pull       a whole round;   flush   only the writing half (what the app does while somebody types)
+     pullStart  a round that stops after 1–3 answers;   pullEnd   …and goes on, after whatever happened since
+     stale      a round that fails at some request; half the time the request was carried out and only the reply was lost
+     lag        somebody deletes one of the files by hand;   deliver   the next list a phone gets is an old one
+   Two more checks at the end: a phone that connects only now ends up with the same data as the others although it
+   skips the files others have already merged (new-phone), and every file in Drive is one the others can read.
+
+   Config (window.__syncFuzz): { seed, seeds, trace, strict, shrink, drive }. Returns
    { seeds, ops, pushes, fails: [...], known: {...}, ms }. */
 (function () {
   const cfg = Object.assign({ seed: 1, seeds: 50, trace: false, strict: false, shrink: true }, window.__syncFuzz || {});
@@ -132,10 +144,59 @@
   const held = () => { const o = {}; dpKeys().forEach(k => { o[k] = localStorage.getItem(k); }); return o; };
   const load = (o) => { dpKeys().forEach(k => localStorage.removeItem(k)); Object.keys(o).forEach(k => localStorage.setItem(k, o[k])); };
   let base = null;
-  function fresh() {
+  /* ---------------- the pretend Drive ---------------- */
+  const DR = { files: new Map(), n: 0, old: null, stale: false };
+  const drv = () => Drive._t;
+  const listing = () => [...DR.files.values()].map(f => ({ id: f.id, dev: f.dev, t: f.t, saw: Object.assign({}, f.saw) }));
+  const lost = why => Object.assign(new Error('drive: ' + why), { why });
+  function answer(q) {
+    if (!phones[cur].online) throw lost('offline');
+    if (q.op === 'list') { const now = listing(); const out = DR.stale && DR.old ? DR.old : now; DR.stale = false; DR.old = now; return out; }
+    if (q.op === 'get') { const f = DR.files.get(q.id); return f ? f.text : null; }
+    if (q.op === 'put') {
+      const r = JSON.parse(q.text), id = q.id && DR.files.has(q.id) ? q.id : 'file' + (++DR.n);
+      DR.files.set(id, { id, dev: r.dev, t: q.t, saw: q.saw, text: q.text }); net.sent++; SHEET.hist.push(q.text); return { id };
+    }
+    if (q.op === 'mark') { const f = DR.files.get(q.id); if (!f) throw lost('gone'); Object.assign(f.saw, q.saw); return {}; }
+    if (q.op === 'drop') { q.ids.forEach(id => DR.files.delete(id)); return {}; }
+    throw new Error('unknown request ' + q.op);
+  }
+  /* Answer a round's requests: all of them, or `stop` of them (it is then kept on the phone), or fail at number `failAt`. */
+  function play(ph, stop, failAt, after, failOp) {
+    const g = ph.round; let n = 0, r = g.r;
+    while (!r.done) {
+      if (stop != null && n >= stop) { g.r = r; return 'paused at ' + r.value.op; }
+      let v, err = null;
+      try { if ((n === failAt && !after) || r.value.op === failOp) throw lost('offline'); v = answer(r.value); if (n === failAt) throw lost('offline'); } catch (e) { if (!e.why) throw e; err = e; }
+      n++;
+      const was = r.value, tl0 = new Map(DB.timelog().map(s => [s.id, JSON.stringify(s)]));
+      try { r = err ? g.gen.throw(err) : g.gen.next(v); } catch (e) { ph.round = null; if (e && e.why) return e.why; throw e; }
+      if (was.op === 'get' && v) {   // a block the merge itself closed is neither side's copy (see pullWith)
+        const rm = new Map(((JSON.parse(v).state || {}).timelog || []).filter(s => s && s.id).map(s => [s.id, JSON.stringify(s)]));
+        DB.timelog().forEach(s => { const j = JSON.stringify(s); if (j !== tl0.get(s.id) && j !== rm.get(s.id)) machine.add(s.id); });
+      }
+    }
+    ph.round = null; return r.value;
+  }
+  function startRound(ph, o) { const gen = drv().round(o); ph.round = { gen, r: gen.next() }; }
+  function wholeRound(o) { const ph = phones[cur]; if (ph.round) play(ph); startRound(ph, o); return play(ph); }
+  function execDrive(op, ph, P, r) {
+    switch (op.k) {
+      case 'pull': return P + 'round: ' + wholeRound();
+      case 'flush': return P + 'push round: ' + wholeRound({ push: true });
+      case 'pullStart': if (ph.round) play(ph); startRound(ph); return P + 'round starts, ' + play(ph, 1 + Math.floor(r[0] * 3));
+      case 'pullEnd': return P + (ph.round ? 'round goes on: ' + play(ph) : 'no round open');
+      case 'stale': { if (ph.round) play(ph); startRound(ph, r[2] < 0.3 ? { push: true } : {}); return P + 'round that fails (' + (r[1] < 0.5 ? 'only the reply is lost' : 'request lost') + '): ' + play(ph, null, Math.floor(r[0] * 4), r[1] < 0.5); }
+      case 'offline': ph.online = !ph.online; return op.p + (ph.online ? ' back online' : ' goes offline');
+      case 'lag': { const ids = [...DR.files.keys()]; if (!ids.length) return 'drive: nothing to delete'; const id = at(ids, r[0]), f = DR.files.get(id); DR.files.delete(id); return 'drive: ' + f.dev + "'s file deleted by hand"; }
+    }
+    return null;
+  }
+  function fresh(name) {
     const o = Object.assign({}, base);
     ['dp.touched', 'dp.listAt', 'dp.listDel', 'dp.timelogDel', 'dp.timelog', 'dp.entries', 'dp.gym', 'dp.gymAt', 'dp.tlDirty'].concat(STORES.map(s => 'dp.' + s)).forEach(k => delete o[k]);
-    const st = JSON.parse(o['dp.settings'] || '{}'); st.syncUrl = 'https://sheet.invalid/exec'; o['dp.settings'] = JSON.stringify(st);
+    const st = JSON.parse(o['dp.settings'] || '{}'); st.syncUrl = cfg.drive ? '' : 'https://sheet.invalid/exec'; o['dp.settings'] = JSON.stringify(st);
+    if (cfg.drive) o['dp.drive'] = JSON.stringify({ on: true, dev: name, name });
     return o;
   }
   /* Put the phone in hand down: its debounced push fires (it keeps living while we look at
@@ -272,6 +333,7 @@
   function exec(op) {
     const ph = phones[op.p], r = op.r;
     T += op.dt;
+    if (op.k === 'deliver' && cfg.drive) { DR.stale = true; return 'drive: the next list is an old one'; }
     if (op.k === 'deliver') {   // the network, not a phone
       if (!net.inflight.length) return 'net: nothing in flight';
       const [m] = net.inflight.splice(Math.floor(r[0] * net.inflight.length), 1);
@@ -283,6 +345,7 @@
     ph.lastT = T;
     if (ph.killed) { ph.killed = false; syncTimelogNow(); }   // reopened: visibilitychange → syncTimelog
     const P = op.p + (ph.online ? '' : '(off)') + ' ';
+    if (cfg.drive) { const d = execDrive(op, ph, P, r); if (d) return d; }
     switch (op.k) {
       case 'pull': return ph.online && SHEET.state ? P + pullWith(SHEET.state, 'pull') : P + 'pull (nothing to pull)';
       case 'pullStart': if (!ph.online || !SHEET.state) return P + 'pull-start (no reply)'; ph.pend = SHEET.state; return P + 'pull-start (reply = Sheet #' + SHEET.hist.length + ')';
@@ -368,6 +431,7 @@
   /* What this phone would push, section by section — the canonical state. Taken from a real
      pushState call that is captured instead of sent; dp.touched is put back. */
   function payload() {
+    if (cfg.drive) { const o = syncState(1); delete o.type; delete o.touched; return JSON.parse(JSON.stringify(o)); }
     const t = localStorage.getItem('dp.touched');
     net.capture = []; pushState(true); const out = net.capture.pop(); net.capture = null;
     if (t == null) localStorage.removeItem('dp.touched'); else localStorage.setItem('dp.touched', t);
@@ -375,9 +439,16 @@
     return out;
   }
   const short = s => { s = String(s); return s.length > 240 ? s.slice(0, 240) + '…' : s; };
+  /* Where two values first differ, for a failure somebody has to read. */
+  function where(a, b, path) {
+    if (canonJSON(a) === canonJSON(b)) return '';
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return (path || 'it') + ': ' + short(JSON.stringify(a)) + ' or ' + short(JSON.stringify(b));
+    return [...new Set([...Object.keys(a), ...Object.keys(b)])].map(k => where(a[k], b[k], (path ? path + '.' : '') + k)).filter(Boolean).slice(0, 3).join('; ');
+  }
   const fail = (inv, detail, extra) => fails.push(Object.assign({ inv, detail }, extra || {}));
   function finalSync() {
     PH.forEach(p => { phones[p].online = true; phones[p].lag = false; });
+    if (cfg.drive) return finalDrive();
     while (net.inflight.length) { const m = net.inflight.shift(); deliver(m.phone, m.body); trace.push('net: ' + m.phone + "'s held push lands"); }
     PH.forEach(p => { const ph = phones[p]; if (!ph.pend) return; T += 3; use(p); const t = ph.pend; ph.pend = null; trace.push(p + ' ' + pullWith(t, 'pull-end (late reply)')); });
     PH.forEach(p => { if (phones[p].killed) { use(p); phones[p].killed = false; syncTimelogNow(); } });
@@ -403,15 +474,63 @@
     });
     return rounds;
   }
+  function finalDrive() {
+    DR.stale = false;
+    skipCheck();
+    // the last thing every phone did was a save that never arrived: the next round must notice
+    PH.forEach(p => { T += 3; use(p); if (phones[p].round) play(phones[p]); startRound(phones[p]); trace.push(p + ' round whose save is lost: ' + play(phones[p], null, null, false, 'put')); });
+    PH.forEach(p => { T += 3; use(p); if (phones[p].round) trace.push(p + ' open round goes on: ' + play(phones[p])); if (phones[p].killed) { phones[p].killed = false; syncTimelogNow(); } });
+    const lap = () => { const sent = net.sent; PH.forEach(p => { T += 5001; use(p); trace.push('  ' + p + ' round: ' + wholeRound()); park(); cur = null; }); return net.sent - sent; };
+    let rounds = 0, n = 1;
+    while (n && rounds < MAX_ROUNDS) { rounds++; n = lap(); trace.push('lap ' + rounds + ': ' + n + ' file(s) written'); }
+    if (n) fail('settle', 'still writing after ' + MAX_ROUNDS + ' laps with no edits in between');
+    const snaps = {}; PH.forEach(p => { snaps[p] = Object.assign({}, phones[p].ls); });
+    if (lap()) fail('quiet', 'a lap that brought nothing new wrote a file');
+    PH.forEach(p => { const a = snaps[p], b = phones[p].ls, ks = Object.keys(Object.assign({}, a, b)).filter(k => a[k] !== b[k]); if (ks.length) fail('quiet', p + ' changed in a lap that brought nothing new: ' + ks.join(', ')); });
+    const per = {}; DR.files.forEach(f => { per[f.dev] = (per[f.dev] || 0) + 1; });
+    if (PH.some(p => per[p] !== 1)) fail('files', 'one file per phone expected, Drive holds ' + JSON.stringify(per));
+    return rounds;
+  }
+  /* Skipping files must lose nothing. In the middle of things, before everybody is in step: a phone that skips the files
+     others say they have merged must hold the same things as one that reads every file. */
+  function skipCheck() {
+    if (!DR.files.size) return;
+    if (cur !== null) { park(); cur = null; }
+    const by = l => (Array.isArray(l) ? l.slice().sort((a, b) => (String(a.id) < String(b.id) ? -1 : 1)) : l);
+    const read = texts => {
+      phones.N = { ls: fresh('N'), dirty: [], skew: 29, online: true, lag: false, pend: null, round: null, lastT: 0, killed: false };
+      use('N'); texts.forEach(t => { const r = drv().take(t); if (r !== 'ok') fail('no-crash', 'a file in Drive could not be read: ' + r); });
+      const v = payload(), run = new Set(); DB.timelog().filter(s => s.end == null).forEach(s => segDays(s, run));
+      run.forEach(d => { const e = (v.entries || {})[d]; if (e) { delete e.timeSummary; delete e.autoAt; } });
+      dpKeys().forEach(k => localStorage.removeItem(k)); _tlDirty.clear(); cur = null; delete phones.N;
+      return v;
+    };
+    const files = listing().sort((a, b) => a.t - b.t), text = f => DR.files.get(f.id).text, keep = drv().toRead(files, {}).read;
+    const m = new Set(machine), some = read(keep.map(text)), all = read(files.map(text)); machine = m;
+    ['entries', 'tasks', 'notes', 'timelog', 'gym', 'habitcfg', 'intentcfg'].forEach(name => {
+      if (canonJSON(by(some[name])) !== canonJSON(by(all[name]))) fail('skip', 'reading ' + keep.length + ' of ' + files.length + ' files gives other ' + name + ' than reading all: ' + where(by(some[name]), by(all[name])), { section: name });
+    });
+  }
+  /* A phone that connects only now, with nothing on it, must end up holding what the others hold. */
+  function newPhone(want) {
+    const read = drv().toRead(listing(), {}).read.length;
+    phones.N = { ls: fresh('N'), dirty: [], skew: 9 * 3 + 2, online: true, lag: false, pend: null, round: null, lastT: 0, killed: false };
+    T += 5001; use('N'); trace.push('N connects: ' + wholeRound() + ' (read ' + read + ' of ' + (DR.files.size - 1) + ' files)');
+    const have = payload(), run = new Set(); DB.timelog().filter(s => s.end == null).forEach(s => segDays(s, run));
+    want = clone(want);   // a running timer's line says "so far", and N asks later than the others did
+    [have, want].forEach(v => run.forEach(d => { const e = (v.entries || {})[d]; if (e) { delete e.timeSummary; if (e.autoAt) { delete e.autoAt.timeSummary; if (!Object.keys(e.autoAt).length) delete e.autoAt; } } }));
+    SECTIONS.forEach(name => { const a = canonJSON(have[name] == null ? {} : have[name]), b = canonJSON(want[name] == null ? {} : want[name]); if (a !== b) fail('new-phone', 'a phone connecting now differs on ' + name + ': it holds ' + short(a) + ', the others ' + short(b) + ' — ' + where(have[name], want[name]), { section: name }); });
+  }
   function check(run) {
     const views = {};
     PH.forEach(p => { use(p); views[p] = payload(); });
     const sheet = SHEET.state ? JSON.parse(SHEET.state) : {};
+    if (cfg.drive) { newPhone(views[PH[0]]); }
     const norm = (name, v) => canonJSON(v == null ? (['tasks', 'notes', 'timelog'].includes(name) ? [] : {}) : v);
     SECTIONS.concat(STAMPS).forEach(name => {
       const vals = PH.map(p => norm(name, views[p][name]));
-      if (vals.some(v => v !== vals[0])) fail('converge', 'phones disagree on ' + name + ': ' + PH.map((p, i) => p + '=' + short(vals[i])).join(' | '), { section: name });
-      else if (!STAMPS.includes(name) && norm(name, sheet[name]) !== vals[0]) fail('converge', 'the Sheet differs from the phones on ' + name + ': sheet=' + short(norm(name, sheet[name])) + ' phones=' + short(vals[0]), { section: name });
+      if (vals.some(v => v !== vals[0])) fail('converge', 'phones disagree on ' + name + ': ' + PH.map((p, i) => p + '=' + short(vals[i])).join(' | ') + ' — ' + where(views[PH[0]][name], views[PH[vals.findIndex(v => v !== vals[0])]][name]), { section: name });
+      else if (!cfg.drive && !STAMPS.includes(name) && norm(name, sheet[name]) !== vals[0]) fail('converge', 'the Sheet differs from the phones on ' + name + ': sheet=' + short(norm(name, sheet[name])) + ' phones=' + short(vals[0]), { section: name });
     });
     PH.forEach(p => ['tasks', 'notes', 'timelog'].forEach(name => {
       const seen = new Set(), dup = new Set();
@@ -517,7 +636,7 @@
   function reset() {
     if (cur !== null) { park(); cur = null; }
     Object.keys(phones).forEach(k => delete phones[k]);
-    SHEET.state = null; SHEET.hist = []; SHEET.log = []; net.inflight = []; net.sent = 0; toasts = [];
+    DR.files.clear(); DR.n = 0; DR.old = null; DR.stale = false; SHEET.state = null; SHEET.hist = []; SHEET.log = []; net.inflight = []; net.sent = 0; toasts = [];
     truth = { list: { tasks: {}, notes: {} }, tl: {}, field: {}, habit: {}, hnote: {}, gym: {}, cfg: {}, saves: {}, vals: {} };
     machine = new Set(); trace = []; fails = []; ver = 0; killedDays = new Set();
     counters = { items: 0, blocks: 0, fields: 0, habits: 0, hnote: 0, gym: 0, cfg: 0, sums: 0, wo: 0 };
@@ -535,15 +654,18 @@
     saveDay(DAYS[2], en => { en.mood = 4; });
     persistGym(true, DAYS[1], { done: { [dkey('d1', EX[0])]: true }, log: {} });
     record(b, 'seed');
-    pushState(true);
-    PH.slice(1).forEach(p => { T += 3000; use(p); pullWith(SHEET.state, 'pull'); });
-    PH.forEach(p => { T += 3000; use(p); pullWith(SHEET.state, 'pull'); });
+    if (cfg.drive) for (let i = 0; i < 2; i++) PH.forEach(p => { T += 3000; use(p); wholeRound(); });
+    else {
+      pushState(true);
+      PH.slice(1).forEach(p => { T += 3000; use(p); pullWith(SHEET.state, 'pull'); });
+      PH.forEach(p => { T += 3000; use(p); pullWith(SHEET.state, 'pull'); });
+    }
     park(); cur = null;
   }
   function runOnce(run) {
     reset();
     PH = run.names.slice();
-    PH.forEach(p => { phones[p] = { ls: fresh(), dirty: [], skew: run.skew[p], online: true, lag: false, pend: null, lastT: 0, killed: false }; });
+    PH.forEach(p => { phones[p] = { ls: fresh(p), dirty: [], round: null, skew: run.skew[p], online: true, lag: false, pend: null, lastT: 0, killed: false }; });
     let rounds = 0;
     try {
       warmup();
@@ -595,6 +717,7 @@
     // The readable Sheet tabs and a few timers / native calls: not the sync, and a timer would fire
     // after this synchronous run, against whichever phone happens to be loaded.
     STUB.forEach(k => { saved[k] = window[k]; window[k] = () => {}; });
+    if (cfg.drive) { saved.changed = Drive.changed; Drive.changed = () => {}; }   // the 8 s wait before a round: here the ops decide when
     base = held();
     HK = HABITS.slice(0, 3).map(h => h.key);
     EX = Object.keys(WORKOUT_BY_ID).slice(0, 3);
@@ -625,6 +748,7 @@
     if (base) load(base);
     window.Date = saved.Date; window.fetch = saved.fetch; window.toast = saved.toast;
     STUB.forEach(k => { if (saved[k]) window[k] = saved[k]; });
+    if (saved.changed) Drive.changed = saved.changed;
     clearTimeout(pushTimer); _pushPending = null; _tlDirty.clear();
   }
   out.ms = RealDate.now() - t0;

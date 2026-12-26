@@ -288,9 +288,11 @@ document.addEventListener('click', (ev) => {
    localStorage can throw QuotaExceeded on long-term users (years of entries +
    images in notes). Writes go through this so a full disk warns the user instead
    of silently losing the save. */
+let _setFails = 0;   // writes that did not fit (drive.js: a merge that was not stored in full must not count as read)
 function safeSet(key, value) {
   try { localStorage.setItem(key, value); return true; }
   catch (e) {
+    _setFails++;
     try {
       const now = Date.now();
       if (now - (+localStorage.getItem('dp.quotaWarn') || 0) > 3600000) {
@@ -346,7 +348,7 @@ const CFG_SYNC = [['habitcfg', 'dp.habitcfg'], ['actcfg', 'dp.actcfg'], ['deepcf
 function cfgSave(store, value) {
   const prev = localStorage.getItem(store), next = JSON.stringify(value), ok = safeSet(store, next);
   const key = (CFG_SYNC.find(x => x[1] === store) || [])[0];
-  if (ok && key && prev !== next && DB.settings().syncUrl) { const at = listMeta('dp.cfgAt'); at[key] = Math.max(Date.now(), (+at[key] || 0) + 1); safeSet('dp.cfgAt', JSON.stringify(at)); }   // v281: max(now, last + 1), like the day fields, so a phone whose clock runs behind still stamps its edit newer
+  if (ok && key && prev !== next && syncOn()) { const at = listMeta('dp.cfgAt'); at[key] = Math.max(Date.now(), (+at[key] || 0) + 1); safeSet('dp.cfgAt', JSON.stringify(at)); }   // v281: max(now, last + 1), like the day fields, so a phone whose clock runs behind still stamps its edit newer
   return ok;
 }
 function listMetaSave(at, del) {
@@ -1607,37 +1609,46 @@ async function pisPush() {
    and merges rather than replaces: days and habits by date and habit, lists item by item
    (v253), so changes made on two devices both survive; the newer change wins per item. */
 let pushTimer;
+/* Is this device kept in step with others: by the Sheet script (a link in Settings) or by Google Drive (drive.js)? */
+function syncOn() { return !!DB.settings().syncUrl || !!(window.Drive && Drive.on()); }
 /* A link just set (onboarding restore or Settings) must be READ once before this phone writes
    to it: the Sheet's saveState_ replaces _State whole, so a fresh phone whose first pull timed out
    pushed its empty lists over the very data it came to restore (audit 3). Existing links never
    get the flag, so nothing changes for them. "Push all" is an explicit choice and clears it. */
 const PULL_FIRST = 'dp.pullFirst';
 function pullFirstSet(url) { if (url) safeSet(PULL_FIRST, url); else localStorage.removeItem(PULL_FIRST); }
+/* Everything that syncs, as one object: what goes to the Sheet's _State tab and into this device's file in Drive. */
+function syncState(touched) {
+  return { type: 'state', touched,
+    entries: DB.entries(), tasks: DB.tasks(), notes: DB.notes(), plans: DB.plans(), projects: DB.projects(),
+    reminders: DB.reminders(), gym: DB.gym(), exercises: DB.exercises(),
+    timelog: DB.timelog(), timeacts: DB.timeacts(), events: DB.events(),
+    docs: DB.docs(), habitcfg: habitCfg(), actcfg: actCfg(), deepcfg: deepCfg(), gymcfg: gymCfg(),
+    corecfg: coreCfg(), daycfg: gymDays(), gymgroups: gymGroups(), navcfg: navCfg(),
+    pomo: DB.pomo(), timebox: DB.timebox(), goals: DBgoals(), chapters: chList(),
+    /* Added after the first cut of the sync. NOT here on purpose: dp.health (Health
+       Connect readings never leave the phone — see the Data Safety note in Settings),
+       and dp.cardratio (a per-device preference, not data). */
+    projectnames: safeParse(localStorage.getItem('dp.pjnames'), {}),
+    finaccts: finAccts(), fintx: finTx(), finmarks: finMarks(),
+    finbudget: finBudgets(), fincats: safeParse(localStorage.getItem('dp.fincats'), []), finset: finSet(),
+    meals: mealPlan(), meallib: mealLib(), mealshop: mealShop(),
+    intentcfg: safeParse(localStorage.getItem('dp.intentcfg'), null) || undefined,   // absent until set here: a phone that never chose has no say
+    gapskip: safeParse(localStorage.getItem('dp.gapskip'), {}),
+    awards: safeParse(localStorage.getItem('dp.awards'), {}),
+    timelogDel: timelogDels(), listAt: listMeta('dp.listAt'), listDel: listMeta('dp.listDel'), gymAt: listMeta('dp.gymAt'), cfgAt: listMeta('dp.cfgAt') };
+}
 function pushState(now) {
-  const url = DB.settings().syncUrl; if (!url) return;
-  if (localStorage.getItem(PULL_FIRST) === url) return;
+  const url = DB.settings().syncUrl, dr = !!(window.Drive && Drive.on()); if (!url && !dr) return;
+  if (url && localStorage.getItem(PULL_FIRST) === url) return;
+  if (dr && !url && !Drive.pulled()) return;   // the same rule for Drive: a new device reads before anything here counts as newer
   const touched = Date.now();
   localStorage.setItem('dp.touched', String(touched));
+  if (dr) Drive.changed();
+  if (!url) return;
   clearTimeout(pushTimer);
   const send = () => {
-    const payload = { type: 'state', touched,
-      entries: DB.entries(), tasks: DB.tasks(), notes: DB.notes(), plans: DB.plans(), projects: DB.projects(),
-      reminders: DB.reminders(), gym: DB.gym(), exercises: DB.exercises(),
-      timelog: DB.timelog(), timeacts: DB.timeacts(), events: DB.events(),
-      docs: DB.docs(), habitcfg: habitCfg(), actcfg: actCfg(), deepcfg: deepCfg(), gymcfg: gymCfg(),
-      corecfg: coreCfg(), daycfg: gymDays(), gymgroups: gymGroups(), navcfg: navCfg(),
-      pomo: DB.pomo(), timebox: DB.timebox(), goals: DBgoals(), chapters: chList(),
-      /* Added after the first cut of the sync. NOT here on purpose: dp.health (Health
-         Connect readings never leave the phone — see the Data Safety note in Settings),
-         and dp.cardratio (a per-device preference, not data). */
-      projectnames: safeParse(localStorage.getItem('dp.pjnames'), {}),
-      finaccts: finAccts(), fintx: finTx(), finmarks: finMarks(),
-      finbudget: finBudgets(), fincats: safeParse(localStorage.getItem('dp.fincats'), []), finset: finSet(),
-      meals: mealPlan(), meallib: mealLib(), mealshop: mealShop(),
-      intentcfg: safeParse(localStorage.getItem('dp.intentcfg'), null) || undefined,   // absent until set here: a phone that never chose has no say
-      gapskip: safeParse(localStorage.getItem('dp.gapskip'), {}),
-      awards: safeParse(localStorage.getItem('dp.awards'), {}),
-      timelogDel: timelogDels(), listAt: listMeta('dp.listAt'), listDel: listMeta('dp.listDel'), gymAt: listMeta('dp.gymAt'), cfgAt: listMeta('dp.cfgAt') };
+    const payload = syncState(touched);
     _pushPending = null;
     fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) }).catch(() => {});
   };
@@ -2130,7 +2141,7 @@ function applyRemoteState(remote) {
     // re-sum each day whose blocks changed from the merged log (after reloadCfg, so activity names
     // that came down in this pull are used). Both phones then sum the same blocks to the same line,
     // so this settles instead of going back and forth.
-    if (tlDays && tlDays.size && DB.settings().syncUrl) updateTimeSummaries(tlDays);
+    if (tlDays && tlDays.size && syncOn()) updateTimeSummaries(tlDays);
     if (gymDays.length) gymRederive(gymDays);   // the same for the gym's count and list
     renderNav(); applyTheme();
     pushState(true);            // push the merged superset back so all devices converge
@@ -5849,10 +5860,9 @@ document.addEventListener('click', (ev) => {
    (e.g. "Work 6h 20m · Travel 1h 05m"). Debounced so rapid switches send once. */
 let timelogSyncTimer;
 function syncTimelog() { clearTimeout(timelogSyncTimer); timelogSyncTimer = setTimeout(syncTimelogNow, 1500); }
-function syncTimelogNow() {
-  const url = DB.settings().syncUrl; if (!url) { _tlDirty.clear(); localStorage.removeItem('dp.tlDirty'); return; }   // no Sheet: summaries are not kept
+/* The time log as rows, one per block and day (a block across midnight becomes two): a, b in ms. */
+function timelogRows() {
   const items = [];
-  const touchedDates = new Set();
   DB.timelog().forEach(s => {
     const running = s.end == null;
     const end = running ? Date.now() : s.end;
@@ -5862,16 +5872,19 @@ function syncTimelogNow() {
       const dayEnd = dayEndMs(dayStr);
       const b = Math.min(end, dayEnd);
       const act = actById(s.act);
-      items.push({ date: dayStr, activity: act.emoji + ' ' + act.name,
+      items.push({ date: dayStr, activity: act.emoji + ' ' + act.name, a, b,
         start: fmtClock(a), end: (running && b === end) ? 'running' : fmtClock(b),
         duration: fmtDur(b - a), hours: +((b - a) / 3600000).toFixed(2) });
-      touchedDates.add(dayStr);
       a = b;
     }
   });
-  items.sort((x, y) => x.date === y.date ? (x.start < y.start ? -1 : 1) : (x.date < y.date ? -1 : 1));
-  fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ type: 'timelog', items }) }).catch(() => {});
+  return items.sort((x, y) => x.date === y.date ? x.a - y.a : (x.date < y.date ? -1 : 1));
+}
+function syncTimelogNow() {
+  const url = DB.settings().syncUrl; if (!syncOn()) { _tlDirty.clear(); localStorage.removeItem('dp.tlDirty'); return; }   // no sync: summaries are not kept
+  const items = timelogRows(), touchedDates = new Set(items.map(r => r.date));
+  if (url) fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ type: 'timelog', items: items.map(({ a, b, ...r }) => r) }) }).catch(() => {});
   tlDirtyKept().forEach(d => touchedDates.add(d));                  // days left with no block at all,
   _tlDirty.forEach(d => touchedDates.add(d)); _tlDirty.clear();   // from before a kill or from now
   updateTimeSummaries(touchedDates);
@@ -5935,7 +5948,7 @@ function updateTimeSummaries(dates) {
       const en = ents[d];
       if (!en || !('timeSummary' in en)) return;
       delete en.timeSummary;
-      (en.autoAt = Object.assign({}, objOf(en.autoAt))).timeSummary = Date.now();
+      (en.autoAt = Object.assign({}, objOf(en.autoAt))).timeSummary = Math.max(Date.now(), (+objOf(en.autoAt).timeSummary || 0) + 1);   // as entryAutoSet: a clock that runs behind must not stamp this older than the line it removes
       changed.push(d);
       return;
     }
@@ -8121,14 +8134,17 @@ function docText(d) { return (d.blocks || []).filter(b => !isMediaBlk(b)).map(b 
 function isMediaBlk(b) { return !!b && (b.t === 'i' || b.t === 'v' || b.t === 'a'); }
 function mediaBlockType(kind) { return kind === 'video' ? 'v' : kind === 'voice' ? 'a' : 'i'; }
 let docsSyncTimer;
-function syncDocs() { clearTimeout(docsSyncTimer); docsSyncTimer = setTimeout(() => {
-  const url = DB.settings().syncUrl; if (!url) return;
-  const items = DB.docs().map(d => ({ title: d.title || 'Untitled', updated: (d.updated || '').slice(0, 10),
+/* Journal pages and memories as plain rows: a title, a date and the text. */
+function docsRows() {
+  return DB.docs().map(d => ({ title: d.title || 'Untitled', updated: (d.updated || '').slice(0, 10),
     text: (d.kind === 'memory' ? [memPropsLine(d)] : []).concat((d.blocks || []).map(b => b.t === 'i' ? '[photo' + (_media.get(b.mid) && _media.get(b.mid).caption ? ': ' + _media.get(b.mid).caption : '') + ']'
       : b.t === 'v' ? '[video]' : b.t === 'a' ? '[voice note]'
       : (b.t === 'h' ? '## ' : b.t === 'c' ? (b.done ? '[x] ' : '[ ] ') : b.t === 'b' ? '• ' : '') + (b.text || ''))).join('\n') }));
+}
+function syncDocs() { clearTimeout(docsSyncTimer); docsSyncTimer = setTimeout(() => {
+  const url = DB.settings().syncUrl; if (!url) return;
   fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ type: 'docs', items }) }).catch(() => {});
+    body: JSON.stringify({ type: 'docs', items: docsRows() }) }).catch(() => {});
 }, 2000); }
 
 /* A photo block holds a media id, never the picture: the photo lives in IndexedDB with
@@ -12250,6 +12266,7 @@ function renderSettings() {
     reminders: { t: 'Reminders',         sub: 'Alarms and notifications',            html: C.alarmHealth + C.reminders + C.ntfy },
     tracking:  { t: 'Auto-tracking',     sub: 'Sleep, steps and screen time',        html: C.tracking },
     data:      { t: 'Backup & restore',  sub: 'Keep a copy, move to a new phone',    html: C.backup + (settingsPage === 'data' ? csviCardHTML() : '') + C.sync + C.pis },
+    drive:     { t: 'Google Drive',      sub: 'Your Daylog in your own Drive',       html: settingsPage === 'drive' && window.Drive ? Drive.cardHTML() : '' },
     storage:   { t: 'Storage',           sub: 'What Daylog keeps on this phone',     html: settingsPage === 'storage' ? storagePageHTML() : '' },
     lock:      { t: 'App lock',          sub: 'A PIN to open Daylog',                html: settingsPage === 'lock' ? lockCardHTML() : '' },
     wipe:      { t: 'Delete everything', sub: 'Erase all data on this phone',        html: C.wipe },
@@ -12278,6 +12295,7 @@ function renderSettings() {
     ${group('Your data',
       (sheetScriptOld(s.syncUrl) ? row('data-set-page="data"', 'download', 'Backup &amp; restore', 'Your Sheet script is out of date · how to update', 'set-warn')
         : row('data-set-page="data"', 'download', 'Backup &amp; restore', lastD < 0 ? 'No backup yet · do this once' : lastD === 0 ? 'Last backup today' : `Last backup ${lastD} day${lastD === 1 ? '' : 's'} ago`, lastD < 0 || lastD > 7 ? 'set-warn' : '')) +
+      (window.Drive ? Drive.rowHTML(row) : '') +
       row('data-set-page="lock"', 'lock', 'App lock', lockOn() ? `On · asks for your PIN ${lockAfterMin() ? 'after ' + lockAfterText(lockAfterMin()) + ' away' : 'every time'}` : 'Off · set a PIN to open Daylog') +
       row('data-set-page="storage"', 'hardDrive', 'Storage', storageHomeSub()) +
       row('id="open-report"', 'note', 'Download report (PDF)', 'Your stats as a printable report') +
@@ -12291,8 +12309,8 @@ function renderSettings() {
     ${group('Support',
       row('id="open-invite"', 'share', 'Tell a friend', 'A card or a link · how people find Daylog') +
       (tipPlugin() ? row('id="open-tip"', 'heart', 'Support Daylog', 'An optional tip · unlocks nothing', 'set-tip') : ''))}
-    ${group('Labs', labsRowHTML())}
-    <p class="set-about">Daylog ${APP_VERSION} · Your data stays on this phone${s.syncUrl ? ' and your Google Sheet' : ''} · <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>`;
+    ${group('Labs', labsRowHTML() + (window.Drive ? Drive.labsRow() : ''))}
+    <p class="set-about">Daylog ${APP_VERSION} · Your data stays on this phone${s.syncUrl ? ' and your Google Sheet' : window.Drive && Drive.on() ? ' and in your own Google Drive' : ''} · <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>`;
   if (settingsPage === 'storage') storageMeasure();
 }
 document.addEventListener('click', async (ev) => {
@@ -14635,6 +14653,7 @@ const BACKUP_EXCLUDED = [
   'lastBackup',                        // when this device last exported; restoring it misreports
   'quotaWarn',                         // storage-pressure warning state
   'sampleMeta',                        // marks which rows are seeded demo data on this install
+  'drive', 'driveTok', 'driveClient', 'labsDrive',   // Google Drive sync: this device's connection and its one-hour pass (never in a file)
   'touched', 'pausedAct', 'pausedPid', 'timelogDel', 'listAt', 'listDel', 'gymAt', 'cfgAt',
   'tlDirty',                           // days whose time summary waits for a re-sum on this install
   'sheetScript',                       // which script version this device's sync link answered with
@@ -14998,6 +15017,7 @@ function importData(file, after) {
          it failed (offline, a slow script) the next save pushed the restored, older state, and the
          Sheet replaces _State whole: the days logged since the backup were gone from it, and on a
          new phone the Sheet was their only copy (audit 4). The link may have come in the backup. */
+      if (window.Drive && Drive.on()) { const s = DB.settings(); if (s.syncUrl) { s.syncUrl = ''; DB.saveSettings(s); } Drive.reread(); }   // connected to Drive: that stays the one sync, and it reads everything again
       const restoredUrl = DB.settings().syncUrl; if (restoredUrl) pullFirstSet(restoredUrl);
       refreshStreak(); setupReminders(); if (restoredUrl) pullState(); show('dash');
       if (!wrote) toast(`Nothing was restored — all ${failed} section(s) failed to write. Free up storage and try again.`, true);
@@ -27731,6 +27751,7 @@ const ICONS = {
   search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2"/>',
   palette:'<circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z"/>',
   bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+  cloud:'<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
   download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
   trash:'<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
   message:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/>',
@@ -28201,6 +28222,7 @@ setTimeout(() => {
 // and a guard still carrying ?alarm= would ring the alarm again on a reload.
 hbInit();
 pullState();   // multi-device: pull latest from your Sheet on open
+if (window.Drive) Drive.start();   // …or from Google Drive (drive.js)
 setTimeout(discMaybe, 6000);   // "Have you tried…": after the logo screen and the first look at the day
 if ('serviceWorker' in navigator) {
   // If a service worker already controls this page, auto-reload once when a new

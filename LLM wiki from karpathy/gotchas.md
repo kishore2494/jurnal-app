@@ -615,3 +615,6 @@ internal track.
 - **inbook PowerShell blocks `npm` and `npx`** (script policy). Use `npm.cmd` / `npx.cmd`. Playwright's WebKit does not start there (missing DLLs):
   test Safari's engine on the Mac or in CI.
 - **Unit suite memory:** each timezone run takes about 1.1 GB. On this 8 GB Mac run the four one after the other when other sessions are open.
+- **Stamps must only go up (2026-12-26, found by the Drive fuzzer):** a removed time summary was stamped with plain `Date.now()`. On a device whose clock
+  runs behind, that stamp was older than the line it removed, so the line came back at the next sync. Every stamp is `Math.max(Date.now(), last + 1)`.
+- **Google Drive has no "write only if unchanged"** in its v3 docs. Never let two devices write one file; give each its own (drive-sync-plan.md).

@@ -14,10 +14,10 @@
 </head>
 <body>
   <h1>🔒 Daylog — Privacy Policy</h1>
-  <p><i>Effective date: 10 December 2026</i></p>
+  <p><i>Effective date: 26 December 2026</i></p>
 
   <div class="card">
-    <p><b>The short version: your data never leaves your device unless you explicitly turn on one of two things: your own Google-Sheet sync, or ntfy background reminders. We run no servers, collect nothing, and can't see your data even if we wanted to.</b></p>
+    <p><b>The short version: your data never leaves your device unless you explicitly turn on one of three things: your own Google Drive sync, your own Google-Sheet sync, or ntfy background reminders. We run no servers, collect nothing, and can't see your data even if we wanted to.</b></p>
   </div>
 
   <h2>What data the app stores</h2>
@@ -34,6 +34,19 @@
       variability, blood oxygen, breathing rate, skin temperature, active calories, VO₂ max) are stored
       in a separate place on your phone that the sync deliberately does not read, whether sync is on or off.
       <br><b>Trips (GPS routes) are never included in this sync either.</b></li>
+    <li><b>Google Drive sync (optional, off by default, being tested):</b> if you connect your Google account, the app makes a folder
+      named Daylog in <i>your own</i> Google Drive and keeps a copy of your entries there: a Google Sheet you can read, and one file per
+      device that brings your devices together. The copy goes from your device straight to Google; we have no server and never receive it.
+      <br><b>What Daylog can see in your Drive:</b> only the files it made itself (Google's <code>drive.file</code> permission). It cannot
+      see your other files. It also reads your Google email address, only to show you on this device which account is connected.
+      <br><b>What is sent:</b> days, habits, journal, tasks, notes, plans, projects, calendar, time blocks, gym log, money, meals, goals and
+      app settings. <b>Never sent:</b> Health Connect readings, trips, screen time and your App lock.
+      <br><b>To stop:</b> Settings ▸ Google Drive ▸ Disconnect. "Delete the copy in Drive" moves the folder to your Drive's bin. You can take
+      the permission away at any time in <a href="https://myaccount.google.com/connections">your Google Account's connections</a>.
+      <br>Google's sign-in script is loaded only if you open the Google Drive page in Settings or are connected.
+      Daylog's use of information received from Google APIs follows the
+      <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the
+      Limited Use requirements: it is used only for this sync, never for ads, never sold, and no person reads it.</li>
     <li><b>Background reminders via ntfy (optional, off by default):</b> if you enable this, reminder titles/labels you write (e.g. "Log my day") are sent to the public push service <a href="https://ntfy.sh">ntfy.sh</a> on a random secret topic so your phone can ring. Only reminder labels are sent — never your journal or tracked data.</li>
     <li><b>Fonts:</b> none. The typefaces ship inside the app and are loaded from your own
       device. They used to come from Google Fonts on every launch, which told Google your IP

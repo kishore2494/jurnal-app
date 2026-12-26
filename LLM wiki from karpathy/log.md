@@ -1,4 +1,16 @@
-## 2026-12-26 — Daylog on computers built for v307 (NOT deployed yet); Google Drive plan written
+## 2026-12-26 — Google Drive sync, step 1 built (NOT deployed, invisible until a client id is set); v307 live
+
+- **v307 deployed** on Kishore's word: the computer layout is live.
+- **Rule from Kishore:** every app, on any system, is only a shell; the interface comes from the live web app. Written in architecture.md ▸ "Every app is a shell".
+- **Built:** `drive.js`. Connect with one tap, a Daylog folder in the person's own Drive, a Google Sheet to read, one sync file per device. On a computer a
+  "Tap to sync" button in the sidebar. Privacy page has a Drive section. All details, and the clicks Kishore has to do once: drive-sync-plan.md.
+- **Changed from the plan:** one file per device instead of one shared file, because Drive has no "write only if unchanged".
+- **Bug found by the fuzzer and fixed for the Sheet sync too:** a removed time summary could come back on a device whose clock runs behind (gotchas.md).
+- **Checked:** 3,284 unit tests in each of 4 timezones, all release checks, the sync fuzzer with the Sheet and with a pretend Drive, and a two-device run in a real
+  browser against a pretend Google (40 of 40).
+- **Not checked:** the real Google. That needs the client id.
+
+## 2026-12-26 — Daylog on computers built for v307 (deployed the same day); Google Drive plan written
 
 - **Decision (Kishore):** on Mac, Windows and Linux people install Daylog from the browser. No Play listing for computers, no Microsoft store.
 - **Built:** `desk.js` + `desk.css`. The window size picks the shape: phone layout, icon rail, or full sidebar with 2-3 columns. Install button, keyboard
