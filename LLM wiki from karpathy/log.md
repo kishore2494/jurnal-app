@@ -1,3 +1,19 @@
+## 2026-12-26 — v308 live; Google Drive sync, step 2 built: the Play app's sign-in (native 134, NOT uploaded; web side NOT deployed)
+
+- **v308 deployed** on Kishore's word: videos counted on every day view, and the Drive code for files (still invisible).
+- **Built:** `DriveAuthPlugin.java`. The Play app gets the Google pass from Play services: one Allow, then no more taps. Details: drive-sync-plan.md ▸ step 2.
+- **`builds/Daylog-134.aab` and `.apk`**, version name 94, same permissions as 133. The upload needs Kishore's OK.
+- **Web side of it** (after v308, on `main`, waits for the next "deploy"): silent renewal, a refused pass replaced once, the connected account named in every request,
+  words for "allow again", "account not on this phone", "Google does not know this version", and "no Play services".
+- **Found only on a real Play services (inbook emulator):** a missing account answers like "cancelled", and `clearToken` can wait for ever. Both handled (gotchas.md).
+- **Prepared for the day Drive goes on:** the wording to change on the site, the SEO pages and the Play listing (Kishore: private and offline stays, Drive is the
+  person's own choice), `store/PASTE-9-data-safety-drive.txt`, and the two Android clients in Kishore's Google Cloud steps, with their fingerprints.
+- **Checked:** 3,335 unit tests in 4 timezones, with and without Labs (8 runs, on inbook); all release checks; browser flow in Chromium 123 of 123 (26 new for the
+  phone). On the emulator: Google's real account screen opens and closing it is handled; a recording made by the app's own recorder reached the
+  pretend Drive byte for byte; the plugin works after code shrinking; the release APK starts with the live site.
+- **Not checked:** the real Google (needs the client id), a real phone, a phone with a Google account signed in.
+- **New command:** `node play.mjs certs <versionCode> <out.apk>` in `daylog-native-backup` (Play's signing certificate).
+
 ## 2026-12-26 — Google Drive sync, step 3 built: photos, videos, voice notes, recordings (NOT deployed)
 
 - **Built:** `drive-media.js`. Each file goes to its own folder in the person's Drive under a readable name. Other devices show it: photos and voice notes

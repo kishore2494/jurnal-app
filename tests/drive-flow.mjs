@@ -1,6 +1,7 @@
 // Google Drive sync in real browsers: two or three devices on one pretend Google Drive, through the real screens.
-//   node tests/drive-flow.mjs [chromium|firefox|webkit] [state|files]      needs: npm i --no-save playwright
-//   state = days, tasks, the Sheet · files = photos, videos, voice notes, recordings · neither = both, side by side
+//   node tests/drive-flow.mjs [chromium|firefox|webkit] [state|files|phone]      needs: npm i --no-save playwright
+//   state = days, tasks, the Sheet · files = photos, videos, voice notes, recordings ·
+//   phone = the Play app: Google's Android sign-in, its own recorder's files · none named = all, side by side
 // CI runs it on Linux in all three engines (.github/workflows/drive.yml). Sample data only. SHOTS=dir keeps pictures.
 import http from 'node:http';
 import path from 'node:path';
@@ -14,12 +15,15 @@ import { google, listen, swap, G, states, live } from './fake-google.mjs';
 const ME = fileURLToPath(import.meta.url), ROOT = path.join(path.dirname(ME), '..'), eng = process.argv[2] || 'chromium', part = process.argv[3], SHOTS = process.env.SHOTS;
 if (!part) {
   const run = p => new Promise(f => { const c = spawn(process.execPath, [ME, eng, p], { env: process.env }); let o = ''; c.stdout.on('data', d => o += d); c.stderr.on('data', d => o += d); c.on('close', n => { console.log(`--- ${p}\n${o}`); f(n); }); });
-  process.exit((await Promise.all([run('state'), run('files')])).some(Boolean) ? 1 : 0);
+  process.exit((await Promise.all([run('state'), run('files'), run('phone')])).some(Boolean) ? 1 : 0);
 }
 const pw = await import(process.env.PLAYWRIGHT || 'playwright'), engine = (pw.default || pw)[eng];
 const SEED = readFileSync(path.join(ROOT, 'tools/seed-store-data.js'), 'utf8');
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', woff2: 'font/woff2', webmanifest: 'application/manifest+json', json: 'application/json' };
+const NATIVE = Buffer.from(Array.from({ length: 6 * 1048576 }, (_, i) => (i * 31 + (i >> 9)) & 255));
+const NATIVE_SUM = createHash('sha1').update(NATIVE).digest('hex');
 const srv = http.createServer(async (q, r) => {
+  if (q.url.startsWith('/_capacitor_file_/')) { r.writeHead(200, { 'Content-Type': 'audio/mp4' }); return r.end(NATIVE); }   // a file of the phone's own recorder, as Capacitor serves it
   try { const f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (!f.startsWith(ROOT)) throw 0; let b = await readFile(f); if (f.endsWith('/drive.js')) b = swap(b.toString()); r.writeHead(200, { 'Content-Type': TYPES[f.split('.').pop()] || 'application/octet-stream' }); r.end(b); }
   catch { r.writeHead(404); r.end(); }
 });
@@ -28,9 +32,9 @@ await new Promise(res => srv.listen(0, '127.0.0.1', res)); const gs = await list
 const own = eng === 'webkit', b = own ? null : await engine.launch(), R = [], open = [];
 const ok = (n, v, x) => { R.push(!!v); console.log((v ? 'ok   ' : 'FAIL ') + n + (v || x === undefined ? '' : ' → ' + JSON.stringify(x).slice(0, 500))); };
 const shot = async (p, n) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${n}.png`) }); };
-async function dev(name, w, h, seed) {
-  const o = { viewport: { width: w, height: h }, serviceWorkers: 'block' }, dir = own ? mkdtempSync(path.join(tmpdir(), 'daylog-')) : '';
-  const c = own ? await engine.launchPersistentContext(dir, o) : await b.newContext(o); if (own) open.push([c, dir]); await google(c); const p = await c.newPage(); p.errs = []; p.nm = name; p.setDefaultTimeout(8000);
+async function dev(name, w, h, seed, phone) {
+  const o = { viewport: { width: w, height: h }, serviceWorkers: 'block', ...(phone ? { userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 6; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0 Mobile Safari/537.36' } : {}) }, dir = own ? mkdtempSync(path.join(tmpdir(), 'daylog-')) : '';
+  const c = own ? await engine.launchPersistentContext(dir, o) : await b.newContext(o); if (own) open.push([c, dir]); await google(c); if (phone) await phone(c); const p = await c.newPage(); p.errs = []; p.nm = name; p.setDefaultTimeout(8000);
   p.on('pageerror', e => p.errs.push(e.message)); p.on('dialog', d => { p.dlg = d.message(); d.accept(); });
   await p.goto(`http://127.0.0.1:${srv.address().port}/index.html`); await p.waitForFunction(() => typeof WHATS_NEW !== 'undefined' && window.DriveMedia); await p.waitForTimeout(500); if (seed) await p.evaluate(SEED);
   await p.evaluate(() => { const L = localStorage; L.setItem('dp.onboarded', '1'); L.setItem('dp.toured', '1'); L.setItem('dp.whatsnew', WHATS_NEW.v); L.setItem('dp.disc', JSON.stringify({ last: todayStr(), shown: {}, off: true })); L.setItem('dp.celeb', JSON.stringify({ d: todayStr(), n: 9 })); L.setItem('dp.driveClient', 'test-client'); L.setItem('dp.labsDrive', '1'); });
@@ -184,9 +188,64 @@ async function filesFlow() {
   await drivePage(B); await B.click('#drv-connect'); await B.waitForTimeout(500); await settle(B); await sync(B); ok('connected again: the photo comes back, nothing is doubled', await sum(B, id.p1) === sha(inDrive(id.p1)[0]) && live('media').length === files, [await sum(B, id.p1), live('media').length, files]);
   return [A, B];
 }
+/* The Play app: the same page, with Google Play services behind `DriveAuth` instead of Google's sign-in window. This stand-in answers as
+   DriveAuthPlugin.java does: silent once allowed, the same pass until it is told to forget it, and it never says how old a pass is. */
+const PS = { allowed: false, on: 'ok', pass: null, asked: [], cleared: [] };
+const playServices = async c => {
+  await c.exposeFunction('__ps', (m, o) => {
+    if (m === 'clear') { PS.cleared.push(o.token); if (PS.pass === o.token) PS.pass = null; return {}; }
+    PS.asked.push(o); const no = code => ({ no: code });
+    if (PS.on === 'offline') return no('offline');
+    if (!PS.allowed) { if (!o.interactive) return no('tap'); if (PS.on !== 'ok') return no(PS.on); PS.allowed = true; }
+    if (!PS.pass) { PS.pass = 'phone' + (++G.pass); G.valid.add(PS.pass); }
+    return { token: PS.pass, expiresIn: 300 };
+  });
+  await c.addInitScript(() => {
+    const ask = async (m, o) => { const r = await window.__ps(m, o || {}); if (r.no) throw Object.assign(new Error(r.no), { code: r.no }); return r; };
+    window.Capacitor = { isNativePlatform: () => true, convertFileSrc: u => location.origin + '/_capacitor_file_' + u.replace('file://', ''), Plugins: { DriveAuth: { token: o => ask('token', o), clear: o => ask('clear', o) } } };
+  });
+};
+async function phoneFlow() {
+  const [P, B] = await Promise.all([dev('P', 390, 844, true, playServices), dev('B', 1366, 768, false)]), toast = p => text(p, '#toast');
+  const shown = () => PS.asked.filter(a => a.interactive).length, quiet = () => PS.asked.filter(a => !a.interactive).length;
+  await drivePage(P); ok('nothing is asked of Google before the tap', !PS.asked.length && !G.calls.length);
+  ok('Google’s web sign-in is never loaded in the app', await P.evaluate(() => !document.querySelector('script[src*="accounts.google"]')));
+  for (const [how, say] of [['closed', /closed/], ['denied', /did not get permission/], ['setup', /does not know this version/], ['noplay', /Google Play services/]]) {
+    PS.on = how; await P.click('#drv-connect'); await P.waitForTimeout(250); ok(`${how}: nothing connected, and it says why`, !(await P.evaluate(() => Drive.on())) && say.test(await toast(P)) && !G.files.size, await toast(P));
+  }
+  PS.on = 'ok'; ok('before it is connected Google always shows the account list', PS.asked.every(a => a.interactive && !a.account), PS.asked);
+  const uri = 'file:///data/rec/r9.m4a'; await P.evaluate(async u => { const r = { id: 'r9', src: 'native', state: 'done', uri: u, ts: Date.now() - 9e5, day: todayStr(), mime: 'audio/mp4', dur: 60000, size: 6 * 1048576, title: 'Long talk' }; await recBoot(); await recTx('recs', s => s.put(r)); _recs.set('r9', r); }, uri);
+  await P.click('#drv-connect'); await P.waitForTimeout(500); await settle(P); await sync(P);
+  ok('connected: the days are in Drive', states().length === 1 && Object.keys(states()[0].body.state.entries || {}).length > 300, states().length); await shot(P, 'phone-on');
+  ok('a recording of the phone’s own recorder is in Drive, byte for byte', inDrive('r9').length === 1 && sha(inDrive('r9')[0]) === NATIVE_SUM, inDrive('r9').map(f => [f.name, f.size]));
+  ok('the pass is not kept longer than the phone vouches for it', await P.evaluate(() => JSON.parse(localStorage.getItem('dp.driveTok')).e - Date.now() <= 300000));
+
+  // the pass runs out here: a new one comes without a word
+  let s0 = shown(), q0 = quiet(); await P.evaluate(() => { localStorage.removeItem('dp.driveTok'); }); ok('no pass: the page does not ask for a tap', await P.evaluate(() => Drive.state()) === 'ok');
+  await P.evaluate(() => { const t = DB.tasks(); t.push({ id: 'q1', text: 'silent', done: false, created: todayStr(), color: '' }); DB.saveTasks(t); return Drive.run(); });
+  ok('it syncs by itself, and Google shows nothing', shown() === s0 && quiet() > q0 && states()[0].body.state.tasks.some(t => t.id === 'q1')); ok('…for the account that was connected', PS.asked[PS.asked.length - 1].account === 'test@example.com', PS.asked.slice(-1));
+  // Google's servers refuse the pass, and the phone does not know that
+  const old1 = PS.pass; G.valid.delete(old1); s0 = shown(); let r = await P.evaluate(() => { const t = DB.tasks(); t.push({ id: 'q2', text: 'refused once', done: false, created: todayStr(), color: '' }); DB.saveTasks(t); return Drive.run(); });
+  ok('a refused pass is forgotten on the phone and replaced, without a tap', r === 'sent' && PS.cleared.join() === old1 && PS.pass !== old1 && shown() === s0 && await P.evaluate(() => Drive.state()) === 'ok', [r, PS.cleared, PS.pass]);
+  // no connection
+  await P.evaluate(() => { localStorage.removeItem('dp.driveTok'); }); PS.on = 'offline'; r = await P.evaluate(() => Drive.run()); await drivePage(P); ok('no connection is not called a missing permission', r === 'offline' && /online again/.test(await text(P, '#drv-line')), [r, await text(P, '#drv-line')]); PS.on = 'ok';
+  // the person took the permission away in their Google account
+  PS.allowed = false; PS.pass = null; s0 = shown(); r = await P.evaluate(() => { localStorage.removeItem('dp.driveTok'); return Drive.run(); }); await drivePage(P);
+  ok('permission taken away: it says so and waits, no screen opens by itself', r === 'tap' && shown() === s0 && /allow Daylog again/.test(await text(P, '#drv-card')) && !/an hour/.test(await text(P, '#drv-card')), [r, await text(P, '#drv-card')]); await shot(P, 'phone-tap');
+  PS.on = 'closed'; await P.click('#drv-sync'); await P.waitForTimeout(400); ok('Sync now opens Google’s screen; closing it changes nothing', shown() === s0 + 1 && /closed/.test(await toast(P)) && await P.evaluate(() => Drive.on()), [shown() - s0, await toast(P)]);
+  PS.on = 'account'; await P.click('#drv-sync'); await P.waitForTimeout(400); ok('the account is gone from the phone: it says what to do', /not on this phone any more/.test(await toast(P)), await toast(P));
+  PS.on = 'ok'; await P.click('#drv-sync'); await P.waitForTimeout(500); await settle(P); ok('allowed again: synced, with the same account', await P.evaluate(() => Drive.state()) === 'ok' && PS.asked.filter(a => a.interactive).pop().account === 'test@example.com' && states().length === 1, [await P.evaluate(() => Drive.state()), states().length]);
+
+  // the phone and a computer
+  await drivePage(B); await B.click('#drv-connect'); await B.waitForTimeout(500); await settle(B); await sync(B, P, B);
+  ok('a computer on the same account has the phone’s days and tasks', await B.evaluate(() => Object.keys(DB.entries()).length > 300 && DB.tasks().some(t => t.id === 'q2'))); ok('…and fetches the phone’s recording, the same', await B.evaluate(() => DriveMedia.fetchOne('r9')) && await sum(B, 'r9') === NATIVE_SUM, await sum(B, 'r9'));
+  await drivePage(P); await P.click('#drv-off'); await P.waitForTimeout(400); ok('Disconnect on the phone: the pass is gone, the recording stays', await P.evaluate(() => !Drive.on() && !localStorage.getItem('dp.driveTok') && _recs.has('r9')));
+  await P.click('#drv-connect'); await P.waitForTimeout(500); await settle(P); ok('connecting again lets the person choose an account', PS.asked.filter(a => a.interactive).pop().account === '', PS.asked.filter(a => a.interactive).pop()); await sync(P); ok('…and nothing is doubled', inDrive('r9').length === 1);
+  return [P, B];
+}
 const dbs = p => p.evaluate(async () => indexedDB.databases ? (await indexedDB.databases()).map(d => d.name) : []);
 
 let ps = [];
-try { ps = await (part === 'state' ? stateFlow : filesFlow)(); } catch (e) { ok('the run finished', false, String(e && e.stack || e)); }
+try { ps = await ({ state: stateFlow, phone: phoneFlow }[part] || filesFlow)(); } catch (e) { ok('the run finished', false, String(e && e.stack || e)); }
 ok('Google refused no request', !G.bad.length, G.bad); ok('no page errors', !ps.some(p => p.errs.length), ps.map(p => p.errs));
 console.log(R.filter(Boolean).length + ' of ' + R.length + ' passed'); if (b) await b.close(); for (const [c, dir] of open) { await c.close(); rmSync(dir, { recursive: true, force: true }); } srv.close(); gs.close(); process.exit(R.every(Boolean) ? 0 : 1);

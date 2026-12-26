@@ -1,0 +1,42 @@
+PLAY CONSOLE > App content > Data safety
+For the day Google Drive sync is switched on in the Play app (native build 134 or later).
+Not needed for uploading 134 itself: Drive stays invisible there until the web app gets its Google client id.
+=========================================================================================================
+
+WHAT GOOGLE SAYS (their help page, read 2026-12-26)
+https://support.google.com/googleplay/android-developer/answer/10787469
+- "Collect" means transmitting data from the app off the device.
+- There is a question about exactly this case: an app that lets users upload directly to their own Google Drive.
+  The answer is "It depends on the particular implementation". If the upload is governed by Google's terms and the
+  app "never collects or accesses the data in question", it does not need to be declared.
+- Daylog has no server and the developer never receives anything. But the app itself reads its files back from the
+  Drive to bring the devices together, so "never accesses" is not clearly true.
+Decision: declare it. Declaring more than needed is safe, declaring less is not. The Google Sheet sync is treated
+the same way (PASTE-6).
+
+SECTION 1: Data collection and security
+Does your app collect or share any of the required user data types?   YES
+Is all of the user data encrypted in transit?                          YES (HTTPS only)
+Can users ask for their data to be deleted?                            YES (Settings > Google Drive > Delete the copy in Drive)
+
+SECTION 2: Data types
+For EVERY type the same answers:
+  Collected: YES    Shared: NO    Processed ephemerally: NO    Users can choose (optional)    Purpose: App functionality only
+
+Keep what PASTE-6 already ticks (Name, Health info, Other personal info, Other actions), and add:
+  Photos and videos > Photos
+  Photos and videos > Videos
+  Audio files > Voice or sound recordings
+  Calendar > Calendar events                      the events typed into Daylog's own calendar
+  Financial info > Other financial info           the Money screen
+  Health and fitness > Fitness info               the gym log
+  App activity > Other user-generated content     journal, notes, plans
+
+Do NOT tick: Location (trips are never sent), Contacts, Messages, Device or other IDs, Web browsing.
+Email address: Daylog asks Google which account is connected and shows it on the same phone. It is not sent anywhere,
+so it is not collected.
+
+SECTION 3: Order
+1. privacy.html is live (it already describes Drive).
+2. Save this form.
+3. Then switch Drive on.

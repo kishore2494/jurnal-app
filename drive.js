@@ -37,7 +37,7 @@
   const patch = o => { const s = Object.assign(S(), o); safeSet(KEY, JSON.stringify(s)); return s; };
   const client = () => localStorage.getItem('dp.driveClient') || CLIENT;
   const native = () => { try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; } };
-  const plugin = () => native() && window.Capacitor.Plugins && window.Capacitor.Plugins.DriveAuth || null;   // a later Play build: Google's own Android sign-in
+  const plugin = () => native() && window.Capacitor.Plugins && window.Capacitor.Plugins.DriveAuth || null;   // build 134 and later: Google's own Android sign-in
   const can = () => !!client() && (!native() || !!plugin());
   const labs = () => localStorage.getItem('dp.labsDrive') === '1';
   const on = () => !!S().on;
@@ -128,6 +128,21 @@
   function token() { const t = safeParse(localStorage.getItem(TOK), null); return t && t.a && t.e - 60000 > Date.now() ? t.a : null; }
   function keepToken(a, secs) { safeSet(TOK, JSON.stringify({ a, e: Date.now() + (+secs || 3600) * 1000 })); }
   function dropToken() { localStorage.removeItem(TOK); }
+  /* The Play app gets its pass from Google Play services (DriveAuthPlugin): silently, once the person has allowed it. So there a
+     missing pass is normal, and only a pass Google will not give without the person means "tap". */
+  const ready = () => !!token() || !!plugin();
+  const NATIVE_WHY = new Set(['closed', 'denied', 'tap', 'offline', 'account', 'setup', 'noplay']);
+  const told = (e, other) => { const c = String(e && e.code || ''); return bad(NATIVE_WHY.has(c) ? c : other, e && e.message); };
+  const SILENT = 30000;
+  let quietP = null;
+  function quiet() {   // four uploads at once ask once; a phone whose Play services never answers must not hold the sync for ever
+    if (!quietP) {
+      const dev = S().dev; let late; const wait = new Promise((_, rej) => { late = setTimeout(() => rej({ code: 'offline', message: 'no answer from Play services' }), SILENT); });
+      quietP = Promise.race([plugin().token({ interactive: false, account: S().email || '' }), wait])
+        .then(r => { if (S().dev !== dev) throw bad('tap'); keepToken(r.token, r.expiresIn); }, e => { throw told(e, 'signin'); }).finally(() => { clearTimeout(late); quietP = null; });
+    }
+    return quietP;
+  }
   /* Google's sign-in script is loaded only for someone who opens this page or is already connected. It has to be there
      BEFORE the tap: a browser lets a page open a window only right after one. */
   let gisP = null;
@@ -142,7 +157,7 @@
   }
   async function ask() {
     const p = plugin();
-    if (p) { const r = await p.token({ interactive: true }).catch(e => { throw bad(/cancel/i.test(String(e && (e.code || e.message))) ? 'closed' : 'signin'); }); keepToken(r.token, r.expiresIn); return; }
+    if (p) { const r = await p.token({ interactive: true, account: on() ? S().email || '' : '' }).catch(e => { throw told(e, 'signin'); }); keepToken(r.token, r.expiresIn); return; }
     await gis();
     await new Promise((res, rej) => {
       const c = window.google.accounts.oauth2.initTokenClient({
@@ -159,17 +174,21 @@
   }
   const nap = ms => new Promise(r => setTimeout(r, ms));
   async function api(method, url, o) {
-    o = o || {};
+    o = o || {}; let renewed = false;
     for (let n = 0; ; n++) {
-      let tok = token();
-      if (!tok && plugin()) { try { const r = await plugin().token({ interactive: false }); keepToken(r.token, r.expiresIn); tok = token(); } catch (e) {} }
-      if (!tok) throw bad('tap');
+      if (!token() && plugin()) await quiet();
+      const tok = token(); if (!tok) throw bad('tap');
       let r;
       try { r = await fetch(url, { method, headers: Object.assign({ Authorization: 'Bearer ' + tok }, o.json ? { 'Content-Type': 'application/json' } : {}, o.headers), body: o.json ? JSON.stringify(o.json) : o.body }); }
       catch (e) { throw bad('offline'); }
       if (r.ok) return o.raw ? r : r.json();
       const j = await r.json().catch(() => null), e = j && j.error || {}, why = (e.errors && e.errors[0] && e.errors[0].reason) || e.status || '';
-      if (r.status === 401) { dropToken(); throw bad('tap'); }
+      if (r.status === 401) {
+        if ((token() || tok) === tok) dropToken();   // not a newer one that another request just fetched
+        // Play services hands out passes from its own store and does not know that Google refused this one
+        if (plugin() && !renewed) { renewed = true; await Promise.race([plugin().clear({ token: tok }).catch(() => {}), nap(6000)]); continue; }
+        throw bad('tap');
+      }
       if (r.status === 404 || r.status === 410) throw bad('gone');
       if (r.status === 409) throw bad('exists');
       if (/storageQuota/i.test(why)) throw bad('driveFull');
@@ -337,7 +356,7 @@
 
   /* ---------- when ---------- */
   let busy = null, working = false, again = 0, timer = null, sheetTimer = null, lastLook = 0, lastTouch = 0;
-  function sheetLater() { if (!sheetTimer) sheetTimer = setTimeout(() => { sheetTimer = null; if (on() && token()) run({ sheet: true }); }, SHEET_EVERY); }
+  function sheetLater() { if (!sheetTimer) sheetTimer = setTimeout(() => { sheetTimer = null; if (on() && ready()) run({ sheet: true }); }, SHEET_EVERY); }
   /* A merge redraws the screen, so it waits while somebody is typing or has something open. */
   function free() {
     const a = document.activeElement;
@@ -350,7 +369,7 @@
     if (!on() || _wiped) return Promise.resolve('off');
     if (busy) { again = Math.max(again, o.push ? 1 : 2); return busy; }
     clearTimeout(timer); timer = null;
-    if (!token() && !plugin()) { patch({ err: 'tap' }); paint(); return Promise.resolve('tap'); }
+    if (!ready()) { patch({ err: 'tap' }); paint(); return Promise.resolve('tap'); }
     if (!o.push) lastLook = Date.now();
     working = true;   // before the first line of the work: it runs at once, while `busy` is still empty
     busy = (async () => {
@@ -388,7 +407,7 @@
   });
   window.addEventListener('online', () => { if (on()) run({ push: !free() }); });
   ['pointerdown', 'keydown'].forEach(k => window.addEventListener(k, () => { lastTouch = Date.now(); }, { capture: true, passive: true }));
-  setInterval(() => { if (on() && !document.hidden && token() && Date.now() - lastLook > LOOK_EVERY && free()) run(); }, 30000);
+  setInterval(() => { if (on() && !document.hidden && ready() && Date.now() - lastLook > LOOK_EVERY && free()) run(); }, 30000);
 
   /* ---------- connect, disconnect ---------- */
   function deviceName() {
@@ -425,13 +444,15 @@
   /* ---------- words and screens ---------- */
   const thing = () => window.Desk && Desk._t.isComputer(navigator.userAgent) ? 'computer' : 'phone';
   function msg(why) {
-    return ({ tap: 'Google wants a tap to sign you in again. Tap Sync now.', offline: 'No connection to Google. Daylog syncs when you are online again.', full: 'Storage is full here, so not everything could be saved. Free up space, then sync again.',
+    return ({ tap: native() ? 'Google asks you to allow Daylog again. Tap Sync now.' : 'Google wants a tap to sign you in again. Tap Sync now.', offline: 'No connection to Google. Daylog syncs when you are online again.', full: 'Storage is full here, so not everything could be saved. Free up space, then sync again.',
       driveFull: 'Your Google Drive is full. Free up space there, then sync again.', closed: 'The Google window was closed, so nothing changed.', blocked: 'Your browser blocked the Google window. Allow pop-ups for this page and try again.',
       denied: 'Daylog did not get permission, so nothing was connected.', refused: 'Google refused the request. Disconnect, then connect again.', signin: 'Google could not sign you in. Try again in a minute.',
+      account: 'That Google account is not on this phone any more. Add it again in the phone’s settings, or disconnect here and choose another one.', setup: 'Google does not know this version of Daylog yet. Update Daylog from Google Play, then try again.',
+      noplay: 'This needs Google Play services, which this phone does not have or has switched off.',
       newer: 'Another device has a newer Daylog. Reload this one to update it.', old: 'This browser is too old to read the synced copy. Update it.', no: 'Nothing changed.' })[why] || 'The sync did not work this time. Daylog will try again.';
   }
   function ago(t) { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.floor(m / 60) + ' h ago' : Math.floor(m / 1440) + ' days ago'; }
-  function state() { const s = S(); return !s.on ? 'off' : working ? 'busy' : s.err || (!token() && !plugin() ? 'tap' : 'ok'); }
+  function state() { const s = S(); return !s.on ? 'off' : working ? 'busy' : s.err || (ready() ? 'ok' : 'tap'); }
   function line() { const s = S(), st = state(); return st === 'off' ? 'Off · one tap keeps a copy in your own Drive' : st === 'busy' ? 'Syncing…' : st === 'ok' ? 'On · synced ' + (s.ok ? ago(s.ok) : 'soon') : st === 'tap' ? 'Tap to sync' + (s.ok ? ' · last synced ' + ago(s.ok) : '') : msg(st); }
   function rowHTML(row) { return offered() ? row('data-set-page="drive"', 'cloud', 'Google Drive', `<span id="drv-row">${escapeHtml(line())}</span>`, on() && !['ok', 'busy'].includes(state()) ? 'set-warn' : '') : ''; }
   function labsRow() {
@@ -454,7 +475,7 @@
     const tap = st === 'tap';
     return `<div class="card" id="drv-card"><h2>Google Drive <span class="hint">${tap ? 'needs a tap' : 'connected ●'}</span></h2>
       <p class="hint" style="margin-bottom:4px">${s.email ? `<b>${escapeHtml(s.email)}</b><br>` : ''}<span id="drv-line" role="status">${escapeHtml(line())}</span></p>
-      ${tap ? `<p class="hint" style="margin-bottom:4px">Google signs a browser out of Drive after about an hour. Everything you log meanwhile is kept on this phone and goes up with the next tap.</p>` : ''}
+      ${tap ? `<p class="hint" style="margin-bottom:4px">${native() ? 'Google asks you to allow Daylog again. This happens when its permission was taken away in your Google account.' : 'Google signs a browser out of Drive after about an hour.'} Everything you log meanwhile is kept on this phone and goes up with the next tap.</p>` : ''}
       <div class="btn-row" style="margin-top:9px"><button class="btn btn-primary btn-sm" id="drv-sync"${st === 'busy' ? ' disabled' : ''}>⟳ Sync now</button>
         ${s.sheet ? `<a class="btn btn-ghost btn-sm" style="text-decoration:none" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/${encodeURIComponent(s.sheet)}">Open the Sheet</a>` : ''}
         ${s.root ? `<a class="btn btn-ghost btn-sm" style="text-decoration:none" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/${encodeURIComponent(s.root)}">Open the folder</a>` : ''}</div>
@@ -477,8 +498,13 @@
     else if (t.id === 'drv-off') { if (confirm('Disconnect this ' + thing() + ' from Google Drive?\n\nYour data stays here, and the copy in your Drive stays there. They just stop syncing.')) { disconnect(); renderSettingsIfShown(); toast('Disconnected. Your data is still here.'); } }
     else if (confirm('Move the Daylog folder in your Google Drive to the bin?\n\nYour data on this ' + thing() + ' stays. Another device that is still connected would make the folder again, so disconnect those first.')) erase().then(renderSettingsIfShown);
   });
-  function tapSync() { return token() || plugin() ? run({ now: true }).then(r => { toast(r === 'sent' || r === 'same' ? 'Synced with your Google Drive ✅' : msg(r), !(r === 'sent' || r === 'same')); return r; }) : connect(); }
+  async function tapSync() {
+    if (!ready()) return connect();   // in a browser nothing may come before this: a page may open Google's window only right after a tap
+    if (!token()) { try { await quiet(); } catch (e) { if (e.why === 'tap') return connect(); } }   // the Play app: Google's screen only when Google wants the person
+    const r = await run({ now: true }), ok = r === 'sent' || r === 'same';
+    toast(ok ? 'Synced with your Google Drive ✅' : msg(r), !ok); return r;
+  }
 
   window.Drive = { on, pulled: () => !!S().pulled, changed, start, run, connect, disconnect, reread, tapSync, state, rowHTML, labsRow, cardHTML, offered, thing,
-    _t: { round, toRead, take, tabs, sheetReqs, listTab, hash, io, writeSheet, S, patch, keepToken, KEY, FMT, SAW_MAX, api, bad, token, nap, root, ask, plugin, msg, paintMedia, API, UP, q } };
+    _t: { round, toRead, take, tabs, sheetReqs, listTab, hash, io, writeSheet, S, patch, keepToken, KEY, FMT, SAW_MAX, api, bad, token, ready, quiet, nap, root, ask, plugin, msg, paintMedia, API, UP, q } };
 })();

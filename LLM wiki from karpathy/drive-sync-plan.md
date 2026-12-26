@@ -1,8 +1,8 @@
 # Google Drive sync — plan and state
 
-**State 2026-12-26: steps 1 and 3 are built for the web (`drive.js`, `drive-media.js`), tested against a pretend Google only, and invisible in the app**
-until a Google client id is put in `CLIENT` at the top of `drive.js`. See the two "What is built" parts below. Step 2 (native sign-in for the Play
-app) and step 4 are still plan.
+**State 2026-12-26: steps 1, 2 and 3 are built (`drive.js`, `drive-media.js`, native `DriveAuthPlugin`), tested against a pretend Google only, and
+invisible in the app** until a Google client id is put in `CLIENT` at the top of `drive.js`. See the "What is built" parts below. Steps 1 and 3 are live since
+v308 (still invisible). Step 2 is in native build 134, not uploaded. Step 4 is still plan.
 
 Kishore asked: instead of the Google Sheet script, one "Connect Google Drive" that makes the Sheet by itself and also keeps
 memories, photos, videos, voice notes and recordings. Answer: **yes, it can be done**, free, with no Daylog server.
@@ -102,7 +102,24 @@ Sheet carries no photos, and backup files carry no videos or recordings.
   `tests/unit-async.js`, and the files half of `tests/drive-flow.mjs`.
 
 
-**Not known yet:** how it behaves on the real Google; how recordings made by the Play app's own recorder are read for the upload (`recFileSrc`, untested); whether files made by the web client are visible to the Android client of the same project; whether
+## What is built (step 2): the Play app's sign-in, native build 134
+
+- **`DriveAuthPlugin.java` (`DriveAuth`)**: `token({interactive, account?})` and `clear({token})`, on Google Play services' `AuthorizationClient`
+  (`play-services-auth:22.0.0`). It only fetches the pass; every Drive request is still made by `drive.js`. Same permissions in the manifest as build 133.
+- **After the first Allow there are no more taps.** `quiet()` in drive.js asks silently when there is no pass; four uploads at once ask once.
+- **Android never says how old a pass is** (`AuthorizationResult` has no expiry; Google says one hour). So the plugin vouches for 5 minutes only, and asking
+  again is a local call. A pass Google's servers refuse (401) is forgotten on the phone (`clear`) and replaced once, without a tap.
+- **Which account:** the first connect always shows the account list. Later calls name the connected account, so a second Google account on the phone cannot
+  get a second Daylog folder by accident.
+- **When Google wants the person again** (permission taken away): the Drive page says "Google asks you to allow Daylog again", nothing opens by itself,
+  and Sync now opens Google's screen.
+- **Codes the plugin gives:** closed, denied, tap, offline, account, setup, noplay, signin. `setup` = Google does not know this build: the Android client below is
+  missing or has the wrong SHA-1.
+- **Two things only a real Play services showed (emulator, version 23.18):** an account that is not on the phone comes back as "16: Cannot find a matching
+  credential", the same code as a person closing the screen; and `clearToken` never answers there, so both sides stop waiting after a few seconds.
+- **Tests:** "drive phone" in `tests/unit-async.js`, and `node tests/drive-flow.mjs chromium phone` (the app's page with a stand-in for Play services).
+
+**Not known yet:** how it behaves on the real Google; whether files made by the web client are visible to the Android client of the same project; whether
 a github.io address counts as an own domain for the name and logo on the consent page.
 
 ## Before it can go on (Kishore, once, about 10 minutes)
@@ -121,16 +138,41 @@ Labels from Google's own guides, read 2026-12-26 ([project](https://developers.g
 6. Audience ▸ **Publish app** ▸ Confirm. (While it says "Testing", sign-ins stop after 7 days.)
 7. Clients ▸ Create Client ▸ Web application, name `Daylog web`. Authorized JavaScript origins ▸ Add URI: `https://kishore2494.github.io`, and again
    `http://localhost:8791` ▸ Create. No redirect URI.
-8. Send the **Client ID** (ends in `.apps.googleusercontent.com`). It is not a secret. The client secret is not needed: do not send it.
+8. For the Play app: Create Client ▸ **Android**, name `Daylog Play`. Package name `io.github.kishore2494.dailypulse`, SHA-1
+   `AD:F7:D2:A7:73:BD:7A:BC:F3:61:CE:C6:6E:B4:26:E7:34:99:D5:07` ▸ Create. (This is the certificate Play signs the app with.)
+9. For builds installed by hand: the same once more, name `Daylog direct`, same package name, SHA-1
+   `C9:4E:1E:91:67:26:CF:C8:F6:19:66:0A:4E:4E:BE:7D:3D:3A:5A:8C` ▸ Create. (This is our own upload certificate.)
+10. Send the **Client ID of `Daylog web`** (ends in `.apps.googleusercontent.com`). It is not a secret. The client secret is not needed: do not send it.
+    The two Android ids are not needed in the code; they only have to exist.
 
-The Android client id comes later, with the native plugin.
+Where the SHA-1s come from: `node play.mjs certs 133 out.apk` in `daylog-native-backup`, then `apksigner verify --print-certs`; the second from our own APK.
+Certificate fingerprints are public (anyone can read them from an installed app).
 
 ## Order of work
 
 1. **Built 2026-12-26.** Connect + state file + Sheet, on the web, behind a Labs switch. Still to do: a run on the real Google.
-2. Native plugin, new Play build, Data safety form and privacy page: with Drive on, data leaves the phone, to the person's own Drive.
+2. **Built 2026-12-26 as native build 134.** Privacy page updated. Still to do: the upload (Kishore's OK), the real Google, and the Data safety form
+   (`store/PASTE-9-data-safety-drive.txt`).
 3. **Built 2026-12-26 for the web.** Photos, voice notes, videos and recordings. Still to do: the real Google, and the Play app after step 2.
-4. Out of Labs. The listing says "100% offline": that line needs "unless you connect your own Drive".
+4. Out of Labs, with the new wording below in the same deploy.
+
+## Wording to change on the day it leaves Labs (not before: until then nobody can use it, and the old lines are true)
+
+Rule: Daylog stays "private and offline"; Drive is "optional, to your own Google Drive". Never "fully", "100%" or "no cloud" without that.
+
+| Where | Now | Then |
+|---|---|---|
+| `landing.html` first lines | No account and no cloud: it all stays on your phone. | No account and no Daylog server: it stays on your phone, and if you want, a copy in your own Google Drive. |
+| `landing.html` Photos card | They stay on your phone and go into your backup file. | They stay on your phone and go into your backup file, and into your own Google Drive if you connect it. |
+| `landing.html` privacy part | No account. No cloud. No ads. | No account. No Daylog server. No ads. |
+| `landing.html` ▸ What happens if I change phones? | There is no cloud copy, so uninstalling without a backup erases your data. | Or connect your own Google Drive on both phones and everything comes across. With neither, uninstalling erases your data. |
+| `tools/gen-seo-pages.mjs` (all SEO pages) | Everything stays on your phone, with no account. | Everything stays on your phone, with no account and an optional copy in your own Google Drive. |
+| `index.html` descriptions | Your data stays on your device. | Your data stays on your device, with an optional copy in your own Google Drive. |
+| `llms.txt` ▸ Privacy | stay on the device | stay on the device, or also in the person's own Google Drive if they connect it |
+| Play short description | 100% offline. | Works offline. |
+| Play full description | completely offline, with no account and no cloud · No account, no cloud, no sync, no data collected · Works 100% offline | offline, with no account and no Daylog server · No account, no ads, optional sync to your own Google Drive · Works offline |
+
+The Play text needs Kishore's OK, and it restarts the listing measurement (next reading about 2027-01-26).
 
 Biggest risk is data loss in the merge or a half-finished upload, so step 1 ships only when the fuzzer is clean with Drive's own
 failure cases (expired pass mid-write, two devices writing at once, a file deleted by hand in Drive).

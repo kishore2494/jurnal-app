@@ -624,3 +624,11 @@ internal track.
 - **Playwright's `route.fulfill` hides what matters for uploads:** no CORS, no real `308`, and `postData` of a Blob is empty. Test uploads against a real server
   on another port (`tests/fake-google.mjs`).
 - **Playwright's WebKit context is a private window:** it cannot store blobs in IndexedDB. A test that saves photos there needs `launchPersistentContext`.
+- **A Play services call can wait for ever (2026-12-26).** On an old Play services (23.18, the inbook emulator) a call that needs a newer feature gives no error:
+  the task never completes and retries inside every 5 s. The log says "could not execute call because it requires feature …". Every wait on a Google
+  task needs its own time limit, on the native side and in JS.
+- **Try a Google API on the emulator before believing a stand-in.** Without any Google account on it, the emulator already showed three real answers of
+  `AuthorizationClient`: needs the person, account not on the phone (code 16, the same as "cancelled"), and the person closing Google's screen.
+- **The pretend Google works from the emulator:** serve the worktree on 8791 with `swap()` applied to drive.js and `fake-google.mjs` on 8792, `ssh -R` both ports,
+  `adb reverse` both. This is how the upload of a file from the app's own recorder was checked.
+- **inbook can have a real phone plugged in next to the emulator.** Always name the target: `adb -s emulator-5554`.

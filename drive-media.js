@@ -524,7 +524,7 @@
   }
   const lock = f => navigator.locks && navigator.locks.request ? navigator.locks.request('daylog-drive-files', { ifAvailable: true }, l => l ? f() : null) : f();   // another window is at it already
   function kick() {
-    if (lane || env.stopped() || !can() || (!token() && !w.Drive._t.plugin())) return lane || Promise.resolve();
+    if (lane || env.stopped() || !can() || !w.Drive._t.ready()) return lane || Promise.resolve();
     lane = lock(async () => {
       if (!(await prepare())) return;
       const s = S(), r = s.root || '';
@@ -548,7 +548,9 @@
   }
   /* The person tapped a file that is only in Drive. */
   async function fetchOne(id) {
-    if (!token() && !w.Drive._t.plugin()) { try { await w.Drive._t.ask(); } catch (e) { toast(w.Drive._t.msg(e.why), true); return false; } w.Drive.run(); }
+    let ask = !w.Drive._t.ready();
+    if (!ask && !token()) { try { await w.Drive._t.quiet(); } catch (e) { ask = e.why === 'tap'; } }   // the Play app
+    if (ask) { try { await w.Drive._t.ask(); } catch (e) { toast(w.Drive._t.msg(e.why), true); return false; } w.Drive.run(); }
     if (!C) await prepare();
     if (!C || C.has(id)) return !!C;
     C.want.add(id); C.retry(id); paintSoon(true);

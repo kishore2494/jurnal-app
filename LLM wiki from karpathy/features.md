@@ -352,6 +352,7 @@ block "New version" at the end of styles.css. Evidence and numbers: `~/Documents
 person's own Drive with a Sheet to read and one sync file per device. It replaces the Sheet script on a device that connects (one sync at a time).
 Photos, videos, voice notes and recordings go there too (`drive-media.js`), and show on the other devices: photos and voice notes by themselves, videos and
 recordings after a tap. Deleting one in Daylog deletes it on all connected devices, and the question says so.
+The Play app needs native build 134 for it: older builds have no `DriveAuth` plugin and show nothing.
 Everything else (rules, limits, tests, what is still missing) is in [drive-sync-plan.md](drive-sync-plan.md).
 
 ## Desk — the computer and big-tablet layout (built 2026-12-26 for v307)

@@ -2419,5 +2419,34 @@
       _media.clear(); _recs.delete('h3'); window.indexedDB = idb; _mediaDbP = null; window.confirm = conf; window.toast = tS; window.mediaDecode = dec; URL.createObjectURL = uC; URL.revokeObjectURL = uR;
     }
   }
+
+  /* ---- Google Drive in the Play app: the pass from Google Play services (a mocked DriveAuth plugin) ---- */
+  {
+    const KEYS = ['dp.drive', 'dp.driveTok', 'dp.driveClient'], was = KEYS.map(k => localStorage.getItem(k)), cap = window.Capacitor, fS = window.fetch, tS = window.toast, sT = window.setTimeout, says = [];
+    const D = Drive._t, P = { asks: [], cleared: [], n: 0, no: '', hold: null }, good = new Set(), sent = [];
+    const tok = () => (JSON.parse(localStorage.getItem('dp.driveTok') || 'null') || {}).a, why = async f => { try { await f(); return 'ok'; } catch (e) { return e.why || String(e); } }, get = () => D.api('GET', D.API + '/about');
+    try {
+      window.toast = m => says.push(m);
+      window.Capacitor = { isNativePlatform: () => true, Plugins: { DriveAuth: {
+        token: async o => { P.asks.push(o); if (P.hold) await P.hold; if (P.no) throw Object.assign(new Error('x'), { code: P.no }); const t = 'n' + (++P.n); good.add(t); return { token: t, expiresIn: 300 }; },
+        clear: async o => { P.cleared.push(o.token); if (P.mute) await new Promise(() => {}); return {}; } } } };
+      window.fetch = async (u, o) => { const t = o.headers.Authorization.slice(7); sent.push(t); const y = good.has(t); return { ok: y, status: y ? 200 : 401, json: async () => y ? { user: {} } : { error: {} } }; };
+      localStorage.setItem('dp.driveClient', 'test'); localStorage.setItem('dp.drive', JSON.stringify({ on: true, dev: 'devA', name: 'x', email: 'me@example.com', pulled: true, seen: {} })); localStorage.removeItem('dp.driveTok');
+      ok('drive phone: no pass here is normal, not "tap"', Drive.state() === 'ok' && D.ready());
+      let release; P.hold = new Promise(f => { release = f; }); const four = Promise.all([get(), get(), get(), get()]); release(); P.hold = null; await four;
+      ok('drive phone: four requests at once ask Play services once, silently, for the connected account', P.asks.length === 1 && P.asks[0].interactive === false && P.asks[0].account === 'me@example.com' && sent.length === 4, [P.asks, sent]);
+      ok('…and the pass is kept only as long as the phone vouches for it', tok() === 'n1' && JSON.parse(localStorage.getItem('dp.driveTok')).e <= Date.now() + 300000);
+      good.delete('n1'); const w1 = await why(get); ok('drive phone: a refused pass is forgotten on the phone and a new one used', w1 === 'ok' && P.cleared.join() === 'n1' && tok() === 'n2', [w1, P.cleared, tok()]);
+      sent.length = 0; P.cleared.length = 0; const has = good.has; good.has = () => false; const w2 = await why(get); good.has = has; ok('…once only: refused again means the person is needed', w2 === 'tap' && sent.length === 2 && P.cleared.length === 1 && !tok(), [w2, sent, P.cleared]);
+      P.mute = true; window.setTimeout = (f, ms) => sT(f, ms === 6000 ? 5 : ms); await get(); good.delete(tok()); const w4 = await why(get); P.mute = false; window.setTimeout = sT; ok('drive phone: an old Play services that never answers "forget it" does not hold the sync', w4 === 'ok', w4);
+      for (const c of ['tap', 'offline', 'account', 'setup', 'noplay']) { P.no = c; localStorage.removeItem('dp.driveTok'); const w = await why(get); ok(`drive phone: "${c}" from the phone stays "${c}", with words of its own`, w === c && !/did not work this time/.test(D.msg(c)), w); }
+      P.no = '17'; ok('…a code this version does not know is a failed sign-in', await why(get) === 'signin'); P.no = '';
+      window.setTimeout = (f, ms) => sT(f, ms === 30000 ? 5 : ms); P.hold = new Promise(() => {}); const w3 = await why(get); P.hold = null; window.setTimeout = sT; ok('drive phone: Play services that never answer do not hold the sync for ever', w3 === 'offline', w3); ok('…and the next request asks again', await why(get) === 'ok');
+      localStorage.removeItem('dp.driveTok'); P.hold = new Promise(f => { release = f; }); const late = why(get); localStorage.removeItem('dp.drive'); release(); P.hold = null; ok('drive phone: a pass that arrives after Disconnect is not kept', await late === 'tap' && !tok(), [await late, tok()]);
+      P.asks.length = 0; await D.ask(); ok('drive phone: connecting shows Google’s account list', P.asks[0].interactive === true && P.asks[0].account === '', P.asks);
+      P.no = 'closed'; says.length = 0; ok('…closing it connects nothing and says so', await Drive.connect() === 'closed' && !Drive.on() && /closed/.test(says[0]), says); P.no = '';
+    } catch (e) { fail++; R.push('FAIL the Drive phone tests threw: ' + (e && e.stack || e)); }
+    finally { window.setTimeout = sT; window.fetch = fS; window.toast = tS; if (cap === undefined) delete window.Capacitor; else window.Capacitor = cap; KEYS.forEach((k, i) => { if (was[i] != null) localStorage.setItem(k, was[i]); else localStorage.removeItem(k); }); }
+  }
   return { pass, fail, results: R };
 })();

@@ -234,6 +234,9 @@ Two wrappers exist; **Capacitor is current**:
 - `daily-pulse-native/` (Capacitor) — loads the live site remotely (`server.url`), so web pushes update the app instantly. Adds native plugins: `@capacitor/local-notifications`, `@capacitor-community/speech-recognition`, and custom Java plugins `FullScreenAlarmPlugin` (lock-screen alarms), `SharePlugin`, `BillingPlugin`, `TimerNotifPlugin`, `HealthConnectPlugin` (+ `BootReceiver`, re-arms alarms after reboot). This builds the `.aab` for the Play Store.
 - `daily-pulse-android/` (older TWA/Bubblewrap) — superseded; keep only for `android.keystore` + `keystore-password.txt` (the shared signing identity — back these up, never lose them).
 
+**Google sign-in for Drive (build 134, 2026-12-26):** `DriveAuthPlugin` (JS `Capacitor.Plugins.DriveAuth`) only fetches the Google pass from Play services;
+all Drive requests stay in `drive.js`. See drive-sync-plan.md ▸ step 2.
+
 **GPS trips (build 125, 2026-12-08):** `TripPlugin` (JS `Capacitor.Plugins.DaylogTrip`) + `TripService`, a
 foreground service of type `location` (permissions `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`,
 `FOREGROUND_SERVICE_LOCATION`; deliberately **no** `ACCESS_BACKGROUND_LOCATION`: it is started only from a tap
