@@ -2,7 +2,7 @@
 
 **State 2026-12-26: steps 1, 2 and 3 are built (`drive.js`, `drive-media.js`, native `DriveAuthPlugin`), tested against a pretend Google only, and
 invisible in the app** until a Google client id is put in `CLIENT` at the top of `drive.js`. See the "What is built" parts below. Steps 1 and 3 are live since
-v308 (still invisible). Step 2 is in native build 134, not uploaded. Step 4 is still plan.
+v308 (still invisible). Step 2: its web side is live since v309, its native side is build 134, not uploaded. Step 4 is still plan.
 
 Kishore asked: instead of the Google Sheet script, one "Connect Google Drive" that makes the Sheet by itself and also keeps
 memories, photos, videos, voice notes and recordings. Answer: **yes, it can be done**, free, with no Daylog server.

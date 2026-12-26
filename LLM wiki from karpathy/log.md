@@ -1,9 +1,10 @@
-## 2026-12-26 — v308 live; Google Drive sync, step 2 built: the Play app's sign-in (native 134, NOT uploaded; web side NOT deployed)
+## 2026-12-26 — v308 live; Google Drive sync, step 2 built: the Play app's sign-in (native 134, NOT uploaded; web side live in v309)
 
 - **v308 deployed** on Kishore's word: videos counted on every day view, and the Drive code for files (still invisible).
 - **Built:** `DriveAuthPlugin.java`. The Play app gets the Google pass from Play services: one Allow, then no more taps. Details: drive-sync-plan.md ▸ step 2.
 - **`builds/Daylog-134.aab` and `.apk`**, version name 94, same permissions as 133. The upload needs Kishore's OK.
-- **Web side of it** (after v308, on `main`, waits for the next "deploy"): silent renewal, a refused pass replaced once, the connected account named in every request,
+- **v309 deployed** the same evening on Kishore's word: the web side of the sign-in and the privacy page's "Signing in" part. Drive is still invisible.
+- **Web side of it:** silent renewal, a refused pass replaced once, the connected account named in every request,
   words for "allow again", "account not on this phone", "Google does not know this version", and "no Play services".
 - **Found only on a real Play services (inbook emulator):** a missing account answers like "cancelled", and `clearToken` can wait for ever. Both handled (gotchas.md).
 - **Prepared for the day Drive goes on:** the wording to change on the site, the SEO pages and the Play listing (Kishore: private and offline stays, Drive is the
