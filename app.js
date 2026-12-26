@@ -1695,11 +1695,16 @@ function sheetScriptOld(url) {
 /* What the Sheet holds, merged into what is here. A device that was linked a moment ago may have a habit list, activities or
    tabs of its own; those stores travel whole, so the two are put together first (sheetMeet in drive.js). */
 function sheetTake(url, remote) {
-  const met = window.Drive && remote && typeof remote === 'object' && remote.touched && !_wiped && DB.settings().syncUrl === url ? Drive.sheetMeet(url, remote) : true;
+  const real = !!window.Drive && !!remote && typeof remote === 'object' && !!remote.touched && !_wiped && DB.settings().syncUrl === url, there = real && Drive.setupIn(remote);
+  if (real && localStorage.getItem(PULL_FIRST) === url) {   // the first read: what an older Daylog left there without change times or delete records must not count as deleted, on either side
+    remote.listAt = joinStamp(objOf(remote.listAt), k => remote[k]); remote.timelogDel = objOf(remote.timelogDel);
+  }
+  const met = real ? Drive.sheetMeet(url, remote) : true;
   if (!met) throw new Error('the storage is full');
   if (localStorage.getItem(PULL_FIRST) === url) localStorage.removeItem(PULL_FIRST);   // read once: pushes may go (apply's own included)
   applyRemoteState(remote);
   if (met === 'more') pushState(true);   // the merge found both sides equal and would not send it
+  else if (real) Drive.sheetSeen(url, there);
 }
 /* done(ok, why) runs exactly once. A failed pull says why, so nobody is told "Synced ✅" when
    nothing was reached:

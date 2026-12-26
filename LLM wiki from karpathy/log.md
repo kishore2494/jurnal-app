@@ -6,6 +6,8 @@
   Nobody was hit, Drive is invisible. Fixed: both sides are put together, and a copy from before is kept for 30 days. Details: drive-sync-plan.md ▸ Joining.
 - **The same loss is in the live app for a Google Sheet link** (v309 and before): a second phone that links to a Sheet lost its own habit list, activities, tabs and gym plan, and its old
   lists. Fixed with the same rule. Phones that are already linked see no change. Goes live with the next deploy.
+- **Reviewed by a second reader, who found seven faults in the first version** (used habits could be hidden, an older offline edit lost, deletes made on an older Daylog undone, and more).
+  All fixed, each with a test. Details: drive-sync-plan.md ▸ Joining; the lessons are in gotchas.md.
 - **New: Kept copies.** Restoring a backup said "cannot be undone", and it was true: a wrong, old file replaced everything newer. Daylog now keeps what was here before every restore (and
   before connecting Drive) for 30 days, with "Go back to it" on Settings ▸ Backup & restore. Details: features.md ▸ Kept copies.
 - **Also fixed:** files lost right after their upload are looked for again after 11 minutes, not a day.

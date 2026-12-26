@@ -105,7 +105,7 @@ The exceptions are deliberate and each has a reason:
 | Meals (unreleased, 2026-11-15) | `meals`, `meallib`, `mealshop` — all three LIST_SYNC (see features.md ▸ Meals) |
 | Config | `habitcfg`, `actcfg`, `deepcfg`, `gymcfg`, `gymgroups`, `daycfg`, `corecfg`, `navcfg`, `logsec`, `pomo`, `settings` |
 | Ledgers / caches | `awards`, `awardsInit`, `pomohist`, `pjnames` (deleted-project name tombstones), `actnames` (deleted-activity names), `gapskip` |
-| Sync stamps (install state, BACKUP_EXCLUDED) | `listAt`, `listDel`, `timelogDel`, `gymAt`, `sheetScript` (Sheet script version per link) |
+| Sync stamps (install state, BACKUP_EXCLUDED) | `listAt`, `listDel`, `timelogDel`, `gymAt`, `sheetScript` (Sheet script version per link), `sheetHas` / `linkWas` / `driveWas` (who has met whom, drive-sync-plan.md ▸ Joining), `copies` (list of kept copies) |
 | Per-device prefs | `cardratio`, `hapticsOff`, `moodMeterOff`, `nudgeOff`, `ringOff`, `throwbackOff`, `alarmSound` |
 | Bookkeeping | `touched` (last-write ms), `onboarded`, `toured`, `whatsnew`, `lastBackup`, `backupNudge`, `quotaWarn`, `sampleMeta`, `errlog`, `pausedAct`, `pausedPid`, `usageDisclosure`, `exactAsked`, `alarmHealth`, `freshSeen`, `celeb` (one full-screen celebration a day), `tip`, `rateAsk`, `playNudge`, `mediaWipe`, and migration flags (`logsecMigrated`, `moodInputMigrated`) |
 

@@ -623,6 +623,10 @@ internal track.
 - **Google Drive has no "write only if unchanged"** in its v3 docs. Never let two devices write one file; give each its own (drive-sync-plan.md).
 - **"The newest wins" is not safe between devices that never met (2026-12-26).** Before a whole store may replace another, know that the winner already contains the loser
   (`has` in drive.js). A time window is not proof: devices can join in the same second.
+- **Never stamp a combined store "now" (2026-12-26).** Put together from two old copies, it is as old as they are: stamp it `max(both) + 1`. With "now" it beats an offline edit made
+  yesterday on a third device that has not synced yet.
+- **A random test proves only what its moves can reach.** 660 clean runs missed seven faults that a second reader found, because no random device hid a shipped habit, edited offline before
+  joining, or ran an older version. For sync changes: list the kinds of device and move first, then write the random test.
 - **A missing IndexedDB record reads as `undefined`, not as an error.** `new Uint8Array(undefined)` is empty, so the "copy" would have been saved as an empty file. Check the size first.
 - **A stand-in for IndexedDB must pass an event** (`onsuccess({ target })`). The one in `tests/unit-async.js` did not, code that reads `ev.target.result` threw
   inside a timer, jsdom swallowed it, and the suite hung with no message. If the suite hangs, run the new block alone with a time limit.

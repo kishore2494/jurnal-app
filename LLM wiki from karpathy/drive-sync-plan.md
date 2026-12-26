@@ -138,15 +138,27 @@ money …), habits, activities and gym plan were replaced by the other device's.
   in **`has`** whose set-ups are already part of its own. A newer one wins whole only if it has everything the other has. Otherwise `bring()` puts the two together, item by
   item and field by field against what Daylog ships. So nothing is lost when devices have not met yet, and a habit deleted after they met stays deleted. A file
   without `has` counts as having only its own device.
-- **`dp.driveWas`** (this Drive's folder and a hash of the set-up, written by Disconnect): a device that comes back unchanged has nothing of its own to bring, so it does
+- **Shipped items one side removed or hid** (`USED`, `sideOf`, `mySide`): they go only if the *other* side never used them (no day, time block or opened tab with it). What a
+  device did use stays in sight. Both sides are judged by their own days, never by the merged ones.
+- **The stamp of two stores put together is `max(both) + 1`, never "now".** A change made offline on a third device before the joining is newer than the old stores, and must stay newer.
+- **Damaged input:** entries of the keyed lists (`KEYED`) that are not objects are dropped, `has` is cut at 200 names, and an error inside the joining gives "bad file", not a crash. If any write
+  fails (storage full), the joining reports it and does not record that the two have met.
+- **`dp.driveWas`** (this Drive's folder and a hash of the set-up, written by Disconnect, only if that same set-up was really uploaded: `up` in the Drive record): a device that comes back unchanged has nothing of its own to bring, so it does
   not bring back what was deleted meanwhile. One that changed something brings it.
 - **The copy from before:** connecting with data first stores a kept copy (features.md ▸ Kept copies). The Drive page shows "Before you connected" with a button that saves it as a
   normal backup file; Settings ▸ Backup & restore has "Go back to it" once Drive is disconnected. Cancel leaves no copy.
 - **The Google Sheet link joins the same way** (`sheetLink`, `sheetMeet` in drive.js, `sheetTake` in app.js). All devices share one state there, so `has` is in the state, and
   `dp.sheetHas` holds this device's own. Devices linked before this existed count as one group, `sheet`: nothing changes between them. Only a device that links from now
   on brings its own set-up. `dp.linkWas` is to a Sheet what `driveWas` is to a Drive. No "copy from before" there.
+  - **An older Daylog on another phone** takes the joined list but cannot write `has`. `dp.sheetHas.j` keeps the ids of what joined; a state without `has` that contains them counts as met.
+    Without it, everything deleted on that phone would come back.
+  - **`dp.sheetHas.h`** is the hash of the set-up at the last read that showed the Sheet holds all of it. `linkWas` is written only if it still matches, so a change that never reached the Sheet is
+    brought again at the next link.
+  - **The first read** gives the Sheet's items without a change time the stamp `1` too, and an empty delete record for time blocks if there is none.
+- **An independent review (2026-12-26) of the first version found seven ways to lose or bring back something**; all are fixed and are the rules above. The first version had passed 660 random
+  runs: the random devices never hid a shipped habit, never edited offline before the joining, and all ran the new version. A random test proves only what its moves can reach.
 - **Tried and dropped:** a saved "joining" set-up, and a 10-minute window. Both lost a habit when two devices joined in the same second.
-- **Proof:** the "drive join" and "drive bring" parts of `tests/unit.js` (the old code fails 23 of the first 26), 520 random runs on Drive and 140 on a Sheet with three devices joining in any order, "sheet link" in the same file, and
+- **Proof:** the "drive join" and "drive bring" parts of `tests/unit.js` (the old code fails 23 of the first 26), random runs with three devices joining in any order, on Drive and on a Sheet (with shipped habits used, hidden and removed, and an older offline edit), "sheet link" in the same file, and
   `node tests/drive-flow.mjs chromium join`.
 
 ## The real Google, tested 2026-12-26 (sample data, Kishore's personal account)

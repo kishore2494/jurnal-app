@@ -9181,6 +9181,10 @@
       ok('drive bring: a budget from each side', canonJSON(T.bring('finbudget', { food: 5 }, { rent: 9 })) === '{"food":5,"rent":9}');
       const n = navCfg(null), a = n.map(x => Object.assign({}, x)), b = n.map(x => Object.assign({}, x)); a.filter(x => x.k === 'habits').forEach(x => { x.primary = !x.primary; }); b.filter(x => ['notes', 'tasks'].includes(x.k)).forEach(x => { x.primary = !x.primary; x.hidden = false; }); b[0].label = 'Mine';
       const c = T.bring('navcfg', a, b), pins = l => l.filter(x => x.primary && !x.hidden).map(x => x.k).sort().join(); ok('drive bring: pinned tabs are one side’s choice, not a mix', pins(c) === pins(b) && c.length === n.length && c.some(x => x.label === 'Mine'), [pins(a), pins(b), pins(c)]);
+      { const O = k => ({ days: [{ habits: { [k]: true } }], log: [], seen: null }), N = { days: [], log: [], seen: {} }, hid = Object.assign({}, D[0], { hidden: true }), vis = l => l.filter(h => !h.hidden).map(h => h.label).join();
+        ok('drive bring: a shipped habit the other device ticks stays in sight, though it is hidden here', vis(T.bring('habitcfg', D, [hid, own], O(D[0].key), N)).split(',').includes(D[0].label) && vis(T.bring('habitcfg', [hid, own], D, N, O(D[0].key))).split(',').includes(D[0].label));
+        ok('…and though it is deleted here', vis(T.bring('habitcfg', D, [own], O(D[0].key), N)).split(',').sort().join() === [D[0].label, 'Chess'].sort().join(), vis(T.bring('habitcfg', D, [own], O(D[0].key), N)));
+        ok('…one nobody there ever ticked stays hidden', !vis(T.bring('habitcfg', D, [hid, own], O('zz'), N)).split(',').includes(D[0].label)); }
       ok('drive bring: twice gives the same as once', canonJSON(T.bring('habitcfg', [walk, D[0]], T.bring('habitcfg', [walk, D[0]], [D[1], own]))) === canonJSON(T.bring('habitcfg', [walk, D[0]], [D[1], own])));
     } finally { K.forEach(k => { if (was[k] == null) localStorage.removeItem(k); else localStorage.setItem(k, was[k]); }); }
   })();
@@ -9202,12 +9206,31 @@
       ok('…and sends both to the Sheet at once', sent.length > 0 && sent[sent.length - 1].habitcfg.length === habitCfg().length && sent[sent.length - 1].has.length === 2, sent.map(s => s.has));
       // two phones that were linked before this existed: nothing changes between them
       clear(); saveHabitCfg([{ key: 'old', emoji: '⭐', label: 'Old' }, { key: 'walk', emoji: '🚶', label: 'Walk' }]); link(U); localStorage.setItem('dp.cfgAt', JSON.stringify({ habitcfg: 5 })); flushPush(); sent = [];
-      sheetTake(U, JSON.parse(JSON.stringify(state))); flushPush(); ok('sheet link: phones linked before: a habit deleted on one is deleted on the other, as ever', labels() === 'Walk', labels()); ok('…with nothing written about it', !localStorage.getItem('dp.sheetHas'));
+      sheetTake(U, JSON.parse(JSON.stringify(state))); flushPush(); ok('sheet link: phones linked before: a habit deleted on one is deleted on the other, as ever', labels() === 'Walk', labels()); ok('…and they still count as one group', Drive.sheetHas(U).join() === 'sheet', localStorage.getItem('dp.sheetHas'));
       // an answer for a link that is not the one in Settings any more must not touch what is known about the new one
       clear(); link(U + '2'); Drive.sheetLink(U + '2'); pullFirstSet(U + '2'); const h0 = localStorage.getItem('dp.sheetHas'); sheetTake(U, JSON.parse(JSON.stringify(state))); ok('sheet link: a late answer from the old link changes nothing about the new one', localStorage.getItem('dp.sheetHas') === h0 && localStorage.getItem('dp.pullFirst') === U + '2');
       // no room: the hold stays, so this phone cannot write over the Sheet
       clear(); saveHabitCfg([{ key: 'chess', emoji: '♟️', label: 'Chess' }]); flushPush(); link(U); Drive.sheetLink(U); pullFirstSet(U); window.safeSet = (k, v) => k === 'dp.habitcfg' ? false : setW(k, v); let threw = ''; try { sheetTake(U, JSON.parse(JSON.stringify(state))); } catch (e) { threw = e.message; } window.safeSet = setW;
       ok('sheet link: a full phone does not count as having read the Sheet', /full/.test(threw) && localStorage.getItem('dp.pullFirst') === U && labels() === 'Chess', [threw, labels()]);
+      // an older Daylog on another phone: it takes the joined list, and what is deleted there stays deleted, though its state cannot say that it met anybody
+      const H = (...k) => k.map(x => ({ key: x, emoji: '⭐', label: x })), S0 = (habits, at, x) => Object.assign(JSON.parse(JSON.stringify(state)), { habitcfg: habits, cfgAt: { habitcfg: at }, touched: at }, x), keys = () => habitCfg().map(h => h.key).join();
+      clear(); localStorage.setItem('dp.habitcfg', JSON.stringify(H('yoga'))); reloadCfg(); link(U); Drive.sheetLink(U); pullFirstSet(U); sheetTake(U, S0(H('walk', 'run'), 1000)); flushPush(); const joined = habitCfg(), jat = listMeta('dp.cfgAt').habitcfg;
+      ok('sheet link: put together, stamped just past the newer one and not "now"', ['walk', 'run', 'yoga'].every(k => keys().split(',').includes(k)) && jat === 1001, [keys(), jat]);
+      sheetTake(U, S0(joined.filter(h => h.key !== 'run'), 5000)); flushPush(); ok('sheet link: a habit deleted on a phone with an older Daylog stays deleted', keys().split(',').sort().join() === 'walk,yoga', keys());
+      sheetTake(U, S0(H('walk', 'swim'), 9000)); flushPush(); ok('…but its change from before it had read the joined list takes nothing away', ['walk', 'swim', 'yoga'].every(k => keys().split(',').includes(k)), keys());
+      // a third phone changed its list with no connection, before the joined one was made: its habit stays
+      clear(); link(U); localStorage.setItem('dp.habitcfg', JSON.stringify(H('walk', 'chess'))); localStorage.setItem('dp.cfgAt', JSON.stringify({ habitcfg: 3000 })); reloadCfg(); sheetTake(U, S0(H('walk', 'yoga'), 1001, { has: ['c1', 'sheet'] })); flushPush();
+      ok('sheet link: an older change made offline on a third phone survives a join', ['walk', 'chess', 'yoga'].every(k => keys().split(',').includes(k)), keys());
+      // the push of a phone that joined never arrived; the link is cleared and set again
+      clear(); localStorage.setItem('dp.habitcfg', JSON.stringify(H('chess'))); reloadCfg(); link(U); Drive.sheetLink(U); pullFirstSet(U); sheetTake(U, S0(H('walk'), 1000)); flushPush(); link(''); Drive.sheetLink('', U); link(U); Drive.sheetLink(U, ''); pullFirstSet(U); sheetTake(U, S0(H('walk'), 7000)); flushPush();
+      ok('sheet link: linked again after a push that never arrived: nothing of this phone is gone', /chess/.test(keys()) && /walk/.test(keys()), keys());
+      // …and when the Sheet did have it, a habit deleted elsewhere meanwhile does not come back
+      sheetTake(U, S0(habitCfg(), listMeta('dp.cfgAt').habitcfg, { has: Drive.sheetHas(U), ...Drive.setupIn(syncState(1)) })); link(''); Drive.sheetLink('', U); link(U); Drive.sheetLink(U, ''); pullFirstSet(U); sheetTake(U, S0(H('chess'), 9e12, { has: ['sheet', 'c1'] })); flushPush(); ok('…linked again after the Sheet had all of it: what was deleted meanwhile stays deleted', keys() === 'chess', keys());
+      // what an older Daylog left without change times is not "deleted" for a phone that links, on either side
+      clear(); localStorage.setItem('dp.tasks', JSON.stringify([{ id: 'mine', text: 'm', created: todayStr() }])); localStorage.setItem('dp.timelog', JSON.stringify([{ id: 'tm', act: 'work', start: 1e12, end: 1e12 + 6e4, upd: 1e12 }])); localStorage.setItem('dp.touched', String(Date.now())); link(U); Drive.sheetLink(U); pullFirstSet(U);
+      { const o = S0(H('walk'), 1000, { tasks: [{ id: 'theirs', text: 't', created: todayStr() }], timelog: [] }); delete o.listAt; delete o.timelogDel; sheetTake(U, o); flushPush(); } ok('sheet link: old tasks and time blocks without change times stay, from both sides', DB.tasks().map(t => t.id).sort().join() === 'mine,theirs' && DB.timelog().length === 1, [DB.tasks(), DB.timelog()]);
+      // damaged lists
+      clear(); link(U); Drive.sheetLink(U); pullFirstSet(U); sheetTake(U, S0([null, ...H('walk'), 'x'], 1000, { navcfg: [null], has: Array(60000).fill('zz') })); flushPush(); ok('sheet link: a damaged list from the Sheet breaks nothing', keys() === 'walk' && navCfg().length > 10, keys());
       ok('sheet link: nothing about it goes in a backup file', !/sheetHas|linkWas/.test(JSON.stringify(backupBlob())));
     } catch (e) { fail++; R.push('FAIL the Sheet link tests threw: ' + (e && e.stack || e)); }
     finally { flushPush(); window.safeSet = setW; window.fetch = fetchW; window.toast = toastW; clear(); Object.keys(was).forEach(k => localStorage.setItem(k, was[k])); reloadCfg(); }
@@ -9217,8 +9240,8 @@
      second (they are then shown a list of the Drive from before the other wrote). Afterwards every device holds what each of them had.
      The same for a Google Sheet link: there all devices share one state, and whoever saves replaces it whole. */
   ['Google Drive', 'a Google Sheet'].forEach(kind => {
-    const sheet = kind !== 'Google Drive', U = 'https://script.google.com/macros/s/TEST/exec', fetchW = window.fetch; let cell = '', posts = 0;
-    if (sheet) window.fetch = async (u, o) => { const b = JSON.parse(o.body); if (b.type === 'state') { cell = o.body; posts++; } return {}; };
+    const sheet = kind !== 'Google Drive', U = 'https://script.google.com/macros/s/TEST/exec', fetchW = window.fetch; let cell = '', posts = 0, down = false;
+    if (sheet) window.fetch = async (u, o) => { if (down) throw new Error('offline'); const b = JSON.parse(o.body); if (b.type === 'state') { cell = o.body; posts++; } return {}; };
     const T = Drive._t, was = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('dp.')) was[k] = localStorage.getItem(k); }
     const all = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('dp.')) o[k] = localStorage.getItem(k); } return o; };
     const load = o => { Object.keys(all()).forEach(k => localStorage.removeItem(k)); Object.keys(o).forEach(k => localStorage.setItem(k, o[k])); reloadCfg(); };
@@ -9231,13 +9254,16 @@
           load({}); const o = {}, put = (k, v) => { o['dp.' + k] = JSON.stringify(v); };
           KEYS.forEach(k => { if (rnd(5)) put(k, Array.from({ length: 1 + rnd(3) }, (_, i) => ({ id: n + k + i, text: n + i, name: n + i, title: n + i, label: n, date: '2026-01-0' + (1 + i), time: '09:00', d: '2026-01-01', a: 5, dir: 'out', items: k === 'plans' ? [{ id: n + 'i', text: 's' }] : undefined }))); });
           put('entries', { ['2026-02-0' + (1 + rnd(9))]: { mood: 1 + rnd(9), journal: 'by ' + n, habits: { [n + 'h']: true }, updatedAt: '2026-02-10T00:00:00.000Z' }, ['2025-0' + (1 + 'abc'.indexOf(n)) + '-01']: { journal: 'only ' + n, updatedAt: '2025-01-01T00:00:00.000Z' } });
-          if (rnd(4)) put('habitcfg', [{ key: n + 'h', emoji: '⭐', label: n.toUpperCase() }].concat(rnd(2) ? DEFAULT_HABITS.slice(0, 2) : []));
+          const own = rnd(4) ? [{ key: n + 'h', emoji: '⭐', label: n.toUpperCase() }].concat(rnd(2) ? DEFAULT_HABITS.slice(0, 2).map(h => rnd(3) ? h : Object.assign({}, h, { hidden: true })) : []) : null; if (own) put('habitcfg', own);
+          // it ticks some of the shipped habits it shows: those have to stay in sight on every device
+          const e0 = JSON.parse(o['dp.entries']), day0 = Object.keys(e0)[0]; (own || DEFAULT_HABITS).filter(h => !h.hidden && h.key !== n + 'h').forEach(h => { if (rnd(2)) e0[day0].habits[h.key] = true; }); put('entries', e0);
           if (rnd(2)) put('actcfg', DEFAULT_TIME_ACTS.concat({ id: n + 'act', name: n, emoji: '⭐', color: '#fff' }));
           if (rnd(2)) put('gymgroups', [{ id: 'g' + n, name: n }]);
           if (rnd(3) === 0) put('touched', clock - rnd(1000));   // it synced with a Sheet before
           return { n, o, on: false, own: JSON.parse(JSON.stringify(o)) };
         });
         const files = new Map(); let id = 0; cell = '';
+        const offl = rnd(2) === 1;
         const goSheet = (d, old) => {
           load(d.o); if (rnd(4) === 0) clock += 36e5; if (!d.on) { DB.saveSettings(Object.assign(DB.settings(), { syncUrl: U })); Drive.sheetLink(U); pullFirstSet(U); d.on = true; }
           const c = typeof old === 'string' ? old : cell; sheetTake(U, c ? JSON.parse(c) : {}); if (!c) pushState(true); flushPush(); d.o = all();
@@ -9257,12 +9283,16 @@
         };
         const order = dev.slice().sort(() => rnd(2) - .5);
         if (sheet) order[1].seen = '';
-        order.forEach((d, i) => { if (sheet && order[i + 1]) order[i + 1].seen = cell; const together = i && rnd(3) === 0 ? sheet ? d.seen || '' : [...files.values()].filter(f => f.dev !== JSON.parse(order[i - 1].o['dp.drive']).dev) : null; if (together || together === '') both++; go(d, together); if (rnd(2)) go(dev[rnd(3)].on ? dev[rnd(3)] : d); });
+        order.forEach((d, i) => {
+          if (i === 2 && offl) { const q = order[0]; load(q.o); down = true; saveHabitCfg(habitCfg().concat({ key: 'offl', emoji: '⭐', label: 'Offline' })); flushPush(); down = false; q.o = all(); clock += 36e5; }   // changed with no connection, an hour before the third one joins
+          if (sheet && order[i + 1]) order[i + 1].seen = cell; const together = i && rnd(3) === 0 ? sheet ? d.seen || '' : [...files.values()].filter(f => f.dev !== JSON.parse(order[i - 1].o['dp.drive']).dev) : null; if (together || together === '') both++; go(d, together); if (rnd(2)) go(dev[rnd(3)].on ? dev[rnd(3)] : d); });
         for (let i = 0; i < 4; i++) dev.forEach(d => go(d));
         const want = k => new Set([].concat(...dev.map(d => JSON.parse(d.own['dp.' + k] || '[]').map(i => i.id || i.key))));
         dev.forEach(d => {
           const have = k => new Set(JSON.parse(d.o['dp.' + k] || '[]').map(i => i.id || i.key)), miss = [...KEYS, 'habitcfg', 'actcfg', 'gymgroups'].flatMap(k => [...want(k)].filter(i => !have(k).has(i) && !DEFAULT_HABITS.some(h => h.key === i)).map(i => k + ':' + i));
           const e = JSON.parse(d.o['dp.entries']); dev.forEach(q => Object.keys(JSON.parse(q.own['dp.entries'])).forEach(day => { if (!e[day] || !e[day].journal) miss.push('day ' + day); else { const h = JSON.parse(q.own['dp.entries'])[day].habits || {}; Object.keys(h).forEach(k => { if (!(k in (e[day].habits || {}))) miss.push('tick ' + k); }); } }));
+          const seen = (JSON.parse(d.o['dp.habitcfg'] || 'null') || DEFAULT_HABITS).filter(h => !h.hidden).map(h => h.key); if (offl && !seen.includes('offl')) miss.push('the offline change');
+          dev.forEach(q => { const l = JSON.parse(q.own['dp.habitcfg'] || 'null') || DEFAULT_HABITS; Object.values(JSON.parse(q.own['dp.entries'])).forEach(en => Object.keys(en.habits || {}).forEach(k => { if (l.some(h => h.key === k && !h.hidden) && !seen.includes(k)) miss.push(q.n + ' uses ' + k + ', not in sight'); })); });
           if (miss.length) bad.push(['seed ' + seed, d.n, miss.slice(0, 6), order.map(q => q.n).join('')]);
         });
         const same = k => new Set(dev.map(d => canonJSON(JSON.parse(d.o[k] || 'null')))).size === 1; const diff = ['dp.entries', 'dp.habitcfg', 'dp.actcfg', 'dp.gymgroups', ...KEYS.map(k => 'dp.' + k)].filter(k => !same(k)); if (diff.length) bad.push(['seed ' + seed, 'not the same everywhere', diff, dev.map(d => d.o[diff[0]]).map(s => String(s).slice(0, 160))]);

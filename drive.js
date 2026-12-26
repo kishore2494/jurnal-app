@@ -68,8 +68,7 @@
     if (+r.fmt > FMT) return 'newer';
     const fails = _setFails;
     r.state.listAt = joinStamp(objOf(r.state.listAt), k => r.state[k]);
-    if (r.dev !== S().dev && !meet(r)) return 'full';
-    try { applyRemoteState(r.state); } catch (e) { reportCrash('drive merge: ' + (e && e.message || e), 'applyRemoteState'); return 'bad'; }
+    try { if (r.dev !== S().dev && !meet(r)) return 'full'; applyRemoteState(r.state); } catch (e) { reportCrash('drive merge: ' + (e && e.message || e), 'applyRemoteState'); return 'bad'; }
     if (_setFails !== fails) return 'full';
     const saw = Object.assign({}, r.saw, { [r.dev]: +r.t });
     if (hold) Object.assign(hold, { saw, media: Array.isArray(r.media) ? r.media : [] }); else sawUp(saw);
@@ -87,87 +86,121 @@
   const dayList = () => Object.values(DB.entriesRO()).filter(isO);
   const BASE = { habitcfg: () => DEFAULT_HABITS, actcfg: () => DEFAULT_TIME_ACTS, deepcfg: () => DEFAULT_DEEP_SECTIONS, navcfg: () => navCfg(null), daycfg: () => WORKOUT_DAYS, gymcfg: () => ({ ex: {}, custom: {} }),
     corecfg: () => coreCfg(null).map(f => f.key === 'mood' || f.key === 'energy' ? Object.assign(f, { hidden: true }) : f), finset: () => ({ cur: '₹', dp: 2 }), pomo: () => POMO_DEFAULTS };
-  const USED = { habitcfg: x => dayList().some(e => isO(e.habits) && x.key in e.habits), actcfg: x => DB.timelog().some(s => s && s.act === x.id), corecfg: x => dayList().some(e => filled(e[x.key])), navcfg: x => !!scrSeen()[x.k],
-    deepcfg: x => [].concat(x.scales || [], x.nums || [], x.texts || [], x.checks || []).some(f => dayList().some(e => filled(e[f.key]))) };
-  function bringItems(k, d, t, m) {
-    const by = l => new Map((Array.isArray(l) ? l : []).map(x => [idOf(x), x])), D = by(d), T = by(t), M = by(m), out = [], fresh = !!k && eq(m, d);   // fresh: never arranged here
+  /* Did a device really use it? `o` says whose days and time blocks count: what one device never used, the other may take away; what it did use stays in sight. */
+  const sideOf = st => ({ days: Object.values(objOf(st.entries)).filter(isO), log: Array.isArray(st.timelog) ? st.timelog.filter(isO) : [], seen: null });   // which tabs they opened does not travel: taken as opened
+  const mySide = () => ({ days: dayList(), log: DB.timelog(), seen: scrSeen() });
+  const NOBODY = { days: [], log: [], seen: {} };
+  const USED = { habitcfg: (x, o) => o.days.some(e => isO(e.habits) && x.key in e.habits), actcfg: (x, o) => o.log.some(b => b && b.act === x.id), corecfg: (x, o) => o.days.some(e => filled(e[x.key])), navcfg: (x, o) => !o.seen || !!o.seen[x.k],
+    deepcfg: (x, o) => [].concat(x.scales || [], x.nums || [], x.texts || [], x.checks || []).some(f => isO(f) && USED.field(f, o)), field: (f, o) => o.days.some(e => filled(e[f.key])) };
+  const used = (k, x, o) => !!USED[k] && USED[k](x, o);
+  /* k: which store · d: as Daylog ships it · t, m: the two lists, t wins where both changed the same · ot, om: whose they are */
+  function bringItems(k, d, t, m, ot, om) {
+    const by = l => new Map((Array.isArray(l) ? l : []).map(x => [idOf(x), x])), D = by(d), T = by(t), M = by(m), out = [], freshT = !!k && eq(t, d), freshM = !!k && eq(m, d);   // fresh: never arranged there
     const asShipped = X => [...X.keys()].filter(i => D.has(i)).join() === [...D.keys()].filter(i => X.has(i)).join();
     const lead = asShipped(T) && !asShipped(M) ? M : T;   // whose order: the one somebody arranged
     new Set([...lead.keys(), ...T.keys(), ...M.keys()]).forEach(i => {
-      const x = D.get(i), y = T.get(i), z = M.get(i);
-      const v = z === undefined || (fresh && x !== undefined && !(USED[k] && USED[k](z))) ? y : y === undefined ? z : isO(y) && isO(z) ? bringFields(x || {}, y, z) : y;
+      const x = D.get(i), y = T.get(i), z = M.get(i); let v;
+      if (y === undefined) v = freshM && x !== undefined && !used(k, z, om) ? undefined : z;   // taken away there, and only shipped here: it goes, unless it was used here
+      else if (z === undefined) v = freshT && x !== undefined && !used(k, y, ot) ? undefined : y;
+      else v = isO(y) && isO(z) ? bringFields(k, x || {}, y, z, ot, om) : y;
       if (v !== undefined) out.push(v);
     });
     return out;
   }
-  function bringFields(d, t, m) {
+  function bringFields(k, d, t, m, ot, om) {
     const o = {};
-    new Set([...Object.keys(t), ...Object.keys(m)]).forEach(k => {
-      const x = d[k], y = t[k], z = m[k];
-      if (k === 'hidden') { const h = !!y === !!x ? !!z : !!y && !!z; if (h || k in m || k in t) o[k] = h; return; }   // hidden there and in use here: it stays in sight
-      o[k] = y === undefined || (z !== undefined && eq(y, x)) ? z : z === undefined || eq(z, x) ? y
-        : Array.isArray(y) && Array.isArray(z) ? bringItems('', x, y, z) : isO(y) && isO(z) ? bringFields(isO(x) ? x : {}, y, z) : y;
+    new Set([...Object.keys(t), ...Object.keys(m)]).forEach(f => {
+      const x = d[f], y = t[f], z = m[f];
+      if (f === 'hidden') {   // one hides it: hidden only if it is a shipped one that the other never used. One shows what ships hidden: shown.
+        const h = !!y === !!z ? !!y : !x && !!USED[k] && Object.keys(d).length > 0 && !(y ? used(k, m, om) : used(k, t, ot));
+        if (h || f in m || f in t) o[f] = h; return;
+      }
+      o[f] = y === undefined || (z !== undefined && eq(y, x)) ? z : z === undefined || eq(z, x) ? y
+        : Array.isArray(y) && Array.isArray(z) ? bringItems(k === 'deepcfg' ? 'field' : '', x, y, z, ot, om) : isO(y) && isO(z) ? bringFields('', isO(x) ? x : {}, y, z, ot, om) : y;
     });
     return o;
   }
-  function bring(k, t, m) {
+  function bring(k, t, m, ot = NOBODY, om = mySide()) {
     const d = BASE[k] ? BASE[k]() : Array.isArray(m) ? [] : {};
-    if (!t || typeof t !== 'object' || (m && Array.isArray(t) !== Array.isArray(m)) || eq(t, d) || eq(t, m)) return m;
+    if (!t || typeof t !== 'object' || (m && Array.isArray(t) !== Array.isArray(m)) || eq(t, m) || (!USED[k] && eq(t, d))) return m;
     if (!m) return t;
-    if (!Array.isArray(t)) return bringFields(d, t, m);
-    const out = bringItems(k, d, t, m);
+    if (!Array.isArray(t)) return bringFields('', d, t, m, ot, om);
+    const out = bringItems(k, d, t, m, ot, om);
     if (k === 'navcfg') {   // which tabs are pinned is one choice: one side's, not a mix with too many
       const pins = l => l.filter(n => n.primary && !n.hidden).map(n => n.k).sort().join(), from = pins(m) !== pins(d) ? m : t;
       out.forEach(n => { const f = from.find(q => q.k === n.k); if (f) n.primary = !!f.primary; });
     }
     return out;
   }
-  const setup = () => { const st = syncState(0), o = {}; CFG_SYNC.forEach(([k]) => { if (st[k] !== undefined) o[k] = st[k]; }); return JSON.parse(JSON.stringify(o)); };
+  const setupIn = st => { const o = {}; CFG_SYNC.forEach(([k]) => { if (st[k] !== undefined) o[k] = st[k]; }); return JSON.parse(JSON.stringify(o)); }, setup = () => setupIn(syncState(0));
   const hasData = () => Object.keys(DB.entriesRO()).length > 0 || LIST_SYNC.some(k => (safeParse(localStorage.getItem('dp.' + k), null) || []).length > 0);
   /* `has`: the devices whose set-up is already part of the one here. It travels in the file. Whoever wins (the newest, as always) wins
      whole only when it has everything the other one has; otherwise the two are put together. So a habit is never lost because two devices
-     had not met yet, and one deleted after they met stays deleted. `driveWas`: this device was in this same Drive before and
-     has not changed its set-up since, so there is nothing of its own to bring. */
-  const setupHash = () => hash(canonJSON(setup()));
+     had not met yet, and one deleted after they met stays deleted. `driveWas`: this device was in this same Drive before, its set-up
+     went up, and it has not changed since, so there is nothing of its own to bring. */
+  const setupHash = (o = setup()) => hash(canonJSON(o));
   function begin(o) {
     const root = o.root || '', dev = rid(), w = safeParse(localStorage.getItem('dp.driveWas'), null), again = !!root && isO(w) && w.root === root && w.h === setupHash();
     joinStampHere();
     localStorage.setItem(KEY, JSON.stringify({ on: true, dev, name: deviceName(), email: o.email || '', since: Date.now(), root, sheet: o.sheet || '', has: again ? [] : [dev] }));
   }
-  const hasOf = (v, none) => (Array.isArray(v) ? v : [none]).filter(x => typeof x === 'string' && /^[a-z0-9]{1,12}$/.test(x));
-  function meet(r) { return meetWith(r.state, S().has || [], hasOf(r.has, String(r.dev)), has => patch({ has })); }
+  const hasOf = (v, none) => (Array.isArray(v) ? v.slice(0, 200) : [none]).filter(x => typeof x === 'string' && /^[a-z0-9]{1,12}$/.test(x));
+  function meet(r) { return meetWith(r.state, S().has || [], hasOf(r.has, String(r.dev)), has => { patch({ has }); return (S().has || []).length === has.length; }); }
   /* Done before the merge, on both copies: the merge then finds them equal. False: the storage is full, and nothing was lost.
-     `st` is their state, M and R are whose set-ups mine and theirs hold. 'more': they lack something that is here now. */
-  function meetWith(st, M, R, keep) {
-    const mAll = R.every(x => M.includes(x)), rAll = M.every(x => R.includes(x)); let more = !rAll;
+     `st` is their state, M and R are whose set-ups mine and theirs hold. 'more': they lack something that is here now.
+     `met(k, theirs)`: this store of theirs holds all of mine although it does not say so (an older Daylog, see sheetMeet).
+     The stamp of two stores put together is just past the newer of the two, never "now": a change made earlier on a third device, not synced yet, has to stay the newer one. */
+  function meetWith(st, M, R, keep, met) {
+    KEYED.forEach(k => { if (!Array.isArray(st[k])) return; const l = st[k].filter(isO); if (l.length < st[k].length) { if (l.length) st[k] = l; else delete st[k]; } });   // a damaged list must not break the app at the next start
+    const mAll = R.every(x => M.includes(x)), rAll = M.every(x => R.includes(x)); let more = !rAll && !met;
     if (mAll && rAll) return true;
-    const mine = setup(), at = listMeta('dp.cfgAt'), rat = st.cfgAt = objOf(st.cfgAt); let hit = false;
-    const pick = (k, t, m, l, q) => { const theirs = q > l || (q === l && !mAll); return theirs ? (rAll ? t : bring(k, t, m)) : mAll ? m : bring(k, m, t); };
+    const mine = setup(), at = listMeta('dp.cfgAt'), rat = st.cfgAt = objOf(st.cfgAt), ot = sideOf(st), om = mySide(); let hit = false;
+    const pick = (k, t, m, l, q) => { const theirs = q > l || (q === l && !mAll); return theirs ? (rAll ? t : bring(k, t, m, ot, om)) : mAll ? m : bring(k, m, t, om, ot); };
     for (const [k, store] of CFG_SYNC) {
-      const t = st[k], m = mine[k]; if (!t || typeof t !== 'object' || !remoteSectionOk(store, t) || eq(t, m)) continue;
-      const l = +at[k] || 0, q = +rat[k] || 0, v = m === undefined ? t : pick(k, t, m, l, q), when = eq(v, t) || eq(v, m) ? Math.max(l, q) : Math.max(Date.now(), l + 1, q + 1);
+      const t = st[k], m = mine[k]; if (!t || typeof t !== 'object' || !remoteSectionOk(store, t) || eq(t, m) || (met && met(k, t))) continue;
+      const l = +at[k] || 0, q = +rat[k] || 0, v = m === undefined ? t : pick(k, t, m, l, q), when = eq(v, t) && q >= l ? q : eq(v, m) && l > q ? l : Math.max(l, q) + 1;
       if (!eq(v, t)) more = true;
       if (!eq(v, m)) { if (!safeSet(store, JSON.stringify(v))) return false; hit = true; }
       if (when) { at[k] = when; if (!safeSet('dp.cfgAt', JSON.stringify(at))) return false; rat[k] = when; }
       st[k] = JSON.parse(JSON.stringify(v));
     }
-    const p = DB.pomo(), c = p && isO(p.cfg) && isO(st.pomo) && isO(st.pomo.cfg) && pick('pomo', st.pomo.cfg, p.cfg, 0, 0);
+    const p = DB.pomo(), c = p && isO(p.cfg) && isO(st.pomo) && isO(st.pomo.cfg) && !(met && met('pomo', st.pomo.cfg)) && pick('pomo', st.pomo.cfg, p.cfg, 0, 0);
     if (c) { st.pomo.cfg = c; if (!eq(c, p.cfg) && !safeSet('dp.pomo', JSON.stringify(Object.assign({}, p, { cfg: c })))) return false; }
-    keep([...new Set([...M, ...R])].sort());
+    if (!keep([...new Set([...M, ...R])].sort())) return false;
     if (hit) { reloadCfg(); renderNav(); }
     return more ? 'more' : true;
   }
-  /* The same for a Google Sheet link, whose one state is shared by all devices. `dp.sheetHas` = { u: which link, has }. Devices linked before this
+  const KEYED = ['habitcfg', 'actcfg', 'deepcfg', 'corecfg', 'daycfg', 'gymgroups', 'navcfg', 'fincats'];   // lists of objects
+  /* The same for a Google Sheet link, whose one state is shared by all devices. `dp.sheetHas` = { u: which link, has, j, h }. Devices linked before this
      existed have met already: they, and a state without `has`, count as 'sheet', so nothing changes between them. Only a device that
-     links from now on brings a set-up nobody has. `dp.linkWas` is to a Sheet what `driveWas` is to a Drive. */
-  const linkId = url => hash(String(url)), sheetHas = url => { const v = safeParse(localStorage.getItem('dp.sheetHas'), null); return isO(v) && v.u === linkId(url) ? hasOf(v.has, 'sheet') : ['sheet']; };
+     links from now on brings a set-up nobody has.
+     `j`: what joined since, per store (the ids of its items). A device that still runs an older Daylog takes the joined list but cannot say so in `has`: its
+     state counts as met when those items are in it. Without this every delete made there would come back.
+     `h`: the set-up at the last read that showed the Sheet holds all of it. `dp.linkWas` is to a Sheet what `driveWas` is to a Drive. */
+  const linkId = url => hash(String(url)), sheetRec = url => { const v = safeParse(localStorage.getItem('dp.sheetHas'), null); return isO(v) && v.u === linkId(url) ? v : { u: linkId(url) }; };
+  const sheetHas = url => hasOf(sheetRec(url).has, 'sheet'), sheetPut = v => { const n = JSON.stringify(v); return localStorage.getItem('dp.sheetHas') === n || safeSet('dp.sheetHas', n) !== false; };
+  const idsIn = (v, p = '') => Array.isArray(v) ? v.flatMap(x => [p + idOf(x), ...(isO(x) ? idsIn(x, p + idOf(x) + '/') : [])])
+    : isO(v) ? Object.keys(v).flatMap(k => v[k] && typeof v[k] === 'object' ? [p + k, ...idsIn(v[k], p + k + '/')] : p ? [] : [k]) : [];
   function sheetLink(url, was) {   // the link in Settings changes from `was` to `url`; before pullFirstSet
-    if (was && localStorage.getItem('dp.pullFirst') !== was) safeSet('dp.linkWas', JSON.stringify({ u: linkId(was), h: setupHash() }));
+    if (was && sheetRec(was).h === setupHash()) safeSet('dp.linkWas', JSON.stringify({ u: linkId(was), h: setupHash() }));
     if (!url) { localStorage.removeItem('dp.sheetHas'); return; }
     const w = safeParse(localStorage.getItem('dp.linkWas'), null), again = isO(w) && w.u === linkId(url) && w.h === setupHash();
-    safeSet('dp.sheetHas', JSON.stringify({ u: linkId(url), has: again ? [] : [rid()] }));
+    sheetPut({ u: linkId(url), has: again ? [] : [rid()] });
   }
-  function sheetMeet(url, st) { return meetWith(st, sheetHas(url), hasOf(st.has, 'sheet'), has => safeSet('dp.sheetHas', JSON.stringify({ u: linkId(url), has }))); }
+  function sheetMeet(url, st) {
+    const rec = sheetRec(url), M = sheetHas(url), R = hasOf(st.has, 'sheet'), J = objOf(rec.j), mine = setup(), theirs = setupIn(st);
+    const met = !Array.isArray(st.has) && M.includes('sheet') ? (k, t) => { const there = new Set(idsIn(t)); return (Array.isArray(J[k]) ? J[k] : []).every(i => there.has(i)); } : null;
+    return meetWith(st, M, R, has => {
+      const now = setup(), j = {};
+      CFG_SYNC.forEach(([k]) => {
+        const add = new Set(Array.isArray(J[k]) ? J[k] : []), all = idsIn(now[k]);
+        [M.includes('sheet') && mine, R.includes('sheet') && theirs].forEach(o => { if (o) { const old = new Set(idsIn(o[k])); all.forEach(i => { if (!old.has(i)) add.add(i); }); } });
+        if (add.size) j[k] = [...add].slice(0, 300);
+      });
+      return sheetPut(Object.assign({}, rec, { has }, Object.keys(j).length ? { j } : {}));
+    }, met);
+  }
+  function sheetSeen(url, was) { const n = setup(); if (eq(was, n)) sheetPut(Object.assign({ has: ['sheet'] }, sheetRec(url), { h: setupHash(n) })); }   // `was`: the set-up in the Sheet, as it was read
 
   const stopped = () => _wiped || !on();
   const DM = () => window.DriveMedia && window.DriveMedia.can && window.DriveMedia.can() ? window.DriveMedia : null;   // photos, videos, recordings (drive-media.js)
@@ -211,7 +244,7 @@
       if (!+me.st.touched) { me.st.touched = Date.now(); safeSet('dp.touched', String(me.st.touched)); }
       const r = yield { op: 'put', id: files ? mine && mine.id : s.file, t, saw, text: JSON.stringify({ app: 'daylog', fmt: FMT, v: APP_VERSION, dev: s.dev, name: s.name, t, saw, has: S().has || [], state: me.st, media: me.media }) };
       if (stopped()) return 'off';
-      patch({ t, hash: me.h, file: r && r.id || s.file }); sawUp({ [s.dev]: t });
+      patch({ t, hash: me.h, up: setupHash(setupIn(me.st)), file: r && r.id || s.file }); sawUp({ [s.dev]: t });
       const old = (files || []).filter(f => f.dev === s.dev && f.id !== S().file && f.t < t);
       if (old.length) yield { op: 'drop', ids: old.map(f => f.id) };   // a second copy of my own file (a reply that never arrived made two)
       return newer ? 'newer' : 'sent';
@@ -591,7 +624,7 @@
     return r;
   }
   /* Only this device forgets. The pass is not taken back at Google: that would sign out every other device too. */
-  function disconnect() { const s = S(); if (s.pulled && s.root && !_wiped) safeSet('dp.driveWas', JSON.stringify({ root: s.root, h: setupHash() })); clearTimeout(timer); timer = null; localStorage.removeItem(KEY); dropToken(); sheetFile = null; if (DM()) DM().off(); paint(); }
+  function disconnect() { const s = S(); if (s.pulled && s.root && !_wiped && s.up === setupHash()) safeSet('dp.driveWas', JSON.stringify({ root: s.root, h: setupHash() })); clearTimeout(timer); timer = null; localStorage.removeItem(KEY); dropToken(); sheetFile = null; if (DM()) DM().off(); paint(); }
   /* After a restore from a backup file the copy here is older than what was merged: read everything again. */
   function reread() { if (on()) { patch({ seen: {}, pulled: false }); changed(); } }
   async function erase() {
@@ -666,6 +699,6 @@
     toast(ok ? 'Synced with your Google Drive ✅' : msg(r), !ok); return r;
   }
 
-  window.Drive = { on, sheetLink, sheetHas, sheetMeet, copyForget, copyNow, copyTrim, copyDrop, keptHTML, hasData, pulled: () => !!S().pulled, changed, start, run, connect, disconnect, reread, tapSync, state, rowHTML, labsRow, cardHTML, offered, thing,
+  window.Drive = { on, sheetLink, sheetHas, sheetMeet, sheetSeen, setupIn, copyForget, copyNow, copyTrim, copyDrop, keptHTML, hasData, pulled: () => !!S().pulled, changed, start, run, connect, disconnect, reread, tapSync, state, rowHTML, labsRow, cardHTML, offered, thing,
     _t: { round, toRead, take, begin, bring, copyKeep, copySave, copyBack, copies, copyHTML, COPY_DB, COPIES, tabs, sheetReqs, listTab, hash, io, writeSheet, S, patch, keepToken, KEY, FMT, SAW_MAX, api, bad, token, ready, quiet, nap, root, ask, plugin, msg, paintMedia, API, UP, q } };
 })();
