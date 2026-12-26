@@ -12292,7 +12292,7 @@ function renderSettings() {
     widgets:   { t: 'Log screen',        sub: 'What shows on your Log tab',          html: C.widgets },
     reminders: { t: 'Reminders',         sub: 'Alarms and notifications',            html: C.alarmHealth + C.reminders + C.ntfy },
     tracking:  { t: 'Auto-tracking',     sub: 'Sleep, steps and screen time',        html: C.tracking },
-    data:      { t: 'Backup & restore',  sub: 'Keep a copy, move to a new phone',    html: C.backup + (settingsPage === 'data' ? csviCardHTML() : '') + C.sync + C.pis },
+    data:      { t: 'Backup & restore',  sub: 'Keep a copy, move to a new phone',    html: C.backup + (settingsPage === 'data' ? (window.Drive ? Drive.keptHTML() : '') + csviCardHTML() : '') + C.sync + C.pis },
     drive:     { t: 'Google Drive',      sub: 'Your Daylog in your own Drive',       html: settingsPage === 'drive' && window.Drive ? Drive.cardHTML() : '' },
     storage:   { t: 'Storage',           sub: 'What Daylog keeps on this phone',     html: settingsPage === 'storage' ? storagePageHTML() : '' },
     lock:      { t: 'App lock',          sub: 'A PIN to open Daylog',                html: settingsPage === 'lock' ? lockCardHTML() : '' },
@@ -14697,7 +14697,7 @@ const BACKUP_EXCLUDED = [
   'lastBackup',                        // when this device last exported; restoring it misreports
   'quotaWarn',                         // storage-pressure warning state
   'sampleMeta',                        // marks which rows are seeded demo data on this install
-  'drive', 'driveTok', 'driveClient', 'labsDrive', 'driveWas', 'driveCopy', 'sheetHas', 'linkWas',   // Google Drive sync: this device's connection and its one-hour pass (never in a file)
+  'drive', 'driveTok', 'driveClient', 'labsDrive', 'driveWas', 'copies', 'sheetHas', 'linkWas',   // Google Drive sync: this device's connection and its one-hour pass (never in a file)
   'touched', 'pausedAct', 'pausedPid', 'timelogDel', 'listAt', 'listDel', 'gymAt', 'cfgAt',
   'tlDirty',                           // days whose time summary waits for a re-sum on this install
   'sheetScript',                       // which script version this device's sync link answered with
@@ -15022,17 +15022,25 @@ function gymRestored(before, at0) {
 /* `after(restoredAnything)` lets a caller react to the OUTCOME — onboarding uses it to skip
    itself only when a restore really happened. It fires false on a bad file, a refused
    confirm, or an all-keys-failed write, so a caller can never mistake a no-op for success. */
-function importData(file, after) {
+/* `back`: the file is a kept copy (Drive.copyBack): { when: its date in words, none: the stores that were not there then }. */
+function importData(file, after, back) {
   const done = ok => { try { after && after(!!ok); } catch (e) {} };
   const r = new FileReader();
-  r.onload = () => {
+  r.onload = async () => {
     try { const d = JSON.parse(r.result);
       const check = validateBackup(d);
       if (!check.ok) { toast(check.reason, true); done(false); return; }
-      // Restoring REPLACES what is on this device. Ask first — this is destructive, it is not
-      // undoable, and the file picker cannot tell a backup from any other .json.
+      // Restoring REPLACES what is on this device. Ask first — this is destructive, and the file picker cannot tell this
+      // week's backup from last year's. What is here now is kept for 30 days (Settings ▸ Backup & restore ▸ Kept copies).
       const nMedia = Array.isArray(d._media) ? d._media.length : 0;
-      if (!confirm(`Restore ${check.keys.length} section(s)${nMedia ? ` and ${nMedia} photo(s)/voice note(s)` : ''} from this backup?\n\nThis replaces the matching data on this device and cannot be undone.${nMedia ? ' Photos and voice notes already on this phone are kept.' : ''}`)) { done(false); return; }
+      const have = !!window.Drive && Drive.hasData(), keeps = have ? ' A copy of what is here now is kept for 30 days, in case you want to go back.' : '';
+      if (!confirm(back ? `Go back to what was here on ${back.when}?\n\nWhat you wrote since then leaves this device.${keeps}`
+        : `Restore ${check.keys.length} section(s)${nMedia ? ` and ${nMedia} photo(s)/voice note(s)` : ''} from this backup?\n\nThis replaces the matching data on this device.${keeps}${nMedia ? ' Photos and voice notes already on this phone are kept.' : ''}`)) { done(false); return; }
+      if (have) {
+        let kept = 0; try { kept = await Drive.copyNow('restore'); } catch (e) {}
+        if (!kept && !confirm('Daylog could not keep a copy of what is here now (no free space, or an old browser).\n\nGo on anyway? What it replaces is then gone for good.')) { done(false); return; }
+        if (kept) Drive.copyTrim();
+      }
       // safeSet, not setItem: on a full phone a raw write throws per key and the restore
       // would still have said "Backup restored" over a half-loaded backup — the same
       // report-success-on-failure bug fixed for the SAVE paths in v223/v224, but on the
@@ -15043,6 +15051,7 @@ function importData(file, after) {
       clearSampleData();
       const listsBefore = listIds(check.keys), gymBefore = check.keys.includes('gym') ? DB.gym() : null, cfgBefore = cfgRaw();
       check.keys.forEach(k => { if (safeSet('dp.' + k, JSON.stringify(d[k])) === false) failed++; else wrote++; });
+      if (back) back.none.forEach(k => { if (BACKUP_KEYS.includes(k)) localStorage.removeItem('dp.' + k); });   // removed, not emptied: without a stored list the built-in one shows (exercises, money accounts)
       listRestored(listsBefore, backupTime(d._at, d.entries, d.timelog), d._stamps);
       if (check.keys.includes('timelog')) timelogRestored();
       if (gymBefore) gymRestored(gymBefore, backupTime(d._at, d.entries, d.timelog));
@@ -15068,7 +15077,7 @@ function importData(file, after) {
       refreshStreak(); setupReminders(); if (restoredUrl) pullState(); show('dash');
       if (!wrote) toast(`Nothing was restored — all ${failed} section(s) failed to write. Free up storage and try again.`, true);
       else if (failed) toast(`Restored ${wrote} section(s); ${failed} could not be written — free up storage and import again`, true);
-      else if (!nMedia) toast('Backup restored');
+      else if (!nMedia) toast(back ? `Back to ${back.when}` : have ? 'Backup restored. To go back: Settings ▸ Backup & restore' : 'Backup restored');
       done(wrote > 0 && !failed);   // a partial restore is not a restore: onboarding stays for another try
       // Pictures go after the sections, and report separately: they are big, slow on a cheap
       // phone, and the one part most likely to hit a full disk.

@@ -291,9 +291,9 @@ async function joinFlow() {
   await P.evaluate(() => navigateTo('today')); await P.waitForTimeout(400); ok('both sides’ habits are on the Log', await P.evaluate(() => /Chess/.test(document.getElementById('s-today').innerText) && /Walk/.test(document.getElementById('s-today').innerText))); await shot(P, 'join-log');
 
   // the copy from before
-  await drivePage(P); await P.evaluate(() => document.getElementById('drv-copies').scrollIntoView({ block: 'center', behavior: 'instant' })); await P.waitForTimeout(500); await shot(P, 'join-copy'); const n = await P.locator('#drv-copies [data-drv-copy]').count(); ok('the page offers the copy from before connecting, one', n === 1, n);
+  await drivePage(P); await P.evaluate(() => document.getElementById('drv-copies').scrollIntoView({ block: 'center', behavior: 'instant' })); await P.waitForTimeout(500); await shot(P, 'join-copy'); const n = await P.locator('#drv-copies [data-copy-save]').count(); ok('the page offers the copy from before connecting, one', n === 1, n);
   ok('nothing runs out of the screen', await P.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#drv-copies button')].every(b => b.getBoundingClientRect().right <= innerWidth)));
-  const file = await P.evaluate(async () => { let out; const real = window.saveFile; window.saveFile = async (n, t) => { out = [n, t]; return 'saved'; }; document.querySelector('#drv-copies [data-drv-copy]:last-child').click(); for (let i = 0; i < 40 && !out; i++) await new Promise(f => setTimeout(f, 50)); window.saveFile = real; return out; });
+  const file = await P.evaluate(async () => { let out; const real = window.saveFile; window.saveFile = async (n, t) => { out = [n, t]; return 'saved'; }; document.querySelector('#drv-copies [data-copy-save]:last-child').click(); for (let i = 0; i < 40 && !out; i++) await new Promise(f => setTimeout(f, 50)); window.saveFile = real; return out; });
   const cp = file && JSON.parse(file[1]); ok('the copy is a backup file with exactly what the phone had', cp && Object.keys(cp.entries).length === Object.keys(was.days).length && cp.tasks.map(t => t.id).join() === was.lists.tasks.join() && !cp.tasks.some(t => t.id === 'at'), file && file[0]);
 
   // later on the two behave as ever: a habit deleted is deleted, on both

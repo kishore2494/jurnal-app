@@ -512,46 +512,64 @@
     const o = /Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iPhone' : /Windows/.test(u) ? 'Windows' : /Macintosh/.test(u) ? 'Mac' : /CrOS/.test(u) ? 'Chromebook' : /Linux|X11/.test(u) ? 'Linux' : 'device';
     return native() ? 'Daylog app, ' + o : b + ' on ' + o;
   }
-  /* ---------- the copy from just before connecting ----------
-     Everything a backup file holds (photos and videos are not changed by a merge), kept on this device for 30 days, so a person who
-     does not like the result can go back. In its own small database: localStorage may be nearly full. At most three; the first stays. */
-  const COPY_DB = 'daylog-before', COPY_KEEP = 30 * 864e5;
-  const copies = () => { const v = safeParse(localStorage.getItem('dp.driveCopy'), []); return (Array.isArray(v) ? v : []).filter(t => +t > 0 && Date.now() - t < COPY_KEEP); };
+  /* ---------- kept copies: what was here just before a restore, or before connecting ----------
+     Everything a backup file holds (photos and videos stay out: neither of the two removes any), kept on this device for 30 days, so a person
+     who picked the wrong file or does not like the result can go back. In its own small database: localStorage may be nearly full.
+     At most three; the first stays, it is the one from before a row of tries. `dp.copies` = [{ t: when, w: 'drive' | 'restore' }]. */
+  const COPY_DB = 'daylog-before', COPY_KEEP = 30 * 864e5, COPIES = 'dp.copies';
+  const copies = () => { const v = safeParse(localStorage.getItem(COPIES), []); return (Array.isArray(v) ? v : []).filter(c => isO(c) && +c.t > 0 && Date.now() - c.t < COPY_KEEP); };
+  const bufOf = b => new Promise((f, j) => { const r = new FileReader(); r.onload = () => f(r.result); r.onerror = () => j(r.error); r.readAsArrayBuffer(b); });
   function copyTx(mode, fn) {
     return new Promise((res, rej) => {
       const rq = indexedDB.open(COPY_DB, 1); rq.onupgradeneeded = () => rq.result.createObjectStore('c'); rq.onerror = () => rej(rq.error);
       rq.onsuccess = () => { const db = rq.result, t = db.transaction('c', mode), o = fn(t.objectStore('c')); t.oncomplete = () => { db.close(); res(o && o.result); }; t.onerror = t.onabort = () => { db.close(); rej(t.error); }; };
     });
   }
-  async function copyNow() {
-    const at = Date.now(), out = Object.assign(backupBlob().data, { _at: at, _stamps: { at: listMeta('dp.listAt'), del: listMeta('dp.listDel'), cfg: listMeta('dp.cfgAt') } }), body = await gzip(JSON.stringify(out));
-    const buf = await new Response(body).arrayBuffer();
+  async function copyNow(w) {
+    flushAutosave(); flushGymSave();
+    const at = Date.now(), out = Object.assign(backupBlob().data, { _at: at, _stamps: { at: listMeta('dp.listAt'), del: listMeta('dp.listDel'), cfg: listMeta('dp.cfgAt') } });
+    out._none = BACKUP_KEYS.filter(k => localStorage.getItem('dp.' + k) === null);   // what is not here now has to go again when somebody goes back
+    const buf = await bufOf(await gzip(JSON.stringify(out)));
     await copyTx('readwrite', s => s.put(buf, at));
     if ((await copyTx('readonly', s => s.get(at)) || {}).byteLength !== buf.byteLength) throw bad('full');
-    if (!safeSet('dp.driveCopy', JSON.stringify(copies().concat(at)))) throw bad('full');
+    if (!safeSet(COPIES, JSON.stringify(copies().concat({ t: at, w })))) throw bad('full');
     return at;
   }
   function copyKeep(list) {   // these stay, the others go
     if (!list.length) return copyForget();
-    safeSet('dp.driveCopy', JSON.stringify(list));
-    return copyTx('readwrite', s => { s.getAllKeys().onsuccess = ev => ev.target.result.forEach(k => { if (!list.includes(k)) s.delete(k); }); }).then(() => true, () => false);
+    safeSet(COPIES, JSON.stringify(list)); const ts = list.map(c => c.t);
+    return copyTx('readwrite', s => { s.getAllKeys().onsuccess = ev => ev.target.result.forEach(k => { if (!ts.includes(k)) s.delete(k); }); }).then(() => true, () => false);
   }
+  const copyDrop = t => copyKeep(copies().filter(c => c.t !== t));
   const copyTrim = () => { const l = copies(); return l.length > 3 ? copyKeep(l.slice(0, 1).concat(l.slice(-2))) : Promise.resolve(true); };
+  async function copyText(at) { const buf = await copyTx('readonly', s => s.get(at)); if (!buf || !buf.byteLength) throw bad('blocked'); return gunzip(buf); }
+  const copyWhen = t => fmtDate(new Date(t), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   async function copySave(at) {
-    let text; try { const buf = await copyTx('readonly', s => s.get(at)); if (!buf || !buf.byteLength) throw 0; text = await gunzip(buf); } catch (e) { toast('That copy could not be read.', true); return 'blocked'; }
+    let text; try { text = await copyText(at); } catch (e) { toast('That copy could not be read.', true); return 'blocked'; }
     const d = new Date(at), p = n => String(n).padStart(2, '0');
-    return saveFile(`daylog-before-drive-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`, text, 'application/json');
+    return saveFile(`daylog-copy-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`, text, 'application/json');
+  }
+  async function copyBack(at, after) {
+    if (on()) { toast('Disconnect Google Drive first, or the other devices bring everything back.', true); return 'drive'; }
+    let text; try { text = await copyText(at); } catch (e) { toast('That copy could not be read.', true); return 'blocked'; }
+    const none = (safeParse(text, {}) || {})._none;
+    importData(new File([text], 'copy.json', { type: 'application/json' }), after, { when: copyWhen(at), none: Array.isArray(none) ? none : [] }); return 'ok';
   }
   function copyForget() {   // Delete everything
-    localStorage.removeItem('dp.driveCopy'); if (typeof indexedDB === 'undefined' || !indexedDB) return Promise.resolve(true);
+    localStorage.removeItem(COPIES); if (typeof indexedDB === 'undefined' || !indexedDB) return Promise.resolve(true);
     return new Promise(res => { try { const rq = indexedDB.deleteDatabase(COPY_DB); rq.onsuccess = () => res(true); rq.onerror = rq.onblocked = () => res(false); } catch (e) { res(false); } });
   }
-  function copyTidy() { const raw = localStorage.getItem('dp.driveCopy'), l = copies(); if (raw && l.length !== (safeParse(raw, []) || []).length) copyKeep(l); }
-  function copyHTML() {
+  function copyTidy() { const raw = localStorage.getItem(COPIES), l = copies(); if (raw && l.length !== (safeParse(raw, []) || []).length) copyKeep(l); }
+  function copyHTML() {   // the Drive page: only those from before connecting
+    const l = copies().filter(c => c.w === 'drive'); if (!l.length) return '';
+    return `<div class="card" id="drv-copies"><h2>Before you connected</h2><p class="hint" style="margin-bottom:9px">Daylog kept a copy of what was on this ${thing()} just before it connected, for 30 days. To go back to it: disconnect, then Settings ▸ Backup & restore ▸ Kept copies. Photos and videos are not in it: connecting does not change them.</p>
+      <div class="btn-row">${l.map(c => `<button class="btn btn-ghost btn-sm" data-copy-save="${+c.t}">Save the copy of ${escapeHtml(copyWhen(c.t))}</button>`).join('')}</div></div>`;
+  }
+  function keptHTML() {   // Settings ▸ Backup & restore: all of them
     const l = copies(); if (!l.length) return '';
-    const when = t => fmtDate(new Date(t), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-    return `<div class="card" id="drv-copies"><h2>Before you connected</h2><p class="hint" style="margin-bottom:9px">Daylog kept a copy of what was on this ${thing()} just before it connected, for 30 days. To go back to it: save it as a file, disconnect, then Settings ▸ Backup & restore ▸ Restore. Photos and videos are not in it: connecting does not change them.</p>
-      <div class="btn-row">${l.map(t => `<button class="btn btn-ghost btn-sm" data-drv-copy="${+t}">Save the copy of ${escapeHtml(when(t))}</button>`).join('')}</div></div>`;
+    return `<div class="card" id="kept-copies"><h2>Kept copies</h2><p class="hint" style="margin-bottom:9px">Daylog keeps what was on this ${thing()} just before you restore a backup or connect Google Drive, for 30 days. If you picked the wrong file, go back here. Photos and videos are not in it: neither of the two removes any.</p>
+      ${l.slice().reverse().map(c => `<div style="margin-top:12px"><b>${escapeHtml(copyWhen(c.t))}</b> <span class="hint">· before ${c.w === 'drive' ? 'connecting Google Drive' : 'a restore'}</span>
+        <div class="btn-row" style="margin-top:6px"><button class="btn btn-ghost btn-sm" data-copy-back="${+c.t}">Go back to it</button><button class="btn btn-ghost btn-sm" data-copy-save="${+c.t}">Save as a file</button></div></div>`).join('')}</div>`;
   }
   async function connect() {
     try { await ask(); } catch (e) { toast(msg(e.why), true); return e.why || 'bug'; }
@@ -560,8 +578,8 @@
     try { email = ((await api('GET', API + '/about?fields=user(emailAddress)')).user || {}).emailAddress || ''; there = await io.list(); }
     catch (e) { toast(msg(e.why), true); return e.why || 'bug'; }
     const have = hasData(), url = DB.settings().syncUrl;
-    let kept = 0; const no = () => { if (kept) copyKeep(copies().filter(t => t !== kept)); return 'no'; };   // not connected after all: no copy "from before" either
-    if (have) { flushAutosave(); flushGymSave(); try { kept = await copyNow(); } catch (e) { reportCrash('drive copy: ' + (e && e.message || e), 'copyNow'); } }
+    let kept = 0; const no = () => { if (kept) copyDrop(kept); return 'no'; };   // not connected after all: no copy "from before" either
+    if (have) { try { kept = await copyNow('drive'); } catch (e) { reportCrash('drive copy: ' + (e && e.message || e), 'copyNow'); } }
     if (there.length && have && !confirm('This Google Drive already holds a Daylog, and this ' + thing() + ' has one too.\n\nDaylog will bring both together. Nothing is deleted: days, tasks, notes, habits and lists are kept from both sides. Where both changed the same thing, the newer one is used, and for settings the one in the Drive.\n\n'
       + (kept ? 'A copy of what is on this ' + thing() + ' now is kept here for 30 days, in case you want to go back.' : 'Tip: export a backup first (Settings ▸ Backup & restore) if you want to be able to go back.'))) return no();
     if (url && !confirm('Daylog will use Google Drive instead of your Sheet script.\n\nYour old Sheet stays where it is, but it will no longer be updated from this ' + thing() + '.')) return no();
@@ -632,8 +650,9 @@
     if (now !== lastPaint) { lastPaint = now; try { if (settingsPage === 'drive' || r) renderSettingsIfShown(); if (window.Desk) Desk.nav(); } catch (e) {} }
   }
   document.addEventListener('click', ev => {
-    const t = ev.target.closest && ev.target.closest('#drv-connect, #drv-sync, #drv-off, #drv-erase, #set-labs-drive, [data-drv-copy]'); if (!t) return;
-    if (t.dataset.drvCopy) { copySave(+t.dataset.drvCopy); return; }
+    const t = ev.target.closest && ev.target.closest('#drv-connect, #drv-sync, #drv-off, #drv-erase, #set-labs-drive, [data-copy-save], [data-copy-back]'); if (!t) return;
+    if (t.dataset.copySave) { copySave(+t.dataset.copySave); return; }
+    if (t.dataset.copyBack) { copyBack(+t.dataset.copyBack); return; }
     if (t.id === 'set-labs-drive') { if (labs()) localStorage.removeItem('dp.labsDrive'); else safeSet('dp.labsDrive', '1'); renderSettingsIfShown(); return; }
     if (t.id === 'drv-connect') connect();
     else if (t.id === 'drv-sync') tapSync();
@@ -647,6 +666,6 @@
     toast(ok ? 'Synced with your Google Drive ✅' : msg(r), !ok); return r;
   }
 
-  window.Drive = { on, sheetLink, sheetHas, sheetMeet, copyForget, pulled: () => !!S().pulled, changed, start, run, connect, disconnect, reread, tapSync, state, rowHTML, labsRow, cardHTML, offered, thing,
-    _t: { round, toRead, take, begin, bring, copyNow, copyTrim, copyKeep, copySave, copies, copyHTML, COPY_DB, tabs, sheetReqs, listTab, hash, io, writeSheet, S, patch, keepToken, KEY, FMT, SAW_MAX, api, bad, token, ready, quiet, nap, root, ask, plugin, msg, paintMedia, API, UP, q } };
+  window.Drive = { on, sheetLink, sheetHas, sheetMeet, copyForget, copyNow, copyTrim, copyDrop, keptHTML, hasData, pulled: () => !!S().pulled, changed, start, run, connect, disconnect, reread, tapSync, state, rowHTML, labsRow, cardHTML, offered, thing,
+    _t: { round, toRead, take, begin, bring, copyKeep, copySave, copyBack, copies, copyHTML, COPY_DB, COPIES, tabs, sheetReqs, listTab, hash, io, writeSheet, S, patch, keepToken, KEY, FMT, SAW_MAX, api, bad, token, ready, quiet, nap, root, ask, plugin, msg, paintMedia, API, UP, q } };
 })();

@@ -140,8 +140,8 @@ money …), habits, activities and gym plan were replaced by the other device's.
   without `has` counts as having only its own device.
 - **`dp.driveWas`** (this Drive's folder and a hash of the set-up, written by Disconnect): a device that comes back unchanged has nothing of its own to bring, so it does
   not bring back what was deleted meanwhile. One that changed something brings it.
-- **The copy from before:** connecting with data first stores a backup (gzip) in IndexedDB `daylog-before`: 30 days, at most three, the first always stays. The Drive page shows
-  "Before you connected" with a button that saves it as a normal backup file. Cancel leaves no copy, Disconnect keeps it, "Delete everything" removes it.
+- **The copy from before:** connecting with data first stores a kept copy (features.md ▸ Kept copies). The Drive page shows "Before you connected" with a button that saves it as a
+  normal backup file; Settings ▸ Backup & restore has "Go back to it" once Drive is disconnected. Cancel leaves no copy.
 - **The Google Sheet link joins the same way** (`sheetLink`, `sheetMeet` in drive.js, `sheetTake` in app.js). All devices share one state there, so `has` is in the state, and
   `dp.sheetHas` holds this device's own. Devices linked before this existed count as one group, `sheet`: nothing changes between them. Only a device that links from now
   on brings its own set-up. `dp.linkWas` is to a Sheet what `driveWas` is to a Drive. No "copy from before" there.

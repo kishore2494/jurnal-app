@@ -348,7 +348,7 @@ block "New version" at the end of styles.css. Evidence and numbers: `~/Documents
   not in the repo). Move it into `tools/` (and the README) if it should run in CI.
 
 ## Google Drive sync — Settings ▸ Labs (built 2026-12-26, invisible until a Google client id is set)
-`drive.js`, stores `dp.drive`, `dp.driveTok`, `dp.driveClient`, `dp.labsDrive`, `dp.driveWas`, `dp.driveCopy`, for the Sheet link `dp.sheetHas`, `dp.linkWas` (none in a backup file, none synced). One tap makes a Daylog folder in the
+`drive.js`, stores `dp.drive`, `dp.driveTok`, `dp.driveClient`, `dp.labsDrive`, `dp.driveWas`, for the Sheet link `dp.sheetHas`, `dp.linkWas` (none in a backup file, none synced). One tap makes a Daylog folder in the
 person's own Drive with a Sheet to read and one sync file per device. It replaces the Sheet script on a device that connects (one sync at a time).
 Photos, videos, voice notes and recordings go there too (`drive-media.js`), and show on the other devices: photos and voice notes by themselves, videos and
 recordings after a tap. Deleting one in Daylog deletes it on all connected devices, and the question says so.
@@ -1035,3 +1035,13 @@ Kishore asked for "things to do" when the mood is low. All offline; JS in one bl
 - Stats ▸ Chapters (shown once there are 30 logged days or a chapter exists). `dp.chapters` =
   [{ id, name, start, end|'' }] — LIST_SYNC (listSave stamps), BACKUP_KEYS, pushState. Sheet `#chsheet`:
   form (name, from, to / Still going; end before start refused) and page (`chStats`). Delete has Undo.
+
+## Kept copies (built 2026-12-26, not deployed)
+
+What was on the device just before a restore, or before connecting Google Drive, stays for 30 days. Settings ▸ Backup & restore ▸ **Kept copies**: "Go back to it" and "Save as a file".
+- **Where:** gzip in IndexedDB `daylog-before`, its times and reasons in `dp.copies` (device only, never in a backup or a sync). At most three: the first of a row and the last two.
+- **What:** everything a backup file has, without photos and videos (neither action removes any). `_none` lists the stores that were not there, so going back removes them again. Removed, never
+  set to an empty list: without a stored list the built-in one shows (exercises, money accounts).
+- **Code:** `copyNow`, `copyBack`, `keptHTML` in drive.js; `importData(file, after, back)` in app.js asks, makes the copy, then restores. No room for the copy: it asks a second time.
+- **Going back is a restore too**, so it makes a copy itself. It waits while Drive is connected: the other devices would bring everything back.
+- "Delete everything" removes the copies.
