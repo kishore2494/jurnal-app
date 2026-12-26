@@ -125,6 +125,36 @@
     ok('editing a second caption does not drop the first', _media.get('c2').caption === 'first' && _media.get('c3').caption === 'second');
     await mediaDelete(['c2', 'c3']);
 
+    /* ---- WebKit: a blob read from storage is copied before it is stored again (ownBlobs; the real loss shows only in tests/photo-keep.mjs) ---- */
+    {
+      const bytes = window.blobBytes, dead = new Set(), text = async b => new TextDecoder().decode(new Uint8Array(await bytes(b)));
+      window.blobBytes = b => dead.has(b) ? Promise.reject(Object.assign(new Error('gone'), { name: 'NotFoundError' })) : bytes(b);
+      const disk = async id => (await mediaReadAll()).find(r => r.id === id);
+      try {
+        const old = new Blob(['big-1'], { type: 'image/webp' }), th = new Blob(['small-1'], { type: 'image/webp' });
+        await mediaAdd(rec('w1', 'log', 'photo', { blob: old, thumb: th })); await reread();
+        let r = _media.get('w1'); await mediaResave(r);
+        ok('not WebKit: nothing is copied', r.blob === old && r.thumb === th);
+        _webkit = true; r = _media.get('w1'); await mediaResave(r);
+        ok('WebKit: a photo that was not read from storage is not copied', r.blob === old);
+        await reread(); r = _media.get('w1'); r.caption = 'Lake'; mediaUrl(r, 'f'); mediaUrl(r, 't'); await mediaResave(r);
+        const d = await disk('w1');
+        ok('WebKit: a stored photo gets a copy of its bytes', d.blob !== old && d.thumb !== th && await text(d.blob) === 'big-1' && await text(d.thumb) === 'small-1' && d.blob.type === 'image/webp' && d.caption === 'Lake', [d.caption, d.blob && d.blob.size]);
+        ok('…the screens use the copy too, with new addresses', _media.get('w1').blob === d.blob && !_mediaUrls.has('w1:f') && !_mediaUrls.has('w1:t'));
+        // deleted while it was copied
+        await mediaAdd(rec('w2', 'log', 'photo')); await reread(); const w2 = _media.get('w2'), p = mediaResave(w2); _media.delete('w2'); await mediaWrite(s => s.delete('w2'));
+        ok('WebKit: deleted while it was copied: it stays deleted', (await p) === false && !(await disk('w2')));
+        await mediaAdd(rec('w5', 'log', 'photo')); await reread(); const p5 = mediaResave(_media.get('w5')), d5 = mediaDelete('w5'); await Promise.all([p5, d5]);
+        ok('…and a delete that is under way at the same time wins', !_media.has('w5') && !(await disk('w5')));
+        // a small picture that is lost already
+        await mediaAdd(rec('w3', 'log', 'photo', { blob: new Blob(['big-3']), thumb: new Blob(['small-3']) })); await reread(); r = _media.get('w3'); dead.add(r.thumb); await mediaResave(r);
+        ok('WebKit: a lost small picture does not stop the save, the photo is shown instead', !('thumb' in r) && await text(r.blob) === 'big-3');
+        // a photo that is lost already
+        await mediaAdd(rec('w4', 'log', 'photo')); await reread(); r = _media.get('w4'); dead.add(r.blob); let why = ''; await mediaResave(r).catch(e => { why = e.name; });
+        ok('WebKit: a photo that cannot be read is not stored over', why === 'NotFoundError' && !!(await disk('w4')));
+      } finally { _webkit = false; window.blobBytes = bytes; await mediaDelete(['w1', 'w3', 'w4']); }
+    }
+
     /* ---- backup round trip ---- */
     await mediaAdd(rec('b1', 'log', 'photo', { caption: 'lake', w: 10, h: 8, thumb: new Blob(['t']) }));
     await mediaAdd(rec('b2', 'note:nZ', 'voice', { dur: 4200 }));
@@ -1118,6 +1148,18 @@
       /* ---- rename, move, transcript, delete with Undo ---- */
       await recRename('rK', '  Morning  pages ');
       ok('rename is saved', _recs.get('rK').title === 'Morning pages' && (await recGetAll('recs')).find(r => r.id === 'rK').title === 'Morning pages');
+      {   // WebKit: see ownBlobs
+        const was = _recs.get('rK'), size = was.blob.size; _webkit = true;
+        try {
+          await recBoot(); (await recGetAll('recs')).forEach(r => { if (r.id === 'rK') _recs.set('rK', r); });
+          const h = _recs.get('rK').blob; recRename('rK', 'One'); recMove('rK', addDays(todayStr(), -2)); await recRename('rK', 'Two');
+          let d = (await recGetAll('recs')).find(r => r.id === 'rK');
+          ok('WebKit: three changes at once are all kept, the last name wins', d.title === 'Two' && d.day === addDays(todayStr(), -2) && _recs.get('rK').title === 'Two', [d.title, d.day]);
+          ok('…with a copy of the sound', d.blob !== h && d.blob.size === size && _recs.get('rK').blob === d.blob);
+          _recs.set('rK', d); const bb = window.blobBytes; window.blobBytes = () => Promise.reject(new Error('no')); await recRename('rK', 'Three'); window.blobBytes = bb;
+          ok('WebKit: a sound that cannot be read is not stored over, and the old name stays', _recs.get('rK').title === 'Two' && (await recGetAll('recs')).find(r => r.id === 'rK').title === 'Two', _recs.get('rK').title);
+        } finally { _webkit = false; await recMove('rK', todayStr()); await recRename('rK', 'Morning pages'); }
+      }
       const Dm = addDays(todayStr(), -1);
       ok('move to yesterday', (await recMove('rK', Dm)) && _recs.get('rK').day === Dm);
       ok('…not to tomorrow', !(await recMove('rK', addDays(todayStr(), 1))) && _recs.get('rK').day === Dm);

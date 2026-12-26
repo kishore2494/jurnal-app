@@ -5,7 +5,7 @@ name: Google Drive sync
 on:
   push:
     branches: [main]
-    paths: [app.js, drive.js, drive-media.js, index.html, tests/drive-flow.mjs, tests/fake-google.mjs, .github/workflows/drive.yml]
+    paths: [app.js, drive.js, drive-media.js, index.html, tests/drive-flow.mjs, tests/photo-keep.mjs, tests/fake-google.mjs, .github/workflows/drive.yml]
   workflow_dispatch:
 
 jobs:
@@ -20,4 +20,5 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm i --no-save playwright@1.66.1 && npx playwright install --with-deps ${{ matrix.engine }}
+      - run: node tests/photo-keep.mjs ${{ matrix.engine }} 2   # a photo or recording saved again keeps its file
       - run: node tests/drive-flow.mjs ${{ matrix.engine }}

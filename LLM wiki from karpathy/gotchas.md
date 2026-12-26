@@ -355,6 +355,17 @@ styles had this until v250. Use `var(--font-ui)` (defined in :root) in shorthand
 `grep -nE "font: [^;]* inherit;" styles.css` — it must print nothing.
 
 
+## WebKit loses a stored Blob when its record is put back (2026-12-27)
+- **What happened:** a photo's record is `{ blob, thumb, caption… }`. A caption change read the record and did `put(record)` again. In WebKit (Safari, and every
+  browser on an iPhone or iPad) a Blob read from IndexedDB is a handle to a file; putting that handle back can leave the record without its file. The photo, video or recording was
+  then unreadable, with no error (`NotFoundError` only when it is read), and for part of them also after the app was opened again.
+- **How often:** app opened three times, then a caption or a name: 7 of 8 kinds of change damaged the file 9 or 10 times out of 10. With a new photo in the same visit: never. Chrome,
+  Android and Firefox: never. In the live app since photos came (v251) until the version after v309. Tested with Playwright's WebKit on Linux, not on a real iPhone.
+- **The rule:** never put a Blob that came from storage back on WebKit. Use `mediaResave(rec)` for photos, videos and voice notes, `recPut(rec)` for recordings,
+  and `local.meta` in drive-media.js for changes from another device. They copy the bytes first (`ownBlobs`), only there and only for blobs that came from storage (`_handles`).
+  A new function that reads such records with its own request must pass them through `stored()`.
+- **The test:** `node tests/photo-keep.mjs webkit 3` (CI job `drive.yml`). jsdom cannot show it, and a test that adds a photo and changes it without opening the app again does not either.
+
 ## An IndexedDB `put()` succeeding is not the write landing (2026-11-01)
 A quota failure **aborts the transaction after the request's `onsuccess` has fired**. Reporting
 "Photo saved" from the request handler is the same report-success-on-failure bug this app has

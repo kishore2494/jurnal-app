@@ -1,3 +1,10 @@
+## 2026-12-27 — Safari lost photos and recordings when a caption or name was changed (fixed, NOT deployed)
+
+- **An old fault in the live app, Safari and iPhone browsers only** (Android, Chrome and Firefox are fine, tested): a photo, video, voice note or recording whose caption or name was changed
+  on a later visit lost its file. Found through one failed step of the Drive test in WebKit. Fixed and tested: old code 7 of 8 cases damaged, new code 0 of 80. Details, and the
+  rule for new code: gotchas.md ▸ WebKit loses a stored Blob. A file that was already lost cannot be brought back, except from a backup or the photo library.
+- **For What's new in the next version:** "On iPhone and in Safari, a photo or recording keeps its file when you change its caption or name".
+
 ## 2026-12-26 — Drive: tested on the real Google, and joining made safe (NOT deployed)
 
 - **Real Google, two rounds with sample data:** sign-in, sync, photos, voice, an 18 MB video, edits both ways, delete, disconnect, a folder thrown away by hand. Results:

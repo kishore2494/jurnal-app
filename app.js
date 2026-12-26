@@ -12844,11 +12844,55 @@ async function mediaWrite(fn) {
     tx.onabort = () => rej(tx.error || new Error('aborted'));
   });
 }
+/* Saving a stored photo again (a caption, a new name) lost it in WebKit, the engine of Safari and of every browser on an iPhone:
+   a Blob read from IndexedDB is a handle to a file, and putting that handle back can leave the record without its file. The photo
+   was then gone for good, silently (39 of 40 in the test, 27 Dec 2026). So there the bytes are copied first; a fresh Blob is safe.
+   Blobs read from storage are remembered in _handles, so a new photo or a long new recording is not copied for nothing. */
+let _webkit = /AppleWebKit\//.test(navigator.userAgent || '') && !/Chrome\/|Chromium\/|jsdom/i.test(navigator.userAgent || '');
+const _handles = new WeakMap();                // a Blob from storage → its copy, once it has one (null before)
+const BLOB_KEYS = ['blob', 'thumb'];
+function stored(r) { if (_webkit && r) BLOB_KEYS.forEach(k => { if (r[k] instanceof Blob && !_handles.has(r[k])) _handles.set(r[k], null); }); return r; }
+function blobBytes(b) {
+  return b.arrayBuffer ? b.arrayBuffer() : new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(f.result); f.onerror = f.onabort = () => rej(f.error || new Error('read failed')); f.readAsArrayBuffer(b); });
+}
+async function blobCopy(b) { const c = _handles.get(b) || new Blob([await blobBytes(b)], { type: b.type }); _handles.set(b, c); return c; }
+/* What of `r` must be replaced before it is stored again: { blob, thumb }, or nothing. `rec`: a recording, not a photo. */
+async function ownBlobs(r, rec) {
+  const own = {}; let disk = null;
+  for (const k of BLOB_KEYS) {
+    if (!_webkit || !(r[k] instanceof Blob) || !_handles.has(r[k])) continue;
+    try { own[k] = await blobCopy(r[k]); }
+    catch (e) {   // saved again by another tab: this handle is dead, the stored one may not be
+      try {
+        disk = disk || (rec ? await recGetAll('recs') : await mediaReadAll()).find(x => x.id === r.id) || {};
+        own[k] = await blobCopy(disk[k]);
+      } catch (e2) { if (k !== 'thumb') throw e; own.thumb = undefined; }   // only the small picture is lost: the big one is shown instead
+    }
+  }
+  return own;
+}
+/* The record on the screens gets the same copies; its old handles die with the old file. URLs in use are left alone, new ones use the copy. */
+function useBlobs(r, own) {
+  const k = Object.keys(own); if (!k.length) return r;
+  Object.assign(r, own); k.forEach(x => { if (!r[x]) delete r[x]; });
+  ['t', 'f'].forEach(x => _mediaUrls.delete(r.id + ':' + x));
+  return r;
+}
+/* Stores a photo, video or voice note that is stored already. False: it was deleted in the meantime, and a put() would bring it back. */
+async function mediaResave(r) {
+  const own = await ownBlobs(r);
+  if (!_media.has(r.id)) return false;
+  useBlobs(r, own);
+  await mediaWrite(s => s.put(r));
+  // A delete that was queued before the put commits first, and leaves _media only then: check again.
+  if (!_media.has(r.id)) { await mediaWrite(s => s.delete(r.id)); return false; }
+  return true;
+}
 async function mediaReadAll() {
   const db = await mediaOpen();
   return new Promise((res, rej) => {
     const rq = db.transaction('media', 'readonly').objectStore('media').getAll();
-    rq.onsuccess = () => res(rq.result || []);
+    rq.onsuccess = () => { const l = rq.result || []; l.forEach(stored); res(l); };
     rq.onerror = () => rej(rq.error);
   });
 }
@@ -13067,11 +13111,9 @@ async function mediaShrinkAll(onStep) {
       const next = Object.assign({}, r, better ? p : {}, { enc: MEDIA_ENC });
       // Deleted while it was being re-encoded: a put() now would bring it back from the dead.
       if (!_media.has(r.id)) { res.done++; continue; }
-      try { await mediaWrite(s => s.put(next)); }
-      catch (e) { res.full = /quota/i.test(String(e && (e.name || '') + (e.message || ''))); res.failed = !res.full; break; }
-      // A delete already queued before the put commits first and the put then re-creates the
-      // photo. mediaDelete drops it from _media once its delete is done, so check again.
-      if (!_media.has(r.id)) { try { await mediaWrite(s => s.delete(r.id)); } catch (e) {} res.done++; continue; }
+      try { if (!(await mediaResave(next))) { res.done++; continue; } }
+      catch (e) { if (e && e.name === 'NotFoundError') { res.done++; continue; }   // this one cannot be read any more: the others still can
+        res.full = /quota/i.test(String(e && (e.name || '') + (e.message || ''))); res.failed = !res.full; break; }
       if (better) { mediaRevoke(r.id); res.changed++; res.saved += old - p.size; }
       if (_media.has(r.id)) _media.set(r.id, next);
       res.done++;
@@ -13477,7 +13519,7 @@ function mediaSaveCaption(id, text) {
     _capTimers.delete(id);
     // A put() for a photo deleted in the meantime would bring it back from the dead.
     if (!_media.has(id)) return;
-    mediaWrite(s => s.put(rec)).catch(e => toast(mediaQuotaMsg(e) + ' — caption not saved', true));
+    mediaResave(rec).catch(e => toast(mediaQuotaMsg(e) + ' — caption not saved', true));
   }, 400));
 }
 /* A thumbnail's type is not in the backup file, and since v252 it can be WebP. The first
@@ -13874,12 +13916,28 @@ async function recGetAll(store) {
   const db = await recDbOpen();
   return new Promise((res, rej) => {
     const rq = db.transaction(store, 'readonly').objectStore(store).getAll();
-    rq.onsuccess = () => res(rq.result || []);
+    rq.onsuccess = () => { const l = rq.result || []; if (store === 'recs') l.forEach(stored); res(l); };
     rq.onerror = () => rej(rq.error);
   });
 }
-async function recPut(r) { if (r.cloud) { _recs.set(r.id, r); return true; } await recTx('recs', s => s.put(r)); _recs.set(r.id, r); return true; }
-async function recForget(id) { await recTx('recs', s => s.delete(id)); _recs.delete(id); }
+let _recPutQ = Promise.resolve();
+async function recPut(r) {
+  if (r.cloud) { _recs.set(r.id, r); return true; }
+  if (!(r.blob instanceof Blob) || !_handles.has(r.blob)) { await recTx('recs', s => s.put(r)); _recs.set(r.id, r); return true; }
+  /* WebKit: the sound is copied first (see ownBlobs). That takes a moment, so the list has the change at once (a second change must
+     build on it), and one goes after the other. */
+  const was = _recs.get(r.id); _recs.set(r.id, r);
+  const run = _recPutQ.then(async () => {
+    const own = await ownBlobs(r, true);
+    if (!_recs.has(r.id)) return false;   // deleted in the meantime
+    useBlobs(r, own); await recTx('recs', s => s.put(r));
+    if (!_recs.has(r.id)) { await recTx('recs', s => s.delete(r.id)); return false; }   // its delete was on the way first, see mediaResave
+    return true;
+  });
+  _recPutQ = run.catch(() => {});
+  try { return await run; } catch (e) { if (was && _recs.get(r.id) === r) _recs.set(r.id, was); throw e; }
+}
+async function recForget(id) { await _recPutQ; await recTx('recs', s => s.delete(id)); _recs.delete(id); }
 async function recDropChunks(id) {
   let all = [];
   try { all = await recGetAll('chunks'); } catch (e) { return; }

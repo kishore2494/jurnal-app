@@ -334,7 +334,7 @@
   const isRec = id => { const r = C && C.rows.get(id); return r && r.m ? r.m.k === 'rec' : _recs.has(id); };
   async function getOne(id, rec) {
     const db = await (rec ? recDbOpen() : mediaOpen()), st = rec ? 'recs' : 'media';
-    return new Promise((res, rej) => { const rq = db.transaction(st, 'readonly').objectStore(st).get(id); rq.onsuccess = () => res(rq.result || null); rq.onerror = () => rej(rq.error); });
+    return new Promise((res, rej) => { const rq = db.transaction(st, 'readonly').objectStore(st).get(id); rq.onsuccess = () => res(stored(rq.result || null)); rq.onerror = () => rej(rq.error); });
   }
   const local = {
     async list() {
@@ -371,8 +371,14 @@
     },
     async meta(id, m) {
       const rec = m.k === 'rec', on = rec ? onRec : onMedia, live = (rec ? _recs : _media).get(id);
-      await (rec ? f => recTx('recs', f) : mediaWrite)(s => { s.get(id).onsuccess = ev => { if (ev.target.result) s.put(on(ev.target.result, m)); }; });
-      if (live) on(live, m);
+      const was = _webkit ? await getOne(id, rec) : null, own = was ? await ownBlobs(was, rec) : {}; let other = false;   // WebKit: a stored blob is not put back, see ownBlobs in app.js
+      await (rec ? f => recTx('recs', f) : mediaWrite)(s => { s.get(id).onsuccess = ev => {
+        const r = ev.target.result; if (!r) return;
+        if (own.blob && r.blob && r.blob.size !== own.blob.size) { other = true; return; }   // made smaller just now
+        s.put(useBlobs(on(r, m), own));
+      }; });
+      if (other) return local.meta(id, m);
+      if (live) { on(live, m); useBlobs(live, own); }
     },
     async remove(ids) {
       const a = ids.filter(id => !_recs.has(id)), b = ids.filter(id => _recs.has(id));
