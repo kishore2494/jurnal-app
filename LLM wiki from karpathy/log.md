@@ -1,3 +1,17 @@
+## 2026-12-26 — Daylog on computers built for v307 (NOT deployed yet); Google Drive plan written
+
+- **Decision (Kishore):** on Mac, Windows and Linux people install Daylog from the browser. No Play listing for computers, no Microsoft store.
+- **Built:** `desk.js` + `desk.css`. The window size picks the shape: phone layout, icon rail, or full sidebar with 2-3 columns. Install button, keyboard
+  keys, "this computer" wording, a section and FAQ on the landing page, What's new w55. Details in features.md ▸ Desk.
+- **Checked:** 3,252 unit tests in 4 timezones (3,250 in Kiritimati), all release checks. 30 behaviour checks pass on Windows in real Chrome, real Edge and
+  Firefox, and on the Mac in Chromium and Safari's engine (WebKit). Every screen at 6 window sizes in the current look, 4 in Story and in Dial: nothing wider
+  than the window, no card on another. Opening a screen takes the same time as on a phone width. First-run screens, tour and Dial's sheets looked at.
+- **Found and fixed on the way:** the tour card was a full-width bar that hid its own target on wide windows (now a small card beside it); the first-run page
+  said "this phone" on a computer and "uninstalling erases it" in a browser, where clearing the browser's data is what does it.
+- **Not checked:** a real install on each system, a real Safari, a real tablet (the Play app on a tablet gets this layout too).
+- **New test:** `tests/desk-flow.mjs` + `.github/workflows/desk.yml` run the checks on Linux in three engines when the layout files change.
+- **Drive:** drive-sync-plan.md. Yes, possible with the narrow `drive.file` permission; needs a one-time Google Cloud setup by Kishore.
+
 ## 2026-12-26 — TRIBE v2 ran on Kaggle: the "reward" score does NOT work, no verdict on any design
 
 - **It runs now:** Kaggle T4, private kernels `daylog-tribe-run` (4 clips, 278 min) and `daylog-tribe-dial-run` (new 58 s clip of the Dial Log,

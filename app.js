@@ -266,6 +266,7 @@ let _pullsOpen = 0, _pullEnded = 0;   // and when the last one ended: a reply ca
 let _wiped = false;   // "Delete everything" has run: a sync reply landing before the reload must not put it all back
 window.addEventListener('error', (e) => {
   if (!e || !e.message) return;
+  if (/^ResizeObserver loop/.test(e.message)) return;   // the browser's note that a size change waited one frame: nothing broke
   const pulling = _pullsOpen || Date.now() - _pullEnded < 5 * 60000;
   if (pulling && (!e.filename ? /^Script error\.?$/.test(e.message) : /[?&]type=pull&callback=dpcb/.test(e.filename))) return;
   reportCrash(e.message, e.filename + ':' + e.lineno);
@@ -2307,8 +2308,9 @@ function renderDeepSections() {
    Testers get silent web updates; this makes improvements visible so they keep
    giving feedback. Bump WHATS_NEW.v to re-show with new items. */
 const WHATS_NEW = {
-  v: 'w54',
+  v: 'w55',
   items: [
+    '💻 <b>Daylog on your computer</b> — on Windows, Mac and Linux it now has a sidebar, cards side by side and keyboard shortcuts (press ?). Open it in your browser and pick <b>Install app</b> for its own window. Big tablets get the same layout.',
     '💭 <b>Recurring thoughts</b> — Stats ▸ Lens now shows the words that keep coming back in your journal, on which days, and your mood on them. No #tags needed. Found on your phone, no AI, nothing sent.',
     '🧠 <b>Brain gym</b> — short games for your mind in the ☰ menu: Speed maths (60 s, harder as you go), Number memory and Colour clash. Daily bests, a streak, and your scores in Stats ▸ Lens next to your sleep and mood.',
     '🧩 <b>Where your time goes</b> — Stats ▸ Lens shows your tracked time and your screen time by app as boxes, each as big as its share of the last 30 days.',
@@ -12280,6 +12282,7 @@ function renderSettings() {
       row('data-set-page="storage"', 'hardDrive', 'Storage', storageHomeSub()) +
       row('id="open-report"', 'note', 'Download report (PDF)', 'Your stats as a printable report') +
       row('data-set-page="wipe"', 'trash', 'Delete everything', 'Erase all data on this phone', 'set-danger'))}
+    ${window.Desk && Desk.installRow() ? group('This device', Desk.installRow()) : ''}
     ${group('Help',
       row('id="open-tour"', 'play', 'Take the app tour', '60-second guided walkthrough') +
       `<a class="set-row" href="guide.html"><span class="set-ico">${icon('book', 21)}</span>
@@ -27148,6 +27151,7 @@ function renderNav() {
   // Back-to-menu affordance for any screen that isn't a pinned bottom-bar tab
   const back = document.getElementById('nav-back');
   if (back) back.hidden = primaryKeys.has(curKey) || curKey === 'today';
+  if (window.Desk) try { Desk.nav(); } catch (e) {}   // DESK: sidebar and card columns on a wide window (desk.js)
 }
 
 /* ---------- Side navigation drawer ---------- */
@@ -27298,6 +27302,7 @@ function handleBack() {
   if (hnoteIsOpen()) { hnoteClose(); return; }
   const se = document.getElementById('sched-editor'); if (se && se.style.display === 'flex') { schedEditorClose(); return; }
   const ge = document.getElementById('goal-editor'); if (ge && ge.style.display === 'flex') { ge.style.display = 'none'; return; }
+  if (window.Desk && Desk.close()) return;   // DESK: the install steps or the shortcut list
   const cm = document.getElementById('copy-modal'); if (cm && cm.classList.contains('on')) { cm.classList.remove('on'); return; }
   const ce = document.getElementById('confirm-exit'); if (ce && ce.classList.contains('on')) { ce.classList.remove('on'); return; }
   const ms = document.getElementById('milestone'); if (ms && ms.classList.contains('on')) { ms.classList.remove('on'); return; }
@@ -27865,7 +27870,7 @@ function renderOnboard() {
     <p class="ob-lead">Your whole life in one private tracker.</p>
     <div class="ob-privacy">🔒 <b>No account. No sign-up. No cloud.</b><br>Mood, habits, your day hour by hour, journal and plans, all kept on this phone.</div>
     <div class="ob-points">
-      <div>📦 <b>One thing to know</b> — because it lives only on this phone, uninstalling the app erases it. Export a backup now and then (Settings ▸ Backup).</div>
+      <div>📦 <b>One thing to know</b> — because it lives only on this phone, ${window.Capacitor ? 'uninstalling the app' : 'clearing the browser’s data'} erases it. Export a backup now and then (Settings ▸ Backup).</div>
     </div>
     <button class="btn btn-primary" data-ob-next>Get started</button>
     <button class="ob-restore-link" data-ob-restore>Already used Daylog? <b>Restore your data</b> →</button>`;
@@ -27991,8 +27996,8 @@ document.addEventListener('click', (ev) => {
 const TOUR = [
   { s: 'today', t: '.mm-card', alt: '.mm-cell', h: 'Start here: how is today?', b: 'Tap your mood and energy, then tick what you did. It saves as you go — that is a day logged.' },
   { s: 'time', t: '.act-chip', h: 'The one-tap time tracker ⭐', b: 'Tap an activity to start its timer, tap another to switch — your day becomes a 24-hour timeline. Tracked Sleep and Work fill in your Log.' },
-  { s: 'dash', t: '#patterns-card', h: 'Your patterns', b: 'After about a week of logs, Daylog shows what it finds in them: your sleep sweet spot, which habit lifts your mood, your peak focus hours. Worked out on your phone.' },
-  { s: '__menu', t: '#drawer-more-toggle', alt: '.drawer-row', h: 'Everything else lives in Menu', b: 'History, Search, Memories and more under “More features”. Settings is here too: five looks to pick from, reminders, backups and Customize.' },
+  { s: 'dash', t: '#patterns-card', h: 'Your patterns', b: 'After about a week of logs, Daylog shows what it finds in them: your sleep sweet spot, which habit lifts your mood, your peak focus hours. Worked out on this phone.' },
+  { s: '__menu', t: '#drawer-more-toggle', alt: '.drawer-row', h: 'Everything else lives in Menu', b: 'History, Search, Memories and more under “More features”. Settings is here too: eight looks to pick from, reminders, backups and Customize.' },
 ];
 let tourIdx = -1;
 function startTour() { tourIdx = 0; showTourStep(); }
@@ -28067,6 +28072,7 @@ function renderTourOverlay(st, el) {
      (the low-energy row of the mood grid, the Menu's "More features" row), so it moves to
      the top whenever that covers less of the spotlight. */
   const sp = o.querySelector('.tour-spot:not(.tour-none)'), card = o.querySelector('.tour-card');
+  if (card && window.Desk && Desk.on()) { Desk.beside(card, sp); return; }   // a wide window has room next to it
   if (sp && card) {
     const s = sp.getBoundingClientRect();
     const under = Math.max(0, s.bottom - card.getBoundingClientRect().top);

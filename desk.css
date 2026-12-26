@@ -1,0 +1,98 @@
+/* Desk (26 Dec 2026): the computer and big-tablet layout. Loaded with
+   media="(min-width: 760px) and (min-height: 480px)", so nothing here can reach a phone.
+   desk.js adds html.desk once the sidebar is up. Colours come from the UI style's own nav variables,
+   so all nine styles, Story and Dial keep their look. */
+:root { --side: 84px; --pad: 24px; --maxw: 760px; }
+@media (min-width: 1180px) { :root { --side: 248px; --pad: 32px; } }
+
+html.desk body { padding-left: var(--side); }
+html.desk .app { max-width: calc(var(--maxw) + 2 * var(--pad)); padding: 0 var(--pad) 56px; }
+/* how wide the page may grow: cards that sit in columns get room, text stays readable */
+html.desk[data-scr="today"], html.desk[data-scr="time"], html.desk[data-scr="gym"], html.desk[data-scr="habits"], html.desk[data-scr="meals"],
+html.desk[data-scr="settings"], html.desk[data-scr="cal"], html.desk[data-scr="waves"], html.desk[data-scr="money"], html.desk[data-scr="memories"] { --maxw: 1120px; }
+html.desk[data-scr="dash"], html.desk[data-scr="awards"], html.desk[data-scr="screen"], html.desk[data-scr="brain"] { --maxw: 1120px; }
+@media (min-width: 1620px) { html.desk[data-scr="dash"], html.desk[data-scr="awards"], html.desk[data-scr="screen"], html.desk[data-scr="brain"] { --maxw: 1560px; } html.desk[data-scr="today"] { --maxw: 1240px; } }
+html.desk .app:has(> .screen.on > .back-btn), html.desk[data-scr="money"] .app:has(> #s-money > :only-child) { --maxw: 760px !important; }
+
+/* ---------- cards in columns ---------- */
+.dk-cols { display: grid !important; grid-template-columns: repeat(var(--dk-n, 2), minmax(0, 1fr)); grid-auto-rows: 4px; column-gap: 16px; align-items: start; }
+.dk-cols > * { margin-top: 0 !important; margin-bottom: 0 !important; min-width: 0; }
+.dk-cols > .card, .dk-cols > .dash-more, .dk-cols > .set-group { content-visibility: visible !important; contain-intrinsic-size: none !important; }
+
+/* the Log's opening panel tucks under the hidden title, as on a phone; a grid row cannot take the negative margin, the grid can */
+html.desk #s-today.dk-cols:has(> .lhero) { margin-top: -58px; }
+/* a strip you swipe on a phone shows every card here: a mouse cannot swipe */
+html.desk .otd-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); overflow: visible; }
+html.desk .otd-strip > * { width: auto; max-width: none; min-width: 0; }
+html.desk .nv-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); overflow: visible; }
+html.desk .nv-strip > * { width: auto; max-width: none; min-width: 0; flex: none; }
+html.desk .nv-pager { display: none; }
+
+/* ---------- sidebar ---------- */
+html.desk .nav { display: none !important; }
+html.desk #nav-back { display: none; }
+.side { position: fixed; left: 0; top: 0; bottom: 0; width: var(--side); z-index: 40; display: flex; flex-direction: column; box-sizing: border-box;
+  padding: calc(14px + var(--safe-top)) 10px 12px; background: var(--bg-card); border-right: 1px solid var(--border); color: var(--text); font-family: var(--font-ui); }
+.sd-top { display: flex; align-items: center; gap: 10px; padding: 2px 8px 14px; min-height: 40px; }
+.sd-top img { width: 36px; height: 36px; border-radius: 10px; flex: none; }
+.sd-name { font: 700 19px/1.1 var(--font-display); letter-spacing: -.3px; flex: 1; min-width: 0; }
+.sd-st { display: inline-flex; align-items: center; gap: 4px; font: 700 13px/1 var(--font-ui); color: var(--warn-ink); }
+.sd-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -6px; padding: 0 6px; scrollbar-width: thin; }
+.sd-hr { height: 1px; margin: 8px 10px; background: var(--border); }
+.sd-hr:last-child, .sd-hr + .sd-hr { display: none; }
+.sd-b { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0 10px; margin: 1px 0; border: 0; border-radius: 11px; background: none;
+  color: var(--text-dim); font: 600 14.5px/1.2 var(--font-ui); text-align: left; cursor: pointer; transition: background-color .15s, color .15s; }
+.sd-i { flex: none; display: grid; place-items: center; width: 24px; height: 24px; }
+.sd-l { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sd-b kbd { opacity: 0; transition: opacity .15s; }
+.sd-b.on { background: rgba(109, 140, 255, .16); background: color-mix(in srgb, var(--accent-ink) 15%, transparent); color: var(--accent-ink); font-weight: 700; }
+.sd-b:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: -2px; }
+.sd-foot { padding-top: 8px; margin-top: 6px; border-top: 1px solid var(--border); }
+.sd-inst { color: var(--accent-ink); }
+@media (hover: hover) and (pointer: fine) {
+  .sd-b:not(.on):hover { background: var(--bg-input); color: var(--text); }
+  .side:hover .sd-b kbd { opacity: 1; }
+}
+kbd { font: 600 11px/1 var(--font-ui); min-width: 19px; padding: 4px 5px; box-sizing: border-box; text-align: center; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-input); color: var(--text-dim); }
+/* the narrow window: icons with a short label under them */
+@media (max-width: 1179.98px) {
+  .side { padding-left: 6px; padding-right: 6px; }
+  .sd-top { justify-content: center; padding: 0 0 10px; }
+  .sd-name, .sd-st, .sd-b kbd { display: none; }
+  .sd-b { flex-direction: column; justify-content: center; gap: 3px; min-height: 52px; padding: 6px 2px; font-size: 11px; text-align: center; }
+  .sd-l { flex: none; width: 100%; }
+}
+
+/* ---------- the page around it ---------- */
+/* [data-scr] three times: beats the look of the bar in every UI style and in Story (four classes deep) */
+html.desk[data-scr][data-scr][data-scr] .topbar { margin: 0; padding-left: 0; padding-right: 0; padding-top: calc(20px + var(--safe-top)); background: none; backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom: 0; }
+html.desk[data-scr][data-scr][data-scr]:not(.lh-top) .topbar.scrolled { background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax -1px); }
+html.desk .topbar h1 { font-size: 26px; }
+html.desk .streak-badge { display: none; }   /* the sidebar shows it */
+@media (max-width: 1179.98px) { html.desk .streak-badge { display: flex; } }
+html.desk .toast { left: calc(50% + var(--side) / 2); bottom: 28px; }
+html.desk .now-pill, html.desk[data-style] .now-pill { left: calc(50% + var(--side) / 2); bottom: 24px; }
+html.desk body:has(#now-pill) .toast { bottom: 84px; }
+html.desk body.kbd-open .side { display: flex; }
+/* the Focus space fills the page beside the sidebar */
+html.desk .fspace.docked { left: var(--side); --fs-nav: 0px; }
+/* sheets that slide up on a phone are dialogs here */
+html.desk .disc-pop, html.desk .dl-modal { align-items: center; }
+html.desk .dl-panel { border-radius: 24px; max-height: 84vh; }
+html.desk #dl-plus { right: 32px; bottom: 32px; }
+html.desk .copy-box h2 { margin: 0; font-size: 19px; }
+.dk-keys { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; margin: 6px 0 10px; align-items: center; } .dk-keys dd { margin: 0; color: var(--text-dim); }
+.dk-how { margin: 4px 0; padding-left: 22px; line-height: 1.55; } .dk-how li { margin: 6px 0; }
+
+/* Windows and Linux draw wide grey scrollbars: thin ones in the app's colours */
+html.desk { scrollbar-width: thin; scrollbar-color: var(--border-hi, var(--border)) transparent; }
+html.desk .screen *, html.desk .copy-box, html.desk .drawer-list { scrollbar-width: thin; scrollbar-color: var(--border-hi, var(--border)) transparent; }
+
+/* a mouse: show what can be clicked */
+@media (hover: hover) and (pointer: fine) {
+  html.desk .set-row:hover, html.desk .hist-row:hover { background: var(--bg-input); }
+  html.desk .btn:hover { filter: brightness(1.05); }
+}
+
+/* the guided tour: a small card beside its target (Desk.beside sets the place) */
+html.desk .tour-card { width: 380px; right: auto; bottom: auto; }

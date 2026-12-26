@@ -8,6 +8,7 @@ const ASSETS = [
   './workout-anims.js', './workout-plan.js',
   './body3d.js',   // the 3D figure of the Gym muscle map: app.js loads it on first use, offline too
   './dial.js', './dial.css', './fonts/self/unbounded.woff2',   // test design no. 2 (Settings ▸ Labs)
+  './desk.js', './desk.css',   // the computer layout
   './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   './fonts/twemoji.woff2',
   './fonts/self/dm-sans.woff2', './fonts/self/sora.woff2',

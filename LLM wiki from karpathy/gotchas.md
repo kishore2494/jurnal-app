@@ -610,3 +610,8 @@ internal track.
   drive the WebView over CDP on 9229. The debug build has a devtools socket; the release build does not.
 - **Old WebViews scroll smoothly even with `behavior: 'instant'`** in `scrollIntoView` (html has `scroll-behavior: smooth`). Code that
   measures after a scroll must wait for the scroll to end, not for a fixed time.
+- **"ResizeObserver loop" errors (2026-12-26):** never observe the box whose size your own callback changes. `desk.js` watches the cards only, and
+  a change in the number of columns waits one frame. The app's error handler also ignores that browser note, or it shows the crash pop-up.
+- **inbook PowerShell blocks `npm` and `npx`** (script policy). Use `npm.cmd` / `npx.cmd`. Playwright's WebKit does not start there (missing DLLs):
+  test Safari's engine on the Mac or in CI.
+- **Unit suite memory:** each timezone run takes about 1.1 GB. On this 8 GB Mac run the four one after the other when other sessions are open.

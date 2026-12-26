@@ -1,0 +1,23 @@
+name: computer layout
+
+# The browser-installed app on Linux, in the three browser engines (Chrome/Edge, Firefox, Safari's WebKit).
+# Only runs when something that can move the layout changed; it does not block a deploy.
+on:
+  push:
+    branches: [main]
+    paths: [app.js, desk.js, desk.css, styles.css, dial.js, dial.css, index.html, tests/desk-flow.mjs, .github/workflows/desk.yml]
+  workflow_dispatch:
+
+jobs:
+  desk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix: { engine: [chromium, firefox, webkit] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save playwright@1.58.2 && npx playwright install --with-deps ${{ matrix.engine }}
+      - run: node tests/desk-flow.mjs ${{ matrix.engine }}

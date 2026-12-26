@@ -347,6 +347,27 @@ block "New version" at the end of styles.css. Evidence and numbers: `~/Documents
   `~/Documents/p/daylog/docs/retention/driver/` (`persona.mjs`, `summarize.mjs`, `styles-shot.mjs`, results JSON;
   not in the repo). Move it into `tools/` (and the README) if it should run in CI.
 
+## Desk — the computer and big-tablet layout (built 2026-12-26 for v307)
+Kishore chose the browser-installed web app for computers (no Play, no Windows store, no Tauri). The WINDOW picks the shape, live:
+
+| Window | Shape |
+|---|---|
+| under 760 px wide, or under 480 px tall | the phone layout, untouched |
+| 760 px and up | icon rail on the left (84 px), cards in 1–2 columns |
+| 1180 px and up | full sidebar (248 px), 2 columns; Stats, Awards, Screen time get 3 from about 1620 px |
+
+- **Files:** `desk.js` (`window.Desk`), `desk.css` (loaded with `media="(min-width: 760px) and (min-height: 480px)"`). Hooks in app.js: `renderNav()`
+  → `Desk.nav()`, `handleBack()` → `Desk.close()`, Settings ▸ This device → `Desk.installRow()`. Works in all 8 styles, Story and Dial.
+- **Columns:** `place()` works like bricks: next card to the shortest column, full-width items keep the reading order. A card keeps its column
+  while the screen stays open. `COLS` lists the screens that may use columns; writing, lists and settings pages stay one 760 px column.
+  Items that must span everything go in `FULL`. Cards are only given `grid-row` / `grid-column`; the DOM is never reordered.
+- **Install:** `beforeinstallprompt` is kept; "Install app" in the sidebar and in Settings uses it, or shows the steps for that browser
+  (`kindOf`). The manifest has jump-list shortcuts and wide screenshots.
+- **Keyboard:** 1–9 tabs, / search, ? the list, Esc closes the top pop-up (one press, one thing).
+- **Wording:** on a computer the app's small print says "this computer" (`reword`, display only, never in user text).
+- **Traps:** watch only the cards with ResizeObserver, not their box (else "ResizeObserver loop" errors, which the crash pop-up showed);
+  Stats cards must not be `content-visibility: auto` in columns (their placeholder height moves the bricks).
+
 ## Dial — test design no. 2, Settings ▸ Labs (LIVE in v306, 2026-12-26, off by default)
 
 Kishore: "rebuild the UI and UX from scratch … not straight to the app, it is for testing … we already have one testing

@@ -99,6 +99,7 @@
   .lead { font-size: 18px; color: var(--dim); max-width: 560px; }
 
   /* split rows */
+  .deskshot { display: block; width: 100%; max-width: 1040px; height: auto; margin: 34px auto 22px; border-radius: 18px; border: 1px solid rgba(20, 24, 40, .12); box-shadow: 0 30px 70px rgba(20, 24, 40, .22); }
   .split { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
   .split.rev .text { order: 2; }
   .split .shot { justify-self: center; }
@@ -326,6 +327,15 @@
     </div>
   </div></section>
 
+  <section id="computer"><div class="wrap">
+    <div class="kicker">On your computer</div>
+    <h2>Windows, Mac or Linux. No store needed.</h2>
+    <p class="lead">Open Daylog in your browser and choose Install. It gets its own window and icon, works offline, and the layout follows your window: a sidebar and columns when it is wide, the phone layout when it is narrow.</p>
+    <img class="deskshot" src="site/img/desk-log.jpg" alt="Daylog on a computer: a sidebar with every tab and the day's log in two columns" width="1280" height="800" loading="lazy" decoding="async">
+    <p class="note">Chrome, Edge and Brave: Install in the browser menu. Safari on a Mac: File ▸ Add to Dock. Each device keeps its own copy of your days; a backup file or your own Google Sheet brings them together.</p>
+    <div class="cta"><a class="btn btn-ghost" href="index.html">Open Daylog in this browser</a></div>
+  </div></section>
+
   <section id="private"><div class="wrap">
     <div class="private">
       <div class="kicker">Private by design</div>
@@ -345,6 +355,7 @@
       <details><summary>Where is my data kept?</summary><p>On your phone. Daylog has no server of its own, so the developer never sees your entries. The few features that use the internet are optional, off by default and listed in the <a href="privacy.html">privacy policy</a>.</p></details>
       <details><summary>What happens if I change phones?</summary><p>Export a backup file from Settings ▸ Backup &amp; restore and import it on the new phone. It holds everything, photos and voice notes included. There is no cloud copy, so uninstalling without a backup erases your data.</p></details>
       <details><summary>Can I bring my days from Daylio or a spreadsheet?</summary><p>Yes. Settings ▸ Backup &amp; restore ▸ Import days from a CSV reads a Daylio export, or any sheet with a date column. It shows what it will add before it adds anything, and it only fills what is empty.</p></details>
+      <details><summary>Can I use it on my computer?</summary><p>Yes, on Windows, Mac and Linux. Open Daylog in Chrome, Edge, Brave or Safari and install it from the browser menu. In Firefox it runs in a normal tab.</p></details>
       <details><summary>Is there an iPhone app?</summary><p>Not yet. On an iPhone you can use the web app and add it to your home screen.</p></details>
       <details><summary>Does Daylog use AI?</summary><p>No. The patterns it shows are statistics worked out on your phone. Nothing is sent to an AI service.</p></details>
     </div>

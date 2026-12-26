@@ -8964,6 +8964,47 @@
     }
   })();
 
+  /* ---------- Desk: the computer layout (desk.js) ---------- */
+  (function deskTests() {
+    ok('desk: loaded with the app', !!window.Desk && !!Desk._t); if (!window.Desk) return;
+    const T = Desk._t, card = (h, key, full) => ({ h, key, full });
+    ok('desk: off without a wide window (no sidebar, no columns)', Desk.on() === false && !document.getElementById('side') && !document.querySelector('.dk-cols'));
+    // place(): nothing overlaps, reading order holds under a full-width card, the shortest column fills first
+    const px = r => ({ c0: r.col, c1: r.col + r.cols, t: (r.row - 1) * T.U, b: (r.row - 1 + r.span) * T.U });
+    const clash = list => { const R = list.map(px); return R.some((a, i) => R.some((b, j) => j > i && a.c0 < b.c1 && b.c0 < a.c1 && a.t < b.b && b.t < a.b)); };
+    let worst = '', seed = 11; const rnd = n => (seed = (seed * 16807) % 2147483647) % n;
+    for (let run = 0; run < 200 && !worst; run++) {
+      const n = 1 + rnd(3), items = Array.from({ length: 1 + rnd(18) }, (_, i) => card(1 + rnd(900), 'k' + i, rnd(5) === 0)), out = T.place(items, n, new Map());
+      if (out.length !== items.length || clash(out)) worst = 'overlap in run ' + run;
+      items.forEach((it, i) => { if (!it.full) return; const p = px(out[i]); out.forEach((q, j) => { const r = px(q); if (j < i && r.b > p.t) worst = 'card before a full row sits under it, run ' + run; if (j > i && r.t < p.b) worst = 'card after a full row slipped above it, run ' + run; }); });
+      out.forEach((q, i) => { if (q.span * T.U < items[i].h) worst = 'card cut short, run ' + run; });
+    }
+    ok('desk: 200 random pages lay out with no overlap, no cut card, in reading order', !worst, worst);
+    const keep = new Map(), A = [card(100, 'a'), card(300, 'b'), card(50, 'c')], one = T.place(A, 2, keep);
+    ok('desk: the next card goes to the shorter column', one.map(x => x.col).join() === '0,1,0', one.map(x => x.col).join());
+    A[0].h = 900; ok('desk: a card that grows pushes its own column down, and none changes sides', T.place(A, 2, keep).map(x => x.col).join() === '0,1,0' && T.place(A, 2, keep)[2].row > one[2].row);
+    ok('desk: an empty slot takes no room', T.place([card(100, 'a'), card(0, 'z'), card(0, 'y', true), card(100, 'b')], 1, new Map())[3].row === 100 / T.U + T.GAP / T.U + 1);
+    // the sidebar lists what the menu lists
+    const m = T.model([{ k: 'today', primary: true }, { k: 'dash', primary: true, hidden: true }, { k: 'history' }, { k: 'settings' }], [['trips', 'route', 'Trips']]);
+    ok('desk: pinned tabs first, hidden tabs and Settings left out of the list', m.pin.map(x => x.k).join() === 'today' && m.rest.map(x => x.k).join() === 'history' && m.hidden === 1 && m.extra.length === 1);
+    // install: the right steps for each browser
+    const UA = { win: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36', edge: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0',
+      safari: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15', fflin: 'Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0', ffwin: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:146.0) Gecko/20100101 Firefox/146.0',
+      droid: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36' };
+    const K = (ua, x) => T.kindOf(Object.assign({ ua, touch: 0 }, x));
+    ok('desk: install steps fit the browser', [K(UA.win), K(UA.edge), K(UA.safari), K(UA.fflin), K(UA.ffwin), K(UA.droid), K(UA.safari, { touch: 5 })].join() === 'chrome,edge,safari,firefox,firefox-win,android,ios');
+    ok('desk: one click when the browser offers it; nothing when installed or in the Play app', K(UA.win, { offer: true }) === 'prompt' && K(UA.win, { offer: true, standalone: true }) === 'installed' && K(UA.droid, { native: true, offer: true }) === 'none');
+    ok('desk: only a computer says "this computer"', T.isComputer(UA.win) && T.isComputer(UA.safari) && T.isComputer(UA.fflin) && !T.isComputer(UA.droid) && !T.isComputer(navigator.userAgent) && T.device('kept on this phone. This phone only') === 'kept on this computer. This computer only');
+    { const hit = (p, s) => p.left < s.right && s.left < p.left + 380 && p.top < s.bottom && s.top < p.top + 180, R = (l, t, w, h) => ({ left: l, top: t, right: l + w, bottom: t + h });
+      const side = [R(300, 200, 400, 300), R(900, 100, 430, 600), R(500, 40, 780, 200), R(500, 500, 780, 200)], at = side.map(s => T.besideAt(s, 380, 180, 1366, 768));
+      ok('desk: the tour card sits beside its target, never on it, when there is room', side.every((s, i) => !hit(at[i], s)), JSON.stringify(at));
+      let off = 0; for (let i = 0; i < 300; i++) { const W = 760 + (i * 37) % 1800, H = 480 + (i * 53) % 900, s = R((i * 91) % W, (i * 67) % H, 40 + (i * 131) % W, 30 + (i * 71) % H), p = T.besideAt(s, 380, 180, W, H); if (p.left < 0 || p.top < 0 || p.left + 380 > W || p.top + 180 > H) off++; }
+      ok('desk: the tour card is always inside the window', off === 0, off); }
+    ok('desk: Esc and Back close its dialog', (() => { Desk.install(); const d = document.getElementById('dk-sheet'), open = d && d.classList.contains('on'); handleBack(); return open && !d.classList.contains('on'); })());
+    const st0 = settingsPage; settingsPage = null; renderSettings(); ok('desk: Settings offers Install in a browser', !!document.getElementById('set-install')); settingsPage = st0;
+    ok('desk: the browser note about a resize loop is not a crash', (() => { const n = (safeParse(localStorage.getItem('dp.errlog'), []) || []).length; window.dispatchEvent(new ErrorEvent('error', { message: 'ResizeObserver loop completed with undelivered notifications.' })); return (safeParse(localStorage.getItem('dp.errlog'), []) || []).length === n && !document.getElementById('crash-reload'); })());
+  })();
+
   if (snapshot != null) localStorage.setItem('dp.tasks', snapshot); else localStorage.removeItem('dp.tasks');
 
   const summary = { pass, fail, results: R };
