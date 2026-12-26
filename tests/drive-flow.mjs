@@ -6,7 +6,8 @@ import http from 'node:http';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { google, listen, swap, G, states, live } from './fake-google.mjs';
@@ -23,11 +24,13 @@ const srv = http.createServer(async (q, r) => {
   catch { r.writeHead(404); r.end(); }
 });
 await new Promise(res => srv.listen(0, '127.0.0.1', res)); const gs = await listen();
-const b = await engine.launch(), R = [];
+// WebKit's usual test context is a private window, and those cannot store files (blobs) in IndexedDB: there each device gets a real profile
+const own = eng === 'webkit', b = own ? null : await engine.launch(), R = [], open = [];
 const ok = (n, v, x) => { R.push(!!v); console.log((v ? 'ok   ' : 'FAIL ') + n + (v || x === undefined ? '' : ' → ' + JSON.stringify(x).slice(0, 500))); };
 const shot = async (p, n) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${n}.png`) }); };
 async function dev(name, w, h, seed) {
-  const c = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block' }); await google(c); const p = await c.newPage(); p.errs = []; p.nm = name; p.setDefaultTimeout(8000);
+  const o = { viewport: { width: w, height: h }, serviceWorkers: 'block' }, dir = own ? mkdtempSync(path.join(tmpdir(), 'daylog-')) : '';
+  const c = own ? await engine.launchPersistentContext(dir, o) : await b.newContext(o); if (own) open.push([c, dir]); await google(c); const p = await c.newPage(); p.errs = []; p.nm = name; p.setDefaultTimeout(8000);
   p.on('pageerror', e => p.errs.push(e.message)); p.on('dialog', d => { p.dlg = d.message(); d.accept(); });
   await p.goto(`http://127.0.0.1:${srv.address().port}/index.html`); await p.waitForFunction(() => typeof WHATS_NEW !== 'undefined' && window.DriveMedia); await p.waitForTimeout(500); if (seed) await p.evaluate(SEED);
   await p.evaluate(() => { const L = localStorage; L.setItem('dp.onboarded', '1'); L.setItem('dp.toured', '1'); L.setItem('dp.whatsnew', WHATS_NEW.v); L.setItem('dp.disc', JSON.stringify({ last: todayStr(), shown: {}, off: true })); L.setItem('dp.celeb', JSON.stringify({ d: todayStr(), n: 9 })); L.setItem('dp.driveClient', 'test-client'); L.setItem('dp.labsDrive', '1'); });
@@ -184,4 +187,4 @@ const dbs = p => p.evaluate(async () => indexedDB.databases ? (await indexedDB.d
 let ps = [];
 try { ps = await (part === 'state' ? stateFlow : filesFlow)(); } catch (e) { ok('the run finished', false, String(e && e.stack || e)); }
 ok('Google refused no request', !G.bad.length, G.bad); ok('no page errors', !ps.some(p => p.errs.length), ps.map(p => p.errs));
-console.log(R.filter(Boolean).length + ' of ' + R.length + ' passed'); await b.close(); srv.close(); gs.close(); process.exit(R.every(Boolean) ? 0 : 1);
+console.log(R.filter(Boolean).length + ' of ' + R.length + ' passed'); if (b) await b.close(); for (const [c, dir] of open) { await c.close(); rmSync(dir, { recursive: true, force: true }); } srv.close(); gs.close(); process.exit(R.every(Boolean) ? 0 : 1);
