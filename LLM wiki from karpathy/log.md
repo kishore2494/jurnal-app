@@ -1,3 +1,10 @@
+## 2026-12-26 — Google Cloud set up for Drive sync (no app change, nothing deployed)
+
+- **Done in Kishore's personal Google account, with his OK:** project `daylog-518915`, Drive and Sheets services on, consent page in production with only
+  `drive.file`, one web client and two Android clients. Ids and settings: drive-sync-plan.md ▸ The Google Cloud project.
+- **Checked:** Google opens its sign-in page for the live site and for `localhost:8791`, and refuses another address.
+- **Not checked:** a real sign-in and a real sync. The id is not in `CLIENT` yet, so Drive is still invisible in the app.
+
 ## 2026-12-26 — v308 live; Google Drive sync, step 2 built: the Play app's sign-in (native 134, NOT uploaded; web side live in v309)
 
 - **v308 deployed** on Kishore's word: videos counted on every day view, and the Drive code for files (still invisible).

@@ -3,6 +3,8 @@
 **State 2026-12-26: steps 1, 2 and 3 are built (`drive.js`, `drive-media.js`, native `DriveAuthPlugin`), tested against a pretend Google only, and
 invisible in the app** until a Google client id is put in `CLIENT` at the top of `drive.js`. See the "What is built" parts below. Steps 1 and 3 are live since
 v308 (still invisible). Step 2: its web side is live since v309, its native side is build 134, not uploaded. Step 4 is still plan.
+**The Google Cloud side exists since 2026-12-26** (project, consent page in production, three clients: see "The Google Cloud project"). Its web client id is not in
+the code yet, and nobody has signed in with it yet.
 
 Kishore asked: instead of the Google Sheet script, one "Connect Google Drive" that makes the Sheet by itself and also keeps
 memories, photos, videos, voice notes and recordings. Answer: **yes, it can be done**, free, with no Daylog server.
@@ -120,9 +122,26 @@ Sheet carries no photos, and backup files carry no videos or recordings.
 - **Tests:** "drive phone" in `tests/unit-async.js`, and `node tests/drive-flow.mjs chromium phone` (the app's page with a stand-in for Play services).
 
 **Not known yet:** how it behaves on the real Google; whether files made by the web client are visible to the Android client of the same project; whether
-a github.io address counts as an own domain for the name and logo on the consent page.
+a github.io address counts as an own domain for the logo on the consent page (the console accepted `kishore2494.github.io` as an authorized domain).
 
-## Before it can go on (Kishore, once, about 10 minutes)
+## The Google Cloud project (made 2026-12-26 in Kishore's personal account, with his OK)
+
+| Thing | Value |
+|---|---|
+| Project | `Daylog`, id `daylog-518915`. The older project `daylog-publish` belongs to the Play upload key: leave it alone |
+| Services on | Google Drive API, Google Sheets API |
+| Consent page | External, **In production**, no logo, only `drive.file` (Google lists it as non-sensitive), so no review was asked for |
+| `Daylog web` (goes in `CLIENT`) | `1030444332596-c3p2o8fmb67jvh6970vuqa9mhee29gjm.apps.googleusercontent.com` |
+| `Daylog Play` | `1030444332596-s6fu3jpuf61hevgvqb48ui3s18ne74ft.apps.googleusercontent.com` |
+| `Daylog direct` | `1030444332596-1oegcbhdcb8u41gsio6j2r005mf135bo.apps.googleusercontent.com` |
+
+Client ids are public. Google also made a client secret for the web client; Daylog does not use it and it was not saved anywhere.
+Checked without signing in: Google's sign-in page opens for `https://kishore2494.github.io` and `http://localhost:8791`; an address that is not on the
+list gets `redirect_uri_mismatch`.
+Console habit: put `?project=daylog-518915` on every address, or it may open the other project. "Enable" on a service can silently not take: reload the
+page and look for "Manage" and "API Enabled".
+
+## How it was set up (all done; kept for a second project or a repair)
 
 Labels from Google's own guides, read 2026-12-26 ([project](https://developers.google.com/workspace/guides/create-project),
 [APIs](https://developers.google.com/workspace/guides/enable-apis), [consent](https://developers.google.com/workspace/guides/configure-oauth-consent),
@@ -142,8 +161,7 @@ Labels from Google's own guides, read 2026-12-26 ([project](https://developers.g
    `AD:F7:D2:A7:73:BD:7A:BC:F3:61:CE:C6:6E:B4:26:E7:34:99:D5:07` ▸ Create. (This is the certificate Play signs the app with.)
 9. For builds installed by hand: the same once more, name `Daylog direct`, same package name, SHA-1
    `C9:4E:1E:91:67:26:CF:C8:F6:19:66:0A:4E:4E:BE:7D:3D:3A:5A:8C` ▸ Create. (This is our own upload certificate.)
-10. Send the **Client ID of `Daylog web`** (ends in `.apps.googleusercontent.com`). It is not a secret. The client secret is not needed: do not send it.
-    The two Android ids are not needed in the code; they only have to exist.
+10. Only the client id of `Daylog web` goes in the code. The client secret is not needed. The two Android ids only have to exist.
 
 Where the SHA-1s come from: `node play.mjs certs 133 out.apk` in `daylog-native-backup`, then `apksigner verify --print-certs`; the second from our own APK.
 Certificate fingerprints are public (anyone can read them from an installed app).
