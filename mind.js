@@ -133,7 +133,7 @@
   // once a day on its own. The numbers of your sentences may still be there, they are kept under the model's id.
   async function lost(id) {
     const s = S(); if (s.next && s.next.id === id) return put({ next: null }); if (s.id !== id) return;
-    const again = Date.now() - (s.lost || 0) < DAY; put({ id: null, parts: null, next: null, lost: Date.now(), wait: again ? 1 : null }); renderSettingsIfShown(); try { await caches.delete(CACHE); } catch (e) {} if (!again) setTimeout(() => check(), 1000);
+    const again = Date.now() - (s.lost || 0) < DAY; put({ id: null, parts: null, next: null, lost: Date.now(), wait: again ? 1 : null, seen: again ? Date.now() : null }); renderSettingsIfShown(); try { await caches.delete(CACHE); } catch (e) {} if (!again) setTimeout(() => check(), 1000);
   }
   async function forget() { note = ''; Object.values(W).forEach(w => w.end()); Object.keys(mem).forEach(k => delete mem[k]); try { (await db()).close(); } catch (e) {} dbP = null; try { indexedDB.deleteDatabase(DBN); } catch (e) {} try { await caches.delete(CACHE); } catch (e) {} }
   /* ---------- 1. search by meaning ---------- */
