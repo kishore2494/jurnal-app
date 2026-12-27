@@ -129,7 +129,7 @@
   const pats = computePatterns();
   ok('patterns found', pats.length >= 2, pats.length);
   ok('sleep sweet spot detected', pats.some(p => /sleep sweet spot/i.test(p.head)), pats.map(p => p.head).join('|'));
-  ok('habit lift detected', pats.some(p => /lifts your mood/i.test(p.head)));
+  ok('habit lift detected', pats.some(p => /mood runs [\d.]+ higher on/i.test(p.head)));
   ok('patterns escape labels', !pats.some(p => /<img|onerror/i.test(p.head)));
   // Screen-time → mood: needs 14 paired days and shows the count (6 days was noise)
   const scrRun = (days) => {
@@ -137,7 +137,7 @@
     for (let i = 1; i <= days; i++) { const d = addDays(todayStr(), -i), heavy = i % 2 === 0;
       E[d] = { mood: heavy ? 4 : 8, energy: 6 }; H[d] = { screenMin: heavy ? 420 : 90 }; }
     localStorage.setItem('dp.entries', JSON.stringify(E)); localStorage.setItem('dp.health', JSON.stringify(H));
-    return computePatterns().find(p => /Heavy screen days cost you .* mood/.test(p.head));
+    return computePatterns().find(p => /mood runs .* lower on heavy screen days/.test(p.head));
   };
   ok('screen insight hidden on 6 days', !scrRun(6));
   ok('screen insight hidden on 12 days', !scrRun(12));
@@ -8546,12 +8546,12 @@
       ok('patterns, switch off too: no "1.5 lower on Workout days" from 3 days against 4', !/1\.5 lower on .*Workout/.test(h0), h0);
       labsSet(true);
       const h1 = computePatterns().map(p => p.head).join(' | ');
-      ok('nv: the new version holds it back', !/lower on|lifts your mood/.test(h1), h1);
+      ok('nv: the new version holds it back', !/lower on|higher on/.test(h1), h1);
       [8, 9, 8, 9].forEach((m, i) => { H[ago(1 + i)] = { mood: m, habits: { workout: true } }; });
       [3, 4, 3, 4].forEach((m, i) => { H[ago(5 + i)] = { mood: m, habits: { workout: false } }; });
       localStorage.setItem('dp.entries', JSON.stringify(H));
       const h2 = computePatterns().map(p => p.head).join(' | ');
-      ok('nv: …but a clear one (+5 on 4 days against 4) still shows', /Workout.* lifts your mood by 5\.0/.test(h2), h2);
+      ok('nv: …but a clear one (+5 on 4 days against 4) still shows', /mood runs 5\.0 higher on Workout/.test(h2), h2);
       const W7 = {}; for (let i = 1; i <= 7; i++) W7[ago(i)] = { mood: 6, habits: {} };
       localStorage.setItem('dp.entries', JSON.stringify(W7));
       ok('nv: a week logged and no pattern: the empty card says why, not "log about a week"', /^7 days logged, and nothing stands out/.test(nvPatternsEmpty()) && !/Log about a week/.test(nvPatternsEmpty()));
@@ -8703,7 +8703,7 @@
           ents[addDays(d, 1)] = { mood: lateN ? 5 + (i % 2) * 0.2 : 7 + (i % 2) * 0.2 }; }
         hs[T].rhr = 66; hs[addDays(T, -1)].rhr = 65;
         const di = deepInsights(hs, apps, ents, T), heads = di.map(x => x.head).join(' | ');
-        ok('deep: late-night phone → shorter sleep, found and sized', /Late-night phone costs you 1h 1\dm|Late-night phone costs you 1h/.test(heads), heads);
+        ok('deep: late-night phone → shorter sleep, found and sized', /1h\s?1\dm less sleep after late-night phone use/.test(heads), heads);
         ok('deep: next-day mood after late nights', /Mood drops 2\.\d the day after a late phone night/.test(heads), heads);
         ok('deep: resting heart rate up 2 days → alert first', di[0] && /Resting heart rate up 7 bpm for 2 days/.test(di[0].head), di[0]);
         ok('deep: unlock rate and most-opened app', /unlock your phone every \d+ minutes/.test(heads) && /times a day/.test(heads), heads);

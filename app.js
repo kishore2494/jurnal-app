@@ -6441,7 +6441,7 @@ function computePatterns() {
       nextDay.push({ h, lift: avg(after) - avg(other), n, conf });
     } });
   nextDay.sort((a, b) => Math.abs(b.lift) - Math.abs(a.lift));
-  /* One habit must not show up as both "→ mood +1.8 tomorrow" and "drags your mood by 2.0":
+  /* One habit must not show up as both "1.8 higher the day after" and "drags your mood by 2.0":
      when the same-day and next-day effects disagree, neither line is shown for it. */
   const liftsOk = lifts.filter(x => nvBeatsNoise(x.lift, x.se));   // honest patterns for everyone (2026-12-08): bigger than its noise
   const L0 = liftsOk.length && Math.abs(liftsOk[0].lift) >= 0.5 ? liftsOk[0] : null;
@@ -6450,12 +6450,12 @@ function computePatterns() {
   if (N0 && !mixed) {
     const N = N0;
     out.push({ ico: 'trending', w: 5,
-      head: `${escapeHtml(N.h.label)} today → mood ${N.lift > 0 ? '+' : '−'}${Math.abs(N.lift).toFixed(1)} tomorrow`,
-      sub: `The day <i>after</i> ${escapeHtml(N.h.label)}, your mood averages <b>${N.lift > 0 ? '+' : '−'}${Math.abs(N.lift).toFixed(1)}</b> vs other days (${N.n} days · ${N.conf.toLowerCase()} confidence). Next-day effects can't be explained by mood causing the habit.` });
+      head: `Your mood runs ${Math.abs(N.lift).toFixed(1)} ${N.lift > 0 ? 'higher' : 'lower'} the day after ${escapeHtml(N.h.label)}`,
+      sub: `The day <i>after</i> ${escapeHtml(N.h.label)}, your mood averages <b>${N.lift > 0 ? '+' : '−'}${Math.abs(N.lift).toFixed(1)}</b> vs other days (${N.n} days · ${N.conf.toLowerCase()} confidence). It comes before the mood, so it is a better hint than the same day, but still not proof.` });
   }
   if (L0 && !mixed) { const L = L0;
-    out.push({ ico: 'flame', w: 5, head: L.lift > 0 ? `${escapeHtml(L.h.label)} lifts your mood by ${Math.abs(L.lift).toFixed(1)}` : `Your mood runs ${Math.abs(L.lift).toFixed(1)} lower on ${escapeHtml(L.h.label)} days`,
-      sub: `Across ${L.n} days, your mood runs <b>${L.lift > 0 ? '+' : '−'}${Math.abs(L.lift).toFixed(1)}</b> on ${escapeHtml(L.h.label)} days. ${L.lift > 0 ? 'Protect this habit.' : 'That can mean the habit lands on harder days, not that it causes them.'}` }); }
+    out.push({ ico: 'flame', w: 5, head: `Your mood runs ${Math.abs(L.lift).toFixed(1)} ${L.lift > 0 ? 'higher' : 'lower'} on ${escapeHtml(L.h.label)} days`,   // what the days show, never what causes it (28 Dec 2026)
+      sub: `Across ${L.n} days, your mood runs <b>${L.lift > 0 ? '+' : '−'}${Math.abs(L.lift).toFixed(1)}</b> on ${escapeHtml(L.h.label)} days. ${L.lift > 0 ? 'Worth protecting, even if it may also be that good days make it easier.' : 'That can mean the habit lands on harder days, not that it causes them.'}` }); }
 
   // 3 — mood momentum (least-squares trend over the last 14 logged days)
   /* Per real DAY, not per entry: the last 14 logged days of someone who logs twice a week span
@@ -6523,7 +6523,7 @@ function computePatterns() {
         const diff = avg(act) - avg(quiet);
         if (Math.abs(diff) >= 12) {
           out.push({ ico: 'moon', w: 6,
-            head: `Active days buy you ${Math.abs(Math.round(diff))} min ${diff > 0 ? 'more' : 'less'} sleep`,
+            head: `${Math.abs(Math.round(diff))} min ${diff > 0 ? 'more' : 'less'} sleep after active days`,
             sub: `After your more active days (over ${Math.round(stepMed).toLocaleString()} steps) you sleep <b>${fmtMin(Math.round(avg(act)))}</b>, versus <b>${fmtMin(Math.round(avg(quiet)))}</b> after quieter days (${act.length}+${quiet.length} nights).` });
         }
       }
@@ -6546,7 +6546,7 @@ function computePatterns() {
         const diff = avg(light) - avg(heavy);
         if (diff >= 12) {
           out.push({ ico: 'phone', w: 6,
-            head: `Heavy screen days cost you ${Math.round(diff)} min of sleep`,
+            head: `${Math.round(diff)} min less sleep after heavy screen days`,
             sub: `After a heavier-screen day (over <b>${fmtMin(Math.round(med))}</b>) you sleep <b>${fmtMin(Math.round(avg(heavy)))}</b>, against <b>${fmtMin(Math.round(avg(light)))}</b> after lighter ones (${heavy.length}+${light.length} nights).` });
         }
       }
@@ -6587,7 +6587,7 @@ function computePatterns() {
                    : (after.length + other.length >= 14 ? 'medium' : 'low');
         if (Math.abs(diff) >= 0.4 && conf !== 'low') {
           out.push({ ico: 'trending', w: 6,
-            head: `Walking today → mood ${diff > 0 ? '+' : '−'}${Math.abs(diff).toFixed(1)} tomorrow`,
+            head: `Your mood runs ${Math.abs(diff).toFixed(1)} ${diff > 0 ? 'higher' : 'lower'} the day after more walking`,
             sub: `The day after your more active days (over ${Math.round(stepMed).toLocaleString()} steps) your mood averages <b>${diff > 0 ? '+' : '−'}${Math.abs(diff).toFixed(1)}</b> versus other days (${after.length + other.length} days · ${conf} confidence).` });
         }
       }
@@ -6617,7 +6617,7 @@ function computePatterns() {
     if (lo.length >= 5 && hi.length >= 5) { const dlt = avg(lo.map(p => p[1])) - avg(hi.map(p => p[1]));
       const sd = dpStd(lo.concat(hi).map(p => p[1])) || 1, n = scrPairs.length;
       const conf = (n >= 30 && dlt / sd >= 0.5) ? 'high' : (dlt / sd >= 0.3 ? 'medium' : 'low');
-      if (dlt >= 0.7 && conf !== 'low') out.push({ ico: 'phone', w: 4, head: `Heavy screen days cost you −${dlt.toFixed(1)} mood`,
+      if (dlt >= 0.7 && conf !== 'low') out.push({ ico: 'phone', w: 4, head: `Your mood runs ${dlt.toFixed(1)} lower on heavy screen days`,
         sub: `Your heaviest screen days (~${fmtMin(Math.round(dpMedian(hi.map(p => p[0]))))}) average mood <b>${avg(hi.map(p => p[1])).toFixed(1)}</b> vs <b>${avg(lo.map(p => p[1])).toFixed(1)}</b> on the lightest (${n} days · ${conf} confidence).` }); } }
 
   // 7 — your logging blind spot (weekday you most often miss, last 28 days)
@@ -7471,7 +7471,7 @@ function renderDash() {
   const deepInsightsCard = corrRows.length ? `<div class="card">
       <h2>🔗 Connected insights <span class="hint">all time · what rises and falls together</span></h2>
       ${corrRows.join('')}
-    </div>` : (allDates.length < 5 ? '<div class="card"><h2>🔗 Connected insights</h2><div class="hint">Log ~5 days and this unlocks: how sleep drives your mood, workout effects, and what your screen time costs you.</div></div>' : '');
+    </div>` : (allDates.length < 5 ? '<div class="card"><h2>🔗 Connected insights</h2><div class="hint">Log ~5 days and this unlocks: how your mood moves with your sleep, your workouts and your screen time.</div></div>' : '');
 
   const woSeries = days.map(d => ({ x: d, y: e[d] && e[d].workoutsDone!=null && e[d].workoutsDone!=='' ? +e[d].workoutsDone : null }));
 
@@ -7561,7 +7561,7 @@ function renderDash() {
         ${patterns.map(p => `<div class="pat-row"><span class="pat-ico">${icon(p.ico, 18)}</span><div class="pat-txt"><div class="pat-head">${p.head}</div>${p.sub ? `<div class="pat-sub">${p.sub}</div>` : ''}</div></div>`).join('')}
       </div>`
     : `<div class="card" id="patterns-card"><h2 class="h2-icon">${hicon('lightbulb')}<span>Your patterns</span></h2>
-        <div class="hint">${labsNew() ? nvPatternsEmpty() : 'Log about a week of days and your personal patterns appear here — your sleep sweet spot, which habits actually lift your mood, your peak focus hours. Computed on your phone, never uploaded.'}</div></div>`;   // NEW VERSION: honest after a week
+        <div class="hint">${labsNew() ? nvPatternsEmpty() : 'Log about a week of days and your personal patterns appear here — your sleep sweet spot, which habits go with your better days, your peak focus hours. Computed on your phone, never uploaded.'}</div></div>`;   // NEW VERSION: honest after a week
 
   const overviewHTML = `
     ${(() => {
@@ -16011,7 +16011,7 @@ function deepInsights(hs, apps, ents, today) {
   const late = Object.keys(apps).filter(d => d < today).map(d => [d, deepLateMin(apps, d)]).filter(p => p[1] != null);
   const lateSplit = (fn) => deepSplit(late.map(([d, x]) => [x, fn(addDays(d, 1))]).filter(p => p[1] != null), 15);
   const sl = lateSplit(d => num(hs[d], 'sleepMin'));
-  if (sl && sl.ok && sl.diff <= -15) out.push({ ico: '🌙', tag: 'phone', w: 8, head: `Late-night phone costs you ${fmtMin(Math.round(-sl.diff))} of sleep`,
+  if (sl && sl.ok && sl.diff <= -15) out.push({ ico: '🌙', tag: 'phone', w: 8, head: `${fmtMin(Math.round(-sl.diff))} less sleep after late-night phone use`,
     sub: `On nights you used your phone more than 15 minutes after 11 pm you slept <b>${fmtMin(Math.round(sl.hi))}</b>, against <b>${fmtMin(Math.round(sl.lo))}</b> on the other nights (${sl.nHi}+${sl.nLo} nights).` });
   const rh = lateSplit(d => num(hs[d], 'rhr'));
   if (rh && rh.ok && rh.diff >= 1.5) out.push({ ico: '🫀', tag: 'phone', w: 6, head: `Your heart rests ${rh.diff.toFixed(1)} bpm higher after late phone nights`,
@@ -28527,7 +28527,7 @@ document.addEventListener('click', (ev) => {
 const TOUR = [
   { s: 'today', t: '.mm-card', alt: '.mm-cell', h: 'Start here: how is today?', b: 'Tap your mood and energy, then tick what you did. It saves as you go — that is a day logged.' },
   { s: 'time', t: '.act-chip', h: 'The one-tap time tracker ⭐', b: 'Tap an activity to start its timer, tap another to switch — your day becomes a 24-hour timeline. Tracked Sleep and Work fill in your Log.' },
-  { s: 'dash', t: '#patterns-card', h: 'Your patterns', b: 'After about a week of logs, Daylog shows what it finds in them: your sleep sweet spot, which habit lifts your mood, your peak focus hours. Worked out on this phone.' },
+  { s: 'dash', t: '#patterns-card', h: 'Your patterns', b: 'After about a week of logs, Daylog shows what it finds in them: your sleep sweet spot, which habits go with your better days, your peak focus hours. Worked out on this phone.' },
   { s: '__menu', t: '#drawer-more-toggle', alt: '.drawer-row', h: 'Everything else lives in Menu', b: 'History, Search, Memories and more under “More features”. Settings is here too: eight looks to pick from, reminders, backups and Customize.' },
 ];
 let tourIdx = -1;

@@ -110,8 +110,11 @@ to "Ads and referrals".
   `(10|ten)[-‑ ](habit|item)`, `up to ten`.
 - **Quote insights in the app's actual wording.**
   - "Your mood is +1.4 higher on workout days" (app.js:4313)
-  - "Heavy screen days cost you −1.2 mood"
-  - "Walking today → mood +0.7 tomorrow"
+  - "Your mood runs 1.2 lower on heavy screen days" and "Your mood runs 1.4 higher on Workout days". Until v315 the app said
+    "cost you" and "lifts your mood". That names a cause the data cannot show, so it was changed in the app, on the site and in
+    the store text together (2026-12-28). Write "goes with", never "lifts", "costs" or "boosts".
+  - "Your mood runs 0.7 higher the day after more walking". The arrow form "Walking today → mood +0.7 tomorrow" was dropped the
+    same day (2026-12-28): an arrow reads as a cause too. Old store texts and pictures still show it.
   - The drafts once said "workout days lift your mood +1.4", which the app never shows.
 - **Marketing pages rot silently.** landing.html said "Coming soon to Google Play" for two months
   after launch, and llms.txt still said "Daily Pulse" ten weeks after the rename. When a feature
