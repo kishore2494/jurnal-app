@@ -1,6 +1,6 @@
 PLAY CONSOLE > App content > Data safety
-For the day Google Drive sync is switched on in the Play app (native build 134 or later).
-Not needed for uploading 134 itself: Drive stays invisible there until the web app gets its Google client id.
+For native build 134: do this BEFORE 134 is released. The web app has its Google client id since v311 (2026-12-27),
+so the switch in Settings > Labs is visible in the Play app as soon as a phone has 134. In 133 and older it is not.
 =========================================================================================================
 
 WHAT GOOGLE SAYS (their help page, read 2026-12-26)
