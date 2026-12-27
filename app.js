@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v313';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v314';   // shown in More ▸ About so you can confirm the build on each device
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
@@ -2404,7 +2404,7 @@ const WHATS_NEW = {
     '🛟 <b>Restored the wrong backup?</b> Daylog now keeps what was here before, for 30 days. Settings ▸ Backup & restore ▸ <b>Go back to it</b>.',
     '📷 <b>iPhone and Safari</b> — a photo or recording now keeps its file when you change its caption or name.',
     '🎬 <b>Videos are counted</b> — the Log, History and the day page now show how many videos a day has, next to its photos and voice notes. A day with only a video now comes back in On this day too.',
-    '💻 <b>Daylog on your computer</b> — on Windows, Mac and Linux it now has a sidebar, cards side by side and keyboard shortcuts (press ?). Open it in your browser and pick <b>Install app</b> for its own window. Big tablets get the same layout.',
+    '💻 <b>Daylog on your computer</b> — on Windows, Mac and Linux it now has a page of its own, <b>My day</b>: the whole day on one line, with writing, mood and habits beside it. Plus a sidebar and keyboard shortcuts (press ?). Open it in your browser and pick <b>Install app</b> for its own window. Big tablets get the same layout.',
     '💭 <b>Recurring thoughts</b> — Stats ▸ Lens now shows the words that keep coming back in your journal, on which days, and your mood on them. No #tags needed. Found on your phone, no AI, nothing sent.',
     '🧠 <b>Brain gym</b> — short games for your mind in the ☰ menu: Speed maths (60 s, harder as you go), Number memory and Colour clash. Daily bests, a streak, and your scores in Stats ▸ Lens next to your sleep and mood.',
     '🧩 <b>Where your time goes</b> — Stats ▸ Lens shows your tracked time and your screen time by app as boxes, each as big as its share of the last 30 days.',
@@ -3727,7 +3727,7 @@ function homeGreetHTML() {
     <div class="lh-in">
       <div class="lh-head"><div class="lh-date">${escapeHtml(d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }))}</div></div>
       <div class="lh-greet" role="heading" aria-level="2">${g}${name ? `,<span class="lh-name"> ${escapeHtml(name)}</span>` : ''}</div>
-      <div class="hg-row">
+      <div class="hgt-row">
         <button type="button" class="hg-log${full ? ' full' : ''}" data-hg-log aria-label="${lbl}: ${c.pct}%">
           <svg class="hg-ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="${R}" class="hg-tr"/><circle cx="18" cy="18" r="${R}" class="hg-fg" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg>
           <span class="hg-t"><b>${c.pct}%</b> ${escapeHtml(lbl)}</span><span class="hg-go" aria-hidden="true">›</span></button>
@@ -11734,18 +11734,18 @@ function storageCardHTML() {
   const { rows, chars } = storageRows();
   const total = rows.reduce((s, r) => s + r.bytes, 0) || 1;
   const pct = Math.min(100, Math.round(chars / TEXT_LIMIT_CHARS * 100));
-  return `<div class="card st-card" id="st-card">
-    <div class="st-total"><b>${fmtBytes(rows.reduce((s, r) => s + r.bytes, 0))}</b><span>Daylog's data on this phone</span></div>
-    <div class="st-bar" role="img" aria-label="${escapeHtml(rows.map(r => r.l + ' ' + fmtBytes(r.bytes)).join(', '))}">${rows.map(r =>
+  return `<div class="card sg-card" id="st-card">
+    <div class="sg-total"><b>${fmtBytes(rows.reduce((s, r) => s + r.bytes, 0))}</b><span>Daylog's data on this phone</span></div>
+    <div class="sg-bar" role="img" aria-label="${escapeHtml(rows.map(r => r.l + ' ' + fmtBytes(r.bytes)).join(', '))}">${rows.map(r =>
       `<i style="width:${Math.max(0.8, r.bytes / total * 100).toFixed(2)}%;background:${r.c}"></i>`).join('')}</div>
-    <div class="st-rows">${rows.map(r => `<div class="st-row" data-st="${r.k}">
-      <span class="st-dot" style="background:${r.c}"></span>
-      <span class="st-l">${escapeHtml(r.l)}${r.sub ? `<small>${escapeHtml(r.sub)}</small>` : ''}</span>
-      <span class="st-v">${fmtBytes(r.bytes)}</span></div>`).join('')}</div>
-    ${_stCache == null ? '<div class="hint st-wait">Measuring app files…</div>' : ''}
-    <div class="st-text${pct >= 70 ? ' st-hot' : ''}">
-      <div class="st-text-h"><span>Text space</span><span>${pct || !chars ? pct + '%' : 'under 1%'} of about 5 MB</span></div>
-      <div class="st-meter"><i style="width:${Math.max(1, pct)}%"></i></div>
+    <div class="sg-rows">${rows.map(r => `<div class="sg-row" data-st="${r.k}">
+      <span class="sg-dot" style="background:${r.c}"></span>
+      <span class="sg-l">${escapeHtml(r.l)}${r.sub ? `<small>${escapeHtml(r.sub)}</small>` : ''}</span>
+      <span class="sg-v">${fmtBytes(r.bytes)}</span></div>`).join('')}</div>
+    ${_stCache == null ? '<div class="hint sg-wait">Measuring app files…</div>' : ''}
+    <div class="sg-text${pct >= 70 ? ' sg-hot' : ''}">
+      <div class="sg-text-h"><span>Text space</span><span>${pct || !chars ? pct + '%' : 'under 1%'} of about 5 MB</span></div>
+      <div class="sg-meter"><i style="width:${Math.max(1, pct)}%"></i></div>
       <div class="hint">Logs, notes, money and settings share this browser limit${pct >= 70 ? '. When it is full, new entries cannot be saved. Export a backup now' : ''}. Photos and voice notes are kept separately and do not count toward it.</div>
     </div>
   </div>`;
@@ -11759,7 +11759,7 @@ function storagePageHTML() {
       ${_shrinkNow ? `<button class="btn btn-primary" id="st-shrink" disabled>Shrinking ${_shrinkNow.done} of ${_shrinkNow.total}…</button>`
         : `<button class="btn btn-primary" id="st-shrink">Shrink ${ns} photo${ns === 1 ? '' : 's'}</button>`}
     </div>` : '') + `
-    <div class="hint st-note">New photos are saved small (usually 100–300 KB each) and voice notes at about 180 KB a minute.
+    <div class="hint sg-note">New photos are saved small (usually 100–300 KB each) and voice notes at about 180 KB a minute.
       Videos are kept exactly as your camera made them, often 30–100 MB a minute${mediaKept(', and stay on this phone only', '')}: <b>backup files do not carry videos</b>${mediaKept('', ', your Google Drive does', true)}.
       Android's <b>Settings ▸ Apps ▸ Daylog</b> shows a bigger number than this page, because it also counts the app itself and its temporary files.
       <b>Clear storage</b> there deletes everything listed above, so export a backup first.</div>`;
@@ -27766,6 +27766,7 @@ RENDER.meals = renderMeals;   // Meals (see the Meals block)
 RENDER.brain = renderBrain;   // Brain gym (see the Brain gym block)
 RENDER.trips = renderTrips;   // Trips (see the Trips block)
 RENDER.screen = renderScreen; // Screen time by app (see the Screen time block)
+RENDER.day = () => window.DeskDay ? DeskDay.render() : show('today');   // My day, the wide page for computers (deskday.js)
 /* The entrance: the screen's top-level blocks rise in, staggered. Marked per element and only
    once, after the render: an element a later re-render creates just appears, and nothing is
    ever replayed. (v259 toggled an `enter` class on the screen instead; removing it 900ms later
@@ -27868,6 +27869,7 @@ document.addEventListener('click', (ev) => {
 });
 function navigateTo(name) {
   if (name === 'today') logDate = todayStr();               // Log always opens today
+  if (name === 'day' && window.DeskDay) DeskDay.reset();    // My day always opens today
   if (name === 'gym') gymDate = todayStr();                 // Gym always opens today
   if (name === 'plans') curPlan = null;                     // Plans opens the list
   if (name === 'cal') { calSel = todayStr(); calMonth = calSel.slice(0, 7); }
@@ -27945,6 +27947,7 @@ const ICONS = {
   droplet:'<path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11Z"/>',
   sparkle:'<path d="M12 3l1.9 5.6L19.5 10l-5.6 1.4L12 17l-1.9-5.6L4.5 10l5.6-1.4Z"/>',
   monitor:'<rect x="3" y="4" width="18" height="12.5" rx="2.2"/><path d="M8.5 20h7M12 16.5V20"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
   layers:'<path d="M12 3 3 8l9 5 9-5Z"/><path d="M3 13l9 5 9-5"/>',
   moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/>',
   leaf:'<path d="M11 20A7 7 0 0 1 4 13C4 7 9 4 20 4c0 8-4 13-9 16Z"/><path d="M4 20c3-4 6.5-6 11-8"/>',
@@ -28345,7 +28348,8 @@ if (localStorage.getItem('dp.mediaWipe') === '1' && mediaSupported()) {
 } else { mediaLoad(); recBoot(); }   // recBoot: reattach to a recording that kept going while the app was closed
 // Returning from the standalone How-to guide (index.html?go=settings) lands on Settings, not home.
 const _go = new URLSearchParams(location.search).get('go');
-navigateTo((_go && RENDER[_go]) ? _go : defaultTab());
+/* A computer opens on My day, unless you chose an opening tab yourself. */
+navigateTo((_go && RENDER[_go]) ? _go : !DB.settings().defaultTab && window.DeskDay && DeskDay.full() ? 'day' : defaultTab());
 if (_go) history.replaceState(null, '', location.pathname);   // clean the URL so a refresh goes home
 if (needsOnboard()) { document.getElementById('onboard').classList.add('on'); renderOnboard(); }
 else localStorage.setItem('dp.onboarded', '1');   // existing users never see it

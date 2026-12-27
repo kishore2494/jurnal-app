@@ -20,6 +20,7 @@ const errs=[]; p.on('pageerror',e=>errs.push(e.message)); const R=[]; const ok=(
 await p.goto(URL0); await w(1200); await p.evaluate(SEED); await ev(()=>{ localStorage.setItem('dp.whatsnew',WHATS_NEW.v); localStorage.setItem('dp.disc',JSON.stringify({last:todayStr(),shown:{},off:true})); localStorage.setItem('dp.celeb',JSON.stringify({d:todayStr(),n:9})); }); await p.reload(); await w(1600);
 const cur=()=>ev(()=>document.querySelector('.screen.on').id.slice(2)), cols=()=>ev(()=>+(document.querySelector('.screen.on').style.getPropertyValue('--dk-n')||1));
 ok('sidebar shown, bottom bar gone', await ev(()=>!!document.getElementById('side')&&getComputedStyle(document.getElementById('nav')).display==='none'));
+await ev(()=>navigateTo('today')); await w(700);
 ok('Log in 2 columns', await cols()===2, await cols());
 await p.click('#side [data-side=dash]'); await w(700); ok('click Stats', await cur()==='dash'); ok('Stats marked in the sidebar', await ev(()=>document.querySelector('#side .sd-b.on').dataset.side==='dash'));
 await p.keyboard.press('2'); await w(400); ok('key 2 opens the second tab', await cur()==='time', await cur());
@@ -44,7 +45,7 @@ await p.click('#side [data-side=focus]'); await w(1200); const f=await ev(()=>{ 
 ok('no page errors', !errs.length, errs.slice(0,3)); ok('no crash pop-up', await p.locator('#crash-reload').count()===0);
 
 // every screen, three window sizes: nothing wider than the window, no card on another card
-const SCREENS = 'today,time,focus,dash,history,memories,settings,tasks,notes,plans,projects,money,meals,ask,gym,habits,cal,awards,write,search,trips,brain,screen,custom,letters,recordings,lift,waves'.split(',');
+const SCREENS = 'day,today,time,focus,dash,history,memories,settings,tasks,notes,plans,projects,money,meals,ask,gym,habits,cal,awards,write,search,trips,brain,screen,custom,letters,recordings,lift,waves'.split(',');
 for (const [W, H] of [[800, 620], [1180, 720], [1920, 1080]]) {
   await p.setViewportSize({ width: W, height: H }); await w(400); const bad = [];
   for (const s of SCREENS) {

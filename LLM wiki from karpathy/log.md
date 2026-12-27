@@ -1,4 +1,14 @@
-## 2026-12-27 — App time from every device, joined through Drive (in `main`, NOT deployed)
+## 2026-12-27 — v314: My day for computers, app time from every device, Storage labels fixed
+
+- **Kishore:** an interface made for computers, not the phone's; and "in the settings there is a storage screen … all the text are overlapping", "make sure it doesn't happen in all the screens".
+- **My day** (`deskday.js`): features.md ▸ My day. **App time of all devices** (`devices.js`): the entry below; it reaches people only with Drive on.
+- **Storage fixed:** a class name shared with the style picker (gotchas.md ▸ Two features, one class name). Storage now uses `sg-…`; the greeting's `hg-row` became `hgt-row` (same clash with the habit goals sheet).
+- **New sweep** `tests/overlap-flow.mjs`: finds the old bug, finds nothing in v314 (270 page views). Runs on GitHub in `desk.yml` with the desktop tests.
+- **Daylog for Windows and Mac:** built and passing on GitHub's machines, not published. devices-plan.md ▸ Built.
+- `tools/deploy.sh --checks-only` runs the checks on another machine; `CHECKED=<commit>` then deploys exactly that commit without repeating them (inbook cannot push workflow files, the Mac is short of memory).
+- Kishore said go to the speed test for Recurring thoughts by meaning (on-device-ai-plan.md, step 1).
+
+## 2026-12-27 — App time from every device, joined through Drive (live in v314)
 
 - Kishore: app time on Mac and Windows too, Drive as "a kind of account" for several devices, the features funded products have, and an interface made for computers. Plan, facts and sources: `devices-plan.md`.
 - **Built:** `devices.js`. Each device writes its own small file in Drive (`Daylog app time (…).json`, property `dl=apps`), at most every 10 minutes, only after a yes on that device

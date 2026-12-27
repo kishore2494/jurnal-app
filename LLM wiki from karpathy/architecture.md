@@ -5,6 +5,7 @@ Vanilla HTML/CSS/JS — **no framework, no build step**. Three core files in `da
 - `index.html` — shell: topbar, one empty `<section class="screen" id="s-*">` per screen, `<nav id="nav">`, alarm overlay, onboarding overlay, toast. Screens are filled by JS.
 - `app.js` (~14,600 lines) — everything: storage, screens, sync, native bridges. Single file, section-commented (`SCREEN: …`).
 - `styles.css` (~2,480 lines) — "dark instrument panel" theme (Sora + DM Sans, glassy nav, gradient accents, glow + grain background). Revert-safe: `git checkout pre-ux-v40 -- styles.css`.
+- `deskday.js` — My day, the wide page a computer opens on (from 1180 px). See features.md ▸ My day.
 - `desk.js` + `desk.css` — the computer and big-tablet layout (sidebar, card columns, install, keys). The CSS only loads its rules at 760×480 px and up. See features.md ▸ Desk.
 - `drive.js` + `drive-media.js` — Google Drive sync: days and the Sheet, then photos, videos, voice notes and recordings. See drive-sync-plan.md.
 - `sw.js` — network-first service worker + cache-bust on `controllerchange`. Bumped by `tools/bump.sh` — see gotchas.md ▸ Deploy / git.

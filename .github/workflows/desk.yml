@@ -5,7 +5,7 @@ name: computer layout
 on:
   push:
     branches: [main]
-    paths: [app.js, desk.js, desk.css, styles.css, dial.js, dial.css, index.html, tests/desk-flow.mjs, .github/workflows/desk.yml]
+    paths: [app.js, desk.js, deskday.js, devices.js, desk.css, styles.css, dial.js, dial.css, index.html, tests/desk-flow.mjs, tests/day-flow.mjs, tests/overlap-flow.mjs, .github/workflows/desk.yml]
   workflow_dispatch:
 
 jobs:
@@ -21,3 +21,5 @@ jobs:
         with: { node-version: 22 }
       - run: npm i --no-save playwright@1.66.1 && npx playwright install --with-deps ${{ matrix.engine }}
       - run: node tests/desk-flow.mjs ${{ matrix.engine }}
+      - run: node tests/day-flow.mjs ${{ matrix.engine }}
+      - run: node tests/overlap-flow.mjs ${{ matrix.engine }}

@@ -4077,7 +4077,7 @@
     settingsPage = null; navigateTo('settings');
     ok('Settings ▸ Your data has a Storage row with the total', /Storage/.test(document.getElementById('s-settings').textContent) && /on this phone · photos can be shrunk/.test(document.getElementById('s-settings').textContent));
     tap('#s-settings [data-set-page="storage"]');
-    ok('the Storage page shows the total, a bar and every row', !!document.querySelector('#st-card .st-total b') && document.querySelectorAll('#st-card .st-bar i').length === document.querySelectorAll('#st-card .st-row').length);
+    ok('the Storage page shows the total, a bar and every row', !!document.querySelector('#st-card .sg-total b') && document.querySelectorAll('#st-card .sg-bar i').length === document.querySelectorAll('#st-card .sg-row').length);
     ok('…offers to shrink the older photos', /Shrink 2 photos/.test((document.getElementById('st-shrink') || {}).textContent || ''));
     ok('…and how full the text space is', /% of about 5 MB/.test(document.getElementById('st-card').textContent));
     _media.get('hd3').enc = MEDIA_ENC; _media.get('hd1').enc = MEDIA_ENC;
@@ -8999,6 +8999,27 @@
       window.Capacitor = capSnap; if (window.Capacitor === undefined) delete window.Capacitor;
       _bandState = null; settingsPage = spSnap; dashTab = dtSnap; dashRange = drSnap;
     }
+  })();
+
+  /* ---------- My day: the page a computer opens on (deskday.js; the clicks are in tests/day-flow.mjs) ---------- */
+  (function () {
+    const T = DeskDay._t, t = todayStr(), y = addDays(t, -1), KEYS = ['dp.apps', 'dp.appmeta', 'dp.appcat', 'dp.devapps', 'dp.timelog', 'dp.trips', 'dp.entries'], snap = KEYS.map(k => localStorage.getItem(k));
+    const H = o => { const a = new Array(24).fill(0); Object.keys(o).forEach(h => { a[h] = o[h] * 60000; }); return stHourEnc(a); }, sum = o => Object.values(o).reduce((a, b) => a + b, 0), near = (a, b) => Math.abs(a - b) < 1.5;
+    try {
+      KEYS.forEach(k => localStorage.removeItem(k));
+      ok('day: off without a wide window, and the Log opens instead', DeskDay.full() === false && (() => { navigateTo('day'); return document.getElementById('s-today').classList.contains('on') && !document.getElementById('s-day').childElementCount; })());
+      const r = { t: 6000, a: { 'com.google.android.youtube': [1800, 2, H({ 9: 30 })], 'com.whatsapp': [600, 9] }, h: H({ 9: 50, 10: 50 }) }, o = T.hoursOf(r, {}, {});
+      ok('day: an hour is split by what its apps are, the rest is "other"', o.length === 24 && near(o[9][stCatOf('com.google.android.youtube')], 30) && near(sum(o[9]), 50) && near(o[10].other, 50) && !sum(o[11]), [o[9], o[10]]);
+      const over = T.hoursOf({ t: 1, a: { 'a.b': [1, 1, H({ 3: 40 })], 'c.d': [1, 1, H({ 3: 40 })] }, h: H({ 3: 40 }) }, {}, {});
+      ok('day: two apps in the same minutes never make an hour longer than it was', near(sum(over[3]), 40), over[3]);
+      ok('day: hours of all devices added up are not cut at 60', near(sum(T.hoursOf({ t: 1, a: {}, hs: new Array(24).fill(0).map((_, i) => i === 9 ? 90 : 0) }, {}, {})[9]), 90));
+      T.edit(y, en => { en.bedTime = '23:30'; en.wakeTime = '07:00'; }); T.edit(t, en => { en.bedTime = '22:45'; });
+      const L = T.lanes(y), did = L.find(l => l.k === 'did');
+      ok('day: sleep comes from the times you typed, when none is tracked', did.segs.length === 2 && did.segs[0].a === 0 && did.segs[0].b === 420 && did.segs[1].a === 1365, did.segs);
+      T.edit(y, en => { en.journal = 'from the wide page'; en.mood = 7; }); const e = DB.entry(y);
+      ok('day: a change keeps the rest of the day', e.journal === 'from the wide page' && +e.mood === 7 && e.wakeTime === '07:00' && !!e.habits);
+      ok('day: what an hour held, in words, and safe', (() => { const x = T.hourText(y, [{ segs: [{ a: 540, b: 585, t: '<b>x' }] }, { name: 'Mac', cells: [], r, meta: { 'com.whatsapp': { l: 'WhatsApp' } } }], 9); return /9 am/.test(x) && x.includes('&lt;b&gt;x') && /45m/.test(x) && /Mac 50m/.test(x); })());
+    } finally { KEYS.forEach((k, i) => snap[i] == null ? localStorage.removeItem(k) : localStorage.setItem(k, snap[i])); loadDraft(); show('today'); }
   })();
 
   /* ---------- Desk: the computer layout (desk.js) ---------- */

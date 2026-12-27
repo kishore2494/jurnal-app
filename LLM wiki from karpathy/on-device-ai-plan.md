@@ -83,4 +83,4 @@ Google measured 25 conversations with the int4 Gemma 3 270M at 0.75% battery on 
 3. Recurring thoughts by meaning, then search by meaning, both behind a Labs switch.
 4. Look at how many people turn it on. Only then the 270M writer.
 
-Decision for Kishore: start with step 1.1 (the speed test), or leave it as a plan for now.
+Kishore said go to the speed test on 2026-12-27.

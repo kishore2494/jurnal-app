@@ -123,7 +123,7 @@
     const row = (k, ico, label, cls) => { const h = cls === 'num' ? ++i : 0;
       return `<button type="button" class="sd-b${k === cur || (k === 'settings' && cur === 'custom') ? ' on' : ''}" data-side="${k}"${k === cur ? ' aria-current="page"' : ''} title="${escapeHtml(label)}${h && h < 10 ? ' (' + h + ')' : ''}"><span class="sd-i">${icon(ico, 21)}</span><span class="sd-l">${escapeHtml(label)}</span>${h && h < 10 ? `<kbd>${h}</kbd>` : ''}</button>`; };
     const html = `<div class="sd-top"><img src="icons/icon-192.png" alt="" width="36" height="36"><span class="sd-name">Daylog</span>${st > 1 ? `<span class="sd-st">${icon('flame', 14)}${st}</span>` : ''}</div>
-      <div class="sd-list">${m.pin.map(n => row(n.k, n.ico, n.label, 'num')).join('')}<div class="sd-hr"></div>${m.rest.map(n => row(n.k, n.ico, n.label, 'num')).join('')}<div class="sd-hr"></div>${m.extra.map(x => row(x[0], x[1], x[2])).join('')}</div>
+      <div class="sd-list">${window.DeskDay && DeskDay.full() ? row('day', 'sun', 'My day') : ''}${m.pin.map(n => row(n.k, n.ico, n.label, 'num')).join('')}<div class="sd-hr"></div>${m.rest.map(n => row(n.k, n.ico, n.label, 'num')).join('')}<div class="sd-hr"></div>${m.extra.map(x => row(x[0], x[1], x[2])).join('')}</div>
       <div class="sd-foot">${window.Drive && Drive.state() === 'tap' ? `<button type="button" class="sd-b sd-inst" data-side="__drive" title="Google Drive: tap to sync"><span class="sd-i">${icon('cloud', 21)}</span><span class="sd-l">Tap to sync</span></button>` : ''}${can ? `<button type="button" class="sd-b sd-inst" data-side="__install" title="Install app"><span class="sd-i">${icon('download', 21)}</span><span class="sd-l">Install app</span></button>` : ''}
         ${row('settings', 'settings', (navCfg().find(n => n.k === 'settings') || {}).label || 'Settings')}
         <button type="button" class="sd-b${menuOn ? ' on' : ''}" data-side="__menu" title="Add more features, edit this menu"><span class="sd-i">${icon('plus', 21)}</span><span class="sd-l">More</span></button></div>`;
@@ -144,7 +144,7 @@
     if (root.dataset.scr === 'brain') return;                    // its games are played with the number keys
     if (/^[1-9]$/.test(ev.key)) { const b = [...document.querySelectorAll('#side .sd-list .sd-b')].filter(x => x.querySelector('kbd'))[+ev.key - 1]; if (b) { ev.preventDefault(); navigateTo(b.dataset.side); } }
     else if (ev.key === '/') { ev.preventDefault(); navigateTo('search'); const q = document.querySelector('#s-search input'); if (q) q.focus(); }
-    else if (ev.key === '?') { ev.preventDefault(); sheet('Keyboard shortcuts', `<dl class="dk-keys"><dt><kbd>1</kbd> to <kbd>9</kbd></dt><dd>Open a tab from the sidebar</dd><dt><kbd>/</kbd></dt><dd>Search everything you wrote</dd><dt><kbd>Esc</kbd></dt><dd>Close what is open</dd><dt><kbd>?</kbd></dt><dd>This list</dd></dl>`); }
+    else if (ev.key === '?') { ev.preventDefault(); sheet('Keyboard shortcuts', `<dl class="dk-keys"><dt><kbd>1</kbd> to <kbd>9</kbd></dt><dd>Open a tab from the sidebar</dd><dt><kbd>←</kbd> <kbd>→</kbd> <kbd>T</kbd></dt><dd>On My day: the day before, the day after, today</dd><dt><kbd>/</kbd></dt><dd>Search everything you wrote</dd><dt><kbd>Esc</kbd></dt><dd>Close what is open</dd><dt><kbd>?</kbd></dt><dd>This list</dd></dl>`); }
   });
 
   /* ---------- Install: the web app as its own window on Windows, Mac and Linux (and phones) ---------- */

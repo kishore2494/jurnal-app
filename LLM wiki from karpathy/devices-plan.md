@@ -44,6 +44,18 @@ the download adds app time. It follows the rule in architecture.md ▸ "Every ap
 
 Nobody in this list joins app time on every device with mood, sleep, habits and a diary, privately. That is the place for Daylog.
 
+## Built (2026-12-27)
+- **All devices through Drive:** `devices.js`, in web v314. Shown only to people who turned on Drive (Labs) and said yes on that device.
+- **Daylog for Windows and Mac:** `desktop/` (README there). One window on the live site plus a counter that starts at sign-in, only after a yes. Windows 1.1 MB `.exe` that installs itself
+  per person (C#, WebView2); Mac 0.7 MB `.dmg` (Swift, WKWebView, Apple and Intel). `.github/workflows/desktop.yml` builds both, runs their self-tests, opens the app in them, and on
+  Windows installs and removes it: all passed (run 52102197375). **Not published, no download link anywhere.**
+- **Windows Smart App Control blocks an unsigned program outright** ("An Application Control policy has blocked this file", seen on inbook), with no "run anyway". So a plain download is not
+  enough for every PC: the Microsoft Store is the way. We did not work around it; the program was tested on GitHub's Windows machine.
+- **Still missing before publishing:** Drive sign-in inside the programs (own "Desktop app" OAuth client, needs Kishore's OK), the Store listing, Apple's membership.
+
+## Desktop interface (2026-12-27, v314)
+"My day" (`deskday.js`), the page a computer opens on. See features.md ▸ My day.
+
 ## Order of work
 1. **App time per device**, joined through Drive, on the Screen time page.
 2. **Daylog for Windows and Mac** with the counter.

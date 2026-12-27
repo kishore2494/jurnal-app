@@ -401,6 +401,17 @@ UI, like that we need another … a lot of animations". `dp.labsNew`: no key = c
   phone only). No guilt (an empty day is an empty slot, never red), no urgency, no random rewards, no new notifications.
 - Motion is transform, opacity, stroke-dashoffset and clip-path; "reduce motion" shows everything at once.
 
+## My day — the page a computer opens on (`deskday.js`, v314, 2026-12-27)
+
+Kishore: "in web we cannot use the same UI as mobile, so make sure you design a UI for desktops". Only from 1180 px (the full sidebar); phones and narrow windows keep the Log.
+- **The day as one line**, midnight to midnight: what you did (time tracker; typed bed and wake times when no sleep is tracked), trips, one lane per device (bars per hour, coloured by app
+  category, one height scale for all devices), photos where they were taken, a line for now. Pointing at an hour says what it held.
+- **Under it:** Write (the journal) · How it went (mood, energy, checklist, tasks; add a task) · Where the time went (tracked time, apps of all devices).
+- ← → change the day, T is today, 14 days on top coloured by mood. First in the sidebar, without a number, so 1–9 stay as they were.
+- It opens by itself on a computer unless an opening tab was chosen in Settings (`DB.settings().defaultTab`).
+- **Writes nothing new:** `edit()` goes through `flushAutosave` + `saveDraftNow`, as the Log does. The journal saves 0.7 s after the last key, on leaving the field, the day, the page or the window.
+- Tests: 7 unit checks "day: …", `tests/day-flow.mjs` (22 checks in a real browser with three devices).
+
 ## Recurring thoughts — Stats ▸ Lens (LIVE in v306, 2026-12-26)
 
 Words and phrases (1–4 words) that come back in the journal, with their days and the mood on them. No #tags, no AI:

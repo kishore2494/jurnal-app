@@ -1,5 +1,12 @@
 # Gotchas — hard-won lessons
 
+
+## Two features, one class name: text on top of text (v256 → v313)
+`styles.css` is one file. Settings ▸ Storage, the Stats tiles, the style picker and Screen time all used `st-…`. The picker's `.st-l { height: 5px }` (a drawn line) also hit Storage's labels, so
+their text ran over the next row. Kishore saw it on his phone on 2026-12-27; no check did. Rules: a new block gets its own prefix (`grep` it first), and after CSS work run
+`node tests/overlap-flow.mjs`: every screen and Settings page, 3 widths, larger phone fonts, 4 styles, about 40 s. It fails on text over text and on text taller than its own box.
+Two traps in such a test: cards below the fold hold a guessed height (`content-visibility`), and folded `<details>` still report boxes.
+
 ## Deploy / git
 - **Personal repos push as kishore2494**, but the macOS keychain defaults to the work account kishore-FP → plain `git push` 403s. Use:
   `gh auth switch --user kishore2494 && git -c credential.helper= -c credential.helper='!gh auth git-credential' push <remote> main && gh auth switch --user kishore-FP`

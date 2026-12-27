@@ -25,6 +25,10 @@ cd "$(dirname "$0")/.."
 LIVE="https://kishore2494.github.io/daily-pulse"
 WANT_TAG=0
 [ "${1:-}" = "--tag" ] && WANT_TAG=1
+# Two machines: `deploy.sh --checks-only` on the strong one, then `CHECKED=<that commit> deploy.sh --tag` on the one that may push.
+# CHECKED is honoured only when it is exactly the commit being deployed.
+ONLY=0; [ "${1:-}" = "--checks-only" ] && ONLY=1
+SKIP=0; [ -n "${CHECKED:-}" ] && { [ "$CHECKED" = "$(git rev-parse HEAD)" ] || { echo "!! CHECKED is another commit than HEAD"; exit 1; }; SKIP=1; }
 
 VER=$(grep -m1 -oE "APP_VERSION = 'v[0-9]+'" app.js | grep -oE 'v[0-9]+')
 [ -z "$VER" ] && { echo "!! could not read APP_VERSION from app.js"; exit 1; }
@@ -50,6 +54,7 @@ gitp() { git -c credential.helper= -c credential.helper="$HELPER" "$@"; }
 # the push — a guard placed after it cannot stop anything, which is a mistake this script
 # has already made once.
 echo "==> release consistency check"
+if [ "$SKIP" = 1 ]; then echo "   the checks passed for this commit on another machine"; else
 node tools/run-unit-tests.mjs || { echo "!! unit tests failed — refusing to deploy"; exit 1; }
 node tools/check-release.mjs || { echo "!! release check failed — refusing to deploy"; exit 1; }
 node tools/check-backup-keys.mjs || { echo "!! a stored key is neither backed up nor excluded — refusing to deploy"; exit 1; }
@@ -64,6 +69,8 @@ node tools/check-sync-fuzz.mjs || { echo "!! two phones syncing lost, resurrecte
 node tools/check-media-fuzz.mjs || { echo "!! the Drive sync lost, brought back or doubled a photo or recording — refusing to deploy"; exit 1; }
 node tools/check-export.mjs || { echo "!! the CSV escaper is broken — refusing to deploy"; exit 1; }
 node tools/check-sheet-script.mjs || { echo "!! the Google Sheet script changes what it stores, or the setup page has a stale copy — refusing to deploy"; exit 1; }
+fi
+[ "$ONLY" = 1 ] && { echo "==> all checks passed for $(git rev-parse HEAD)"; exit 0; }
 
 # Private notes never go to the public site (Kishore, 2026-12-08). origin (private mirror) gets
 # HEAD as it is; prod (public, GitHub Pages) gets HEAD's tree MINUS these top-level entries, as a
