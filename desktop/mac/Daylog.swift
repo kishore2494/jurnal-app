@@ -111,6 +111,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
   func applicationDidFinishLaunching(_ n: Notification) {
     let c = WKWebViewConfiguration()
     c.limitsNavigationsToAppBoundDomains = home.host == URL(string: HOME)!.host   // lets the web app work offline (its service worker) and keeps every other site out of this window
+    if arg("--probe") != nil && arg("--url") != nil { c.websiteDataStore = .nonPersistent() }   // a test starts with an empty Daylog and leaves none behind
     c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "daylog")
     let js = (try? String(contentsOf: Bundle.main.url(forResource: "bridge", withExtension: "js") ?? URL(fileURLWithPath: arg("--bridge") ?? ""), encoding: .utf8)) ?? ""
     c.userContentController.addUserScript(WKUserScript(source: js.replacingOccurrences(of: "'KIND'", with: "'mac'").replacingOccurrences(of: "'VERSION'", with: "'\(VERSION)'"), injectionTime: .atDocumentStart, forMainFrameOnly: true))
