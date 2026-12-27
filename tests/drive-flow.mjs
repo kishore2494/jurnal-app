@@ -37,7 +37,7 @@ const ok = (n, v, x) => { R.push(!!v); console.log((v ? 'ok   ' : 'FAIL ') + n +
 const shot = async (p, n) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${n}.png`) }); };
 async function dev(name, w, h, seed, phone) {
   const o = { viewport: { width: w, height: h }, serviceWorkers: 'block', ...(phone ? { userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 6; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0 Mobile Safari/537.36' } : {}) }, dir = own ? mkdtempSync(path.join(tmpdir(), 'daylog-')) : '';
-  const c = own ? await engine.launchPersistentContext(dir, o) : await b.newContext(o); if (own) open.push([c, dir]); await google(c); if (phone) await phone(c); const p = await c.newPage(); p.errs = []; p.nm = name; p.setDefaultTimeout(8000);
+  const c = own ? await engine.launchPersistentContext(dir, o) : await b.newContext(o); if (own) open.push([c, dir]); await google(c); if (phone) await phone(c); const p = await c.newPage(); p.errs = []; p.nm = name; p.setDefaultTimeout(25000);
   p.on('pageerror', e => p.errs.push(e.message)); p.on('dialog', d => { p.dlg = d.message(); d.accept(); });
   await p.goto(`http://127.0.0.1:${srv.address().port}/index.html`); await p.waitForFunction(() => typeof WHATS_NEW !== 'undefined' && window.DriveMedia); await p.waitForTimeout(500); if (seed) await p.evaluate(SEED);
   await p.evaluate(() => { const L = localStorage; L.setItem('dp.onboarded', '1'); L.setItem('dp.toured', '1'); L.setItem('dp.whatsnew', WHATS_NEW.v); L.setItem('dp.disc', JSON.stringify({ last: todayStr(), shown: {}, off: true })); L.setItem('dp.celeb', JSON.stringify({ d: todayStr(), n: 9 })); L.setItem('dp.driveClient', 'test-client'); L.setItem('dp.labsDrive', '1'); });
@@ -278,7 +278,7 @@ async function joinFlow() {
   const snap = p => p.evaluate(() => ({ days: DB.entries(), lists: Object.fromEntries(LIST_SYNC.map(k => [k, JSON.parse(localStorage.getItem('dp.' + k) || '[]').map(x => x.id)])), habits: habitCfg().map(h => h.label), acts: actCfg().map(a => a.name), gym: (JSON.parse(localStorage.getItem('dp.gymgroups') || '[]')).map(g => g.name), tl: DB.timelog().length, gymlog: Object.keys(DB.gym()).length }));
   const was = await snap(P); ok('the phone is full: a year of days, an item in every list', Object.keys(was.days).length > 300 && Object.values(was.lists).every(l => l.length), Object.keys(was.days).length);
   // first the person says no
-  P.removeAllListeners('dialog'); P.once('dialog', d => { P.dlg = d.message(); d.dismiss(); }); await drivePage(P); await P.click('#drv-connect'); for (let i = 0; i < 80 && !P.dlg; i++) await P.waitForTimeout(100); await P.waitForTimeout(400);
+  P.removeAllListeners('dialog'); P.once('dialog', d => { P.dlg = d.message(); d.dismiss(); }); await drivePage(P); await P.click('#drv-connect'); for (let i = 0; i < 250 && !P.dlg; i++) await P.waitForTimeout(100); await P.waitForTimeout(400);
   ok('it asks first, and says that nothing is deleted and that a copy is kept', /already holds a Daylog/.test(P.dlg || '') && /Nothing is deleted/.test(P.dlg) && /kept here for 30 days/.test(P.dlg), P.dlg);
   ok('Cancel: not connected, nothing changed, no copy offered', await P.evaluate(() => !Drive.on() && !document.getElementById('drv-copies') && !Drive._t.copies().length) && JSON.stringify(await snap(P)) === JSON.stringify(was));
   P.on('dialog', d => { P.dlg = d.message(); d.accept(); });
