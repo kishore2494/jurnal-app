@@ -71,6 +71,22 @@
   <!-- Opening screen (12 Dec 2026): the logo for about a second while app.js builds the Log and
        warms Stats and History in the background, so the first taps are smooth. app.js removes it
        (splashDone); a 4 s failsafe below removes it even if app.js never runs. -->
+  <!-- For readers that run no JavaScript, most AI crawlers among them: this address is the app, and without a word here it is an empty page to them. -->
+  <noscript>
+    <style>#splash,.app,.tabs,.onboard{display:none!important} .nojs{max-width:640px;margin:40px auto;padding:0 20px;font:17px/1.6 system-ui,sans-serif}</style>
+    <div class="nojs">
+      <h2>Daylog: one square a day. Then see what changes it.</h2>
+      <p>Daylog is a free, private life log for Android, iPhone (from the Home Screen), Windows, Mac and Linux. You log mood, habits, sleep, time and a few words a day, see the year as coloured squares, and see what goes together with your good days. No account, no ads, and your entries stay on your device. This page is the app itself and needs JavaScript.</p>
+      <ul>
+        <li><a href="landing.html">What Daylog does, with pictures</a></li>
+        <li><a href="iphone.html">Daylog on an iPhone</a></li>
+        <li><a href="year-in-pixels.html">Year in pixels: a free page to colour your year</a></li>
+        <li><a href="use-cases.html">Ways to use it</a></li>
+        <li><a href="privacy.html">Privacy</a></li>
+        <li><a href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse">Daylog on Google Play</a></li>
+      </ul>
+    </div>
+  </noscript>
   <div id="splash" aria-hidden="true"><div class="sp-glow"></div><img class="sp-logo" src="icons/icon-192.png" alt="" width="96" height="96"><div class="sp-name">Daylog</div><div class="sp-line" id="sp-line"></div><div class="sp-bar"><i></i></div></div>
   <script>setTimeout(function(){var e=document.getElementById('splash');if(e)e.remove();},4000);</script>
   <div class="app">

@@ -42,7 +42,7 @@ A shell "svc power stayon true; settings put system screen_off_timeout 1800000; 
 A shell am start -n "$pkg/.MainActivity" | Out-Null; Start-Sleep 8
 
 # first-run welcome (two pages), then make sure the Log screen is there
-if (WaitVis 'Get started' 25) { WaitTap 'Get started' 10 | Out-Null; Start-Sleep 3; WaitTap 'Start logging' 30 | Out-Null; Start-Sleep 4 }
+if (WaitVis 'Answer later' 25) { WaitTap 'Answer later' 10 | Out-Null; Start-Sleep 3; WaitTap 'Start logging' 30 | Out-Null; Start-Sleep 4 }
 if (-not (WaitVis 'Menu' 40)) { Step 'ABORT: Log screen never appeared'; exit 1 }
 if (WaitVis 'Skip tour' 5) { WaitTap 'Skip tour' 5 | Out-Null; Start-Sleep 3 }
 
