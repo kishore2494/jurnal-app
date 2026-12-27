@@ -1,303 +1,209 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c0e21">
 <meta name="google-site-verification" content="NaRi1JakGHS3tfXnr7RHgNQvOsiUf2EZ5HSnGn1fLYs">
-<title>Daylog — Use Cases &amp; Guides</title>
-<meta name="description" content="Guides to Daylog for students, nurses, developers and more: habits, mood, sleep, focus, workouts, journal, tasks and a weekly review. Free and offline.">
+<title>Daylog guides: one page for each part of the app</title>
+<meta name="description" content="Eight short guides to habits, mood, journal, sleep, focus, tasks, weekly review and workouts, plus fair comparisons with other apps.">
 <link rel="canonical" href="https://kishore2494.github.io/daily-pulse/use-cases.html">
-<link rel="alternate" hreflang="x-default" href="https://kishore2494.github.io/daily-pulse/use-cases.html">
-<link rel="alternate" hreflang="en" href="https://kishore2494.github.io/daily-pulse/use-cases.html">
-<link rel="icon" href="icons/icon-192.png">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kishore2494.github.io/daily-pulse/use-cases.html">
-<meta property="og:title" content="Daylog — Use Cases &amp; Guides">
-<meta property="og:description" content="Guides to Daylog for students, nurses, developers and more: habits, mood, sleep, focus, workouts, journal, tasks and a weekly review. Free and offline.">
+<meta property="og:title" content="Daylog guides: one page for each part of the app">
+<meta property="og:description" content="Eight short guides to habits, mood, journal, sleep, focus, tasks, weekly review and workouts, plus fair comparisons with other apps.">
 <meta property="og:image" content="https://kishore2494.github.io/daily-pulse/og-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Daylog: your days, beautifully kept">
 <meta property="og:site_name" content="Daylog">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Daylog — Use Cases &amp; Guides">
-<meta name="twitter:description" content="Guides to Daylog for students, nurses, developers and more: habits, mood, sleep, focus, workouts, journal, tasks and a weekly review. Free and offline.">
+<meta name="twitter:title" content="Daylog guides: one page for each part of the app">
+<meta name="twitter:description" content="Eight short guides to habits, mood, journal, sleep, focus, tasks, weekly review and workouts, plus fair comparisons with other apps.">
 <meta name="twitter:image" content="https://kishore2494.github.io/daily-pulse/og-card.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Daylog","applicationCategory":"LifestyleApplication","operatingSystem":"Android, Web","description":"Daylog is a private, offline lifelog for Android and the web: mood, energy, habits, workouts, a journal and tasks in one place, with no account.","url":"https://kishore2494.github.io/daily-pulse/use-cases.html","installUrl":"https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse","downloadUrl":"https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse","image":"https://kishore2494.github.io/daily-pulse/icons/icon-512.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preload" href="fonts/self/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/self/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-  :root{--bg:#0e1116;--card:#161b22;--line:#242c37;--line2:#3d4857;--ink:#e6edf3;--soft:#9aa7b4;--accent:#ff6b4a;--accent-t:#ff6b4a;--accent2:#4ac0ff;--ok:#41d18b;--on-accent:#1b0f0a}
-  @media (prefers-color-scheme:light){:root{--bg:#f7f8fa;--card:#fff;--line:#e6e9ee;--line2:#b9c1cc;--ink:#141a21;--soft:#5b6773;--accent:#e8542f;--accent-t:#b8401a;--accent2:#1570ab;--ok:#147a45}}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1.6}
-  .wrap{max-width:760px;margin:0 auto;padding:0 22px 80px}
-  .wrap.wide{max-width:820px}
-  header{padding:14px 0 6px}
-  .brand{display:inline-flex;align-items:center;gap:10px;min-height:44px;font-weight:700;color:var(--ink);text-decoration:none}
-  .brand svg{width:28px;height:28px;border-radius:8px;flex:none}
-  .hero{padding:34px 0 30px;border-bottom:1px solid var(--line)}
-  .eyebrow{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-t);font-weight:600;margin:0 0 12px}
-  h1{font-size:clamp(30px,5vw,44px);line-height:1.08;margin:0 0 16px;letter-spacing:-.01em}
-  .sub{font-size:19px;color:var(--soft);margin:0 0 26px}
-  .cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;background:var(--accent);color:var(--on-accent);text-decoration:none;font-weight:700;padding:11px 22px;border-radius:10px;font-size:16px}
-  .cta.ghost{background:transparent;color:var(--ink);border:1px solid var(--line2)}
-  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-  .fine{font-size:14px;color:var(--soft);margin:14px 0 0}
-  .qa{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--accent2);border-radius:10px;padding:18px 20px;margin:30px 0}
-  .qa h2{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--accent2);margin:0 0 8px}
-  .qa p{margin:0}
-  section{padding:30px 0;border-bottom:1px solid var(--line)}
-  h2.sec{font-size:24px;margin:0 0 16px}
-  .lead{color:var(--soft);margin:0 0 6px}
-  .feat{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
-  .feat:last-child{border-bottom:none}
-  .feat .ic{flex:0 0 34px;height:34px;border-radius:8px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
-  .feat b{display:block;margin-bottom:2px}
-  .feat p{margin:0;color:var(--soft);font-size:15px}
-  .more{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;font-weight:600}
-  details{border-bottom:1px solid var(--line)}
-  summary{cursor:pointer;font-weight:600;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:52px;padding:8px 0}
-  summary::-webkit-details-marker{display:none}
-  summary::after{content:'+';flex:none;color:var(--soft);font-weight:400;font-size:22px;line-height:1}
-  details[open] summary::after{content:'\2013'}
-  details p{color:var(--soft);margin:0 0 16px}
-  .table-scroll{overflow-x:auto;margin:26px 0}
-  table{border-collapse:collapse;width:100%;font-size:15px;min-width:520px}
-  th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
-  th{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--soft)}
-  td.dp{font-weight:600}
-  th.dp-col{color:var(--ok)}
-  section h2{font-size:22px;margin:0 0 12px}
-  section > p{margin:0}
-  .final{text-align:center;padding:44px 0 10px}
-  .final h2{font-size:26px;margin:0 0 10px}
-  .final p{color:var(--soft);margin:0 0 22px}
-  .final .row{justify-content:center}
-  .related{padding:24px 0 0}
-  .related p{color:var(--soft);font-size:13px;text-transform:uppercase;letter-spacing:.06em;margin:14px 0 0}
-  .related a{color:var(--accent2);text-decoration:none;font-size:15px;display:inline-flex;align-items:center;min-height:44px;margin:0 18px 0 0}
-  .hub h2{font-size:22px;margin:0 0 4px}
-  .hub .fd{color:var(--soft);margin:0 0 10px;font-size:15px}
-  .hub ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 12px}
-  .hub li a{color:var(--accent2);text-decoration:none;font-size:15px;display:flex;align-items:center;min-height:44px}
-  .hub li a:hover,.related a:hover{text-decoration:underline}
-  footer{color:var(--soft);font-size:14px;padding-top:24px;text-align:center}
-  footer a{display:inline-block;padding:12px 4px}
-  a{color:var(--accent2)}
+  @font-face { font-family: 'Bricolage Grotesque'; font-weight: 500 800; font-display: swap; src: url('fonts/self/bricolage.woff2') format('woff2'); }
+  @font-face { font-family: 'DM Sans'; font-weight: 400 700; font-display: swap; src: url('fonts/self/dm-sans.woff2') format('woff2'); }
+  :root {
+    --ink: #0c0e21; --ink-2: #15172f; --line: rgba(255,255,255,.09); --line-2: rgba(255,255,255,.16);
+    --cream: #fff4e6; --dim: #c3bfd3; --faint: #9a96ad; --amber: #ffb36b;
+    --sun-x: linear-gradient(100deg, #ffc163, #ff8a4c 50%, #ff5a72);
+    --display: 'Bricolage Grotesque', 'DM Sans', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--ink); color: var(--cream); line-height: 1.6; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(55% 40% at 18% 12%, rgba(255,138,76,.20), transparent 70%), radial-gradient(45% 35% at 92% 8%, rgba(168,85,247,.16), transparent 70%), radial-gradient(60% 40% at 50% 110%, rgba(255,79,109,.12), transparent 70%); }
+  a { color: inherit; text-decoration: none; }
+  a:focus-visible, summary:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; border-radius: 8px; }
+  main p a, main li a, main td a { color: var(--amber); text-decoration: underline; text-underline-offset: 3px; }
+  img { display: block; max-width: 100%; height: auto; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+  .text { max-width: 720px; } .wrap.text { max-width: 1120px; } .wrap.text > * { max-width: 720px; }
+
+  header { position: sticky; top: 0; z-index: 30; background: rgba(12,14,33,.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+  .nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-height: 44px; font: 800 21px/1 var(--display); letter-spacing: -.6px; }
+  .brand img { width: 34px; height: 34px; border-radius: 9px; }
+  .links { display: flex; align-items: center; gap: 26px; font-size: 15px; color: var(--dim); font-weight: 600; }
+  .links a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; }
+  .links a:not(.btn):hover { color: var(--cream); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; font: 700 15.5px/1 'DM Sans', sans-serif; min-height: 48px; padding: 15px 22px; border-radius: 14px; transition: transform .12s, filter .15s; }
+  .btn:active { transform: scale(.97); }
+  .btn-sun { background: var(--sun-x); color: #1b0f0a; box-shadow: 0 10px 30px -8px rgba(255,120,80,.6); }
+  .btn-sun:hover { filter: brightness(1.06); }
+  .btn-ghost { background: rgba(255,255,255,.06); color: var(--cream); border: 1px solid var(--line-2); }
+  .btn-sm { padding: 11px 16px; min-height: 44px; font-size: 14px; border-radius: 12px; box-shadow: none; }
+  @media (max-width: 760px) { .links a:not(.btn) { display: none; } }
+
+  .hero { display: grid; grid-template-columns: 1.25fr .75fr; gap: 48px; align-items: center; padding-top: 64px; padding-bottom: 34px; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--amber); }
+  .eyebrow::before { content: ''; width: 22px; height: 2px; background: var(--sun-x); border-radius: 2px; }
+  h1 { font: 800 clamp(37px, 5.4vw, 62px)/1.02 var(--display); letter-spacing: -1.9px; margin: 16px 0 18px; text-wrap: balance; }
+  .sub { font-size: 19px; color: var(--dim); max-width: 560px; }
+  .cta { display: flex; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+  .fine { font-size: 15px; color: var(--faint); margin-top: 16px; }
+  .ph { width: 288px; padding: 8px; border-radius: 38px; background: #08080c; box-shadow: 0 40px 80px -20px rgba(0,0,0,.7), inset 0 0 0 1.5px rgba(255,255,255,.08); justify-self: center; margin: 0 auto; }
+  .ph img { border-radius: 31px; width: 100%; }
+
+  section { padding: 44px 0; }
+  h2 { font: 800 clamp(28px, 3.5vw, 40px)/1.08 var(--display); letter-spacing: -1.1px; margin-bottom: 16px; text-wrap: balance; }
+  h3 { color: var(--cream); font: 700 20px/1.25 var(--display); letter-spacing: -.3px; margin: 26px 0 8px; }
+  p, li, td, dd { color: var(--dim); font-size: 17px; }
+  p + p { margin-top: 14px; }
+  b, strong { color: var(--cream); }
+  ul.plain, ol.plain { padding-left: 21px; display: grid; gap: 10px; margin-top: 16px; }
+  li::marker { color: var(--amber); }
+  .split { display: grid; grid-template-columns: 1.25fr .75fr; gap: 56px; align-items: center; }
+  .split.rev > .ph { order: -1; } .split.rev { grid-template-columns: .75fr 1.25fr; }
+  .card, .sample { border: 1px solid var(--line); border-radius: 22px; padding: 24px; background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); }
+  .card h3 { margin-top: 0; } .card p, .card li { font-size: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 26px; }
+  .sample { border-color: rgba(255,179,107,.38); background: var(--ink-2); }
+  .tag { display: inline-block; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #1b0f0a; background: var(--amber); border-radius: 7px; padding: 3px 9px; margin-bottom: 14px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+  caption { text-align: left; color: var(--faint); font-size: 15px; padding-bottom: 8px; }
+  th { text-align: left; font: 700 15px/1.3 'DM Sans', sans-serif; color: var(--cream); padding: 12px 14px 12px 0; border-bottom: 1px solid var(--line-2); vertical-align: top; }
+  td { font-size: 16px; padding: 12px 14px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .next { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .next a { display: inline-flex; align-items: center; min-height: 46px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line-2); font-weight: 600; font-size: 15px; background: rgba(255,255,255,.04); }
+  .next a:hover { border-color: var(--amber); }
+
+  .faq { max-width: 760px; margin-top: 22px; display: grid; gap: 10px; }
+  .faq details { border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); }
+  .faq summary { cursor: pointer; list-style: none; position: relative; display: flex; align-items: center; min-height: 56px; padding: 14px 52px 14px 20px; font: 700 17px/1.3 var(--display); letter-spacing: -.2px; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: '+'; position: absolute; right: 20px; top: 50%; transform: translateY(-50%); color: var(--amber); font: 600 24px/1 'DM Sans', sans-serif; }
+  .faq details[open] summary::after { content: '\2013'; }
+  .faq details p { padding: 0 20px 18px; font-size: 16px; }
+
+  .final { text-align: center; padding-top: 70px; padding-bottom: 40px; }
+  .final img { width: 84px; height: 84px; border-radius: 22px; margin: 0 auto 24px; box-shadow: 0 24px 50px -10px rgba(255,120,80,.45); }
+  .final .lead { font-size: 18px; max-width: 560px; margin: 0 auto; }
+  .final .cta { justify-content: center; }
+  footer { border-top: 1px solid var(--line); padding: 34px 0; margin-top: 50px; color: var(--faint); font-size: 14px; }
+  .foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+  .foot .brand { font-size: 17px; color: var(--dim); } .foot .brand img { width: 26px; height: 26px; border-radius: 7px; }
+  .foot-links { display: flex; flex-wrap: wrap; gap: 0 22px; }
+  .foot-links a { display: inline-flex; align-items: center; min-height: 44px; }
+  .foot-links a:hover { color: var(--cream); }
+
+  @media (max-width: 880px) {
+    .hero, .split, .split.rev { grid-template-columns: 1fr; gap: 34px; }
+    .split.rev > .ph { order: 1; } .hero { padding-top: 40px; } .grid { grid-template-columns: 1fr; } .ph { width: 262px; }
+  }
+  @media (max-width: 600px) {
+    section { padding: 34px 0; } .card, .sample { padding: 20px; }
+    table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    table.stack tr { display: block; padding: 14px 0; border-bottom: 1px solid var(--line); }
+    table.stack th[scope=row], table.stack td { display: block; padding: 2px 0; border: 0; }
+    table.stack td::before { content: attr(data-l) ': '; color: var(--faint); }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
+  .list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 24px; } .list a { display: block; border: 1px solid var(--line); border-radius: 20px; padding: 20px 22px; background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); } .list a:hover { border-color: var(--amber); } .list b { display: block; font: 700 20px/1.25 var(--display); margin-bottom: 6px; } .list span { color: var(--dim); font-size: 16px; } @media (max-width: 760px) { .list { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
-<div class="wrap wide">
-  <header><a class="brand" href="landing.html"><svg viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="lb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d1f3e"/><stop offset="1" stop-color="#0c0e21"/></linearGradient><linearGradient id="ls" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd36e"/><stop offset=".55" stop-color="#ff8a4c"/><stop offset="1" stop-color="#ff4f6d"/></linearGradient></defs><rect width="512" height="512" fill="url(#lb)"/><path d="M130 264A126 126 0 0 1 382 264Z" fill="url(#ls)"/><rect x="100" y="288" width="312" height="24" rx="12" fill="#fff4e6"/><rect x="144" y="340" width="224" height="24" rx="12" fill="#fff4e6" opacity=".72"/><rect x="188" y="392" width="136" height="24" rx="12" fill="#fff4e6" opacity=".44"/></svg>Daylog</a></header>
-  <div class="hero">
-    <h1>Daylog for the way you work</h1>
-    <p class="sub">Daylog is a private, offline lifelog for Android and the web: mood, energy, habits, workouts, a journal and tasks in one place, with no account. Pick the guide that matches your day.</p>
-    <div class="row">
-      <a class="cta" href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Duse-cases" onclick="if(window.gtag)gtag('event','play_click',{slug:'use-cases',cta:'hero'})">Get it on Google Play</a>
-      <a class="cta ghost web" href="https://kishore2494.github.io/daily-pulse/" onclick="if(window.gtag)gtag('event','install_click',{slug:'use-cases',cta:'hero'})">Use it in your browser</a>
+<header><div class="wrap nav">
+  <a class="brand" href="landing.html"><img src="icons/icon-192.png" alt="" width="34" height="34">Daylog</a>
+  <nav class="links" aria-label="Site">
+    <a href="habit-tracker.html">Habits</a><a href="mood-tracker.html">Mood</a><a href="journal.html">Journal</a><a href="sleep-tracker.html">Sleep</a>
+    <a class="btn btn-sun btn-sm" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Duse-cases-header">Get the app</a>
+  </nav>
+</div></header>
+
+<main>
+<div class="wrap hero" style="grid-template-columns:1fr;padding-bottom:0">
+    <div class="text">
+      <span class="eyebrow">Guides</span>
+      <h1>What do you want to keep track of?</h1>
+      <p class="sub">Each page explains one part of Daylog: the rules it follows, an example with numbers, and when another app is the better choice.</p>
     </div>
-    <p class="fine">Free. No account, no ads.</p>
   </div>
 
-  <section class="hub">
-    <h2>Habit Tracker</h2>
-    <p class="fd">A daily checklist of your own habits with per-habit streaks and a 90-day consistency heatmap.</p>
-    <ul>
-      <li><a href="habit-tracker-for-students.html">Habit Tracker for Students</a></li>
-      <li><a href="habit-tracker-for-software-developers.html">Habit Tracker for Software Developers</a></li>
-      <li><a href="habit-tracker-for-remote-workers.html">Habit Tracker for Remote Workers</a></li>
-      <li><a href="habit-tracker-for-entrepreneurs.html">Habit Tracker for Entrepreneurs</a></li>
-      <li><a href="habit-tracker-for-adhd.html">Habit Tracker for People with ADHD</a></li>
-      <li><a href="habit-tracker-for-fitness-beginners.html">Habit Tracker for Fitness Beginners</a></li>
-      <li><a href="habit-tracker-for-busy-parents.html">Habit Tracker for Busy Parents</a></li>
-      <li><a href="habit-tracker-for-freelancers.html">Habit Tracker for Freelancers</a></li>
-      <li><a href="habit-tracker-for-medical-residents.html">Habit Tracker for Medical Residents</a></li>
-      <li><a href="habit-tracker-for-designers.html">Habit Tracker for Designers</a></li>
-      <li><a href="habit-tracker-for-nurses.html">Habit Tracker for Nurses</a></li>
-      <li><a href="habit-tracker-for-teachers.html">Habit Tracker for Teachers</a></li>
-      <li><a href="habit-tracker-for-writers.html">Habit Tracker for Writers</a></li>
-      <li><a href="habit-tracker-for-athletes.html">Habit Tracker for Athletes</a></li>
-      <li><a href="habit-tracker-for-consultants.html">Habit Tracker for Consultants</a></li>
-      <li><a href="habit-tracker-for-night-shift-workers.html">Habit Tracker for Night-Shift Workers</a></li>
-    </ul>
-  </section>
-  <section class="hub">
-    <h2>Mood Tracker</h2>
-    <p class="fd">A one-tap mood and energy log with trend charts over time.</p>
-    <ul>
-      <li><a href="mood-tracker-for-students.html">Mood Tracker for Students</a></li>
-      <li><a href="mood-tracker-for-software-developers.html">Mood Tracker for Software Developers</a></li>
-      <li><a href="mood-tracker-for-remote-workers.html">Mood Tracker for Remote Workers</a></li>
-      <li><a href="mood-tracker-for-entrepreneurs.html">Mood Tracker for Entrepreneurs</a></li>
-      <li><a href="mood-tracker-for-adhd.html">Mood Tracker for People with ADHD</a></li>
-      <li><a href="mood-tracker-for-fitness-beginners.html">Mood Tracker for Fitness Beginners</a></li>
-      <li><a href="mood-tracker-for-busy-parents.html">Mood Tracker for Busy Parents</a></li>
-      <li><a href="mood-tracker-for-freelancers.html">Mood Tracker for Freelancers</a></li>
-      <li><a href="mood-tracker-for-medical-residents.html">Mood Tracker for Medical Residents</a></li>
-      <li><a href="mood-tracker-for-designers.html">Mood Tracker for Designers</a></li>
-      <li><a href="mood-tracker-for-nurses.html">Mood Tracker for Nurses</a></li>
-      <li><a href="mood-tracker-for-teachers.html">Mood Tracker for Teachers</a></li>
-      <li><a href="mood-tracker-for-writers.html">Mood Tracker for Writers</a></li>
-      <li><a href="mood-tracker-for-athletes.html">Mood Tracker for Athletes</a></li>
-      <li><a href="mood-tracker-for-consultants.html">Mood Tracker for Consultants</a></li>
-      <li><a href="mood-tracker-for-night-shift-workers.html">Mood Tracker for Night-Shift Workers</a></li>
-    </ul>
-  </section>
-  <section class="hub">
-    <h2>Workout Log</h2>
-    <p class="fd">A 6-day gym split of 42 exercises with animated how-to demos, reps and weight logging, and a gym streak.</p>
-    <ul>
-      <li><a href="workout-log-for-students.html">Workout Log for Students</a></li>
-      <li><a href="workout-log-for-software-developers.html">Workout Log for Software Developers</a></li>
-      <li><a href="workout-log-for-remote-workers.html">Workout Log for Remote Workers</a></li>
-      <li><a href="workout-log-for-entrepreneurs.html">Workout Log for Entrepreneurs</a></li>
-      <li><a href="workout-log-for-adhd.html">Workout Log for People with ADHD</a></li>
-      <li><a href="workout-log-for-fitness-beginners.html">Workout Log for Fitness Beginners</a></li>
-      <li><a href="workout-log-for-busy-parents.html">Workout Log for Busy Parents</a></li>
-      <li><a href="workout-log-for-freelancers.html">Workout Log for Freelancers</a></li>
-      <li><a href="workout-log-for-medical-residents.html">Workout Log for Medical Residents</a></li>
-      <li><a href="workout-log-for-designers.html">Workout Log for Designers</a></li>
-      <li><a href="workout-log-for-nurses.html">Workout Log for Nurses</a></li>
-      <li><a href="workout-log-for-teachers.html">Workout Log for Teachers</a></li>
-      <li><a href="workout-log-for-writers.html">Workout Log for Writers</a></li>
-      <li><a href="workout-log-for-athletes.html">Workout Log for Athletes</a></li>
-      <li><a href="workout-log-for-consultants.html">Workout Log for Consultants</a></li>
-      <li><a href="workout-log-for-night-shift-workers.html">Workout Log for Night-Shift Workers</a></li>
-    </ul>
-  </section>
-  <section class="hub">
-    <h2>Daily Journal</h2>
-    <p class="fd">Went-well and to-improve prompts, a free journal, #tags, photos and voice notes.</p>
-    <ul>
-      <li><a href="journal-for-students.html">Daily Journal for Students</a></li>
-      <li><a href="journal-for-software-developers.html">Daily Journal for Software Developers</a></li>
-      <li><a href="journal-for-remote-workers.html">Daily Journal for Remote Workers</a></li>
-      <li><a href="journal-for-entrepreneurs.html">Daily Journal for Entrepreneurs</a></li>
-      <li><a href="journal-for-adhd.html">Daily Journal for People with ADHD</a></li>
-      <li><a href="journal-for-fitness-beginners.html">Daily Journal for Fitness Beginners</a></li>
-      <li><a href="journal-for-busy-parents.html">Daily Journal for Busy Parents</a></li>
-      <li><a href="journal-for-freelancers.html">Daily Journal for Freelancers</a></li>
-      <li><a href="journal-for-medical-residents.html">Daily Journal for Medical Residents</a></li>
-      <li><a href="journal-for-designers.html">Daily Journal for Designers</a></li>
-      <li><a href="journal-for-nurses.html">Daily Journal for Nurses</a></li>
-      <li><a href="journal-for-teachers.html">Daily Journal for Teachers</a></li>
-      <li><a href="journal-for-writers.html">Daily Journal for Writers</a></li>
-      <li><a href="journal-for-athletes.html">Daily Journal for Athletes</a></li>
-      <li><a href="journal-for-consultants.html">Daily Journal for Consultants</a></li>
-      <li><a href="journal-for-night-shift-workers.html">Daily Journal for Night-Shift Workers</a></li>
-    </ul>
-  </section>
-  <section class="hub">
-    <h2>Task Manager</h2>
-    <p class="fd">Quick task add, check-off, and carry-over for anything you did not finish.</p>
-    <ul>
-      <li><a href="task-manager-for-students.html">Task Manager for Students</a></li>
-      <li><a href="task-manager-for-software-developers.html">Task Manager for Software Developers</a></li>
-      <li><a href="task-manager-for-remote-workers.html">Task Manager for Remote Workers</a></li>
-      <li><a href="task-manager-for-entrepreneurs.html">Task Manager for Entrepreneurs</a></li>
-      <li><a href="task-manager-for-adhd.html">Task Manager for People with ADHD</a></li>
-      <li><a href="task-manager-for-fitness-beginners.html">Task Manager for Fitness Beginners</a></li>
-      <li><a href="task-manager-for-busy-parents.html">Task Manager for Busy Parents</a></li>
-      <li><a href="task-manager-for-freelancers.html">Task Manager for Freelancers</a></li>
-      <li><a href="task-manager-for-medical-residents.html">Task Manager for Medical Residents</a></li>
-      <li><a href="task-manager-for-designers.html">Task Manager for Designers</a></li>
-      <li><a href="task-manager-for-nurses.html">Task Manager for Nurses</a></li>
-      <li><a href="task-manager-for-teachers.html">Task Manager for Teachers</a></li>
-      <li><a href="task-manager-for-writers.html">Task Manager for Writers</a></li>
-      <li><a href="task-manager-for-athletes.html">Task Manager for Athletes</a></li>
-      <li><a href="task-manager-for-consultants.html">Task Manager for Consultants</a></li>
-      <li><a href="task-manager-for-night-shift-workers.html">Task Manager for Night-Shift Workers</a></li>
-    </ul>
-  </section>
-  <section class="hub">
-    <h2>Sleep Tracker</h2>
-    <p class="fd">A daily sleep log set against your mood and energy.</p>
-    <ul>
-      <li><a href="sleep-tracker-for-students.html">Sleep Tracker for Students</a></li>
-      <li><a href="sleep-tracker-for-software-developers.html">Sleep Tracker for Software Developers</a></li>
-      <li><a href="sleep-tracker-for-remote-workers.html">Sleep Tracker for Remote Workers</a></li>
-      <li><a href="sleep-tracker-for-entrepreneurs.html">Sleep Tracker for Entrepreneurs</a></li>
-      <li><a href="sleep-tracker-for-adhd.html">Sleep Tracker for People with ADHD</a></li>
-      <li><a href="sleep-tracker-for-fitness-beginners.html">Sleep Tracker for Fitness Beginners</a></li>
-      <li><a href="sleep-tracker-for-busy-parents.html">Sleep Tracker for Busy Parents</a></li>
-      <li><a href="sleep-tracker-for-freelancers.html">Sleep Tracker for Freelancers</a></li>
-      <li><a href="sleep-tracker-for-medical-residents.html">Sleep Tracker for Medical Residents</a></li>
-      <li><a href="sleep-tracker-for-designers.html">Sleep Tracker for Designers</a></li>
-      <li><a href="sleep-tracker-for-nurses.html">Sleep Tracker for Nurses</a></li>
-      <li><a href="sleep-tracker-for-teachers.html">Sleep Tracker for Teachers</a></li>
-      <li><a href="sleep-tracker-for-writers.html">Sleep Tracker for Writers</a></li>
-      <li><a href="sleep-tracker-for-athletes.html">Sleep Tracker for Athletes</a></li>
-      <li><a href="sleep-tracker-for-consultants.html">Sleep Tracker for Consultants</a></li>
-      <li><a href="sleep-tracker-for-night-shift-workers.html">Sleep Tracker for Night-Shift Workers</a></li>
-    </ul>
-  </section>
-  <section class="hub">
-    <h2>Focus Tracker</h2>
-    <p class="fd">A daily deep-work log with a trend chart and a Pomodoro timer.</p>
-    <ul>
-      <li><a href="focus-tracker-for-students.html">Focus Tracker for Students</a></li>
-      <li><a href="focus-tracker-for-software-developers.html">Focus Tracker for Software Developers</a></li>
-      <li><a href="focus-tracker-for-remote-workers.html">Focus Tracker for Remote Workers</a></li>
-      <li><a href="focus-tracker-for-entrepreneurs.html">Focus Tracker for Entrepreneurs</a></li>
-      <li><a href="focus-tracker-for-adhd.html">Focus Tracker for People with ADHD</a></li>
-      <li><a href="focus-tracker-for-fitness-beginners.html">Focus Tracker for Fitness Beginners</a></li>
-      <li><a href="focus-tracker-for-busy-parents.html">Focus Tracker for Busy Parents</a></li>
-      <li><a href="focus-tracker-for-freelancers.html">Focus Tracker for Freelancers</a></li>
-      <li><a href="focus-tracker-for-medical-residents.html">Focus Tracker for Medical Residents</a></li>
-      <li><a href="focus-tracker-for-designers.html">Focus Tracker for Designers</a></li>
-      <li><a href="focus-tracker-for-nurses.html">Focus Tracker for Nurses</a></li>
-      <li><a href="focus-tracker-for-teachers.html">Focus Tracker for Teachers</a></li>
-      <li><a href="focus-tracker-for-writers.html">Focus Tracker for Writers</a></li>
-      <li><a href="focus-tracker-for-athletes.html">Focus Tracker for Athletes</a></li>
-      <li><a href="focus-tracker-for-consultants.html">Focus Tracker for Consultants</a></li>
-      <li><a href="focus-tracker-for-night-shift-workers.html">Focus Tracker for Night-Shift Workers</a></li>
-    </ul>
-  </section>
-  <section class="hub">
-    <h2>Weekly Review</h2>
-    <p class="fd">A short review in your Log on the last day of each week.</p>
-    <ul>
-      <li><a href="weekly-review-for-students.html">Weekly Review for Students</a></li>
-      <li><a href="weekly-review-for-software-developers.html">Weekly Review for Software Developers</a></li>
-      <li><a href="weekly-review-for-remote-workers.html">Weekly Review for Remote Workers</a></li>
-      <li><a href="weekly-review-for-entrepreneurs.html">Weekly Review for Entrepreneurs</a></li>
-      <li><a href="weekly-review-for-adhd.html">Weekly Review for People with ADHD</a></li>
-      <li><a href="weekly-review-for-fitness-beginners.html">Weekly Review for Fitness Beginners</a></li>
-      <li><a href="weekly-review-for-busy-parents.html">Weekly Review for Busy Parents</a></li>
-      <li><a href="weekly-review-for-freelancers.html">Weekly Review for Freelancers</a></li>
-      <li><a href="weekly-review-for-medical-residents.html">Weekly Review for Medical Residents</a></li>
-      <li><a href="weekly-review-for-designers.html">Weekly Review for Designers</a></li>
-      <li><a href="weekly-review-for-nurses.html">Weekly Review for Nurses</a></li>
-      <li><a href="weekly-review-for-teachers.html">Weekly Review for Teachers</a></li>
-      <li><a href="weekly-review-for-writers.html">Weekly Review for Writers</a></li>
-      <li><a href="weekly-review-for-athletes.html">Weekly Review for Athletes</a></li>
-      <li><a href="weekly-review-for-consultants.html">Weekly Review for Consultants</a></li>
-      <li><a href="weekly-review-for-night-shift-workers.html">Weekly Review for Night-Shift Workers</a></li>
-    </ul>
-  </section>
-  <section class="hub">
-    <h2>Compare Daylog</h2>
-    <p class="fd">Honest comparisons with other trackers people consider.</p>
-    <ul>
-      <li><a href="daily-pulse-vs-habitica.html">Daylog vs Habitica</a></li>
-      <li><a href="daily-pulse-vs-streaks.html">Daylog vs Streaks</a></li>
-      <li><a href="daily-pulse-vs-loop-habit-tracker.html">Daylog vs Loop Habit Tracker</a></li>
-      <li><a href="daily-pulse-vs-daylio.html">Daylog vs Daylio</a></li>
-      <li><a href="daily-pulse-vs-notion.html">Daylog vs Notion</a></li>
-      <li><a href="daily-pulse-vs-google-forms.html">Daylog vs Google Form</a></li>
-      <li><a href="daily-pulse-vs-google-sheets.html">Daylog vs Google Sheet</a></li>
-      <li><a href="daily-pulse-vs-fabulous.html">Daylog vs Fabulous</a></li>
-    </ul>
-  </section>
-  <section class="hub">
-    <h2>More about Daylog</h2>
-    <ul>
-      <li><a href="landing.html">Everything Daylog does</a></li>
-      <li><a href="lifelog-app.html">Lifelog app</a></li>
-      <li><a href="photo-voice-journal.html">Photo and voice journal</a></li>
-      <li><a href="guide.html">How to use Daylog</a></li>
-    </ul>
-  </section>
-  <footer>Daylog: a private, offline lifelog · <a href="landing.html">Overview</a> · <a href="use-cases.html">All guides</a> · <a href="privacy.html">Privacy</a></footer>
-</div>
-<script>if(/iPhone|iPad|iPod/.test(navigator.userAgent)){document.querySelectorAll('.row').forEach(function(r){var p=r.querySelector('a[href*="play.google.com"]'),w=r.querySelector('a.web');if(p&&w){w.classList.remove('ghost');p.classList.add('ghost');r.insertBefore(w,p);}});}</script>
+  <section><div class="wrap">
+    <h2>The parts of a day</h2>
+    <div class="list">
+      <a href="habit-tracker.html"><b>Habits</b><span>Skip days, times a week, counting glasses, and a score that survives a cold.</span></a>
+      <a href="mood-tracker.html"><b>Mood</b><span>One tap for mood and energy, and how many days it takes to see a pattern.</span></a>
+      <a href="journal.html"><b>Journal</b><span>Writing little and finding it again. What the lock protects and what it does not.</span></a>
+      <a href="sleep-tracker.html"><b>Sleep</b><span>By hand, by timer or from a watch. Night shifts included.</span></a>
+      <a href="focus-timer.html"><b>Focus</b><span>What a timer does when the phone is locked, on Android and in a browser.</span></a>
+      <a href="tasks-and-plans.html"><b>Tasks, plans and projects</b><span>Three lists with three different lifetimes.</span></a>
+      <a href="weekly-review.html"><b>Weekly review</b><span>Seven days summed up, two lines from you.</span></a>
+      <a href="workout-log.html"><b>Workouts</b><span>A six-day plan, last week's weights and tired muscles.</span></a>
+    </div>
+  </div></section>
+
+  <section><div class="wrap">
+    <h2>The app as a whole</h2>
+    <div class="list">
+      <a href="guide.html"><b>How to use Daylog</b><span>The main screens, step by step, with pictures.</span></a>
+      <a href="lifelog-app.html"><b>What is a lifelog?</b><span>Why people keep one, and what belongs in it.</span></a>
+      <a href="photo-voice-journal.html"><b>Photos and voice notes</b><span>Memories that sit on the day they happened.</span></a>
+      <a href="privacy.html"><b>Privacy policy</b><span>What is stored, where, and the few things that use the internet.</span></a>
+    </div>
+  </div></section>
+
+  <section><div class="wrap">
+    <h2>Daylog next to other apps</h2>
+    <div class="next">
+      <a href="daily-pulse-vs-daylio.html">Daylio</a>
+      <a href="daily-pulse-vs-loop-habit-tracker.html">Loop Habit Tracker</a>
+      <a href="daily-pulse-vs-habitica.html">Habitica</a>
+      <a href="daily-pulse-vs-streaks.html">Streaks</a>
+      <a href="daily-pulse-vs-fabulous.html">Fabulous</a>
+      <a href="daily-pulse-vs-notion.html">Notion</a>
+      <a href="daily-pulse-vs-google-sheets.html">Google Sheets</a>
+      <a href="daily-pulse-vs-google-forms.html">Google Forms</a>
+    </div>
+  </div></section>
+
+  <div class="wrap final">
+    <img src="icons/icon-192.png" alt="" width="92" height="92" loading="lazy" decoding="async">
+    <h2>Or look at the app itself.</h2>
+    <p class="lead">It opens in your browser with nothing to install and nothing to sign.</p>
+    <div class="cta">
+      <a class="btn btn-sun" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Duse-cases-footer">Get it on Google Play</a>
+      <a class="btn btn-ghost" href="index.html">Use it in your browser</a>
+    </div>
+  </div>
+</main>
+
+<footer><div class="wrap foot">
+  <a class="brand" href="landing.html"><img src="icons/icon-192.png" alt="" width="26" height="26">Daylog</a>
+  <div class="foot-links">
+    <a href="landing.html">Overview</a>
+    <a href="guide.html">How to use</a>
+    <a href="use-cases.html">All guides</a>
+    <a href="privacy.html">Privacy policy</a>
+  </div>
+</div></footer>
+<script src="site/get.js"></script>
 </body>
 </html>

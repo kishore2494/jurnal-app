@@ -50,7 +50,7 @@ Two traps in such a test: cards below the fold hold a guessed height (`content-v
 - Local server for browser testing dies between turns; restart `python3 -m http.server 8471` in the app dir as needed.
 
 ## Not part of the app
-The `*-for-*.html` / `daily-pulse-vs-*.html` pages / `factory-data.json` inside `daily-pulse-app/` are programmatic-SEO landing pages — see distribution.md ▸ SEO. Harmless to the app; don't confuse them with app code.
+The website's pages lie next to the app's files in `daily-pulse-app/`: the feature pages, `daily-pulse-vs-*.html`, and 128 `*-for-*.html` files that only redirect — see distribution.md ▸ SEO. Harmless to the app; don't confuse them with app code.
 
 
 ## MIUI / Xiaomi dark mode washes out a light WebView (RESOLVED 2026-08-19)

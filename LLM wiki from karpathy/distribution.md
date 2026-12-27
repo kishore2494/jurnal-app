@@ -21,7 +21,7 @@ stays readable.
 | `copy` | `invite` | — | "Copy link" in the invite sheet |
 | `pwa` | `web` | `nudge` | "Install the app" card for Android browser users |
 | `landing` | `web` | `header` / `hero` / `final` / `footer` | landing.html buttons |
-| `seo` | `web` | page slug (new pages add `-hero` / `-footer`) | the factory SEO pages and the two hand-written ones |
+| `seo` | `web` | page slug (new pages add `-hero` / `-footer`) | the feature pages, the comparison pages and the two guides |
 | `llms` | `web` | — | llms.txt |
 
 **Where to read it:** Play Console ▸ Grow users ▸ Store performance, with traffic source filtered
@@ -53,13 +53,23 @@ to "Ads and referrals".
   - landing.html leads with Play; it used to have no Play link at all.
   - The SEO pages make Play the primary button on Android.
 - **SEO.**
-  - 128 factory pages (`<feature>-for-<audience>.html`: 8 features × 16 audiences), 8 comparison
-    pages (`daily-pulse-vs-*.html`, file names kept for their URLs) and the `use-cases.html` hub.
-    The generator is gone; its inputs `factory-data.json` (product one-liner, feature and audience
-    lines) and `copy-cache.json` (hand-written hero / why / quick-answer copy for 39 pages) are
-    still kept in step with the pages, so edit both together. Swept 2026-11-22 (log.md):
-    `operatingSystem` is "Android, Web"; the Platform row says Android (Google Play) + any modern
-    browser, no iOS app, add the web app to the iPhone home screen; no Sheet sync pitch.
+  - **Eight feature pages, written by hand (2026-12-28):** habit-tracker, mood-tracker, journal,
+    sleep-tracker, focus-timer, tasks-and-plans, weekly-review, workout-log (`.html`). Each has the
+    exact rules of that part, one worked sample, the limits with the name of a better app, 4 to 5
+    questions, and screenshots `site/img/feat-*.webp` (made-up data). Their numbers come from the
+    code: when a rule changes in app.js (a threshold, the skip rule, a recovery time), change the page.
+  - They replaced 128 factory pages (`<feature>-for-<audience>.html`), which said the same thing
+    sixteen times and fell under Google's scaled-content and doorway rules. The old files stay as
+    redirects (meta refresh + canonical, no noindex) because old links must work. Never add text to
+    them and never link to one: `tools/check-links.mjs` refuses it, `tools/gen-sitemap.mjs` leaves
+    them out. The generator and its two JSON inputs are gone; all pages are edited by hand now.
+  - No page per audience again. A group gets a short section in the fitting page, only where the app
+    has something real for it (night shifts in sleep-tracker, terms in weekly-review, client hours in
+    tasks-and-plans).
+  - 8 comparison pages (`daily-pulse-vs-*.html`, file names kept for their URLs). Daylio's was
+    checked against Daylio's own pages on 2026-12-28 and names its sources. The other seven still
+    say "Varies" in the "Your data" row: check the facts or remove the row.
+  - `use-cases.html` is the short list of all of these.
   - `lifelog-app.html` targets "lifelog", the softest term in the 2026-11-01 Play search.
   - `photo-voice-journal.html` covers the new feature.
   - llms.txt is the summary that AI assistants and Ask Play read. Keep it in step with features.
@@ -81,7 +91,7 @@ to "Ads and referrals".
     When SHOW_SYNC goes back to `true`, the pitch can come back, as two-way sync (it was never one-way).
   - A habit count ("10-habit checklist", "up to ten habits"): there are 4 starter habits and no cap.
   - Lock-screen habit logging (does not exist; the widget is on the home screen).
-- **Lint grep before shipping SEO copy** (all must find nothing in `*.html llms.txt factory-data.json copy-cache.json`,
+- **Lint grep before shipping SEO copy** (all must find nothing in `*.html llms.txt`,
   except sheets-setup.html / privacy.html / photo-voice-journal.html's "not sent to the Sheet"):
   `"operatingSystem":"[^"]*iOS`, `Android, iOS`, `one-way sync`, `optional Google Sheet sync`,
   `(10|ten)[-‑ ](habit|item)`, `up to ten`.

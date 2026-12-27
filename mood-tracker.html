@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c0e21">
+<title>Mood tracker: one tap for mood and energy | Daylog</title>
+<meta name="description" content="A mood tracker with two questions a day: how pleasant, how much energy. See when it shows a pattern, how many days it needs first, and what it cannot do.">
+<link rel="canonical" href="https://kishore2494.github.io/daily-pulse/mood-tracker.html">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://kishore2494.github.io/daily-pulse/mood-tracker.html">
+<meta property="og:title" content="Mood tracker: one tap for mood and energy | Daylog">
+<meta property="og:description" content="A mood tracker with two questions a day: how pleasant, how much energy. See when it shows a pattern, how many days it needs first, and what it cannot do.">
+<meta property="og:image" content="https://kishore2494.github.io/daily-pulse/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Daylog: your days, beautifully kept">
+<meta property="og:site_name" content="Daylog">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Mood tracker: one tap for mood and energy | Daylog">
+<meta name="twitter:description" content="A mood tracker with two questions a day: how pleasant, how much energy. See when it shows a pattern, how many days it needs first, and what it cannot do.">
+<meta name="twitter:image" content="https://kishore2494.github.io/daily-pulse/og-card.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What if I forget a few days?","acceptedAnswer":{"@type":"Answer","text":"They stay blank. Averages use the days you rated, and nothing is filled in for you. You can also rate a past day whenever you like."}},{"@type":"Question","name":"Who can see my moods?","acceptedAnswer":{"@type":"Answer","text":"Nobody but you. They are stored on your device, there is no account, and Daylog has no server that could hold them. A copy in your own Google Drive exists as a test and is off by default."}},{"@type":"Question","name":"I have two years in another app. Can I bring them?","acceptedAnswer":{"@type":"Answer","text":"A Daylio export or any table with a date column can be imported. You see a preview first, and days you have already logged keep their values."}},{"@type":"Question","name":"Is there a widget for iPhone?","acceptedAnswer":{"@type":"Answer","text":"No. On an iPhone, Daylog is a web app that you add to the home screen, and web apps cannot offer widgets there."}}]}</script>
+<link rel="preload" href="fonts/self/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/self/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family: 'Bricolage Grotesque'; font-weight: 500 800; font-display: swap; src: url('fonts/self/bricolage.woff2') format('woff2'); }
+  @font-face { font-family: 'DM Sans'; font-weight: 400 700; font-display: swap; src: url('fonts/self/dm-sans.woff2') format('woff2'); }
+  :root {
+    --ink: #0c0e21; --ink-2: #15172f; --line: rgba(255,255,255,.09); --line-2: rgba(255,255,255,.16);
+    --cream: #fff4e6; --dim: #c3bfd3; --faint: #9a96ad; --amber: #ffb36b;
+    --sun-x: linear-gradient(100deg, #ffc163, #ff8a4c 50%, #ff5a72);
+    --display: 'Bricolage Grotesque', 'DM Sans', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--ink); color: var(--cream); line-height: 1.6; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(55% 40% at 18% 12%, rgba(255,138,76,.20), transparent 70%), radial-gradient(45% 35% at 92% 8%, rgba(168,85,247,.16), transparent 70%), radial-gradient(60% 40% at 50% 110%, rgba(255,79,109,.12), transparent 70%); }
+  a { color: inherit; text-decoration: none; }
+  a:focus-visible, summary:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; border-radius: 8px; }
+  main p a, main li a, main td a { color: var(--amber); text-decoration: underline; text-underline-offset: 3px; }
+  img { display: block; max-width: 100%; height: auto; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+  .text { max-width: 720px; } .wrap.text { max-width: 1120px; } .wrap.text > * { max-width: 720px; }
+
+  header { position: sticky; top: 0; z-index: 30; background: rgba(12,14,33,.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+  .nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-height: 44px; font: 800 21px/1 var(--display); letter-spacing: -.6px; }
+  .brand img { width: 34px; height: 34px; border-radius: 9px; }
+  .links { display: flex; align-items: center; gap: 26px; font-size: 15px; color: var(--dim); font-weight: 600; }
+  .links a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; }
+  .links a:not(.btn):hover { color: var(--cream); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; font: 700 15.5px/1 'DM Sans', sans-serif; min-height: 48px; padding: 15px 22px; border-radius: 14px; transition: transform .12s, filter .15s; }
+  .btn:active { transform: scale(.97); }
+  .btn-sun { background: var(--sun-x); color: #1b0f0a; box-shadow: 0 10px 30px -8px rgba(255,120,80,.6); }
+  .btn-sun:hover { filter: brightness(1.06); }
+  .btn-ghost { background: rgba(255,255,255,.06); color: var(--cream); border: 1px solid var(--line-2); }
+  .btn-sm { padding: 11px 16px; min-height: 44px; font-size: 14px; border-radius: 12px; box-shadow: none; }
+  @media (max-width: 760px) { .links a:not(.btn) { display: none; } }
+
+  .hero { display: grid; grid-template-columns: 1.25fr .75fr; gap: 48px; align-items: center; padding-top: 64px; padding-bottom: 34px; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--amber); }
+  .eyebrow::before { content: ''; width: 22px; height: 2px; background: var(--sun-x); border-radius: 2px; }
+  h1 { font: 800 clamp(37px, 5.4vw, 62px)/1.02 var(--display); letter-spacing: -1.9px; margin: 16px 0 18px; text-wrap: balance; }
+  .sub { font-size: 19px; color: var(--dim); max-width: 560px; }
+  .cta { display: flex; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+  .fine { font-size: 15px; color: var(--faint); margin-top: 16px; }
+  .ph { width: 288px; padding: 8px; border-radius: 38px; background: #08080c; box-shadow: 0 40px 80px -20px rgba(0,0,0,.7), inset 0 0 0 1.5px rgba(255,255,255,.08); justify-self: center; margin: 0 auto; }
+  .ph img { border-radius: 31px; width: 100%; }
+
+  section { padding: 44px 0; }
+  h2 { font: 800 clamp(28px, 3.5vw, 40px)/1.08 var(--display); letter-spacing: -1.1px; margin-bottom: 16px; text-wrap: balance; }
+  h3 { color: var(--cream); font: 700 20px/1.25 var(--display); letter-spacing: -.3px; margin: 26px 0 8px; }
+  p, li, td, dd { color: var(--dim); font-size: 17px; }
+  p + p { margin-top: 14px; }
+  b, strong { color: var(--cream); }
+  ul.plain, ol.plain { padding-left: 21px; display: grid; gap: 10px; margin-top: 16px; }
+  li::marker { color: var(--amber); }
+  .split { display: grid; grid-template-columns: 1.25fr .75fr; gap: 56px; align-items: center; }
+  .split.rev > .ph { order: -1; } .split.rev { grid-template-columns: .75fr 1.25fr; }
+  .card, .sample { border: 1px solid var(--line); border-radius: 22px; padding: 24px; background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); }
+  .card h3 { margin-top: 0; } .card p, .card li { font-size: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 26px; }
+  .sample { border-color: rgba(255,179,107,.38); background: var(--ink-2); }
+  .tag { display: inline-block; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #1b0f0a; background: var(--amber); border-radius: 7px; padding: 3px 9px; margin-bottom: 14px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+  caption { text-align: left; color: var(--faint); font-size: 15px; padding-bottom: 8px; }
+  th { text-align: left; font: 700 15px/1.3 'DM Sans', sans-serif; color: var(--cream); padding: 12px 14px 12px 0; border-bottom: 1px solid var(--line-2); vertical-align: top; }
+  td { font-size: 16px; padding: 12px 14px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .next { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .next a { display: inline-flex; align-items: center; min-height: 46px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line-2); font-weight: 600; font-size: 15px; background: rgba(255,255,255,.04); }
+  .next a:hover { border-color: var(--amber); }
+
+  .faq { max-width: 760px; margin-top: 22px; display: grid; gap: 10px; }
+  .faq details { border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); }
+  .faq summary { cursor: pointer; list-style: none; position: relative; display: flex; align-items: center; min-height: 56px; padding: 14px 52px 14px 20px; font: 700 17px/1.3 var(--display); letter-spacing: -.2px; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: '+'; position: absolute; right: 20px; top: 50%; transform: translateY(-50%); color: var(--amber); font: 600 24px/1 'DM Sans', sans-serif; }
+  .faq details[open] summary::after { content: '\2013'; }
+  .faq details p { padding: 0 20px 18px; font-size: 16px; }
+
+  .final { text-align: center; padding-top: 70px; padding-bottom: 40px; }
+  .final img { width: 84px; height: 84px; border-radius: 22px; margin: 0 auto 24px; box-shadow: 0 24px 50px -10px rgba(255,120,80,.45); }
+  .final .lead { font-size: 18px; max-width: 560px; margin: 0 auto; }
+  .final .cta { justify-content: center; }
+  footer { border-top: 1px solid var(--line); padding: 34px 0; margin-top: 50px; color: var(--faint); font-size: 14px; }
+  .foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+  .foot .brand { font-size: 17px; color: var(--dim); } .foot .brand img { width: 26px; height: 26px; border-radius: 7px; }
+  .foot-links { display: flex; flex-wrap: wrap; gap: 0 22px; }
+  .foot-links a { display: inline-flex; align-items: center; min-height: 44px; }
+  .foot-links a:hover { color: var(--cream); }
+
+  @media (max-width: 880px) {
+    .hero, .split, .split.rev { grid-template-columns: 1fr; gap: 34px; }
+    .split.rev > .ph { order: 1; } .hero { padding-top: 40px; } .grid { grid-template-columns: 1fr; } .ph { width: 262px; }
+  }
+  @media (max-width: 600px) {
+    section { padding: 34px 0; } .card, .sample { padding: 20px; }
+    table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    table.stack tr { display: block; padding: 14px 0; border-bottom: 1px solid var(--line); }
+    table.stack th[scope=row], table.stack td { display: block; padding: 2px 0; border: 0; }
+    table.stack td::before { content: attr(data-l) ': '; color: var(--faint); }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
+  .need { display: grid; gap: 0; margin-top: 20px; }
+  .need div { display: grid; grid-template-columns: 210px 1fr; gap: 4px 22px; padding: 15px 0; border-bottom: 1px solid var(--line); }
+  .need dt { font-weight: 700; } .need dd { font-size: 16px; }
+  @media (max-width: 600px) { .need div { grid-template-columns: 1fr; } }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0; } .two div { border-radius: 16px; background: rgba(255,255,255,.05); padding: 16px; } .two strong { display: block; font: 800 34px/1.1 var(--display); } .two span { font-size: 15px; color: var(--dim); }
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="landing.html"><img src="icons/icon-192.png" alt="" width="34" height="34">Daylog</a>
+  <nav class="links" aria-label="Site">
+    <a href="habit-tracker.html">Habits</a><a href="journal.html">Journal</a><a href="sleep-tracker.html">Sleep</a><a href="focus-timer.html">Focus</a>
+    <a class="btn btn-sun btn-sm" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Dmood-tracker-header">Get the app</a>
+  </nav>
+</div></header>
+
+<main>
+<div class="wrap hero">
+    <div>
+      <span class="eyebrow">Mood tracker</span>
+      <h1>A mood tracker that asks two questions a day</h1>
+      <p class="sub">Was it pleasant? Did you have energy? One tap on a square answers both. After a few weeks the squares start to say something, and this page explains when to believe them.</p>
+      <div class="cta">
+        <a class="btn btn-sun" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Dmood-tracker-hero">Get it on Google Play</a>
+        <a class="btn btn-ghost" href="index.html">Use it in your browser</a>
+      </div>
+    </div>
+    <div class="ph"><img src="site/img/s6-mood.webp" width="560" height="1212" alt="Mood grid in Daylog with feeling words such as energised and proud under it" fetchpriority="high" decoding="async"></div>
+  </div>
+
+  <section><div class="wrap text">
+    <h2>Reading the grid</h2>
+    <p>Left is unpleasant, right is pleasant. The bottom row is flat, the top row is wide awake. So a calm evening with tea sits low on the right, and a row before breakfast sits high on the left. A plain happy-to-sad line would give calm and thrilled the same mark, and that is the reason for the second direction.</p>
+    <p>Behind each of the 25 squares are two numbers between 1 and 10, one for mood and one for energy. Under the grid you get ten words that fit the corner you tapped: "calm", "content", "stressed". Choose one, none or several. They land in the day's journal as tags, so you can look them up later.</p>
+    <p>If you think in exact numbers, bring the two 1 to 10 scales back under Customize.</p>
+  </div></section>
+
+  <section><div class="wrap">
+    <h2>For days when you will not open an app</h2>
+    <div class="grid">
+      <div class="card"><h3>Home screen widget</h3><p>Five faces on Android. One tap records the mood; energy stays empty until you add it.</p></div>
+      <div class="card"><h3>Evening reminder</h3><p>The notification has three buttons: Good, Okay, Low. They are stored as 8, 5 and 3, and never replace a mood you set yourself.</p></div>
+      <div class="card"><h3>After midnight</h3><p>If you answer last night's reminder at half past twelve, the mood goes to the day that just ended.</p></div>
+    </div>
+  </div></section>
+
+  <section><div class="wrap split">
+    <div>
+      <h2>How much data before it speaks</h2>
+      <p>With four days of notes, anything looks like a pattern. Daylog stays silent until it has this much:</p>
+      <dl class="need">
+        <div><dt>A habit and the same day</dt><dd>3 days with it and 3 without, and a gap of half a point or more</dd></div>
+        <div><dt>A habit and the next day</dt><dd>4 days of each kind</dd></div>
+        <div><dt>Sleep length</dt><dd>3 nights in at least two length groups, 0.7 points apart</dd></div>
+        <div><dt>Screen time</dt><dd>14 days with both numbers (measured in the Android app only)</dd></div>
+        <div><dt>Mood going up or down</dt><dd>10 rated days</dd></div>
+      </dl>
+      <p style="margin-top:18px">Every line also names the number of days behind it. Weak ones are left out instead of being shown with a warning.</p>
+    </div>
+    <div class="ph"><img src="site/img/s4-patterns.webp" width="560" height="1212" alt="The patterns card, with lines such as &quot;Heavy screen days cost you −1.1 mood&quot; and the number of days behind each" loading="lazy" decoding="async"></div>
+  </div></section>
+
+  <section><div class="wrap"><div class="sample text">
+    <span class="tag">Sample numbers</span>
+    <h2>Jonas and his lunch walks</h2>
+    <p>Jonas rates 28 days. On 12 of them he took a walk.</p>
+    <div class="two"><div><strong>6.9</strong><span>average mood, 12 walking days</span></div><div><strong>6.1</strong><span>average mood, 16 other days</span></div></div>
+    <p>The card tells him that the walk lifts his mood by 0.8. But maybe it is the other way round, and he only goes out when he already feels fine. For that reason there is a second comparison with the mood on the <b>day after</b> a walk. Tomorrow's mood cannot cause today's walk. If both agree, the walk is worth protecting. If only the first one shows up, he should not read much into it.</p>
+  </div></div></section>
+
+  <section><div class="wrap split rev">
+    <div class="ph"><img src="site/img/feat-mood-day.webp" width="560" height="1212" alt="One day in the history: mood 6, energy 6, the word grateful, sleep, steps, screen time and the journal line" loading="lazy" decoding="async"></div>
+    <div>
+      <h2>Looking back at a day</h2>
+      <p>A rating without a story is hard to read half a year later. Each day in the history shows the mood next to the sleep, the steps, the phone hours and whatever you wrote.</p>
+      <p>From further away there is the year in pixels, one coloured dot per day, and an average for each weekday. If your Wednesdays are always worse than your Mondays, that is where you will notice.</p>
+      <h3>When it is low</h3>
+      <p>At 4 or below, a quiet card offers a few small things: a breathing exercise, a way to ground yourself, someone to call. It never sends a notification about it. Daylog is a diary and not a treatment. If low days keep coming, please talk to a doctor; the PDF report can help you describe the last weeks.</p>
+    </div>
+  </div></section>
+
+  <section><div class="wrap text">
+    <h2>One mood a day, and other limits</h2>
+    <p>Daylog keeps a single mood for each date. A terrible morning and a lovely evening become one square. If your moods swing within hours and you want to record that, pick <a href="daily-pulse-vs-daylio.html">Daylio</a>: it stores several entries a day, and lets you invent your own moods with names and icons. Daylog's grid is fixed.</p>
+    <p>There is no sharing with a partner or a therapist either, apart from a file you send yourself.</p>
+  </div></section>
+
+  <section><div class="wrap">
+    <h2>Good to know</h2>
+    <div class="faq">
+      <details><summary>What if I forget a few days?</summary><p>They stay blank. Averages use the days you rated, and nothing is filled in for you. You can also rate a past day whenever you like.</p></details>
+      <details><summary>Who can see my moods?</summary><p>Nobody but you. They are stored on your device, there is no account, and Daylog has no server that could hold them. A copy in your own Google Drive exists as a test and is off by default.</p></details>
+      <details><summary>I have two years in another app. Can I bring them?</summary><p>A Daylio export or any table with a date column can be imported. You see a preview first, and days you have already logged keep their values.</p></details>
+      <details><summary>Is there a widget for iPhone?</summary><p>No. On an iPhone, Daylog is a web app that you add to the home screen, and web apps cannot offer widgets there.</p></details>
+    </div>
+    <div class="next"><a href="sleep-tracker.html">Does sleep change it?</a><a href="journal.html">Write down why</a></div>
+  </div></section>
+
+  <div class="wrap final">
+    <img src="icons/icon-192.png" alt="" width="92" height="92" loading="lazy" decoding="async">
+    <h2>How was today?</h2>
+    <p class="lead">Two seconds to answer, on Android or in a browser. No sign-up, no ads, no cost.</p>
+    <div class="cta">
+      <a class="btn btn-sun" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Dmood-tracker-footer">Get it on Google Play</a>
+      <a class="btn btn-ghost" href="index.html">Use it in your browser</a>
+    </div>
+  </div>
+</main>
+
+<footer><div class="wrap foot">
+  <a class="brand" href="landing.html"><img src="icons/icon-192.png" alt="" width="26" height="26">Daylog</a>
+  <div class="foot-links">
+    <a href="landing.html">Overview</a>
+    <a href="guide.html">How to use</a>
+    <a href="use-cases.html">All guides</a>
+    <a href="privacy.html">Privacy policy</a>
+  </div>
+</div></footer>
+<script src="site/get.js"></script>
+</body>
+</html>

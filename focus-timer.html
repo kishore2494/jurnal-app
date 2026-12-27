@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c0e21">
+<title>Focus timer that keeps going when the phone locks | Daylog</title>
+<meta name="description" content="A 25/5 focus timer with scenes, sounds and a day plan. What happens when you lock the phone or close the tab, on Android and in a browser, in plain words.">
+<link rel="canonical" href="https://kishore2494.github.io/daily-pulse/focus-timer.html">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://kishore2494.github.io/daily-pulse/focus-timer.html">
+<meta property="og:title" content="Focus timer that keeps going when the phone locks | Daylog">
+<meta property="og:description" content="A 25/5 focus timer with scenes, sounds and a day plan. What happens when you lock the phone or close the tab, on Android and in a browser, in plain words.">
+<meta property="og:image" content="https://kishore2494.github.io/daily-pulse/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Daylog: your days, beautifully kept">
+<meta property="og:site_name" content="Daylog">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Focus timer that keeps going when the phone locks | Daylog">
+<meta name="twitter:description" content="A 25/5 focus timer with scenes, sounds and a day plan. What happens when you lock the phone or close the tab, on Android and in a browser, in plain words.">
+<meta name="twitter:image" content="https://kishore2494.github.io/daily-pulse/og-card.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"The Android sound came some minutes late. Why?","acceptedAnswer":{"@type":"Answer","text":"Android delays notifications to save battery unless an app may use exact alarms. Allow \"Alarms and reminders\" for Daylog in the phone's settings. Some makers also need the battery saver switched off for the app."}},{"@type":"Question","name":"Do the sounds go on with the screen off?","acceptedAnswer":{"@type":"Answer","text":"Sometimes. The phone may pause sound from an app in the background. The timer does not depend on it."}},{"@type":"Question","name":"Can I use it on a computer?","acceptedAnswer":{"@type":"Answer","text":"Yes, in any modern browser, or installed as a window of its own. Leave the tab open and the sound will come; in a hidden tab it can be a little late."}},{"@type":"Question","name":"Does a phone call stop the round?","acceptedAnswer":{"@type":"Answer","text":"No. Pause it by hand if you want the time back."}}]}</script>
+<link rel="preload" href="fonts/self/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/self/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family: 'Bricolage Grotesque'; font-weight: 500 800; font-display: swap; src: url('fonts/self/bricolage.woff2') format('woff2'); }
+  @font-face { font-family: 'DM Sans'; font-weight: 400 700; font-display: swap; src: url('fonts/self/dm-sans.woff2') format('woff2'); }
+  :root {
+    --ink: #0c0e21; --ink-2: #15172f; --line: rgba(255,255,255,.09); --line-2: rgba(255,255,255,.16);
+    --cream: #fff4e6; --dim: #c3bfd3; --faint: #9a96ad; --amber: #ffb36b;
+    --sun-x: linear-gradient(100deg, #ffc163, #ff8a4c 50%, #ff5a72);
+    --display: 'Bricolage Grotesque', 'DM Sans', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--ink); color: var(--cream); line-height: 1.6; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(55% 40% at 18% 12%, rgba(255,138,76,.20), transparent 70%), radial-gradient(45% 35% at 92% 8%, rgba(168,85,247,.16), transparent 70%), radial-gradient(60% 40% at 50% 110%, rgba(255,79,109,.12), transparent 70%); }
+  a { color: inherit; text-decoration: none; }
+  a:focus-visible, summary:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; border-radius: 8px; }
+  main p a, main li a, main td a { color: var(--amber); text-decoration: underline; text-underline-offset: 3px; }
+  img { display: block; max-width: 100%; height: auto; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+  .text { max-width: 720px; } .wrap.text { max-width: 1120px; } .wrap.text > * { max-width: 720px; }
+
+  header { position: sticky; top: 0; z-index: 30; background: rgba(12,14,33,.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+  .nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-height: 44px; font: 800 21px/1 var(--display); letter-spacing: -.6px; }
+  .brand img { width: 34px; height: 34px; border-radius: 9px; }
+  .links { display: flex; align-items: center; gap: 26px; font-size: 15px; color: var(--dim); font-weight: 600; }
+  .links a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; }
+  .links a:not(.btn):hover { color: var(--cream); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; font: 700 15.5px/1 'DM Sans', sans-serif; min-height: 48px; padding: 15px 22px; border-radius: 14px; transition: transform .12s, filter .15s; }
+  .btn:active { transform: scale(.97); }
+  .btn-sun { background: var(--sun-x); color: #1b0f0a; box-shadow: 0 10px 30px -8px rgba(255,120,80,.6); }
+  .btn-sun:hover { filter: brightness(1.06); }
+  .btn-ghost { background: rgba(255,255,255,.06); color: var(--cream); border: 1px solid var(--line-2); }
+  .btn-sm { padding: 11px 16px; min-height: 44px; font-size: 14px; border-radius: 12px; box-shadow: none; }
+  @media (max-width: 760px) { .links a:not(.btn) { display: none; } }
+
+  .hero { display: grid; grid-template-columns: 1.25fr .75fr; gap: 48px; align-items: center; padding-top: 64px; padding-bottom: 34px; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--amber); }
+  .eyebrow::before { content: ''; width: 22px; height: 2px; background: var(--sun-x); border-radius: 2px; }
+  h1 { font: 800 clamp(37px, 5.4vw, 62px)/1.02 var(--display); letter-spacing: -1.9px; margin: 16px 0 18px; text-wrap: balance; }
+  .sub { font-size: 19px; color: var(--dim); max-width: 560px; }
+  .cta { display: flex; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+  .fine { font-size: 15px; color: var(--faint); margin-top: 16px; }
+  .ph { width: 288px; padding: 8px; border-radius: 38px; background: #08080c; box-shadow: 0 40px 80px -20px rgba(0,0,0,.7), inset 0 0 0 1.5px rgba(255,255,255,.08); justify-self: center; margin: 0 auto; }
+  .ph img { border-radius: 31px; width: 100%; }
+
+  section { padding: 44px 0; }
+  h2 { font: 800 clamp(28px, 3.5vw, 40px)/1.08 var(--display); letter-spacing: -1.1px; margin-bottom: 16px; text-wrap: balance; }
+  h3 { color: var(--cream); font: 700 20px/1.25 var(--display); letter-spacing: -.3px; margin: 26px 0 8px; }
+  p, li, td, dd { color: var(--dim); font-size: 17px; }
+  p + p { margin-top: 14px; }
+  b, strong { color: var(--cream); }
+  ul.plain, ol.plain { padding-left: 21px; display: grid; gap: 10px; margin-top: 16px; }
+  li::marker { color: var(--amber); }
+  .split { display: grid; grid-template-columns: 1.25fr .75fr; gap: 56px; align-items: center; }
+  .split.rev > .ph { order: -1; } .split.rev { grid-template-columns: .75fr 1.25fr; }
+  .card, .sample { border: 1px solid var(--line); border-radius: 22px; padding: 24px; background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); }
+  .card h3 { margin-top: 0; } .card p, .card li { font-size: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 26px; }
+  .sample { border-color: rgba(255,179,107,.38); background: var(--ink-2); }
+  .tag { display: inline-block; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #1b0f0a; background: var(--amber); border-radius: 7px; padding: 3px 9px; margin-bottom: 14px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+  caption { text-align: left; color: var(--faint); font-size: 15px; padding-bottom: 8px; }
+  th { text-align: left; font: 700 15px/1.3 'DM Sans', sans-serif; color: var(--cream); padding: 12px 14px 12px 0; border-bottom: 1px solid var(--line-2); vertical-align: top; }
+  td { font-size: 16px; padding: 12px 14px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .next { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .next a { display: inline-flex; align-items: center; min-height: 46px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line-2); font-weight: 600; font-size: 15px; background: rgba(255,255,255,.04); }
+  .next a:hover { border-color: var(--amber); }
+
+  .faq { max-width: 760px; margin-top: 22px; display: grid; gap: 10px; }
+  .faq details { border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); }
+  .faq summary { cursor: pointer; list-style: none; position: relative; display: flex; align-items: center; min-height: 56px; padding: 14px 52px 14px 20px; font: 700 17px/1.3 var(--display); letter-spacing: -.2px; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: '+'; position: absolute; right: 20px; top: 50%; transform: translateY(-50%); color: var(--amber); font: 600 24px/1 'DM Sans', sans-serif; }
+  .faq details[open] summary::after { content: '\2013'; }
+  .faq details p { padding: 0 20px 18px; font-size: 16px; }
+
+  .final { text-align: center; padding-top: 70px; padding-bottom: 40px; }
+  .final img { width: 84px; height: 84px; border-radius: 22px; margin: 0 auto 24px; box-shadow: 0 24px 50px -10px rgba(255,120,80,.45); }
+  .final .lead { font-size: 18px; max-width: 560px; margin: 0 auto; }
+  .final .cta { justify-content: center; }
+  footer { border-top: 1px solid var(--line); padding: 34px 0; margin-top: 50px; color: var(--faint); font-size: 14px; }
+  .foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+  .foot .brand { font-size: 17px; color: var(--dim); } .foot .brand img { width: 26px; height: 26px; border-radius: 7px; }
+  .foot-links { display: flex; flex-wrap: wrap; gap: 0 22px; }
+  .foot-links a { display: inline-flex; align-items: center; min-height: 44px; }
+  .foot-links a:hover { color: var(--cream); }
+
+  @media (max-width: 880px) {
+    .hero, .split, .split.rev { grid-template-columns: 1fr; gap: 34px; }
+    .split.rev > .ph { order: 1; } .hero { padding-top: 40px; } .grid { grid-template-columns: 1fr; } .ph { width: 262px; }
+  }
+  @media (max-width: 600px) {
+    section { padding: 34px 0; } .card, .sample { padding: 20px; }
+    table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    table.stack tr { display: block; padding: 14px 0; border-bottom: 1px solid var(--line); }
+    table.stack th[scope=row], table.stack td { display: block; padding: 2px 0; border: 0; }
+    table.stack td::before { content: attr(data-l) ': '; color: var(--faint); }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
+  .rail { list-style: none; margin-top: 20px; border-left: 2px solid var(--line-2); display: grid; gap: 18px; padding-left: 22px; }
+  .rail li { position: relative; } .rail li::before { content: ''; position: absolute; left: -29px; top: 8px; width: 12px; height: 12px; border-radius: 50%; background: var(--amber); }
+  .rail time { display: block; color: var(--cream); font: 700 17px/1.4 var(--display); }
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="landing.html"><img src="icons/icon-192.png" alt="" width="34" height="34">Daylog</a>
+  <nav class="links" aria-label="Site">
+    <a href="habit-tracker.html">Habits</a><a href="mood-tracker.html">Mood</a><a href="journal.html">Journal</a><a href="sleep-tracker.html">Sleep</a>
+    <a class="btn btn-sun btn-sm" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Dfocus-timer-header">Get the app</a>
+  </nav>
+</div></header>
+
+<main>
+<div class="wrap hero">
+    <div>
+      <span class="eyebrow">Focus timer</span>
+      <h1>Lock the phone. The focus timer goes on.</h1>
+      <p class="sub">Rounds of 25 minutes with short breaks, a quiet scene to look at, rain if you like rain, and a plan for the day next to it.</p>
+      <div class="cta">
+        <a class="btn btn-sun" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Dfocus-timer-hero">Get it on Google Play</a>
+        <a class="btn btn-ghost" href="index.html">Use it in your browser</a>
+      </div>
+    </div>
+    <div class="ph"><img src="site/img/feat-focus-timer.webp" width="560" height="1212" alt="Focus space: an old library scene, 17:46 left in round 1 of 4" fetchpriority="high" decoding="async"></div>
+  </div>
+
+  <section><div class="wrap">
+    <h2>Screen off, tab closed, app gone: what happens?</h2>
+    <p class="text">Many timers in web pages slow down or stop when their tab is hidden. Daylog does not count seconds. It remembers the clock time at which the round ends, so nothing can slow it down. The sound at the end is another matter:</p>
+    <table class="stack">
+      <thead><tr><th>Situation</th><th>Android app</th><th>In a browser, also on iPhone</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Screen on, timer open</th><td data-l="Android">Sound and next phase</td><td data-l="Browser">Sound and next phase</td></tr>
+        <tr><th scope="row">Phone locked or another app open</th><td data-l="Android">Notification with sound at the right minute</td><td data-l="Browser">Usually silent; correct again when you return</td></tr>
+        <tr><th scope="row">App or tab closed</th><td data-l="Android">The notification still comes</td><td data-l="Browser">No sound; the finished round is there when you open it</td></tr>
+        <tr><th scope="row">You come back 20 minutes late</th><td data-l="Android">One round counted, the break starts now</td><td data-l="Browser">The same</td></tr>
+      </tbody>
+    </table>
+    <p class="text" style="margin-top:20px">The last row is on purpose. A timer that keeps starting rounds by itself while you are at lunch would give you four sessions you never did. Daylog counts the one you finished and waits.</p>
+  </div></section>
+
+  <section><div class="wrap text">
+    <h2>The rules of a round</h2>
+    <ul class="plain">
+      <li>25 minutes of work, 5 minutes of rest, 15 after the fourth round. All of it can be changed: 1 to 240 minutes, 1 to 12 rounds.</li>
+      <li>While the timer is on the screen, the next phase starts by itself. Switch that off if you want to press the button each time.</li>
+      <li>Only rounds that reach zero are counted. Skipping ahead or ending early adds nothing.</li>
+      <li>End asks for a second tap, because pockets press buttons.</li>
+      <li>A round can be tied to one activity of the time tracker, such as "Work". Then the minutes also appear on your 24-hour day.</li>
+    </ul>
+    <h3>If starting is the hard part</h3>
+    <p>Set the round to ten minutes and the break to three. Ten minutes is short enough to begin with something you dislike. You can go back to longer rounds once you are moving, and the count for the day does not care how long they were.</p>
+  </div></section>
+
+  <section><div class="wrap split rev">
+    <div class="ph"><img src="site/img/feat-timebox.webp" width="560" height="1212" alt="Timebox with four blocks for today, from 09:00 to 23:00" loading="lazy" decoding="async"></div>
+    <div>
+      <h2>A plan with times in it</h2>
+      <p>Beside the timer there is a second tab called Timebox. You give parts of today or tomorrow a start, an end and a name. On Android each block can ring when it begins. Yesterday's plan can be copied with one tap, and a block may run past midnight.</p>
+      <p>After a while the app knows from your tracked work which two hours of the day you use best, and shows them as your peak focus window. It needs five hours of tracked work for that.</p>
+    </div>
+  </div></section>
+
+  <section><div class="wrap"><div class="sample text">
+    <span class="tag">Sample morning</span>
+    <h2>Two hours at the kitchen table</h2>
+    <ol class="rail">
+      <li><time>09:00</time><p>Lena starts round one in the "Rainy café" scene and locks the phone.</p></li>
+      <li><time>09:25</time><p>The phone rings once. She unlocks it, the five-minute break starts, and she makes tea.</p></li>
+      <li><time>09:30</time><p>The timer was left open on the table, so the next round starts by itself. At 09:50 the doorbell rings and she ends it early. Not counted.</p></li>
+      <li><time>10:05</time><p>She starts again. At 10:30 the sound comes, but she is on the phone with her mother until 10:42.</p></li>
+      <li><time>10:42</time><p>She unlocks the screen. The round is in the book, with 10:30 as its end. Her break begins now, not twelve minutes ago.</p></li>
+    </ol>
+    <p style="margin-top:20px">Result: two rounds, 50 minutes. That is less than it felt like, and it is the truth.</p>
+  </div></div></section>
+
+  <section><div class="wrap">
+    <h2>The room</h2>
+    <p class="text">Eight photo scenes come with the app: an old library, a rainy café, a snow cabin, a neon city, a starship window, a forest cabin, an ocean deck and a mountain hut. A picture of your own works too. Eight sounds can be mixed, each with its own volume. Rain, wind, waves, brown noise and pink noise are made on the device. Fireplace, café and birdsong are recordings, so they need a connection the first time.</p>
+    <p class="text">While a session runs, the screen stays on in the Focus space if your browser permits it. Prefer nothing at all? "Simple timer" shows only the numbers.</p>
+  </div></section>
+
+  <section><div class="wrap text">
+    <h2>It will not hold your hand</h2>
+    <p>Daylog blocks nothing. Instagram opens during a round like at any other time, and no tree dies because of it. If you need a hard stop, use an app blocker, or the focus mode that is built into Android and iOS. There are also no shared rooms and no strangers on camera. On Android you can check in the evening how long you were on the phone, and what for, and that is as strict as it gets.</p>
+  </div></section>
+
+  <section><div class="wrap">
+    <h2>Timer questions</h2>
+    <div class="faq">
+      <details><summary>The Android sound came some minutes late. Why?</summary><p>Android delays notifications to save battery unless an app may use exact alarms. Allow "Alarms and reminders" for Daylog in the phone's settings. Some makers also need the battery saver switched off for the app.</p></details>
+      <details><summary>Do the sounds go on with the screen off?</summary><p>Sometimes. The phone may pause sound from an app in the background. The timer does not depend on it.</p></details>
+      <details><summary>Can I use it on a computer?</summary><p>Yes, in any modern browser, or installed as a window of its own. Leave the tab open and the sound will come; in a hidden tab it can be a little late.</p></details>
+      <details><summary>Does a phone call stop the round?</summary><p>No. Pause it by hand if you want the time back.</p></details>
+    </div>
+    <div class="next"><a href="tasks-and-plans.html">Decide what to work on</a><a href="weekly-review.html">Count the hours on Sunday</a></div>
+  </div></section>
+
+  <div class="wrap final">
+    <img src="icons/icon-192.png" alt="" width="92" height="92" loading="lazy" decoding="async">
+    <h2>One round, right now.</h2>
+    <p class="lead">Open it, press Start focus, put the phone face down. Free, without ads, without an account.</p>
+    <div class="cta">
+      <a class="btn btn-sun" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Dfocus-timer-footer">Get it on Google Play</a>
+      <a class="btn btn-ghost" href="index.html">Use it in your browser</a>
+    </div>
+  </div>
+</main>
+
+<footer><div class="wrap foot">
+  <a class="brand" href="landing.html"><img src="icons/icon-192.png" alt="" width="26" height="26">Daylog</a>
+  <div class="foot-links">
+    <a href="landing.html">Overview</a>
+    <a href="guide.html">How to use</a>
+    <a href="use-cases.html">All guides</a>
+    <a href="privacy.html">Privacy policy</a>
+  </div>
+</div></footer>
+<script src="site/get.js"></script>
+</body>
+</html>

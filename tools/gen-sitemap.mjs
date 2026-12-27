@@ -16,6 +16,7 @@
 //   node tools/gen-sitemap.mjs           # write sitemap.xml
 //   node tools/gen-sitemap.mjs --check   # exit 1 if it would differ
 
+import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, writeFileSync, statSync } from "node:fs";
 
 const SITE = "https://kishore2494.github.io/daily-pulse";
@@ -26,13 +27,22 @@ const EXCLUDED = new Map([
   ["tablet-frame.html", "a device mock-up used for store screenshots, not a page"],
 ]);
 
-const pages = readdirSync(".").filter((f) => f.endsWith(".html")).sort();
+// A page that only sends the visitor on (the 128 old "<feature>-for-<audience>.html" addresses) is
+// left out by what it contains, not by name: a sitemap lists the pages a search engine should show.
+const redirects = (f) => /<meta http-equiv="refresh"/i.test(readFileSync(f, "utf8"));
+
+const all = readdirSync(".").filter((f) => f.endsWith(".html")).sort();
+const pages = all.filter((f) => !redirects(f));
 const urlFor = (f) => (f === "index.html" ? `${SITE}/` : `${SITE}/${f}`);
 const priorityFor = (f) =>
   f === "index.html" ? "1.0" : f === "landing.html" || f.startsWith("daily-pulse-vs-") ? "0.9" : "0.8";
 
 const today = new Date().toISOString().slice(0, 10);
+// The day the page last changed. For a committed page that is git's date: a file's own time is the
+// day somebody checked the project out, which called every page new after each clone or worktree.
+const git = (...a) => { try { return execFileSync("git", a, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; } };
 const lastmod = (f) => {
+  if (!git("status", "--porcelain", "--", f)) { const d = git("log", "-1", "--format=%cs", "--", f); if (d) return d; }
   try { return statSync(f).mtime.toISOString().slice(0, 10); } catch { return today; }
 };
 
@@ -58,8 +68,8 @@ if (process.argv.includes("--check")) {
     console.error("   Run: node tools/gen-sitemap.mjs\n");
     process.exit(1);
   }
-  console.log(`sitemap: ${want.size} urls, matching the ${included.length} page(s) on disk (${EXCLUDED.size} excluded by design)`);
+  console.log(`sitemap: ${want.size} urls, matching the ${included.length} page(s) on disk (${EXCLUDED.size} excluded by design, ${all.length - pages.length} redirects)`);
 } else {
   writeFileSync("sitemap.xml", xml);
-  console.log(`sitemap.xml: ${included.length} urls written (${EXCLUDED.size} excluded by design)`);
+  console.log(`sitemap.xml: ${included.length} urls written (${EXCLUDED.size} excluded by design, ${all.length - pages.length} redirects)`);
 }

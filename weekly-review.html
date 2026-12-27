@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c0e21">
+<title>Weekly review that starts half written | Daylog</title>
+<meta name="description" content="Daylog sums up your last seven days: best day, sleep, workouts, habits. You add two lines. What it compares, what it leaves out, and a filled-in sample.">
+<link rel="canonical" href="https://kishore2494.github.io/daily-pulse/weekly-review.html">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://kishore2494.github.io/daily-pulse/weekly-review.html">
+<meta property="og:title" content="Weekly review that starts half written | Daylog">
+<meta property="og:description" content="Daylog sums up your last seven days: best day, sleep, workouts, habits. You add two lines. What it compares, what it leaves out, and a filled-in sample.">
+<meta property="og:image" content="https://kishore2494.github.io/daily-pulse/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Daylog: your days, beautifully kept">
+<meta property="og:site_name" content="Daylog">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Weekly review that starts half written | Daylog">
+<meta name="twitter:description" content="Daylog sums up your last seven days: best day, sleep, workouts, habits. You add two lines. What it compares, what it leaves out, and a filled-in sample.">
+<meta name="twitter:image" content="https://kishore2494.github.io/daily-pulse/og-card.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"My week starts on Sunday. When does the card appear?","acceptedAnswer":{"@type":"Answer","text":"On Saturday. Change the first day of the week in Settings ▸ Make it yours, and the review moves with it."}},{"@type":"Question","name":"How soon does it work?","acceptedAnswer":{"@type":"Answer","text":"The seven lines appear from the first logged day. The comparison with the week before needs six logged days in total."}},{"@type":"Question","name":"Will it remind me?","acceptedAnswer":{"@type":"Answer","text":"If you use the daily reminder, the one on Sunday carries a short recap, for example how many days you logged and which one had the best mood."}},{"@type":"Question","name":"Is there something for the month and the year?","acceptedAnswer":{"@type":"Answer","text":"Yes. A month in review with its best days, and a page for the whole year with a square for each day."}},{"@type":"Question","name":"Who writes the text?","acceptedAnswer":{"@type":"Answer","text":"Fixed sentences with your numbers in them. It is arithmetic, done on your device."}}]}</script>
+<link rel="preload" href="fonts/self/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/self/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family: 'Bricolage Grotesque'; font-weight: 500 800; font-display: swap; src: url('fonts/self/bricolage.woff2') format('woff2'); }
+  @font-face { font-family: 'DM Sans'; font-weight: 400 700; font-display: swap; src: url('fonts/self/dm-sans.woff2') format('woff2'); }
+  :root {
+    --ink: #0c0e21; --ink-2: #15172f; --line: rgba(255,255,255,.09); --line-2: rgba(255,255,255,.16);
+    --cream: #fff4e6; --dim: #c3bfd3; --faint: #9a96ad; --amber: #ffb36b;
+    --sun-x: linear-gradient(100deg, #ffc163, #ff8a4c 50%, #ff5a72);
+    --display: 'Bricolage Grotesque', 'DM Sans', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--ink); color: var(--cream); line-height: 1.6; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(55% 40% at 18% 12%, rgba(255,138,76,.20), transparent 70%), radial-gradient(45% 35% at 92% 8%, rgba(168,85,247,.16), transparent 70%), radial-gradient(60% 40% at 50% 110%, rgba(255,79,109,.12), transparent 70%); }
+  a { color: inherit; text-decoration: none; }
+  a:focus-visible, summary:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; border-radius: 8px; }
+  main p a, main li a, main td a { color: var(--amber); text-decoration: underline; text-underline-offset: 3px; }
+  img { display: block; max-width: 100%; height: auto; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+  .text { max-width: 720px; } .wrap.text { max-width: 1120px; } .wrap.text > * { max-width: 720px; }
+
+  header { position: sticky; top: 0; z-index: 30; background: rgba(12,14,33,.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+  .nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-height: 44px; font: 800 21px/1 var(--display); letter-spacing: -.6px; }
+  .brand img { width: 34px; height: 34px; border-radius: 9px; }
+  .links { display: flex; align-items: center; gap: 26px; font-size: 15px; color: var(--dim); font-weight: 600; }
+  .links a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; }
+  .links a:not(.btn):hover { color: var(--cream); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; font: 700 15.5px/1 'DM Sans', sans-serif; min-height: 48px; padding: 15px 22px; border-radius: 14px; transition: transform .12s, filter .15s; }
+  .btn:active { transform: scale(.97); }
+  .btn-sun { background: var(--sun-x); color: #1b0f0a; box-shadow: 0 10px 30px -8px rgba(255,120,80,.6); }
+  .btn-sun:hover { filter: brightness(1.06); }
+  .btn-ghost { background: rgba(255,255,255,.06); color: var(--cream); border: 1px solid var(--line-2); }
+  .btn-sm { padding: 11px 16px; min-height: 44px; font-size: 14px; border-radius: 12px; box-shadow: none; }
+  @media (max-width: 760px) { .links a:not(.btn) { display: none; } }
+
+  .hero { display: grid; grid-template-columns: 1.25fr .75fr; gap: 48px; align-items: center; padding-top: 64px; padding-bottom: 34px; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--amber); }
+  .eyebrow::before { content: ''; width: 22px; height: 2px; background: var(--sun-x); border-radius: 2px; }
+  h1 { font: 800 clamp(37px, 5.4vw, 62px)/1.02 var(--display); letter-spacing: -1.9px; margin: 16px 0 18px; text-wrap: balance; }
+  .sub { font-size: 19px; color: var(--dim); max-width: 560px; }
+  .cta { display: flex; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+  .fine { font-size: 15px; color: var(--faint); margin-top: 16px; }
+  .ph { width: 288px; padding: 8px; border-radius: 38px; background: #08080c; box-shadow: 0 40px 80px -20px rgba(0,0,0,.7), inset 0 0 0 1.5px rgba(255,255,255,.08); justify-self: center; margin: 0 auto; }
+  .ph img { border-radius: 31px; width: 100%; }
+
+  section { padding: 44px 0; }
+  h2 { font: 800 clamp(28px, 3.5vw, 40px)/1.08 var(--display); letter-spacing: -1.1px; margin-bottom: 16px; text-wrap: balance; }
+  h3 { color: var(--cream); font: 700 20px/1.25 var(--display); letter-spacing: -.3px; margin: 26px 0 8px; }
+  p, li, td, dd { color: var(--dim); font-size: 17px; }
+  p + p { margin-top: 14px; }
+  b, strong { color: var(--cream); }
+  ul.plain, ol.plain { padding-left: 21px; display: grid; gap: 10px; margin-top: 16px; }
+  li::marker { color: var(--amber); }
+  .split { display: grid; grid-template-columns: 1.25fr .75fr; gap: 56px; align-items: center; }
+  .split.rev > .ph { order: -1; } .split.rev { grid-template-columns: .75fr 1.25fr; }
+  .card, .sample { border: 1px solid var(--line); border-radius: 22px; padding: 24px; background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); }
+  .card h3 { margin-top: 0; } .card p, .card li { font-size: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 26px; }
+  .sample { border-color: rgba(255,179,107,.38); background: var(--ink-2); }
+  .tag { display: inline-block; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #1b0f0a; background: var(--amber); border-radius: 7px; padding: 3px 9px; margin-bottom: 14px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+  caption { text-align: left; color: var(--faint); font-size: 15px; padding-bottom: 8px; }
+  th { text-align: left; font: 700 15px/1.3 'DM Sans', sans-serif; color: var(--cream); padding: 12px 14px 12px 0; border-bottom: 1px solid var(--line-2); vertical-align: top; }
+  td { font-size: 16px; padding: 12px 14px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .next { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .next a { display: inline-flex; align-items: center; min-height: 46px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line-2); font-weight: 600; font-size: 15px; background: rgba(255,255,255,.04); }
+  .next a:hover { border-color: var(--amber); }
+
+  .faq { max-width: 760px; margin-top: 22px; display: grid; gap: 10px; }
+  .faq details { border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); }
+  .faq summary { cursor: pointer; list-style: none; position: relative; display: flex; align-items: center; min-height: 56px; padding: 14px 52px 14px 20px; font: 700 17px/1.3 var(--display); letter-spacing: -.2px; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: '+'; position: absolute; right: 20px; top: 50%; transform: translateY(-50%); color: var(--amber); font: 600 24px/1 'DM Sans', sans-serif; }
+  .faq details[open] summary::after { content: '\2013'; }
+  .faq details p { padding: 0 20px 18px; font-size: 16px; }
+
+  .final { text-align: center; padding-top: 70px; padding-bottom: 40px; }
+  .final img { width: 84px; height: 84px; border-radius: 22px; margin: 0 auto 24px; box-shadow: 0 24px 50px -10px rgba(255,120,80,.45); }
+  .final .lead { font-size: 18px; max-width: 560px; margin: 0 auto; }
+  .final .cta { justify-content: center; }
+  footer { border-top: 1px solid var(--line); padding: 34px 0; margin-top: 50px; color: var(--faint); font-size: 14px; }
+  .foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+  .foot .brand { font-size: 17px; color: var(--dim); } .foot .brand img { width: 26px; height: 26px; border-radius: 7px; }
+  .foot-links { display: flex; flex-wrap: wrap; gap: 0 22px; }
+  .foot-links a { display: inline-flex; align-items: center; min-height: 44px; }
+  .foot-links a:hover { color: var(--cream); }
+
+  @media (max-width: 880px) {
+    .hero, .split, .split.rev { grid-template-columns: 1fr; gap: 34px; }
+    .split.rev > .ph { order: 1; } .hero { padding-top: 40px; } .grid { grid-template-columns: 1fr; } .ph { width: 262px; }
+  }
+  @media (max-width: 600px) {
+    section { padding: 34px 0; } .card, .sample { padding: 20px; }
+    table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    table.stack tr { display: block; padding: 14px 0; border-bottom: 1px solid var(--line); }
+    table.stack th[scope=row], table.stack td { display: block; padding: 2px 0; border: 0; }
+    table.stack td::before { content: attr(data-l) ': '; color: var(--faint); }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
+  .steps { list-style: none; counter-reset: n; display: grid; gap: 30px; margin-top: 26px; } .steps > li { counter-increment: n; border-top: 1px solid var(--line-2); padding-top: 22px; } .steps h3 { margin: 0 0 8px; font-size: 23px; } .steps h3::before { content: counter(n) '. '; color: var(--amber); }
+  .rv { list-style: none; display: grid; gap: 0; } .rv li { padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 16px; } .rv li:last-child { border: 0; } .mine { margin-top: 18px; padding: 16px 18px; border-radius: 16px; background: rgba(255,255,255,.05); }
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="landing.html"><img src="icons/icon-192.png" alt="" width="34" height="34">Daylog</a>
+  <nav class="links" aria-label="Site">
+    <a href="habit-tracker.html">Habits</a><a href="mood-tracker.html">Mood</a><a href="journal.html">Journal</a><a href="sleep-tracker.html">Sleep</a>
+    <a class="btn btn-sun btn-sm" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Dweekly-review-header">Get the app</a>
+  </nav>
+</div></header>
+
+<main>
+<div class="wrap hero">
+    <div>
+      <span class="eyebrow">Weekly review</span>
+      <h1>A weekly review for people who never do weekly reviews</h1>
+      <p class="sub">The usual advice is an hour with a notebook on Sunday. Nobody has that hour. Here the sums are done before you sit down, and your part is two sentences.</p>
+      <div class="cta">
+        <a class="btn btn-sun" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Dweekly-review-hero">Get it on Google Play</a>
+        <a class="btn btn-ghost" href="index.html">Use it in your browser</a>
+      </div>
+    </div>
+    <div class="ph"><img src="site/img/feat-week-review.webp" width="560" height="1212" alt="The automatic weekly review: 7 of 7 days logged, best day Monday, sleep 7.2 hours, 3 workouts, most consistent habit" fetchpriority="high" decoding="async"></div>
+  </div>
+
+  <section><div class="wrap split" style="align-items:start">
+    <div><h2>Ten minutes, four steps</h2>
+    <ol class="steps">
+      <li><h3>Read what is already there</h3><p>Under Stats you find the last seven days in about seven lines: how many days you logged, your best day, average sleep, days with a workout, the habit you kept most often and the one that needs attention. If your mood was at least half a point higher on workout days, it says that too.</p></li>
+      <li><h3>Look at the week before</h3><p>The card "You vs you" puts the two weeks side by side: mood, energy, sleep, habits per day, steps, screen time. You can switch to the last four weeks, or to the same four weeks a year ago.</p></li>
+      <li><h3>Write two lines</h3><p>On the last day of the week the Log grows one extra card with two fields, "Wins this week" and "Focus for next week". They stay on that date and Search finds them.</p></li>
+      <li><h3>Choose one number, or none</h3><p>A weekly goal can be days written, workout days, hours of deep work, steps and a few more. The button "Suggest" offers what you really managed on average over the last three weeks.</p></li>
+    </ol></div>
+    <div><div class="ph"><img src="site/img/feat-week-wins.webp" width="560" height="1212" alt="The Log on a Sunday with the two fields, wins this week and focus for next week" loading="lazy" decoding="async"></div></div>
+  </div></section>
+
+  <section><div class="wrap split rev">
+    <div class="ph"><img src="site/img/feat-week-compare.webp" width="560" height="1212" alt="You vs you: mood, energy, sleep, habits, steps and screen time of the last 7 days against the 7 before" loading="lazy" decoding="async"></div>
+    <div>
+      <h2>Fair comparisons are harder than they look</h2>
+      <p>A few decisions in this card were made so that it does not fool you.</p>
+      <ul class="plain">
+        <li><b>Today sits out.</b> At ten in the morning a day always looks lazy.</li>
+        <li><b>Three days per side.</b> With fewer logged days, a week is not compared.</li>
+        <li><b>Small changes read "level".</b> 7.2 hours of sleep against 7.1 is not progress.</li>
+        <li><b>A lower mood is never called a slip.</b> The card names your biggest gain and your biggest loss, but it does not scold you for feeling bad.</li>
+      </ul>
+      <p style="margin-top:16px">The seven lines in the review are simpler. They cover the last seven days, today included.</p>
+    </div>
+  </div></section>
+
+  <section><div class="wrap"><div class="sample text">
+    <span class="tag">Sample week</span>
+    <h2>Samira, Sunday, half past eight</h2>
+    <ul class="rv">
+      <li>Logged <b>6/7</b> days</li>
+      <li>Best day: <b>Wednesday</b></li>
+      <li>Sleep averaged <b>6.6h</b>, aim for 7h or more</li>
+      <li>Worked out <b>2/7</b> days</li>
+      <li>Most consistent: <b>Read before bed</b> (6/7)</li>
+      <li>Needs love: <b>Strength training</b> (2/7)</li>
+    </ul>
+    <div class="mine"><p><b>Wins this week:</b> handed in the report on Thursday. Called my brother.</p><p><b>Focus for next week:</b> in bed by eleven, four nights.</p></div>
+    <p style="margin-top:16px">Notice what she did with it. She did not promise more sport, although the list points there. The best day came after her longest night, so she chose sleep.</p>
+  </div></div></section>
+
+  <section><div class="wrap text">
+    <h2>If your year is made of terms</h2>
+    <p>Students plan by the week, because lectures, shifts and deadlines do. A weekly goal in Daylog says what is left and how much that is per day. Say you want 12 hours of deep work and it is Thursday morning with 4 hours done. Eight hours are left for four days, so the goal reads 2 hours a day. That is a question you can answer: possible, or not this week.</p>
+  </div></section>
+
+  <section><div class="wrap text">
+    <h2>Where it falls short</h2>
+    <ul class="plain">
+      <li>Your focus for next week does not appear again on Monday. You have to look back, or put it on the task list.</li>
+      <li>"Needs love" counts out of seven, also for a habit you planned three times a week. Read 3/7 there as a full score.</li>
+      <li>The headline number, called Polymath, squeezes a day into one score out of 100: body, mind, work, learning, habits. It is a rough average and you may ignore it.</li>
+      <li>There is no review for a team, and nothing arrives by e-mail.</li>
+    </ul>
+    <p style="margin-top:16px">If you follow Getting Things Done and want to walk through every open project and inbox, a task manager with a review mode will serve you better.</p>
+  </div></section>
+
+  <section><div class="wrap">
+    <h2>Sunday questions</h2>
+    <div class="faq">
+      <details><summary>My week starts on Sunday. When does the card appear?</summary><p>On Saturday. Change the first day of the week in Settings ▸ Make it yours, and the review moves with it.</p></details>
+      <details><summary>How soon does it work?</summary><p>The seven lines appear from the first logged day. The comparison with the week before needs six logged days in total.</p></details>
+      <details><summary>Will it remind me?</summary><p>If you use the daily reminder, the one on Sunday carries a short recap, for example how many days you logged and which one had the best mood.</p></details>
+      <details><summary>Is there something for the month and the year?</summary><p>Yes. A month in review with its best days, and a page for the whole year with a square for each day.</p></details>
+      <details><summary>Who writes the text?</summary><p>Fixed sentences with your numbers in them. It is arithmetic, done on your device.</p></details>
+    </div>
+    <div class="next"><a href="habit-tracker.html">How habits are counted</a><a href="journal.html">Write more than two lines</a></div>
+  </div></section>
+
+  <div class="wrap final">
+    <img src="icons/icon-192.png" alt="" width="92" height="92" loading="lazy" decoding="async">
+    <h2>Log this week, read it on Sunday.</h2>
+    <p class="lead">Six days of notes are enough for the first comparison. Free, private, no account.</p>
+    <div class="cta">
+      <a class="btn btn-sun" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Dweekly-review-footer">Get it on Google Play</a>
+      <a class="btn btn-ghost" href="index.html">Use it in your browser</a>
+    </div>
+  </div>
+</main>
+
+<footer><div class="wrap foot">
+  <a class="brand" href="landing.html"><img src="icons/icon-192.png" alt="" width="26" height="26">Daylog</a>
+  <div class="foot-links">
+    <a href="landing.html">Overview</a>
+    <a href="guide.html">How to use</a>
+    <a href="use-cases.html">All guides</a>
+    <a href="privacy.html">Privacy policy</a>
+  </div>
+</div></footer>
+<script src="site/get.js"></script>
+</body>
+</html>

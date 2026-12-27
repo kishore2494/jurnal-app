@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c0e21">
+<title>Habit tracker with skip days and a fair score | Daylog</title>
+<meta name="description" content="How Daylog counts habits: skip days, rest days, times-a-week streaks, counted goals and a strength score that one miss cannot wreck. Free, no account.">
+<link rel="canonical" href="https://kishore2494.github.io/daily-pulse/habit-tracker.html">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://kishore2494.github.io/daily-pulse/habit-tracker.html">
+<meta property="og:title" content="Habit tracker with skip days and a fair score | Daylog">
+<meta property="og:description" content="How Daylog counts habits: skip days, rest days, times-a-week streaks, counted goals and a strength score that one miss cannot wreck. Free, no account.">
+<meta property="og:image" content="https://kishore2494.github.io/daily-pulse/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Daylog: your days, beautifully kept">
+<meta property="og:site_name" content="Daylog">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Habit tracker with skip days and a fair score | Daylog">
+<meta name="twitter:description" content="How Daylog counts habits: skip days, rest days, times-a-week streaks, counted goals and a strength score that one miss cannot wreck. Free, no account.">
+<meta name="twitter:image" content="https://kishore2494.github.io/daily-pulse/og-card.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How many habits can I add?","acceptedAnswer":{"@type":"Answer","text":"There is no limit. Four are there to start with (workout, meditation, reading, healthy food), and you can rename, hide or delete them. A list you can read in one glance is easier to keep."}},{"@type":"Question","name":"I forgot to tick yesterday. Is the streak gone?","acceptedAnswer":{"@type":"Answer","text":"No. Open yesterday from the date button on the Log and tick it there. Streak and score are worked out again from what is stored."}},{"@type":"Question","name":"I have not missed once. Why does it say 9 of the last 30 days?","acceptedAnswer":{"@type":"Answer","text":"That line always looks at 30 days, even for a habit you added last week. The strength score is the better guide in the first month."}},{"@type":"Question","name":"Does it show whether a habit does me any good?","acceptedAnswer":{"@type":"Answer","text":"It compares your mood on days with and without the habit, once there are at least 3 days of each. For the day after, it wants 4 of each. That is a comparison of your own days, not a proof."}},{"@type":"Question","name":"Can the week start on Sunday?","acceptedAnswer":{"@type":"Answer","text":"Yes, in Settings ▸ Make it yours. Weekly habits, grids and reviews all follow it."}}]}</script>
+<link rel="preload" href="fonts/self/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/self/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family: 'Bricolage Grotesque'; font-weight: 500 800; font-display: swap; src: url('fonts/self/bricolage.woff2') format('woff2'); }
+  @font-face { font-family: 'DM Sans'; font-weight: 400 700; font-display: swap; src: url('fonts/self/dm-sans.woff2') format('woff2'); }
+  :root {
+    --ink: #0c0e21; --ink-2: #15172f; --line: rgba(255,255,255,.09); --line-2: rgba(255,255,255,.16);
+    --cream: #fff4e6; --dim: #c3bfd3; --faint: #9a96ad; --amber: #ffb36b;
+    --sun-x: linear-gradient(100deg, #ffc163, #ff8a4c 50%, #ff5a72);
+    --display: 'Bricolage Grotesque', 'DM Sans', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--ink); color: var(--cream); line-height: 1.6; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(55% 40% at 18% 12%, rgba(255,138,76,.20), transparent 70%), radial-gradient(45% 35% at 92% 8%, rgba(168,85,247,.16), transparent 70%), radial-gradient(60% 40% at 50% 110%, rgba(255,79,109,.12), transparent 70%); }
+  a { color: inherit; text-decoration: none; }
+  a:focus-visible, summary:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; border-radius: 8px; }
+  main p a, main li a, main td a { color: var(--amber); text-decoration: underline; text-underline-offset: 3px; }
+  img { display: block; max-width: 100%; height: auto; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+  .text { max-width: 720px; } .wrap.text { max-width: 1120px; } .wrap.text > * { max-width: 720px; }
+
+  header { position: sticky; top: 0; z-index: 30; background: rgba(12,14,33,.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+  .nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-height: 44px; font: 800 21px/1 var(--display); letter-spacing: -.6px; }
+  .brand img { width: 34px; height: 34px; border-radius: 9px; }
+  .links { display: flex; align-items: center; gap: 26px; font-size: 15px; color: var(--dim); font-weight: 600; }
+  .links a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; }
+  .links a:not(.btn):hover { color: var(--cream); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; font: 700 15.5px/1 'DM Sans', sans-serif; min-height: 48px; padding: 15px 22px; border-radius: 14px; transition: transform .12s, filter .15s; }
+  .btn:active { transform: scale(.97); }
+  .btn-sun { background: var(--sun-x); color: #1b0f0a; box-shadow: 0 10px 30px -8px rgba(255,120,80,.6); }
+  .btn-sun:hover { filter: brightness(1.06); }
+  .btn-ghost { background: rgba(255,255,255,.06); color: var(--cream); border: 1px solid var(--line-2); }
+  .btn-sm { padding: 11px 16px; min-height: 44px; font-size: 14px; border-radius: 12px; box-shadow: none; }
+  @media (max-width: 760px) { .links a:not(.btn) { display: none; } }
+
+  .hero { display: grid; grid-template-columns: 1.25fr .75fr; gap: 48px; align-items: center; padding-top: 64px; padding-bottom: 34px; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--amber); }
+  .eyebrow::before { content: ''; width: 22px; height: 2px; background: var(--sun-x); border-radius: 2px; }
+  h1 { font: 800 clamp(37px, 5.4vw, 62px)/1.02 var(--display); letter-spacing: -1.9px; margin: 16px 0 18px; text-wrap: balance; }
+  .sub { font-size: 19px; color: var(--dim); max-width: 560px; }
+  .cta { display: flex; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+  .fine { font-size: 15px; color: var(--faint); margin-top: 16px; }
+  .ph { width: 288px; padding: 8px; border-radius: 38px; background: #08080c; box-shadow: 0 40px 80px -20px rgba(0,0,0,.7), inset 0 0 0 1.5px rgba(255,255,255,.08); justify-self: center; margin: 0 auto; }
+  .ph img { border-radius: 31px; width: 100%; }
+
+  section { padding: 44px 0; }
+  h2 { font: 800 clamp(28px, 3.5vw, 40px)/1.08 var(--display); letter-spacing: -1.1px; margin-bottom: 16px; text-wrap: balance; }
+  h3 { color: var(--cream); font: 700 20px/1.25 var(--display); letter-spacing: -.3px; margin: 26px 0 8px; }
+  p, li, td, dd { color: var(--dim); font-size: 17px; }
+  p + p { margin-top: 14px; }
+  b, strong { color: var(--cream); }
+  ul.plain, ol.plain { padding-left: 21px; display: grid; gap: 10px; margin-top: 16px; }
+  li::marker { color: var(--amber); }
+  .split { display: grid; grid-template-columns: 1.25fr .75fr; gap: 56px; align-items: center; }
+  .split.rev > .ph { order: -1; } .split.rev { grid-template-columns: .75fr 1.25fr; }
+  .card, .sample { border: 1px solid var(--line); border-radius: 22px; padding: 24px; background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); }
+  .card h3 { margin-top: 0; } .card p, .card li { font-size: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 26px; }
+  .sample { border-color: rgba(255,179,107,.38); background: var(--ink-2); }
+  .tag { display: inline-block; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #1b0f0a; background: var(--amber); border-radius: 7px; padding: 3px 9px; margin-bottom: 14px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+  caption { text-align: left; color: var(--faint); font-size: 15px; padding-bottom: 8px; }
+  th { text-align: left; font: 700 15px/1.3 'DM Sans', sans-serif; color: var(--cream); padding: 12px 14px 12px 0; border-bottom: 1px solid var(--line-2); vertical-align: top; }
+  td { font-size: 16px; padding: 12px 14px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .next { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .next a { display: inline-flex; align-items: center; min-height: 46px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line-2); font-weight: 600; font-size: 15px; background: rgba(255,255,255,.04); }
+  .next a:hover { border-color: var(--amber); }
+
+  .faq { max-width: 760px; margin-top: 22px; display: grid; gap: 10px; }
+  .faq details { border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); }
+  .faq summary { cursor: pointer; list-style: none; position: relative; display: flex; align-items: center; min-height: 56px; padding: 14px 52px 14px 20px; font: 700 17px/1.3 var(--display); letter-spacing: -.2px; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: '+'; position: absolute; right: 20px; top: 50%; transform: translateY(-50%); color: var(--amber); font: 600 24px/1 'DM Sans', sans-serif; }
+  .faq details[open] summary::after { content: '\2013'; }
+  .faq details p { padding: 0 20px 18px; font-size: 16px; }
+
+  .final { text-align: center; padding-top: 70px; padding-bottom: 40px; }
+  .final img { width: 84px; height: 84px; border-radius: 22px; margin: 0 auto 24px; box-shadow: 0 24px 50px -10px rgba(255,120,80,.45); }
+  .final .lead { font-size: 18px; max-width: 560px; margin: 0 auto; }
+  .final .cta { justify-content: center; }
+  footer { border-top: 1px solid var(--line); padding: 34px 0; margin-top: 50px; color: var(--faint); font-size: 14px; }
+  .foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+  .foot .brand { font-size: 17px; color: var(--dim); } .foot .brand img { width: 26px; height: 26px; border-radius: 7px; }
+  .foot-links { display: flex; flex-wrap: wrap; gap: 0 22px; }
+  .foot-links a { display: inline-flex; align-items: center; min-height: 44px; }
+  .foot-links a:hover { color: var(--cream); }
+
+  @media (max-width: 880px) {
+    .hero, .split, .split.rev { grid-template-columns: 1fr; gap: 34px; }
+    .split.rev > .ph { order: 1; } .hero { padding-top: 40px; } .grid { grid-template-columns: 1fr; } .ph { width: 262px; }
+  }
+  @media (max-width: 600px) {
+    section { padding: 34px 0; } .card, .sample { padding: 20px; }
+    table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    table.stack tr { display: block; padding: 14px 0; border-bottom: 1px solid var(--line); }
+    table.stack th[scope=row], table.stack td { display: block; padding: 2px 0; border: 0; }
+    table.stack td::before { content: attr(data-l) ': '; color: var(--faint); }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
+  .weeks { display: grid; gap: 14px; margin-top: 18px; }
+  .wk { display: grid; grid-template-columns: 74px 1fr 40px; gap: 6px 14px; align-items: center; }
+  .wk b { font-size: 16px; } .wk span { text-align: right; font-weight: 700; color: var(--cream); }
+  .wk i { display: block; height: 12px; border-radius: 6px; background: rgba(255,255,255,.08); overflow: hidden; } .wk i::before { content: ''; display: block; height: 100%; width: calc(var(--v) * 1%); background: var(--sun-x); border-radius: 6px; }
+  .wk p { grid-column: 1 / -1; font-size: 16px; }
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="landing.html"><img src="icons/icon-192.png" alt="" width="34" height="34">Daylog</a>
+  <nav class="links" aria-label="Site">
+    <a href="mood-tracker.html">Mood</a><a href="journal.html">Journal</a><a href="sleep-tracker.html">Sleep</a><a href="focus-timer.html">Focus</a>
+    <a class="btn btn-sun btn-sm" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Dhabit-tracker-header">Get the app</a>
+  </nav>
+</div></header>
+
+<main>
+<div class="wrap hero">
+    <div>
+      <span class="eyebrow">Habit tracker</span>
+      <h1>A habit tracker that forgives a sick day</h1>
+      <p class="sub">Tick what you did. A day you skip on purpose leaves your streak alone, and one bad day cannot wipe out two good months. Below is how the counting works, rule by rule.</p>
+      <div class="cta">
+        <a class="btn btn-sun" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Dhabit-tracker-hero">Get it on Google Play</a>
+        <a class="btn btn-ghost" href="index.html">Use it in your browser</a>
+      </div>
+    </div>
+    <div class="ph"><img src="site/img/feat-habit-day.webp" width="560" height="1212" alt="Daylog's daily checklist: walk and strength training ticked, water at 5 of 8 glasses, piano marked as a rest day, coffee at 2 of at most 2 cups" fetchpriority="high" decoding="async"></div>
+  </div>
+
+  <section><div class="wrap">
+    <h2>What each kind of day does</h2>
+    <p class="text">Most arguments with a habit app are about the same thing: what does it do when life gets in the way? Daylog knows five kinds of day.</p>
+    <table class="stack">
+      <thead><tr><th>The day</th><th>Streak</th><th>Strength score</th><th>Percentages</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">You did it</th><td data-l="Streak">Grows by one</td><td data-l="Score">Goes up</td><td data-l="Percentages">Counts as done</td></tr>
+        <tr><th scope="row">You skipped it on purpose</th><td data-l="Streak">Stays as it is</td><td data-l="Score">Stays as it is</td><td data-l="Percentages">Left out</td></tr>
+        <tr><th scope="row">It was not due (rest day)</th><td data-l="Streak">Stays as it is</td><td data-l="Score">Stays as it is</td><td data-l="Percentages">Left out</td></tr>
+        <tr><th scope="row">You missed it</th><td data-l="Streak">Ends</td><td data-l="Score">Drops a little</td><td data-l="Percentages">Counts as missed</td></tr>
+        <tr><th scope="row">Today, not ticked yet</th><td data-l="Streak">Still stands until midnight</td><td data-l="Score">Lower until you tick</td><td data-l="Percentages">Not done so far</td></tr>
+      </tbody>
+    </table>
+    <p class="text" style="margin-top:20px">To skip, tap a ticked habit a second time. It becomes empty and a small message offers <b>Skip today</b>. You can also tick a habit on its rest day; it counts.</p>
+  </div></section>
+
+  <section><div class="wrap split rev">
+    <div class="ph"><img src="site/img/feat-habit-grid.webp" width="560" height="1212" alt="The habits screen: a 13-week grid of strength training, a two-week streak and a strength score of 76" loading="lazy" decoding="async"></div>
+    <div>
+      <h2>The score behind the streak</h2>
+      <p>A streak only knows your last mistake. So every habit also has a strength from 0 to 100. Each day pulls it a little up or a little down, and recent days pull harder than old ones.</p>
+      <ul class="plain">
+        <li>13 days in a row bring a new habit to about 50, and 26 days to about 75.</li>
+        <li>After 30 perfect days you are at 80. Miss one and you are at 76.</li>
+        <li>Miss a whole week after those 30 days and you are at 55, not at zero.</li>
+      </ul>
+      <p style="margin-top:16px">The open source app Loop Habit Tracker has a score like this, and Daylog uses the same model.</p>
+    </div>
+  </div></section>
+
+  <section><div class="wrap"><div class="sample text">
+    <span class="tag">Sample, not a real person</span>
+    <h2>Four weeks of an evening walk</h2>
+    <div class="weeks">
+      <div class="wk"><b>Week 1</b><i style="--v:27"></i><span>27</span><p>Six walks, one miss on Thursday. Streak on Sunday: 3 days.</p></div>
+      <div class="wk"><b>Week 2</b><i style="--v:44"></i><span>44</span><p>In bed with a cold on Tuesday and Wednesday, both skipped. Streak: 8 days.</p></div>
+      <div class="wk"><b>Week 3</b><i style="--v:61"></i><span>61</span><p>All seven. Streak: 15 days.</p></div>
+      <div class="wk"><b>Week 4</b><i style="--v:68"></i><span>68</span><p>Forgot Saturday, walked on Sunday. Streak: 1 day.</p></div>
+    </div>
+    <p style="margin-top:18px">Look at the last line. The streak says "start again". The score says "you are a person who walks most evenings". Had the two sick days stayed empty, week 2 would have closed with a streak of 4 and a score of 41.</p>
+  </div></div></section>
+
+  <section><div class="wrap split">
+    <div>
+      <h2>Habits that are not daily, and habits you count</h2>
+      <h3>Some days, or some times a week</h3>
+      <p>Choose fixed weekdays, or a number from one to six a week. With "three times a week" the streak is counted in weeks, and it only ends when three can no longer be reached. A week that falls short because of skips is passed over.</p>
+      <h3>At least so many</h3>
+      <p>Eight glasses of water: every tap adds one. Six glasses give the score three quarters of a day, but the streak wants all eight.</p>
+      <h3>At most so many</h3>
+      <p>Two coffees or fewer: the habit is done while you stay at or under the limit. There is no half credit above it. On a day with none, tap the <b>0</b>, because an empty day counts as missed. Counted habits have no skip.</p>
+    </div>
+    <div class="ph"><img src="site/img/feat-habit-often.webp" width="560" height="1212" alt="Choosing how often: every day, some days, or three times a week" loading="lazy" decoding="async"></div>
+  </div></section>
+
+  <section><div class="wrap text">
+    <h2>What is missing, and who should look elsewhere</h2>
+    <ul class="plain">
+      <li><b>No alarm tied to a habit.</b> You can set daily reminders with your own words, but they do not know if the habit is done already.</li>
+      <li><b>No ticking from the home screen.</b> The Android widget shows your streak and takes your mood. Habits are ticked in the app.</li>
+      <li><b>Nothing monthly</b>, and no "every third day".</li>
+      <li><b>No friends, coins or levels.</b></li>
+    </ul>
+    <p style="margin-top:16px">If habits are all you want, <a href="daily-pulse-vs-loop-habit-tracker.html">Loop Habit Tracker</a> is smaller, open source and very good. If you need a game to keep going, look at <a href="daily-pulse-vs-habitica.html">Habitica</a>. Daylog makes sense when the habits should sit next to your mood, sleep and journal.</p>
+  </div></section>
+
+  <section><div class="wrap">
+    <h2>Questions people ask</h2>
+    <div class="faq">
+      <details><summary>How many habits can I add?</summary><p>There is no limit. Four are there to start with (workout, meditation, reading, healthy food), and you can rename, hide or delete them. A list you can read in one glance is easier to keep.</p></details>
+      <details><summary>I forgot to tick yesterday. Is the streak gone?</summary><p>No. Open yesterday from the date button on the Log and tick it there. Streak and score are worked out again from what is stored.</p></details>
+      <details><summary>I have not missed once. Why does it say 9 of the last 30 days?</summary><p>That line always looks at 30 days, even for a habit you added last week. The strength score is the better guide in the first month.</p></details>
+      <details><summary>Does it show whether a habit does me any good?</summary><p>It compares your mood on days with and without the habit, once there are at least 3 days of each. For the day after, it wants 4 of each. That is a comparison of your own days, not a proof.</p></details>
+      <details><summary>Can the week start on Sunday?</summary><p>Yes, in Settings ▸ Make it yours. Weekly habits, grids and reviews all follow it.</p></details>
+    </div>
+    <div class="next"><a href="workout-log.html">Log the workouts themselves</a><a href="weekly-review.html">See the week at a glance</a></div>
+  </div></section>
+
+  <div class="wrap final">
+    <img src="icons/icon-192.png" alt="" width="92" height="92" loading="lazy" decoding="async">
+    <h2>Put three habits on the list.</h2>
+    <p class="lead">Three is enough for the first month. The app is free, needs no account and works without a connection.</p>
+    <div class="cta">
+      <a class="btn btn-sun" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Dhabit-tracker-footer">Get it on Google Play</a>
+      <a class="btn btn-ghost" href="index.html">Use it in your browser</a>
+    </div>
+  </div>
+</main>
+
+<footer><div class="wrap foot">
+  <a class="brand" href="landing.html"><img src="icons/icon-192.png" alt="" width="26" height="26">Daylog</a>
+  <div class="foot-links">
+    <a href="landing.html">Overview</a>
+    <a href="guide.html">How to use</a>
+    <a href="use-cases.html">All guides</a>
+    <a href="privacy.html">Privacy policy</a>
+  </div>
+</div></footer>
+<script src="site/get.js"></script>
+</body>
+</html>

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c0e21">
+<title>To-do list, plans and projects in one offline app | Daylog</title>
+<meta name="description" content="A short to-do list that carries over, checklists for trips, and projects with hours and a deadline. How each one behaves, and what it leaves to other apps.">
+<link rel="canonical" href="https://kishore2494.github.io/daily-pulse/tasks-and-plans.html">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://kishore2494.github.io/daily-pulse/tasks-and-plans.html">
+<meta property="og:title" content="To-do list, plans and projects in one offline app | Daylog">
+<meta property="og:description" content="A short to-do list that carries over, checklists for trips, and projects with hours and a deadline. How each one behaves, and what it leaves to other apps.">
+<meta property="og:image" content="https://kishore2494.github.io/daily-pulse/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Daylog: your days, beautifully kept">
+<meta property="og:site_name" content="Daylog">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="To-do list, plans and projects in one offline app | Daylog">
+<meta name="twitter:description" content="A short to-do list that carries over, checklists for trips, and projects with hours and a deadline. How each one behaves, and what it leaves to other apps.">
+<meta name="twitter:image" content="https://kishore2494.github.io/daily-pulse/og-card.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I turn a task into a project?","acceptedAnswer":{"@type":"Answer","text":"Not with one button. Type the name again as a new project. For most tasks a plan is enough."}},{"@type":"Question","name":"Does the list work on a plane?","acceptedAnswer":{"@type":"Answer","text":"Yes, all of it. Nothing has to load, and nothing waits to be sent when you land."}},{"@type":"Question","name":"Phone and laptop: do they show the same tasks?","acceptedAnswer":{"@type":"Answer","text":"Not by themselves, since every device keeps its own data. You can move everything with a backup file. A copy through your own Google Drive that keeps devices alike is being tested and is off until you switch it on."}},{"@type":"Question","name":"How do I plan the hours of a day?","acceptedAnswer":{"@type":"Answer","text":"With Timebox, beside the focus timer. Tasks say what, blocks say when."}}]}</script>
+<link rel="preload" href="fonts/self/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/self/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family: 'Bricolage Grotesque'; font-weight: 500 800; font-display: swap; src: url('fonts/self/bricolage.woff2') format('woff2'); }
+  @font-face { font-family: 'DM Sans'; font-weight: 400 700; font-display: swap; src: url('fonts/self/dm-sans.woff2') format('woff2'); }
+  :root {
+    --ink: #0c0e21; --ink-2: #15172f; --line: rgba(255,255,255,.09); --line-2: rgba(255,255,255,.16);
+    --cream: #fff4e6; --dim: #c3bfd3; --faint: #9a96ad; --amber: #ffb36b;
+    --sun-x: linear-gradient(100deg, #ffc163, #ff8a4c 50%, #ff5a72);
+    --display: 'Bricolage Grotesque', 'DM Sans', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--ink); color: var(--cream); line-height: 1.6; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(55% 40% at 18% 12%, rgba(255,138,76,.20), transparent 70%), radial-gradient(45% 35% at 92% 8%, rgba(168,85,247,.16), transparent 70%), radial-gradient(60% 40% at 50% 110%, rgba(255,79,109,.12), transparent 70%); }
+  a { color: inherit; text-decoration: none; }
+  a:focus-visible, summary:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; border-radius: 8px; }
+  main p a, main li a, main td a { color: var(--amber); text-decoration: underline; text-underline-offset: 3px; }
+  img { display: block; max-width: 100%; height: auto; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+  .text { max-width: 720px; } .wrap.text { max-width: 1120px; } .wrap.text > * { max-width: 720px; }
+
+  header { position: sticky; top: 0; z-index: 30; background: rgba(12,14,33,.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+  .nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-height: 44px; font: 800 21px/1 var(--display); letter-spacing: -.6px; }
+  .brand img { width: 34px; height: 34px; border-radius: 9px; }
+  .links { display: flex; align-items: center; gap: 26px; font-size: 15px; color: var(--dim); font-weight: 600; }
+  .links a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; }
+  .links a:not(.btn):hover { color: var(--cream); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; font: 700 15.5px/1 'DM Sans', sans-serif; min-height: 48px; padding: 15px 22px; border-radius: 14px; transition: transform .12s, filter .15s; }
+  .btn:active { transform: scale(.97); }
+  .btn-sun { background: var(--sun-x); color: #1b0f0a; box-shadow: 0 10px 30px -8px rgba(255,120,80,.6); }
+  .btn-sun:hover { filter: brightness(1.06); }
+  .btn-ghost { background: rgba(255,255,255,.06); color: var(--cream); border: 1px solid var(--line-2); }
+  .btn-sm { padding: 11px 16px; min-height: 44px; font-size: 14px; border-radius: 12px; box-shadow: none; }
+  @media (max-width: 760px) { .links a:not(.btn) { display: none; } }
+
+  .hero { display: grid; grid-template-columns: 1.25fr .75fr; gap: 48px; align-items: center; padding-top: 64px; padding-bottom: 34px; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--amber); }
+  .eyebrow::before { content: ''; width: 22px; height: 2px; background: var(--sun-x); border-radius: 2px; }
+  h1 { font: 800 clamp(37px, 5.4vw, 62px)/1.02 var(--display); letter-spacing: -1.9px; margin: 16px 0 18px; text-wrap: balance; }
+  .sub { font-size: 19px; color: var(--dim); max-width: 560px; }
+  .cta { display: flex; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+  .fine { font-size: 15px; color: var(--faint); margin-top: 16px; }
+  .ph { width: 288px; padding: 8px; border-radius: 38px; background: #08080c; box-shadow: 0 40px 80px -20px rgba(0,0,0,.7), inset 0 0 0 1.5px rgba(255,255,255,.08); justify-self: center; margin: 0 auto; }
+  .ph img { border-radius: 31px; width: 100%; }
+
+  section { padding: 44px 0; }
+  h2 { font: 800 clamp(28px, 3.5vw, 40px)/1.08 var(--display); letter-spacing: -1.1px; margin-bottom: 16px; text-wrap: balance; }
+  h3 { color: var(--cream); font: 700 20px/1.25 var(--display); letter-spacing: -.3px; margin: 26px 0 8px; }
+  p, li, td, dd { color: var(--dim); font-size: 17px; }
+  p + p { margin-top: 14px; }
+  b, strong { color: var(--cream); }
+  ul.plain, ol.plain { padding-left: 21px; display: grid; gap: 10px; margin-top: 16px; }
+  li::marker { color: var(--amber); }
+  .split { display: grid; grid-template-columns: 1.25fr .75fr; gap: 56px; align-items: center; }
+  .split.rev > .ph { order: -1; } .split.rev { grid-template-columns: .75fr 1.25fr; }
+  .card, .sample { border: 1px solid var(--line); border-radius: 22px; padding: 24px; background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); }
+  .card h3 { margin-top: 0; } .card p, .card li { font-size: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 26px; }
+  .sample { border-color: rgba(255,179,107,.38); background: var(--ink-2); }
+  .tag { display: inline-block; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #1b0f0a; background: var(--amber); border-radius: 7px; padding: 3px 9px; margin-bottom: 14px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+  caption { text-align: left; color: var(--faint); font-size: 15px; padding-bottom: 8px; }
+  th { text-align: left; font: 700 15px/1.3 'DM Sans', sans-serif; color: var(--cream); padding: 12px 14px 12px 0; border-bottom: 1px solid var(--line-2); vertical-align: top; }
+  td { font-size: 16px; padding: 12px 14px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .next { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .next a { display: inline-flex; align-items: center; min-height: 46px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line-2); font-weight: 600; font-size: 15px; background: rgba(255,255,255,.04); }
+  .next a:hover { border-color: var(--amber); }
+
+  .faq { max-width: 760px; margin-top: 22px; display: grid; gap: 10px; }
+  .faq details { border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); }
+  .faq summary { cursor: pointer; list-style: none; position: relative; display: flex; align-items: center; min-height: 56px; padding: 14px 52px 14px 20px; font: 700 17px/1.3 var(--display); letter-spacing: -.2px; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: '+'; position: absolute; right: 20px; top: 50%; transform: translateY(-50%); color: var(--amber); font: 600 24px/1 'DM Sans', sans-serif; }
+  .faq details[open] summary::after { content: '\2013'; }
+  .faq details p { padding: 0 20px 18px; font-size: 16px; }
+
+  .final { text-align: center; padding-top: 70px; padding-bottom: 40px; }
+  .final img { width: 84px; height: 84px; border-radius: 22px; margin: 0 auto 24px; box-shadow: 0 24px 50px -10px rgba(255,120,80,.45); }
+  .final .lead { font-size: 18px; max-width: 560px; margin: 0 auto; }
+  .final .cta { justify-content: center; }
+  footer { border-top: 1px solid var(--line); padding: 34px 0; margin-top: 50px; color: var(--faint); font-size: 14px; }
+  .foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+  .foot .brand { font-size: 17px; color: var(--dim); } .foot .brand img { width: 26px; height: 26px; border-radius: 7px; }
+  .foot-links { display: flex; flex-wrap: wrap; gap: 0 22px; }
+  .foot-links a { display: inline-flex; align-items: center; min-height: 44px; }
+  .foot-links a:hover { color: var(--cream); }
+
+  @media (max-width: 880px) {
+    .hero, .split, .split.rev { grid-template-columns: 1fr; gap: 34px; }
+    .split.rev > .ph { order: 1; } .hero { padding-top: 40px; } .grid { grid-template-columns: 1fr; } .ph { width: 262px; }
+  }
+  @media (max-width: 600px) {
+    section { padding: 34px 0; } .card, .sample { padding: 20px; }
+    table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    table.stack tr { display: block; padding: 14px 0; border-bottom: 1px solid var(--line); }
+    table.stack th[scope=row], table.stack td { display: block; padding: 2px 0; border: 0; }
+    table.stack td::before { content: attr(data-l) ': '; color: var(--faint); }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
+  .which { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px 16px; margin-top: 30px; } .which figure { display: grid; gap: 18px; justify-items: center; align-content: start; } .which .ph { width: 100%; max-width: 262px; } .which figcaption h3 { margin: 0 0 6px; } .which figcaption p { font-size: 16px; } @media (max-width: 880px) { .which { grid-template-columns: 1fr; gap: 44px; } }
+  .badges { display: grid; gap: 12px; margin-top: 18px; } .badges div { display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: baseline; } .badges span { justify-self: start; font-size: 14px; font-weight: 700; padding: 4px 11px; border-radius: 999px; background: rgba(255,179,107,.16); color: var(--amber); } @media (max-width: 600px) { .badges div { grid-template-columns: 1fr; gap: 6px; } }
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="landing.html"><img src="icons/icon-192.png" alt="" width="34" height="34">Daylog</a>
+  <nav class="links" aria-label="Site">
+    <a href="habit-tracker.html">Habits</a><a href="mood-tracker.html">Mood</a><a href="journal.html">Journal</a><a href="sleep-tracker.html">Sleep</a>
+    <a class="btn btn-sun btn-sm" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Dtasks-and-plans-header">Get the app</a>
+  </nav>
+</div></header>
+
+<main>
+<div class="wrap hero" style="grid-template-columns:1fr">
+    <div class="text">
+      <span class="eyebrow">Tasks, plans, projects</span>
+      <h1>A to-do list for the bread, a plan for Lyon, a project for the book</h1>
+      <p class="sub">Put them all into one long list, and after a month you stop opening it. Daylog has three kinds of list and keeps them apart.</p>
+      <div class="cta">
+        <a class="btn btn-sun" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Dtasks-and-plans-hero">Get it on Google Play</a>
+        <a class="btn btn-ghost" href="index.html">Use it in your browser</a>
+      </div>
+    </div>
+  </div>
+
+  <section style="padding-top:10px"><div class="wrap">
+    <div class="which">
+      <figure><div class="ph"><img src="site/img/feat-tasks.webp" width="560" height="1212" alt="Task list with four open tasks, two of them marked as carried, and two done" fetchpriority="high" decoding="async"></div><figcaption><h3>Tasks: today</h3><p>Loose things that take minutes. No date, no folder. Type or say it, tick it, done.</p></figcaption></figure>
+      <figure><div class="ph"><img src="site/img/feat-plan.webp" width="560" height="1212" alt="A plan called Lyon in January with four steps, two of them ticked" loading="lazy" decoding="async"></div><figcaption><h3>Plans: one occasion</h3><p>A named checklist with a progress bar. A trip, a move, a birthday. It may sleep for weeks.</p></figcaption></figure>
+      <figure><div class="ph"><img src="site/img/feat-project.webp" width="560" height="1212" alt="A project with 33 percent done, 41 hours in total and the hours of this week" loading="lazy" decoding="async"></div><figcaption><h3>Projects: months</h3><p>An outcome, a due date, steps, milestones, notes, links and the hours you spent.</p></figcaption></figure>
+    </div>
+  </div></section>
+
+  <section><div class="wrap text">
+    <h2>What happens to a task at midnight</h2>
+    <p>Nothing dramatic. A task you did not finish is on the list again tomorrow, with the small word <b>carried</b> on it. It does not turn red and nobody counts how often it moved. If you see "carried" on the same line for a week, that is a useful hint: do it, delete it, or move it to a plan.</p>
+    <p>Finished tasks are counted for the day on which you ticked them, so your Log knows that it was a five-task Tuesday. "Clear completed" empties the lower half, has an Undo, and leaves those old counts alone.</p>
+    <p>Hold the handle to drag a task to its place. Give it a colour if you think in colours. Tap the words to change them.</p>
+  </div></section>
+
+  <section><div class="wrap split" style="align-items:start">
+    <div>
+      <h2>Projects tell you which one is in trouble</h2>
+      <p>Open the list and the worst case is on top. Each project wears one badge:</p>
+      <div class="badges">
+        <div><span>3d overdue</span><p>The due date has passed and there is work left.</p></div>
+        <div><span>Due in 2d</span><p>Three days or fewer to go.</p></div>
+        <div><span>Untouched 9d</span><p>No step ticked and no time logged for a week or more.</p></div>
+        <div><span>On track</span><p>None of the above.</p></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Percent and hours, without make-believe</h3>
+      <p>Progress is finished steps and milestones, divided by all of them. A project without steps shows no percentage at all, because zero of nothing is not zero.</p>
+      <p>Hours come only from time you logged for that project: press "Start timing this project", or assign a block on the 24-hour timeline to it. Nothing is guessed from the calendar. You see the total, this week, and a small line for the last eight weeks.</p>
+    </div>
+  </div></section>
+
+  <section><div class="wrap"><div class="sample text">
+    <span class="tag">Made-up project</span>
+    <h2>A book of short stories, seven weeks in</h2>
+    <p>Outcome: "eight stories sent to the publisher". Four steps and two milestones, due on 6 January. Story six is finished and the first draft was sent, so 2 of 6 are done: <b>33%</b>.</p>
+    <p>Logged so far: 41 h 42 min, of which 13 h 54 min this week. Two stories are still to be edited and written. If one takes about fourteen hours, that is two weeks like the last one, and the date holds. If the week shrinks to five hours, it does not, and now is the time to say so.</p>
+    <p>The app does not do this last sum for you. It gives you the two numbers you need for it.</p>
+  </div></div></section>
+
+  <section><div class="wrap text">
+    <h2>For people who sell their hours</h2>
+    <p>If you work for several clients, make one project for each and time your work into it. You see the total, the hours of the current week and the last six blocks; older ones stay on the timeline of their day. Daylog stops at that point. There is no sum per calendar month, no hourly rate and no invoice. If you bill by the minute, use a tool that was made for billing.</p>
+  </div></section>
+
+  <section><div class="wrap text">
+    <h2>Left out</h2>
+    <p>Tasks have no due date, no reminder, no repetition and no sub-tasks. Something that has to ring on Thursday at three belongs in Daylog's calendar, where an event can have an alarm. Something you do every day is a <a href="habit-tracker.html">habit</a>. And nothing here can be shared or given to a colleague.</p>
+    <p>If you manage forty dated tasks or work in a team, Todoist and similar apps are simply the better choice. Daylog suits a list that is short and yours alone, on a phone that already holds your day.</p>
+  </div></section>
+
+  <section><div class="wrap">
+    <h2>Asked about the lists</h2>
+    <div class="faq">
+      <details><summary>Can I turn a task into a project?</summary><p>Not with one button. Type the name again as a new project. For most tasks a plan is enough.</p></details>
+      <details><summary>Does the list work on a plane?</summary><p>Yes, all of it. Nothing has to load, and nothing waits to be sent when you land.</p></details>
+      <details><summary>Phone and laptop: do they show the same tasks?</summary><p>Not by themselves, since every device keeps its own data. You can move everything with a backup file. A copy through your own Google Drive that keeps devices alike is being tested and is off until you switch it on.</p></details>
+      <details><summary>How do I plan the hours of a day?</summary><p>With Timebox, beside the <a href="focus-timer.html">focus timer</a>. Tasks say what, blocks say when.</p></details>
+    </div>
+  </div></section>
+
+  <div class="wrap final">
+    <img src="icons/icon-192.png" alt="" width="92" height="92" loading="lazy" decoding="async">
+    <h2>Write down the first three.</h2>
+    <p class="lead">Tasks for today, the rest can wait in a plan. Free, private and offline.</p>
+    <div class="cta">
+      <a class="btn btn-sun" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Dtasks-and-plans-footer">Get it on Google Play</a>
+      <a class="btn btn-ghost" href="index.html">Use it in your browser</a>
+    </div>
+  </div>
+</main>
+
+<footer><div class="wrap foot">
+  <a class="brand" href="landing.html"><img src="icons/icon-192.png" alt="" width="26" height="26">Daylog</a>
+  <div class="foot-links">
+    <a href="landing.html">Overview</a>
+    <a href="guide.html">How to use</a>
+    <a href="use-cases.html">All guides</a>
+    <a href="privacy.html">Privacy policy</a>
+  </div>
+</div></footer>
+<script src="site/get.js"></script>
+</body>
+</html>
