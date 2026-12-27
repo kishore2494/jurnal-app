@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v311';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v312';   // shown in More ▸ About so you can confirm the build on each device
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
@@ -12175,7 +12175,7 @@ function renderSettings() {
       <div class="hint" style="margin-top:8px">Saving on one device shows on the others when you open the app or tap Sync now. Days, tasks, notes and other lists merge item by item, so different changes on two phones both stay; when both phones changed the same item, the newer change wins.</div>
       <details class="sync-what"><summary>Exactly what gets sent, and where</summary>
         <div class="hint">
-          <p><b>Off unless you connect it.</b> With no link pasted above, nothing ever leaves this phone.</p>
+          <p><b>Off unless you connect it.</b> With no link pasted above, nothing is sent to a Sheet.</p>
           <p><b>It goes to your own Google Sheet.</b> Daylog has no server and no account. You deploy a small script into <i>your</i> Google account and paste its link here — so your data goes to your Drive, and the person who built this app cannot see it.</p>
           <p><b>Sent:</b> your log entries, habits, tasks, notes, plans, projects, time blocks, gym log, journal, goals and awards.</p>
           <p><b>Never sent:</b> anything from Health Connect — steps, sleep, heart rate, distance, calories, workouts. Those readings stay on this phone whether sync is on or off.</p>
@@ -22498,12 +22498,12 @@ function cardFooter(g, H, line) {
     g.textAlign = 'left';
     g.fillStyle = CARD_INK; g.font = cardFont(40, 700); g.fillText(cardClip(g, 'Daylog · on Google Play', tw), tx, y + 58);
     g.fillStyle = CARD_DIM; g.font = cardFont(29, 500);
-    g.fillText(cardClip(g, line || 'Private life tracker · no account, no cloud', tw), tx, y + 104);
+    g.fillText(cardClip(g, line || 'Private life tracker · no account, no ads', tw), tx, y + 104);
     g.fillText(cardClip(g, 'Scan, or search “Daylog”', tw), tx, y + 146);
     return;
   }
   g.fillStyle = CARD_DIM; g.font = cardFont(30, 500); g.textAlign = 'center';
-  g.fillText(line || 'Private life tracker · no account, no cloud', CARD_W / 2, H - 86);
+  g.fillText(line || 'Private life tracker · no account, no ads', CARD_W / 2, H - 86);
   g.textAlign = 'left';
 }
 
@@ -22631,7 +22631,7 @@ function drawInvite(g, H, q) {
     g.fillText('Search “Daylog” on Google Play', CARD_W / 2, qy + 160);
   }
   g.fillStyle = CARD_DIM; g.font = cardFont(30, 500); g.textAlign = 'center';
-  g.fillText('No account · no ads · nothing uploaded', CARD_W / 2, H - 86);
+  g.fillText('No account · no ads · works offline', CARD_W / 2, H - 86);
   g.textAlign = 'left';
 }
 
@@ -23019,7 +23019,7 @@ function shareSheetRender() {
     ${cardState.hint ? `<div class="ss-hint">${escapeHtml(cardState.hint)}</div>` : ''}
     <div class="hint ss-note">${cardState.kind === 'invite' ? 'The card and the link say nothing about your entries.'
       : cardState.kind === 'photos' ? '<b>This card shows your own photos.</b> Look through it before you share it.'
-      : 'Only the picture is shared. Your entries never leave the phone.'}</div>
+      : 'Only the picture is shared, never your entries.'}</div>
   </div>`;
 }
 
@@ -24923,8 +24923,8 @@ function mnRenderEmpty(el) {
   el.innerHTML = `<div class="card">
     <h2 class="h2-icon">${hicon('wallet')}<span>Money</span></h2>
     <div class="empty" style="text-align:left;padding:14px 4px">
-      <p><b>Track what you own, what you owe, and where it goes</b> — on this phone only, like
-      everything else here. No bank login, nothing uploaded.</p>
+      <p><b>Track what you own, what you owe, and where it goes</b> — on this phone, like
+      everything else here. No bank login, no Daylog server.</p>
       <p>Add an account to start. A bank account and cash is enough; you can add a credit card,
       investments, property or a loan later.</p>
       <p style="color:var(--text-dim)">Because your spending sits next to your mood, sleep and
@@ -28058,7 +28058,7 @@ function renderOnboard() {
     <div class="ob-emoji">🔥</div>
     <h1>Daylog</h1>
     <p class="ob-lead">Your whole life in one private tracker.</p>
-    <div class="ob-privacy">🔒 <b>No account. No sign-up. No cloud.</b><br>Mood, habits, your day hour by hour, journal and plans, all kept on this phone.</div>
+    <div class="ob-privacy">🔒 <b>No account. No sign-up. No Daylog server.</b><br>Mood, habits, your day hour by hour, journal and plans, all kept on this phone.</div>
     <div class="ob-points">
       <div>📦 <b>One thing to know</b> — because it lives only on this phone, ${window.Capacitor ? 'uninstalling the app' : 'clearing the browser’s data'} erases it. Export a backup now and then (Settings ▸ Backup).</div>
     </div>

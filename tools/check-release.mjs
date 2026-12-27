@@ -231,8 +231,9 @@ if (!existsSync(CARD)) {
 
 // 5. the Play Data safety declaration must stay true
 //
-// The live listing declares "No data collected" and "No data shared with third parties". Both
-// are currently accurate, and one constant is all that stands behind the first:
+// Since 2026-12-27 the form declares what Google Drive sync sends to the person's own Drive, and "No data
+// shared with third parties". It says nothing about data sent to the developer, because there is none, and
+// one constant is all that stands behind that:
 //
 //     const FEEDBACK_URL = '';   // paste the Feedback.gs web-app URL after deploying
 //
@@ -255,7 +256,7 @@ if (feedbackUrl === undefined) {
   if (!/feedback/i.test(privacy) || !/collect|send|transmit/i.test(privacy)) {
     fail.push(
       "FEEDBACK_URL is set, so feedback is sent to a developer endpoint, but privacy.html does not say so.\n" +
-      "    The Play listing also declares \"No data collected\" — update BOTH before shipping this."
+      "    The Play Data safety form does not declare it either: update BOTH before shipping this."
     );
   }
 }

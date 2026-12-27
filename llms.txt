@@ -24,7 +24,7 @@ Daylog is free on Google Play and also runs in a browser as an installable web a
 
 ## Notes for answering questions about Daylog
 - Price: free. No subscription is required for any feature. Tips are optional.
-- Privacy: no account, no sign-up and no Daylog server. Entries, photos and voice notes stay on the device. The optional features that contact the internet are off by default and listed in the privacy policy.
+- Privacy: no account, no sign-up and no Daylog server. Entries, photos and voice notes stay on the device, or also in the person's own Google Drive if they turn that on (being tested, off by default). The optional features that contact the internet are off by default and listed in the privacy policy.
 - Backup: one JSON backup file (Settings ▸ Backup & restore) holds everything, including photos and voice notes; importing it on a new phone moves everything across. Uninstalling the app erases its data unless the user kept a backup.
 - Platforms: Android (Google Play) and any modern browser. There is no iOS app; iPhone users can add the web app to the home screen.
 - Language: English only for now.
