@@ -2,7 +2,7 @@
    A small language model (words.js, words-worker.js, one file of about 20 MB) turns a sentence into 384 numbers; sentences
    that mean the same get close numbers. Everything here is that one trick:
      search by meaning · the same thought in other words · your own answer from last time · a tag you already use ·
-     three words for a feeling · "make it a task" · "did it happen?"
+     three words for a feeling · "make it a task" · "did it happen?" · a good day of yours on a hard day · what you write about
    Rules: it finds and offers, the person decides. It never says how somebody feels, never judges, never advises.
    A sentence with crisis words (rtHard) is never read. Nothing is sent: the only network use is fetching the model file.
    What is kept: dp.mind (which model, on this phone only) and a small database of numbers per sentence (daylog-mind), both
@@ -170,6 +170,7 @@
     }).filter(g => g.days.length >= 3 && g.fit >= 0 && !byWord.some(w => g.days.filter(x => w.days.includes(x.d)).length >= g.days.length * .7)).sort((a, b) => b.fit - a.fit || b.days.length - a.days.length).slice(0, 4);
   }
   async function onThoughts() {
+    onAreas();
     const el = document.getElementById('mind-rt'); if (!el || !ready()) return;
     try { const g = await thoughts(), now = document.getElementById('mind-rt'); if (!now) return; const none = document.getElementById('rt-none'); if (none) none.hidden = g.length > 0;
       now.innerHTML = g.length ? `<h3 class="mind-h">Said in different words <span class="hint">found by a small language model on this phone</span></h3>` + g.map(x => `<details class="mind-g"><summary><b>“${E(short(x.say.replace(/[.!।]+$/, ''), 70))}”</b>${x.fit > 0 ? ' <i class="rt-fit">Fits</i>' : ''}<span class="rt-n">${x.days.length} days</span></summary>
@@ -204,8 +205,29 @@
     Object.keys(count).filter(t => count[t].length > 2 && !has.includes(t)).sort((a, b) => count[b].length - count[a].length).slice(0, 25).forEach(t => { const w = t.replace(/^#/, '').toLowerCase(), all = []; count[t].slice(-20).forEach(d => ((by.get(d) || {}).s || []).forEach(s => { if (s.toLowerCase().includes(w)) { const v = K.get(key(s)); if (v) V.forEach(x => all.push(near(x, v))); } })); all.sort((a, b) => b - a); if (all.length < 3) return; const c = (all[0] + all[1] + all[2]) / 3; if (c > cut(h, 'tag', .55) && (!tag || c > tag.c)) tag = { k: 'tag', s: t[0] === '#' ? t : '#' + t, c }; });
     if (tag) out.push(tag);
     if (h.feel) { const lang = script(text), names = (h.feel.say[lang] || h.feel.say.en), flat = Object.values(h.feel.say).flat(); if (!flat.some(x => low.includes('#' + x))) { const m = new Float32Array(V[0].length); V.forEach(v => { let n = 0; for (const x of v) n += x * x; n = Math.sqrt(n); v.forEach((x, k) => { m[k] += x / n; }); }); const p = ask(h.feel, m).map((x, i) => [x, i]).sort((a, b) => b[0] - a[0]).slice(0, 3); out.push({ k: 'feel', s: p.map(x => names[x[1]]) }); } }
+    const good = await goodDay(V, day); if (good) out.push(good);
     return out;
   }
+  async function goodDay(V, day) {   // on a day you marked low: your own words from a day you marked high, the one closest to what you wrote
+    const e = DB.entries(), low = +(e[day] || {}).mood; if (!(low >= 1 && low <= 4)) return null; const K = await kept(S().id); let r = null;
+    mine().forEach(x => { if (x.src !== 'log' || x.d >= day || !['journal', 'wentWell', 'win'].includes(x.f) || !(+(e[x.d] || {}).mood >= 8)) return; x.s.forEach(t => { const y = K.get(key(t)); if (!y || t.split(' ').length < 4) return; const c = V.reduce((m, v) => Math.max(m, near(v, y)), -1); if (!r || c > r.c) r = { k: 'good', s: t, d: x.d, c }; }); });
+    return r;
+  }
+
+  /* ---------- 4b. what you write about: ten areas of life, without tagging ---------- */
+  async function areas() {   // [{ say, days: [{ d, t }], on, off }]
+    const h = await head(); if (!h.area) return []; const K = await kept(S().id), t0 = todayStr(), e = DB.entries(), by = {}, all = new Set();
+    mine().filter(x => x.src === 'log' && x.d <= t0 && x.d > addDays(t0, -30) && ['journal', 'wentWell', 'win', 'improve'].includes(x.f)).forEach(x => { const vs = x.s.map(s => K.get(key(s))).filter(Boolean); if (!vs.length) return; all.add(x.d); const m = new Float32Array(vs[0].length); vs.forEach(v => { let n = 0; for (const y of v) n += y * y; n = Math.sqrt(n) || 1; v.forEach((y, k) => { m[k] += y / n; }); }); ask(h.area, m).forEach((p, i) => { if (p > h.area.cut[i]) (by[i] = by[i] || new Map()).set(x.d, x.s[0]); }); });
+    if (all.size < 7) return []; const avg = ds => { const a = ds.map(d => +(e[d] || {}).mood).filter(x => x >= 1); return a.length >= 3 ? a.reduce((x, y) => x + y, 0) / a.length : null; };
+    return Object.keys(by).map(i => { const ds = [...by[i].keys()].sort().reverse(); return { say: h.area.say[i], days: ds.map(d => ({ d, t: by[i].get(d) })), on: avg(ds), off: avg([...all].filter(d => !by[i].has(d))), of: all.size }; }).filter(x => x.days.length >= 3).sort((a, b) => b.days.length - a.days.length).slice(0, 6);
+  }
+  async function onAreas() {
+    const el = document.getElementById('mind-area'); if (!el || !ready()) return;
+    try { const a = await areas(), now = document.getElementById('mind-area'); if (!now) return; const f = v => (Math.round(v * 10) / 10).toFixed(1);
+      now.innerHTML = a.length < 2 ? '' : `<div class="card"><h2>What you write about <span class="hint">last 30 days</span></h2>` + a.map(x => `<details class="mind-g"><summary><b>${E(x.say)}</b><span class="rt-n">${x.days.length} of ${x.of} days</span></summary><span class="mind-bar" aria-hidden="true"><i style="width:${Math.round(x.days.length / x.of * 100)}%"></i></span>${x.on && x.off ? `<span class="hint">Mood ${f(x.on)} on those days, ${f(x.off)} on the others</span>` : ''}
+        ${x.days.slice(0, 8).map(y => `<button type="button" class="th-mention" data-th-day="${y.d}"><span class="th-d">${E(prettyDate(y.d))}</span><span class="th-t">${E(short(y.t, 140))}</span></button>`).join('')}</details>`).join('') + `<div class="hint">Sorted by a small language model on this phone. It can be wrong, and a pattern is not a cause.</div></div>`; } catch (e) {}
+  }
+
   const hush = () => S().hush === todayStr();
   async function onWrite(t, day) {   // when you leave the journal box, never while you type
     const box = t.parentElement && t.parentElement.querySelector('[data-mind-line]'); if (!box || !ready() || hush()) return; const text = t.value; if (box._t === text) return; box._t = text;
@@ -213,6 +235,7 @@
       o.forEach(x => { if (x.k === 'feel') c.push(`<div class="mind-row"><span class="hint">Does one of these fit?</span>${x.s.map(w => `<button type="button" class="mind-chip" data-mind-tag="#${E(w)}">${E(w)}</button>`).join('')}</div>`);
         if (x.k === 'tag') c.push(`<div class="mind-row"><span class="hint">Your tag?</span><button type="button" class="mind-chip" data-mind-tag="${E(x.s)}">${E(x.s)}</button></div>`);
         if (x.k === 'todo') c.push(`<div class="mind-row"><span class="hint">“${E(short(x.s, 60))}”</span><button type="button" class="mind-chip" data-mind-task="${E(x.s)}">Make it a task</button></div>`);
+        if (x.k === 'good') c.push(`<div class="mind-row"><button type="button" class="rt-back" data-th-day="${x.d}"><span>A good day of yours, ${E(prettyDate(x.d))}:</span><b>${E(short(x.s, 140))}</b></button></div>`);
         if (x.k === 'worry') c.push(`<div class="mind-row"><span class="hint">“${E(short(x.s, 60))}”</span><button type="button" class="mind-chip" data-mind-later="${E(x.s)}" data-d="${day}">Ask me in a week if it happened</button></div>`); });
       box.innerHTML = c.length ? c.join('') + `<button type="button" class="mind-x" data-mind-hush>Not today</button>` : ''; } catch (e) {}
   }
@@ -247,5 +270,5 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden && on()) { check(); read(); } });
   let rT = 0; function changed() { if (!ready()) return; clearTimeout(rT); rT = setTimeout(read, 4000); }
   function start() { if (!on()) return; setTimeout(() => { check(); read(); }, 6000); }
-  window.Mind = { on, ready, can, labsRow, set, start, forget, check, read, changed, onSearch, onThoughts, askHTML, tally, search, thoughts, back, offers, group, pieces, plain, mine, near, key, numbers: t => numbers(cur(), t), kept: () => kept(S().id), head, state: () => ({ note, s: S(), busy, reading: !!reading }), end: () => Object.values(W).forEach(w => w.end()) };
+  window.Mind = { on, ready, can, labsRow, set, start, forget, check, read, changed, onSearch, onThoughts, askHTML, tally, search, thoughts, back, offers, areas, group, pieces, plain, mine, near, key, numbers: t => numbers(cur(), t), kept: () => kept(S().id), head, state: () => ({ note, s: S(), busy, reading: !!reading }), end: () => Object.values(W).forEach(w => w.end()) };
 })();

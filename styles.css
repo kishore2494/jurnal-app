@@ -5866,3 +5866,5 @@ button.nv-day:active i { transform: scale(.82); }
 .mind-x { margin-top: 10px; padding: 8px 0; background: none; border: 0; color: var(--text-dim); font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 .mind-ask b { display: block; margin-top: 4px; font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }
 .mind-tally { margin-top: 12px; }
+.mind-bar { display: block; height: 6px; margin: 6px 0; border-radius: 3px; background: var(--bg-card-2); overflow: hidden; }
+.mind-bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }

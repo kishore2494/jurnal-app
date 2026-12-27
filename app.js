@@ -16480,7 +16480,7 @@ function lensHTML() {
   const today = todayStr(), ents = DB.entries(), habits = (habitCfg() || []).filter(h => h && h.key && !h.hidden);
   const hs = healthStore(), apps = stStore(), defs = lensExtraDefs();
   const days = lensAddExtra(lensDays(ents, hs, apps, habits.map(h => h.key), today, 365), ents, hs, apps, lensExtStores(today, 365), defs, today, 365);
-  const parts = [lensWeekHeat(days), lensShift(days, today), lensChance(days, defs), lensHabitMap(days, ents, habits), lensRidge(days), rtHTML(ents, today), lensTimeTree(today), lensScreenTree(apps, today), lensAll(days, defs, today)].filter(Boolean);
+  const parts = [lensWeekHeat(days), lensShift(days, today), lensChance(days, defs), lensHabitMap(days, ents, habits), lensRidge(days), rtHTML(ents, today), window.Mind && Mind.ready() ? '<div id="mind-area"></div>' : '', lensTimeTree(today), lensScreenTree(apps, today), lensAll(days, defs, today)].filter(Boolean);
   return `<div class="lens-intro hint">New angles on everything you log, your phone counts and your band measures. Only you, against yourself.</div>
     ${parts.join('') || '<div class="card"><div class="empty">Log a couple of weeks and these charts fill in: your week, what changed this month, what gives you a good day, your habits and the shape of your mood.</div></div>'}`;
 }

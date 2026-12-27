@@ -37,7 +37,7 @@ const CORES = ['AGFzbQEAAAABCgFgBn9/f39/fwADAwIAAAUDAQAABxQDAm0yAAECbTQAAAZtZW1v
       mul(XI, n, d, w.at, o, y * 4); const s = w.s; for (let i = 0; i < n; i++) { const a = y + i * o, q = sx[i]; for (let j = 0; j < o; j++) f32[a + j] = i32[a + j] * q * s[j]; }
     }
     const L = h.layers.map((l, i) => ({ far: l === 'full_attention', qkv: wide(i + '.qkv', 3 * D, D), wo: wide(i + '.wo', D, D), wi: wide(i + '.wi', 2 * F, D), mo: wide(i + '.mo', D, F), an: i ? Float32Array.from(part(i + '.an', Float32Array)) : null, mn: Float32Array.from(part(i + '.mn', Float32Array)) }));
-    const tab = part('tab', Int8Array), tabS = part('tab.s', Float32Array), en = part('en', Float32Array), fn = part('fn', Float32Array);
+    const four = h.tab === 4, tab = part('tab', four ? Uint8Array : Int8Array), tabS = part('tab.s', Float32Array), en = part('en', Float32Array), fn = part('fn', Float32Array);
     at = Math.ceil(at / 16) * 4; const scale = new Float32Array(MAX), X = at, N = X + MAX * D, Q = N + MAX * D, O = Q + MAX * 3 * D, G = O + MAX * D; // floats; G holds 2F, then F
     const G2 = G + MAX * 2 * F, XI = (G2 + MAX * F) * 4, near = h.window || 64;
     const cos = [], sin = [];
@@ -46,7 +46,9 @@ const CORES = ['AGFzbQEAAAABCgFgBn9/f39/fwADAwIAAAUDAQAABxQDAm0yAAECbTQAAAZtZW1v
     const att = new Float32Array(MAX);
     function run(ids) {
       const n = ids.length;
-      for (let i = 0; i < n; i++) { const r = ids[i] * D, s = tabS[ids[i]]; for (let k = 0; k < D; k++) f32[X + i * D + k] = tab[r + k] * s; }
+      for (let i = 0; i < n; i++) { const s = tabS[ids[i]], o = X + i * D;
+        if (four) { const r = ids[i] * D / 2; for (let k = 0; k < D; k += 2) { const b = tab[r + k / 2]; f32[o + k] = ((b << 28) >> 28) * s; f32[o + k + 1] = ((b << 24) >> 28) * s; } }   // two numbers of 4 bits in a byte
+        else { const r = ids[i] * D; for (let k = 0; k < D; k++) f32[o + k] = tab[r + k] * s; } }
       norm(X, X, n, en);
       for (const l of L) {
         if (l.an) norm(X, N, n, l.an); else f32.copyWithin(N, X, X + n * D);
