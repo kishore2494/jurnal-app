@@ -38,8 +38,12 @@
   const patch = o => { const s = Object.assign(S(), o); safeSet(KEY, JSON.stringify(s)); return s; };
   const client = () => localStorage.getItem('dp.driveClient') || CLIENT;
   const native = () => { try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; } };
-  const plugin = () => native() && window.Capacitor.Plugins && window.Capacitor.Plugins.DriveAuth || null;   // build 134 and later: Google's own Android sign-in
-  const can = () => !!client() && (!native() || !!plugin());
+  // Daylog for Windows and Mac (desktop/): Google refuses its sign-in page in a program's window, so the program does it through the normal browser
+  const desk = () => window.DaylogDesktop && window.DaylogDesktop.signIn !== undefined ? window.DaylogDesktop : null;
+  const plugin = () => native() ? window.Capacitor.Plugins && window.Capacitor.Plugins.DriveAuth || null   // build 134 and later: Google's own Android sign-in
+    : desk() && desk().signIn ? desk() : null;
+  const app = () => native() || !!desk();
+  const can = () => !!client() && (!app() || !!plugin());
   const labs = () => localStorage.getItem('dp.labsDrive') === '1';
   const on = () => !!S().on;
   const offered = () => on() || (can() && labs());
@@ -312,6 +316,7 @@
   }
   async function ask() {
     const p = plugin();
+    if (p && !native()) toast('Your browser is open. Choose your Google account there, then come back here.');
     if (p) { const r = await p.token({ interactive: true, account: on() ? S().email || '' : '' }).catch(e => { throw told(e, 'signin'); }); keepToken(r.token, r.expiresIn); return; }
     await gis();
     await new Promise((res, rej) => {
@@ -564,7 +569,7 @@
   function start() {
     copyTidy();
     if (!on()) return;
-    if (!native()) gis().catch(() => {});
+    if (!app()) gis().catch(() => {});
     if (DM()) DM().prepare().catch(() => {});   // what is only in Drive shows at once, signed in or not
     setTimeout(() => run(), 1200);
   }
@@ -581,7 +586,7 @@
   function deviceName() {
     const u = navigator.userAgent || '', b = /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\//.test(u) ? 'Firefox' : /Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser';
     const o = /Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iPhone' : /Windows/.test(u) ? 'Windows' : /Macintosh/.test(u) ? 'Mac' : /CrOS/.test(u) ? 'Chromebook' : /Linux|X11/.test(u) ? 'Linux' : 'device';
-    return native() ? 'Daylog app, ' + o : b + ' on ' + o;
+    return app() ? 'Daylog app, ' + o : b + ' on ' + o;
   }
   /* ---------- kept copies: what was here just before a restore, or before connecting ----------
      Everything a backup file holds (photos and videos stay out: neither of the two removes any), kept on this device for 30 days, so a person
@@ -666,7 +671,7 @@
     return r;
   }
   /* Only this device forgets. The pass is not taken back at Google: that would sign out every other device too. */
-  function disconnect() { const s = S(); if (s.pulled && s.root && !_wiped && s.up === setupHash()) safeSet('dp.driveWas', JSON.stringify({ root: s.root, h: setupHash(), has: hasOf(s.has, s.dev), ed: edOf(s.ed) })); clearTimeout(timer); timer = null; localStorage.removeItem(KEY); if (window.Devices) Devices.forget(); dropToken(); sheetFile = null; if (DM()) DM().off(); paint(); }
+  function disconnect() { const s = S(); if (s.pulled && s.root && !_wiped && s.up === setupHash()) safeSet('dp.driveWas', JSON.stringify({ root: s.root, h: setupHash(), has: hasOf(s.has, s.dev), ed: edOf(s.ed) })); clearTimeout(timer); timer = null; localStorage.removeItem(KEY); if (window.Devices) Devices.forget(); dropToken(); if (desk() && desk().forget) desk().forget(); sheetFile = null; if (DM()) DM().off(); paint(); }
   /* After a restore from a backup file the copy here is older than what was merged: read everything again. */
   function reread() { if (on()) { patch({ seen: {}, pulled: false }); changed(); } }
   async function erase() {
@@ -678,10 +683,10 @@
   /* ---------- words and screens ---------- */
   const thing = () => window.Desk && Desk._t.isComputer(navigator.userAgent) ? 'computer' : 'phone';
   function msg(why) {
-    return ({ tap: native() ? 'Google asks you to allow Daylog again. Tap Sync now.' : 'Google wants a tap to sign you in again. Tap Sync now.', offline: 'No connection to Google. Daylog syncs when you are online again.', full: 'Storage is full here, so not everything could be saved. Free up space, then sync again.',
+    return ({ tap: app() ? 'Google asks you to allow Daylog again. Tap Sync now.' : 'Google wants a tap to sign you in again. Tap Sync now.', offline: 'No connection to Google. Daylog syncs when you are online again.', full: 'Storage is full here, so not everything could be saved. Free up space, then sync again.',
       driveFull: 'Your Google Drive is full. Free up space there, then sync again.', closed: 'The Google window was closed, so nothing changed.', blocked: 'Your browser blocked the Google window. Allow pop-ups for this page and try again.',
       denied: 'Daylog did not get permission, so nothing was connected.', refused: 'Google refused the request. Disconnect, then connect again.', signin: 'Google could not sign you in. Try again in a minute.',
-      account: 'That Google account is not on this phone any more. Add it again in the phone’s settings, or disconnect here and choose another one.', setup: 'Google does not know this version of Daylog yet. Update Daylog from Google Play, then try again.',
+      account: 'That Google account is not on this phone any more. Add it again in the phone’s settings, or disconnect here and choose another one.', setup: 'Google does not know this version of Daylog yet. Update Daylog, then try again.',
       noplay: 'This needs Google Play services, which this phone does not have or has switched off.',
       newer: 'Another device has a newer Daylog. Reload this one to update it.', old: 'This browser is too old to read the synced copy. Update it.', no: 'Nothing changed.' })[why] || 'The sync did not work this time. Daylog will try again.';
   }
@@ -696,7 +701,7 @@
   }
   function cardHTML() {
     const s = S(), st = state();
-    if (!s.on) { if (can() && !native()) gis().catch(() => {}); }
+    if (!s.on) { if (can() && !app()) gis().catch(() => {}); }
     const what = `<details class="sync-what"><summary>Exactly what gets sent, and where</summary><div class="hint">
         <p><b>It goes to your own Google Drive.</b> Daylog has no server and no account, and the person who built it cannot see your files.</p>
         <p><b>Daylog can only see the files it made.</b> Not your documents, not your photos, nothing else in the Drive.</p>
@@ -709,7 +714,7 @@
     const tap = st === 'tap';
     return `<div class="card" id="drv-card"><h2>Google Drive <span class="hint">${tap ? 'needs a tap' : 'connected ●'}</span></h2>
       <p class="hint" style="margin-bottom:4px">${s.email ? `<b>${escapeHtml(s.email)}</b><br>` : ''}<span id="drv-line" role="status">${escapeHtml(line())}</span></p>
-      ${tap ? `<p class="hint" style="margin-bottom:4px">${native() ? 'Google asks you to allow Daylog again. This happens when its permission was taken away in your Google account.' : 'Google signs a browser out of Drive after about an hour.'} Everything you log meanwhile is kept on this phone and goes up with the next tap.</p>` : ''}
+      ${tap ? `<p class="hint" style="margin-bottom:4px">${app() ? 'Google asks you to allow Daylog again. This happens when its permission was taken away in your Google account.' : 'Google signs a browser out of Drive after about an hour.'} Everything you log meanwhile is kept on this ${thing()} and goes up with the next tap.</p>` : ''}
       <div class="btn-row" style="margin-top:9px"><button class="btn btn-primary btn-sm" id="drv-sync"${st === 'busy' ? ' disabled' : ''}>⟳ Sync now</button>
         ${s.sheet ? `<a class="btn btn-ghost btn-sm" style="text-decoration:none" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/${encodeURIComponent(s.sheet)}">Open the Sheet</a>` : ''}
         ${s.root ? `<a class="btn btn-ghost btn-sm" style="text-decoration:none" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/${encodeURIComponent(s.root)}">Open the folder</a>` : ''}</div>

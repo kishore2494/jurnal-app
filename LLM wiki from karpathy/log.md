@@ -1,3 +1,7 @@
+## 2026-12-27 — Windows and Mac programs can sign in to Google Drive (built, nothing published)
+
+- `desktop/mac/Daylog.swift`, `desktop/win/Daylog.cs` (class `Google`), `desktop/bridge.js` (`token`, `forget`, `signIn`), `drive.js` (`desk()`, `app()`). devices-plan.md ▸ Built. Tests: `desktop/test/google.py`, `signin.js`.
+
 ## 2026-12-27 — Recurring thoughts: around it, Fits / Not me, What helped (built, NOT deployed)
 
 - Kishore: "yes for both": build steps 1–3 of recurring-thoughts-plan.md, and make the "Desktop app" Google sign-in ID.

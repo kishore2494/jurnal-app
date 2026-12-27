@@ -6,6 +6,8 @@ rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 for a in arm64 x86_64; do swiftc -O -swift-version 5 -target $a-apple-macos13.0 -o "$T/$a" Daylog.swift & done; wait
 lipo -create "$T/arm64" "$T/x86_64" -output "$APP/Contents/MacOS/Daylog"
 cp ../bridge.js "$APP/Contents/Resources/"
+# Google sign-in: id and key of the "Daylog desktop" client, never in the repo. Without the file the program is built without sign-in.
+G="${GOOGLE_CLIENT:-$HOME/.config/daylog/google-desktop-client.json}"; if [ -f "$G" ]; then cp "$G" "$APP/Contents/Resources/google.json"; chmod 644 "$APP/Contents/Resources/google.json"; else echo "no Google client file: built without Drive sign-in"; fi
 mkdir "$T/i.iconset"; for s in 16 32 128 256 512; do sips -z $s $s ../../icons/icon-512.png --out "$T/i.iconset/icon_${s}x$s.png" >/dev/null; d=$((s*2)); [ $d -le 512 ] && sips -z $d $d ../../icons/icon-512.png --out "$T/i.iconset/icon_${s}x$s@2x.png" >/dev/null; done; iconutil -c icns "$T/i.iconset" -o "$APP/Contents/Resources/Daylog.icns"
 cat > "$APP/Contents/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict>

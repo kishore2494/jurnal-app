@@ -9,11 +9,15 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Net.Sockets;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -119,13 +123,71 @@ class Watcher {
   public object Record(string k) { if (!Regex.IsMatch(k ?? "", @"^\d{4}-\d\d-\d\d\z")) return null; Day d; if (Counter.Days.TryGetValue(k, out d)) return Json.Of(d, k); var t = Read(k); return t == null ? null : Json.Parse(t); }
 }
 
+// ---- Google sign-in, for Drive ----
+// Google refuses its sign-in page inside a program's window. So it opens in the normal browser, which then comes back to this computer on 127.0.0.1
+// (developers.google.com/identity/protocols/oauth2/native-app). The page gets only the one-hour pass; what renews it is kept locked to this Windows user (DPAPI).
+// google.json (id and key of the "Daylog desktop" client) is put in by build.ps1. Without it there is no sign-in and the page says so.
+class Google {
+  const string Scope = "https://www.googleapis.com/auth/drive.file"; readonly string id, key, fake, file; int turn; TcpListener door; TaskCompletionSource<Dictionary<string, object>> open;
+  Google(string id, string key, string fake, string file) { this.id = id; this.key = key; this.fake = fake; this.file = file; }
+  public static Google Make(string data) {
+    string file = Path.Combine(data, "google.bin"), fake = Program.Arg("--data") == null ? null : Program.Arg("--google"); if (fake != null) return new Google("test-id", "test-key", fake, file);
+    var o = Json.Parse(Program.Resource("google.json") ?? ""); return o == null || !o.ContainsKey("client_id") || !o.ContainsKey("client_secret") ? null : new Google((string)o["client_id"], (string)o["client_secret"], null, file);
+  }
+  string Kept {
+    get { try { return Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(file), null, DataProtectionScope.CurrentUser)); } catch { return null; } }
+    set { try { if (value == null) File.Delete(file); else File.WriteAllBytes(file, ProtectedData.Protect(Encoding.UTF8.GetBytes(value), null, DataProtectionScope.CurrentUser)); } catch { } }
+  }
+  public void Forget() { Kept = null; }
+  static Dictionary<string, object> No(string code, string why = "") { return new Dictionary<string, object> { { "code", code }, { "why", why } }; }
+  static string Form(Dictionary<string, string> o) { return String.Join("&", o.Select(p => p.Key + "=" + Uri.EscapeDataString(p.Value))); }
+  static string Url64(byte[] b) { return Convert.ToBase64String(b).Replace('+', '-').Replace('/', '_').TrimEnd('='); }
+  static string Secret() { var b = new byte[32]; using (var r = RandomNumberGenerator.Create()) r.GetBytes(b); return Url64(b); }
+  public async Task<Dictionary<string, object>> Token(bool interactive, string account, Action back) {
+    if (!interactive) { string k = Kept; return k == null ? No("tap") : await Ask(new Dictionary<string, string> { { "grant_type", "refresh_token" }, { "refresh_token", k } }); }
+    if (open != null) open.TrySetResult(No("closed")); if (door != null) try { door.Stop(); } catch { }   // a second try ends the first
+    int mine = ++turn; var end = open = new TaskCompletionSource<Dictionary<string, object>>(); string state = Secret(), proof = Secret(), hash; using (var s = SHA256.Create()) hash = Url64(s.ComputeHash(Encoding.ASCII.GetBytes(proof)));
+    TcpListener l; try { l = door = new TcpListener(IPAddress.Loopback, 0); l.Start(); } catch (Exception e) { return No("signin", e.Message); }   // only this computer can knock
+    string to = "http://127.0.0.1:" + ((IPEndPoint)l.LocalEndpoint).Port; var q = new Dictionary<string, string> { { "client_id", id }, { "redirect_uri", to }, { "response_type", "code" }, { "scope", Scope }, { "state", state }, { "code_challenge", hash }, { "code_challenge_method", "S256" }, { "access_type", "offline" }, { "prompt", account == "" ? "select_account consent" : "consent" } };
+    if (account != "") q["login_hint"] = account; string u = (fake != null ? fake + "/auth" : "https://accounts.google.com/o/oauth2/v2/auth") + "?" + Form(q);
+    if (fake != null) { var w = new WebClient { Proxy = null }; w.DownloadStringCompleted += (s, e) => { var x = e.Error; }; w.DownloadStringAsync(new Uri(u)); } else if (Program.Arg("--data") != null) File.WriteAllText(Path.Combine(Path.GetDirectoryName(file), "open.txt"), u);   // a test never opens the person's browser
+    else try { Process.Start(u); } catch (Exception e) { l.Stop(); return No("signin", e.Message); }
+    var _ = Listen(l, end, mine, state, proof, to, back); var late = Task.Delay(300000);   // nobody came back from the browser
+    var r = await Task.WhenAny(end.Task, late) == late ? No("closed") : end.Task.Result; try { l.Stop(); } catch { } return r;
+  }
+  async Task Listen(TcpListener l, TaskCompletionSource<Dictionary<string, object>> end, int mine, string state, string proof, string to, Action back) {
+    try {
+      while (mine == turn && !end.Task.IsCompleted) {
+        using (var c = await l.AcceptTcpClientAsync()) try {
+          var s = c.GetStream(); var b = new byte[16384]; var read = s.ReadAsync(b, 0, b.Length); if (await Task.WhenAny(read, Task.Delay(5000)) != read) continue; var line = Encoding.ASCII.GetString(b, 0, read.Result).Split(new[] { "\r\n" }, StringSplitOptions.None)[0].Split(' ');
+          var got = new Dictionary<string, string>(); int i = line.Length > 1 && line[0] == "GET" ? line[1].IndexOf('?') : -1; if (i >= 0) foreach (var p in line[1].Substring(i + 1).Split('&')) { int e = p.IndexOf('='); if (e > 0) got[p.Substring(0, e)] = Uri.UnescapeDataString(p.Substring(e + 1).Replace('+', ' ')); }
+          bool ours = got.ContainsKey("state") && got["state"] == state && mine == turn;   // anything else on this port is not Google's answer
+          string page = "<!doctype html><meta charset=utf-8><title>Daylog</title><body style='font:17px Segoe UI,sans-serif;background:#0c0e21;color:#fff4e6;display:grid;place-items:center;height:90vh;text-align:center'><div><h2>Go back to Daylog</h2><p>You can close this tab.</p></div>";
+          var a = Encoding.UTF8.GetBytes(ours ? "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nContent-Length: " + page.Length + "\r\nConnection: close\r\n\r\n" + page : "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"); await s.WriteAsync(a, 0, a.Length);
+          if (!ours) continue; back(); if (!got.ContainsKey("code")) { string why = got.ContainsKey("error") ? got["error"] : ""; end.TrySetResult(No(why == "access_denied" ? "denied" : "signin", why)); return; }
+          end.TrySetResult(await Ask(new Dictionary<string, string> { { "grant_type", "authorization_code" }, { "code", got["code"] }, { "code_verifier", proof }, { "redirect_uri", to } })); return;
+        } catch (IOException) { }
+      }
+    } catch (ObjectDisposedException) { } catch (SocketException) { } catch (Exception e) { end.TrySetResult(No("signin", e.Message)); }
+  }
+  async Task<Dictionary<string, object>> Ask(Dictionary<string, string> o) {
+    string renew = null, text; o.TryGetValue("refresh_token", out renew); o["client_id"] = id; o["client_secret"] = key;
+    try { using (var w = new WebClient()) { if (fake != null) w.Proxy = null; w.Headers[HttpRequestHeader.ContentType] = "application/x-www-form-urlencoded"; var up = w.UploadStringTaskAsync(fake != null ? fake + "/token" : "https://oauth2.googleapis.com/token", Form(o)); if (await Task.WhenAny(up, Task.Delay(20000)) != up) { w.CancelAsync(); return No("offline"); } text = await up; } }
+    catch (WebException e) { if (e.Response == null) return No("offline"); using (var r = new StreamReader(e.Response.GetResponseStream())) text = r.ReadToEnd(); }
+    var j = Json.Parse(text) ?? new Dictionary<string, object>(); Func<string, string> g = k => { object v; return j.TryGetValue(k, out v) ? v as string : null; }; string bad = g("error") ?? "";
+    if (g("access_token") == null) { if (renew != null && bad == "invalid_grant") { if (Kept == renew) Kept = null; return No("tap"); } return No(bad == "invalid_client" || bad == "unauthorized_client" ? "setup" : "signin", bad); }   // invalid_grant: the permission was taken away
+    if (!(g("scope") ?? Scope).Split(' ').Contains(Scope)) return No("denied");   // the box for Drive was left empty
+    if (g("refresh_token") != null) Kept = g("refresh_token"); object n; return new Dictionary<string, object> { { "token", g("access_token") }, { "expiresIn", j.TryGetValue("expires_in", out n) ? n : 3600 } };
+  }
+}
+
 // ---- The window ----
 class Main_ : Form {
-  readonly string home, data; readonly Watcher watcher; readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(12, 14, 33) }; readonly NotifyIcon tray = new NotifyIcon(); readonly MenuItem countItem; bool quit, quiet;
+  readonly string home, data; readonly Watcher watcher; readonly Google google; readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(12, 14, 33) }; readonly NotifyIcon tray = new NotifyIcon(); readonly MenuItem countItem; bool quit, quiet;
   const string REG = @"Software\Daylog", RUN = @"Software\Microsoft\Windows\CurrentVersion\Run";
   bool Counting { get { using (var k = Registry.CurrentUser.OpenSubKey(REG)) return k != null && (k.GetValue(Program.Arg("--data") == null ? "counting" : "countingTest") as string) == "1"; } }
   public Main_(string home, string data, bool quiet) {
-    this.home = home; this.data = data; this.quiet = quiet; watcher = new Watcher(Path.Combine(data, "apps"));
+    this.home = home; this.data = data; this.quiet = quiet; watcher = new Watcher(Path.Combine(data, "apps")); google = Google.Make(data);
     Text = "Daylog"; Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); BackColor = Color.FromArgb(12, 14, 33); ClientSize = new Size(1240, 820); MinimumSize = new Size(400, 560); StartPosition = FormStartPosition.CenterScreen; Controls.Add(web);
     countItem = new MenuItem("Count app time", (s, e) => { if (Counting) Count(false); else Open(); });   // only off from here: the yes is given in the app, next to the text that says what is counted
     tray.Icon = Icon; tray.Text = "Daylog"; tray.ContextMenu = new ContextMenu(new[] { new MenuItem("Open Daylog", (s, e) => Open()) { DefaultItem = true }, countItem, new MenuItem("-"), new MenuItem("Quit Daylog", (s, e) => { quit = true; Close(); }) }); tray.DoubleClick += (s, e) => Open();
@@ -145,10 +207,12 @@ class Main_ : Form {
     try {
       var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(data, "web")); await web.EnsureCoreWebView2Async(env); var c = web.CoreWebView2; var host = new Uri(home).Host;
       c.Settings.AreDevToolsEnabled = Program.Arg("--url") != null; c.Settings.IsStatusBarEnabled = false; c.Settings.AreBrowserAcceleratorKeysEnabled = true;
-      await c.AddScriptToExecuteOnDocumentCreatedAsync("if(location.host===" + Json.Text(new Uri(home).Authority) + "){" + Program.Resource("bridge.js").Replace("'KIND'", "'win'").Replace("'VERSION'", "'" + Application.ProductVersion.Substring(0, 5) + "'") + "}");
-      c.WebMessageReceived += (s, e) => {   // the page asks (bridge.js); only Daylog's own address
+      await c.AddScriptToExecuteOnDocumentCreatedAsync("if(location.host===" + Json.Text(new Uri(home).Authority) + "){" + Program.Resource("bridge.js").Replace("'KIND'", "'win'").Replace("'VERSION'", "'" + Application.ProductVersion.Substring(0, 5) + "'").Replace("'SIGNIN'", google == null ? "'no'" : "'yes'") + "}");
+      c.WebMessageReceived += async (s, e) => {   // the page asks (bridge.js); only Daylog's own address
         Uri from; if (!Uri.TryCreate(e.Source, UriKind.Absolute, out from) || from.Host != host) return; var m = Json.Parse(e.WebMessageAsJson); if (m == null || !m.ContainsKey("id")) return; object op, arg; m.TryGetValue("op", out op); m.TryGetValue("arg", out arg); object r = null;
         if ((op as string) == "apps") r = watcher.Record(arg as string); else if ((op as string) == "count") { Count(arg is bool && (bool)arg); r = Counting; }
+        else if ((op as string) == "token") { var o = arg as Dictionary<string, object> ?? new Dictionary<string, object>(); object i, ac; o.TryGetValue("interactive", out i); o.TryGetValue("account", out ac); if (google == null) r = new Dictionary<string, object> { { "code", "setup" } }; else r = await google.Token(i is bool && (bool)i, ac as string ?? "", Open); }
+        else if ((op as string) == "forget") { if (google != null) google.Forget(); r = true; }
         c.PostWebMessageAsJson(Json.Text(new Dictionary<string, object> { { "id", m["id"] }, { "r", r } })); };
       c.NewWindowRequested += (s, e) => { e.Handled = true; Out(e.Uri); };   // other addresses open in the normal browser
       c.NavigationStarting += (s, e) => { Uri u; if (Uri.TryCreate(e.Uri, UriKind.Absolute, out u) && (u.Scheme == "http" || u.Scheme == "https" || u.Scheme == "mailto") && u.Host != host) { e.Cancel = true; Out(e.Uri); } };
@@ -171,12 +235,13 @@ static class Program {
   static string[] args; static Mutex one;
   public static string Arg(string n) { int i = Array.IndexOf(args, n); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
   static Stream Res(string n) { return Assembly.GetExecutingAssembly().GetManifestResourceStream(n); }
-  public static string Resource(string n) { using (var r = new StreamReader(Res(n))) return r.ReadToEnd(); }
+  public static string Resource(string n) { var s = Res(n); if (s == null) return null; using (var r = new StreamReader(s)) return r.ReadToEnd(); }
   static byte[] Bytes(string n) { using (var s = Res(n)) { if (s == null) return null; var m = new MemoryStream(); s.CopyTo(m); return m.ToArray(); } }
   static readonly string Local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Dir = Path.Combine(Local, "Programs", "Daylog"), Exe = Path.Combine(Dir, "Daylog.exe"), Link = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Daylog.lnk");
   const string UN = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Daylog";
   [STAThread] static int Main(string[] a) {
     args = a; AppDomain.CurrentDomain.AssemblyResolve += (s, e) => { var b = Bytes(new AssemblyName(e.Name).Name + ".dll"); return b == null ? null : Assembly.Load(b); };   // Microsoft's two WebView2 files travel inside this one
+    ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;   // TLS 1.2, which this old compiler has no name for
     if (a.Contains("--selftest")) { int bad = SelfTest.Run(); return bad; }
     if (a.Contains("--uninstall")) return Uninstall();
     bool test = Arg("--data") != null; if (!test && !String.Equals(Application.ExecutablePath, Exe, StringComparison.OrdinalIgnoreCase)) return Install();

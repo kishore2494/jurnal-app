@@ -2,7 +2,7 @@
 name: Desktop programs
 on:
   push:
-    paths: ['desktop/**', 'devices.js', '.github/workflows/desktop.yml']
+    paths: ['desktop/**', 'devices.js', 'drive.js', '.github/workflows/desktop.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,15 +22,15 @@ jobs:
       - name: The program with the app
         shell: powershell
         run: |
-          $s = Start-Process python -ArgumentList '-m','http.server','8794','--bind','127.0.0.1' -PassThru -WindowStyle Hidden; Start-Sleep 2
+          $s = Start-Process python -ArgumentList '-m','http.server','8794','--bind','127.0.0.1' -PassThru -WindowStyle Hidden; $g = Start-Process python -ArgumentList 'desktop\test\google.py','8795' -PassThru -WindowStyle Hidden; Start-Sleep 2
           $n = Start-Process notepad -PassThru
-          foreach ($t in @(@('flow','--url','http://127.0.0.1:8794/index.html'), @('live'))) {
+          foreach ($t in @(@('flow','--url','http://127.0.0.1:8794/index.html'), @('signin','--url','http://127.0.0.1:8794/index.html','--google','http://127.0.0.1:8795'), @('live'))) {
             $f = $t[0]; $a = @('--data', "$PWD\data-$f", '--probe', "$PWD\desktop\test\$f.js", '--out', "$PWD\$f.txt") + $t[1..9]
             $p = Start-Process out\Daylog.exe -ArgumentList $a -PassThru; if (-not $p.WaitForExit(75000)) { $p.Kill(); 'no answer' | Set-Content "$f.txt" }
             $r = Get-Content "$f.txt" -Raw; "$f : $r"; if ($r -notmatch '\\"ok\\":true') { $bad = 1 }
           }
           Get-ChildItem data-flow\apps -ErrorAction SilentlyContinue | ForEach-Object { $_.Name; Get-Content $_.FullName }
-          Stop-Process $s.Id, $n.Id -ErrorAction SilentlyContinue; if ($bad) { exit 1 }
+          Stop-Process $s.Id, $g.Id, $n.Id -ErrorAction SilentlyContinue; if ($bad) { exit 1 }
       - name: Install and remove
         shell: powershell
         run: |
@@ -47,5 +47,10 @@ jobs:
       - uses: actions/checkout@v4
       - run: bash desktop/mac/build.sh "$PWD/out"
       - run: out/Daylog.app/Contents/MacOS/Daylog --selftest
+      - name: Sign-in, against a pretend Google
+        run: |
+          python3 -m http.server 8794 --bind 127.0.0.1 >/dev/null 2>&1 & python3 desktop/test/google.py 8795 & sleep 2
+          out/Daylog.app/Contents/MacOS/Daylog --data "$PWD/data" --url http://127.0.0.1:8794/index.html --google http://127.0.0.1:8795 --probe desktop/test/signin.js > signin.txt & p=$!
+          for i in $(seq 60); do sleep 1; kill -0 $p 2>/dev/null || break; done; kill $p 2>/dev/null || true; cat signin.txt; grep -q '"ok":true' signin.txt
       - uses: actions/upload-artifact@v4
         with: { name: Daylog-Mac, path: out/*.dmg }

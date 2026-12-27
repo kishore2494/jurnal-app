@@ -51,7 +51,10 @@ Nobody in this list joins app time on every device with mood, sleep, habits and 
   Windows installs and removes it: all passed (run 52102197375). **Not published, no download link anywhere.**
 - **Windows Smart App Control blocks an unsigned program outright** ("An Application Control policy has blocked this file", seen on inbook), with no "run anyway". So a plain download is not
   enough for every PC: the Microsoft Store is the way. We did not work around it; the program was tested on GitHub's Windows machine.
-- **Still missing before publishing:** Drive sign-in inside the programs (own "Desktop app" OAuth client, needs Kishore's OK), the Store listing, Apple's membership.
+- **Drive sign-in inside the programs: built 2026-12-27.** The program opens the normal browser and waits on 127.0.0.1; the page gets only the one-hour pass; what renews it is in the Keychain (Mac) or DPAPI (Windows). How to build and test: `desktop/README.md`.
+  Mac: passed against a pretend Google (15 checks) and against the **real Google** with Kishore's account (signed in, pass renewed without a tap, the files made by the web app are visible to it). Windows: pretend Google only, on GitHub's machine.
+  Google's page calls the client's key "Optional"; the real server refuses a "Desktop app" client without it (`client_secret is missing`). It is put in at build time and is not in the repo.
+- **Still missing before publishing:** the Store listing, Apple's membership. A Mac build without Apple's certificate asks for the Keychain again after every update.
 
 ## Desktop interface (2026-12-27, v314)
 "My day" (`deskday.js`), the page a computer opens on. See features.md ▸ My day.

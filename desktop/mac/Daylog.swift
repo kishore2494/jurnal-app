@@ -5,6 +5,8 @@
 // so macOS asks for no permission. Kept in ~/Library/Application Support/Daylog/apps/<date>.json on this Mac.
 import AppKit
 import WebKit
+import CryptoKit
+import Network
 import IOKit.pwr_mgt
 import ServiceManagement
 
@@ -96,15 +98,108 @@ final class Watcher {
   }
 }
 
+// MARK: - Google sign-in, for Drive
+// Google refuses its sign-in page inside a program's window. So it opens in the normal browser, which then comes back to this Mac on 127.0.0.1
+// (developers.google.com/identity/protocols/oauth2/native-app). The page gets only the one-hour pass; what renews it stays in the Keychain.
+// google.json (id and key of the "Daylog desktop" client) is put in by build.sh. Without it there is no sign-in and the page says so.
+
+final class Google {
+  static let scope = "https://www.googleapis.com/auth/drive.file"
+  let id: String, key: String, fake: String?, file: URL?   // fake, file: only for tests (a pretend Google, and no Keychain)
+  private var door: NWListener?, done: (([String: Any]) -> Void)?, turn = 0
+  init?(json: Data?, fake: String?, file: URL?) {
+    self.fake = fake; self.file = file
+    if fake != nil { id = "test-id"; key = "test-key"; return }
+    guard let d = json, let o = try? JSONSerialization.jsonObject(with: d) as? [String: String], let i = o["client_id"], let k = o["client_secret"] else { return nil }
+    id = i; key = k
+  }
+  // what renews the pass
+  private var item: [String: Any] { [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "io.github.kishore2494.daylog.google", kSecAttrAccount as String: "drive"] }
+  private var kept: String? {
+    get {
+      if let f = file { return try? String(contentsOf: f, encoding: .utf8) }
+      var q = item, r: CFTypeRef?; q[kSecReturnData as String] = true
+      return SecItemCopyMatching(q as CFDictionary, &r) == errSecSuccess ? (r as? Data).flatMap { String(data: $0, encoding: .utf8) } : nil
+    }
+    set {
+      if let f = file { if let v = newValue { try? v.write(to: f, atomically: true, encoding: .utf8) } else { try? FileManager.default.removeItem(at: f) }; return }
+      SecItemDelete(item as CFDictionary); guard let v = newValue else { return }
+      var q = item; q[kSecValueData as String] = Data(v.utf8); q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly; SecItemAdd(q as CFDictionary, nil)
+    }
+  }
+  func forget() { kept = nil }
+  static func form(_ o: [String: String]) -> String { var ok = CharacterSet.alphanumerics; ok.insert(charactersIn: "-._~"); ok = ok.intersection(CharacterSet(charactersIn: "\u{0}"..."\u{7e}")); return o.map { "\($0.key)=\($0.value.addingPercentEncoding(withAllowedCharacters: ok) ?? "")" }.joined(separator: "&") }
+  static func secret() -> String { var b = [UInt8](repeating: 0, count: 32); _ = SecRandomCopyBytes(kSecRandomDefault, 32, &b); return url64(Data(b)) }
+  static func url64(_ d: Data) -> String { d.base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "") }
+
+  func token(interactive: Bool, account: String, back: @escaping () -> Void, _ r: @escaping ([String: Any]) -> Void) {
+    if interactive { return open(account, back, r) }
+    guard let k = kept else { return r(["code": "tap"]) }
+    ask(["grant_type": "refresh_token", "refresh_token": k], r)
+  }
+  private func finish(_ o: [String: Any]) { door?.cancel(); door = nil; let d = done; done = nil; d?(o) }
+  private func open(_ account: String, _ back: @escaping () -> Void, _ r: @escaping ([String: Any]) -> Void) {
+    finish(["code": "closed"]); turn += 1; let mine = turn, state = Google.secret(), proof = Google.secret()   // a second try ends the first
+    let p = NWParameters.tcp; p.requiredLocalEndpoint = .hostPort(host: .ipv4(.loopback), port: .any)   // only this Mac can knock
+    guard let l = try? NWListener(using: p) else { return r(["code": "signin", "why": "no port"]) }
+    door = l; done = r
+    l.stateUpdateHandler = { [weak self] s in
+      guard let self = self, self.turn == mine else { return }
+      if case .failed(let e) = s { return self.finish(["code": "signin", "why": "\(e)"]) }
+      guard case .ready = s, let port = l.port?.rawValue else { return }
+      let to = "http://127.0.0.1:\(port)", hash = Google.url64(Data(SHA256.hash(data: Data(proof.utf8))))
+      var q = ["client_id": self.id, "redirect_uri": to, "response_type": "code", "scope": Google.scope, "state": state, "code_challenge": hash, "code_challenge_method": "S256", "access_type": "offline", "prompt": account.isEmpty ? "select_account consent" : "consent"]
+      if !account.isEmpty { q["login_hint"] = account }
+      let u = URL(string: (self.fake.map { $0 + "/auth" } ?? "https://accounts.google.com/o/oauth2/v2/auth") + "?" + Google.form(q))!
+      if self.fake != nil { URLSession.shared.dataTask(with: u).resume() } else if let f = self.file { try? u.absoluteString.write(to: f.deletingLastPathComponent().appendingPathComponent("open.txt"), atomically: true, encoding: .utf8) } else { NSWorkspace.shared.open(u) }   // a test never opens the person's browser
+      l.newConnectionHandler = { c in
+        c.start(queue: .main)
+        c.receive(minimumIncompleteLength: 1, maximumLength: 16384) { d, _, _, _ in
+          let line = d.flatMap { String(data: $0, encoding: .utf8) }?.components(separatedBy: "\r\n").first?.components(separatedBy: " ") ?? []
+          let got = line.count > 1 && line[0] == "GET" ? URLComponents(string: line[1])?.queryItems?.reduce(into: [String: String]()) { $0[$1.name] = $1.value ?? "" } : nil
+          let ours = got?["state"] == state && self.turn == mine && self.done != nil   // anything else on this port is not Google's answer
+          let page = "<!doctype html><meta charset=utf-8><title>Daylog</title><body style='font:17px -apple-system,sans-serif;background:#0c0e21;color:#fff4e6;display:grid;place-items:center;height:90vh;text-align:center'><div><h2>Go back to Daylog</h2><p>You can close this tab.</p></div>"
+          let text = ours ? "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nContent-Length: \(page.utf8.count)\r\nConnection: close\r\n\r\n" + page : "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+          c.send(content: Data(text.utf8), completion: .contentProcessed { _ in
+            c.cancel(); guard ours, self.turn == mine, self.door != nil else { return }
+            self.door?.cancel(); self.door = nil; back()
+            guard let code = got?["code"] else { return self.finish(["code": got?["error"] == "access_denied" ? "denied" : "signin", "why": got?["error"] ?? ""]) }
+            self.ask(["grant_type": "authorization_code", "code": code, "code_verifier": proof, "redirect_uri": to]) { o in if self.turn == mine { self.finish(o) } }
+          })
+        }
+      }
+    }
+    l.newConnectionHandler = { $0.cancel() }; l.start(queue: .main)
+    DispatchQueue.main.asyncAfter(deadline: .now() + 300) { [weak self] in if self?.turn == mine, self?.door != nil { self?.finish(["code": "closed"]) } }   // nobody came back from the browser
+  }
+  private func ask(_ o: [String: String], _ r: @escaping ([String: Any]) -> Void) {
+    var q = URLRequest(url: URL(string: (fake.map { $0 + "/token" } ?? "https://oauth2.googleapis.com/token"))!, timeoutInterval: 20); q.httpMethod = "POST"; q.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+    q.httpBody = Data(Google.form(o.merging(["client_id": id, "client_secret": key]) { a, _ in a }).utf8)
+    let renew = o["refresh_token"]
+    URLSession.shared.dataTask(with: q) { d, _, e in DispatchQueue.main.async {
+      guard e == nil, let d = d else { return r(["code": "offline"]) }
+      let j = (try? JSONSerialization.jsonObject(with: d) as? [String: Any]) ?? [:], bad = j["error"] as? String ?? ""
+      guard let t = j["access_token"] as? String else {
+        if renew != nil && bad == "invalid_grant" { if self.kept == renew { self.kept = nil }; return r(["code": "tap"]) }   // the permission was taken away
+        return r(["code": bad == "invalid_client" || bad == "unauthorized_client" ? "setup" : "signin", "why": bad])
+      }
+      guard (j["scope"] as? String ?? Google.scope).components(separatedBy: " ").contains(Google.scope) else { return r(["code": "denied"]) }   // the box for Drive was left empty
+      if let k = j["refresh_token"] as? String { self.kept = k }
+      r(["token": t, "expiresIn": (j["expires_in"] as? NSNumber)?.intValue ?? 3600])
+    } }.resume()
+  }
+}
+
 // MARK: - The window
 
 final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandlerWithReply, WKDownloadDelegate {
-  let home: URL, watcher: Watcher, prefs = UserDefaults.standard, arg: (String) -> String?
+  let home: URL, watcher: Watcher, google: Google?, prefs = UserDefaults.standard, arg: (String) -> String?
   var window: NSWindow!, web: WKWebView!, item: NSStatusItem!, saved: [ObjectIdentifier: URL] = [:]
   init(arg: @escaping (String) -> String?) {
     self.arg = arg; home = URL(string: arg("--url") ?? HOME)!
     let base = arg("--data").map { URL(fileURLWithPath: $0) } ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Daylog")
-    watcher = Watcher(dir: base.appendingPathComponent("apps")); super.init()
+    watcher = Watcher(dir: base.appendingPathComponent("apps"))
+    google = Google(json: Bundle.main.url(forResource: "google", withExtension: "json").flatMap { try? Data(contentsOf: $0) }, fake: arg("--data") == nil ? nil : arg("--google"), file: arg("--data") == nil ? nil : base.appendingPathComponent("google.txt")); super.init()
   }
   var counting: Bool { prefs.bool(forKey: "counting") }
 
@@ -114,7 +209,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     if arg("--probe") != nil && arg("--url") != nil { c.websiteDataStore = .nonPersistent() }   // a test starts with an empty Daylog and leaves none behind
     c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "daylog")
     let js = (try? String(contentsOf: Bundle.main.url(forResource: "bridge", withExtension: "js") ?? URL(fileURLWithPath: arg("--bridge") ?? ""), encoding: .utf8)) ?? ""
-    c.userContentController.addUserScript(WKUserScript(source: js.replacingOccurrences(of: "'KIND'", with: "'mac'").replacingOccurrences(of: "'VERSION'", with: "'\(VERSION)'"), injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    c.userContentController.addUserScript(WKUserScript(source: js.replacingOccurrences(of: "'KIND'", with: "'mac'").replacingOccurrences(of: "'VERSION'", with: "'\(VERSION)'").replacingOccurrences(of: "'SIGNIN'", with: google == nil ? "'no'" : "'yes'"), injectionTime: .atDocumentStart, forMainFrameOnly: true))
     c.mediaTypesRequiringUserActionForPlayback = []
     web = WKWebView(frame: .zero, configuration: c); web.navigationDelegate = self; web.uiDelegate = self; web.allowsBackForwardNavigationGestures = false
     if #available(macOS 13.3, *) { web.isInspectable = arg("--url") != nil }
@@ -169,6 +264,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     switch op {
     case "apps": r(watcher.record(b["arg"] as? String ?? "") ?? NSNull(), nil)
     case "count": count(b["arg"] as? Bool ?? false); r(counting, nil)
+    case "token": let a = b["arg"] as? [String: Any] ?? [:]; google?.token(interactive: a["interactive"] as? Bool ?? false, account: a["account"] as? String ?? "", back: { [weak self] in self?.show() }) { r($0, nil) } ?? r(["code": "setup"], nil)
+    case "forget": google?.forget(); r(true, nil)
     default: r(nil, "unknown")
     }
   }

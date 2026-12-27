@@ -9102,6 +9102,10 @@
     ok('desk: install steps fit the browser', [K(UA.win), K(UA.edge), K(UA.safari), K(UA.fflin), K(UA.ffwin), K(UA.droid), K(UA.safari, { touch: 5 })].join() === 'chrome,edge,safari,firefox,firefox-win,android,ios');
     ok('desk: one click when the browser offers it; nothing when installed or in the Play app', K(UA.win, { offer: true }) === 'prompt' && K(UA.win, { offer: true, standalone: true }) === 'installed' && K(UA.droid, { native: true, offer: true }) === 'none');
     ok('desk: only a computer says "this computer"', T.isComputer(UA.win) && T.isComputer(UA.safari) && T.isComputer(UA.fflin) && !T.isComputer(UA.droid) && !T.isComputer(navigator.userAgent) && T.device('kept on this phone. This phone only') === 'kept on this computer. This computer only');
+    { const was = window.DaylogDesktop, ds = localStorage.getItem('dp.drive'); localStorage.removeItem('dp.drive');
+      const labs = o => { if (o) window.DaylogDesktop = o; else delete window.DaylogDesktop; return Drive.labsRow() !== ''; };
+      ok('desk: Drive is offered in a browser and in a program that can sign in, not in one built without the key', labs(null) && labs({ signIn: true, token: () => {} }) && !labs({ signIn: false }));
+      if (was) window.DaylogDesktop = was; else delete window.DaylogDesktop; if (ds != null) localStorage.setItem('dp.drive', ds); }
     { const hit = (p, s) => p.left < s.right && s.left < p.left + 380 && p.top < s.bottom && s.top < p.top + 180, R = (l, t, w, h) => ({ left: l, top: t, right: l + w, bottom: t + h });
       const side = [R(300, 200, 400, 300), R(900, 100, 430, 600), R(500, 40, 780, 200), R(500, 500, 780, 200)], at = side.map(s => T.besideAt(s, 380, 180, 1366, 768));
       ok('desk: the tour card sits beside its target, never on it, when there is room', side.every((s, i) => !hit(at[i], s)), JSON.stringify(at));
