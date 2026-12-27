@@ -1,4 +1,7 @@
-# On-device AI models — the plan (written 2026-12-26, nothing built)
+# On-device AI models — the plan (written 2026-12-26)
+
+> **2026-12-27: step 1 is built and different from this page.** MiniLM was dropped (no Tamil or Hindi) and the general engine too
+> (14 MB, 16 s to start on a cheap phone). See [small-ai-training.md](small-ai-training.md). Step 2 (a small writer) is still only a plan.
 
 Kishore asked for "small on-device models, fine-tuned for Daylog, sketched out as a plan". This is the plan.
 Rule that shapes all of it: **journal text never leaves the phone, and no user's text is ever used for training.**

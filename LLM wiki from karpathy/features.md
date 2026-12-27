@@ -434,6 +434,26 @@ Words and phrases (1–4 words) that come back in the journal, with their days a
   Up to 60 things are looked at, so each gets a chance value and only those that pass Benjamini–Hochberg at 10% **and** differ enough are shown (up to 5). The rest is named as "No clear difference". Random days: at most 12 finds in 60 tries (unit test).
 - **Crisis words** within 30 days on a day of that thought: no question, no answer shown; the Lift button instead. The page never asks "why".
 
+### Understand meaning (Labs, off by default; built 2026-12-27, NOT deployed)
+
+Settings ▸ Labs ▸ "Understand meaning (testing)". Code: `mind.js` (all of it), `words-worker.js`, `words.js` (the engine).
+A small language model on the phone turns each sentence into 384 numbers; close numbers mean close meaning. Model choice and
+training: [small-ai-training.md](small-ai-training.md). How a model reaches phones: [small-ai-models.md](small-ai-models.md).
+
+| Where | What it adds |
+|---|---|
+| Search | a card "Close in meaning" under the normal results, across languages |
+| Stats ▸ Lens ▸ Recurring thoughts | "Said in different words": a thought on 3 or more days, with Fits / Not me |
+| Stats ▸ Lens | "What you write about": areas of life on 3 or more of the last 30 days, with the mood on those days |
+| Under the journal, when you leave the box | one quiet line, only when something is found: three feeling words in the language you wrote in, one of your own #tags, "Make it a task", "Ask me in a week if it happened", and on a day marked 4 or lower a good day of yours close to it. "Not today" silences it |
+| Log, a week later | "On … you wrote … Did it happen?" Yes, Partly, No, Too early. From 5 answers on, Lens shows the count |
+| What helped (v315) | also found when the words are different |
+
+- It offers, the person decides. Nothing is written into an entry without a tap. Sentences with crisis words (`rtHard`) are never read or searched.
+- Kept: `dp.mind` (state, this phone only), IndexedDB `daylog-mind` (numbers), cache `daylog-model-1` (the file). None of it in a backup or a sync. Switching off deletes all three.
+- The person's answers are words in `dp.thoughts`: `m:…` (Fits / Not me on a meaning group), `w:…` (Did it happen).
+- Test: `MODEL=<file> node tests/mind-flow.mjs`. The model file is not in this repo, so CI skips it.
+
 ## Trips — GPS walks, runs and rides (web side LIVE in v287, 2026-12-08; the Play app needs native build 125; share picture built 2026-12-08, NOT deployed)
 
 Kishore, 2026-12-08: "record trips with phone GPS", "route shape only" (no map tiles, nothing leaves the phone).

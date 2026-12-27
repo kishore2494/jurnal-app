@@ -40,7 +40,7 @@ update is needed, because the Play app loads the same web files.
 
 ## Making a new one
 
-`daylog/ai-lab/` (not in this repo): `test/run.py` scores a model on every job, `kaggle/train.py` trains, `engine/pack.py`
+`daylog/ai-lab/` (not in this repo): `test/run.py` scores a model on every job, `gh/` trains (small-ai-training.md), `heads/` makes the small parts on top, `engine/pack.py`
 makes the one file, `engine/check.mjs` compares it with the original program, `engine/publish.py` cuts it into pieces and
 writes `models.json`. **Rule: a new model goes out only if it beats the one in use on the same tests, and no job gets clearly
 worse.** Training text is made up or from free public sets; never from a person's entries.

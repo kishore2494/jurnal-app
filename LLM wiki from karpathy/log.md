@@ -1,3 +1,9 @@
+## 2026-12-27 — Labs: Understand meaning, a small language model on the phone (built, NOT deployed)
+
+- Kishore: use the small AI for everything it helps with, check it properly, fine-tune it, look at the brain science, and plan how a new model reaches phones.
+- Built behind Settings ▸ Labs, off by default: features.md ▸ Understand meaning. Pages: small-ai-research.md, small-ai-training.md, small-ai-models.md.
+- The model file is not published anywhere yet. It needs a public place (`daylog-models`) and Kishore's OK, together with the v316 deploy.
+
 ## 2026-12-27 — v315 LIVE: what was around a thought, Not me, what helped
 
 - Kishore said ok to v315. All release checks passed on inbook, deployed from the Mac, live files equal the commit, the new page tried on the live site.
