@@ -12290,7 +12290,7 @@ function renderSettings() {
     </div>`,
     backup: `    <div class="card">
       <h2>💾 Backup &amp; restore <span class="hint">last: ${(() => { const t = +localStorage.getItem('dp.lastBackup') || 0; if (!t) return 'never'; const d = Math.floor((Date.now() - t) / 86400000); return d === 0 ? 'today ✅' : d + 'd ago' + (d > 7 ? ' ⚠️' : ''); })()}</span></h2>
-      <div class="hint" style="margin-bottom:8px">A backup file is the only way to move your data to a new phone or recover it after a reinstall (the PDF report is just for reading, it can't be restored). Keep one in Drive/email.</div>
+      <div class="hint" style="margin-bottom:8px">A backup file moves your data to a new phone and brings it back after a reinstall (the PDF report is just for reading, it can't be restored). Keep one in Drive/email.</div>
       ${(() => { const m = mediaTotals(); return m.photos + m.voice ? `<div class="hint" style="margin-bottom:8px">Your <b>${m.photos ? m.photos + ' photo' + (m.photos === 1 ? '' : 's') : ''}${m.photos && m.voice ? ' and ' : ''}${m.voice ? m.voice + ' voice note' + (m.voice === 1 ? '' : 's') : ''}</b> (${fmtBytes(m.bytes)}) go in the backup file too, so it is bigger than it used to be. They are not sent to the Google Sheet.</div>` : ''; })()}
       <div class="btn-row">
         <button class="btn btn-primary btn-sm" id="export">⬇ Export backup</button>

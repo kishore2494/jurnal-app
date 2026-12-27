@@ -235,7 +235,10 @@ Certificate fingerprints are public (anyone can read them from an installed app)
 3. **Built 2026-12-26 for the web.** Photos, voice notes, videos and recordings. Tested on the real Google 2026-12-26. Still to do: the Play app after step 2.
 4. Out of Labs, with the new wording below in the same deploy.
 
-## Wording to change on the day it leaves Labs (not before: until then nobody can use it, and the old lines are true)
+## Wording to change on the day it leaves Labs
+
+**Done on 2026-12-27 (v312):** every "no cloud" on the website, in the guide and on the first-run page, in a form that is true while Drive is a test. On the day it leaves Labs: take out "being tested",
+and change the two rows about the generated pages and `index.html`.
 
 Rule: Daylog stays "private and offline"; Drive is "optional, to your own Google Drive". Never "fully", "100%" or "no cloud" without that.
 

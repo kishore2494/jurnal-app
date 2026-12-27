@@ -1,3 +1,12 @@
+## 2026-12-27 — v312 LIVE: the website and the app no longer say "no cloud"
+
+- Kishore's OK. Changed only what is untrue once somebody turns Drive on ("no cloud", "nothing is ever uploaded", "never leaves your phone"): `landing.html`, `lifelog-app.html`, `photo-voice-journal.html`,
+  `guide.html`, `llms.txt`, and in the app the first-run page, the share cards, the empty Money screen and the Sheet card. The website says the Drive copy is being tested and off by default.
+- **Left as they are, still true:** "Everything stays on your phone, with no account" on the 128 generated pages, and "computed on your phone, never uploaded" for the patterns.
+- **Play pictures, NOT sent, need his OK:** phone screenshot 8 said "No cloud", tablet picture 1 said "never leaves your phone". New ones in `store/brand/out/` (`store-8-private.png`, `tablet-1.png`;
+  `tablet-2/3.png` are the live ones, because Play replaces a set as a whole).
+- In the code for the next version: Backup & restore no longer says a backup file is "the only way" to move to a new phone.
+
 ## 2026-12-27 — Native 134 and the Data safety form sent to Google (production, full rollout, in review)
 
 - Kishore: "yes and yes but push for full production". First the form (13 data types, all optional, nothing shared), then `play.mjs upload` of `Daylog-134.aab`. Both show under "Changes in review".
