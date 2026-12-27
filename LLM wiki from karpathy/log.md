@@ -7,6 +7,10 @@
 - **Sharing:** buttons on the streak pop-up and Year in pixels, a new share card, the month film ends with where to get the app.
 - **Same sentence everywhere:** "One square a day. Then see what changes it: sleep, phone time, habits."
 - The app's own address has plain words and links for readers without JavaScript (`<noscript>` in index.html).
+- **Honest sentences:** patterns say what goes together, never what causes it. "Your mood runs 1.3 higher on Workout days" instead of
+  "Workout lifts your mood", "16 min less sleep after active days" instead of "buy you", no more "can't be explained by mood causing the
+  habit" (a good week explains both). App, site, store text and pictures together. distribution.md ▸ Quote insights.
+- **Small model:** round 2 won, final file chosen (small-ai-training.md). Not published.
 - The strategy and the research behind it are private and not in this repo: `daylog/docs/distribution/`.
 
 ## 2026-12-28 — Website: 128 template pages became 8 real ones (branch `eight-pages`, NOT deployed)

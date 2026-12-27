@@ -148,5 +148,27 @@
     if (t.closest('[data-ah-point]')) point();
   });
 
+  /* The picture an iPhone shows while the installed app opens (without one: plain white, also at night). iOS takes it from
+     the page at the moment of "Add", and only in the exact size of this screen, so the page draws it itself. Same colour
+     and logo place as the app's own opening screen in index.html. Loading the icon here also puts it in Safari's cache:
+     on a slow line iOS otherwise gives the new app a plain letter as its icon. */
+  function startPicture() {
+    const i = now(); if (!i.ios || i.installed || i.app) return;
+    const img = new Image();
+    img.onload = () => { try {
+      const d = window.devicePixelRatio || 2, a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height);
+      (i.pad ? [[a, b, 'portrait'], [b, a, 'landscape']] : [[a, b, 'portrait']]).forEach(([w, h, way]) => {
+        const c = document.createElement('canvas'); c.width = Math.round(w * d); c.height = Math.round(h * d);
+        const g = c.getContext('2d'), s = 96 * d, x = (c.width - s) / 2, y = c.height / 2 - 98 * d, r = 24 * d;
+        g.fillStyle = '#0b1226'; g.fillRect(0, 0, c.width, c.height);
+        g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + s, y, x + s, y + s, r); g.arcTo(x + s, y + s, x, y + s, r); g.arcTo(x, y + s, x, y, r); g.arcTo(x, y, x + s, y, r); g.closePath(); g.clip();
+        g.drawImage(img, x, y, s, s);
+        const l = document.createElement('link'); l.rel = 'apple-touch-startup-image'; l.media = '(orientation: ' + way + ')'; l.href = c.toDataURL('image/png'); document.head.appendChild(l);
+      });
+    } catch (e) {} };
+    img.src = 'icons/icon-180.png';
+  }
+  if (document.readyState === 'complete') setTimeout(startPicture, 300); else window.addEventListener('load', () => setTimeout(startPicture, 300));
+
   window.AddHome = { info, now, planId, guideHTML, stepsHTML, outLink, point, unpoint, style, pic, copy, STEPS, URL: APP_URL };
 })();

@@ -41,7 +41,8 @@
   </style>
   <style>
     #splash{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
-      background:radial-gradient(120% 80% at 50% 38%,#1d2547 0%,#0b1226 62%,#0b1226 100%);color:#fff;transition:opacity .32s ease,transform .32s ease}
+      background:radial-gradient(120% 80% at 50% 38%,#1d2547 0%,#0b1226 62%,#0b1226 100%);color:#fff;transition:opacity .32s ease,transform .32s ease;
+      box-shadow:0 160px 0 #0b1226}   /* an installed iPhone app can start with a page shorter than the screen (WebKit bug 313800): colour that strip too */
     #splash.out{opacity:0;transform:scale(1.04);pointer-events:none}
     #splash .sp-glow{position:absolute;width:260px;height:260px;border-radius:50%;top:calc(50% - 190px);
       background:radial-gradient(circle,rgba(255,140,60,.45),rgba(255,90,140,.18) 45%,transparent 70%);filter:blur(8px);animation:spglow 1.6s ease-in-out infinite alternate}
