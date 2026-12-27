@@ -50,6 +50,20 @@ Google measured 25 conversations with the int4 Gemma 3 270M at 0.75% battery on 
   counter on that set, and one entry takes under 150 ms on a mid-range phone.
 - Biggest unknown: speed inside the Android WebView on cheap phones. Measure this first, before anything else.
 
+### Measured on 2026-12-27 (made-up diaries, all-MiniLM-L6-v2 int8, one thread, in the browser)
+
+| | Today: same words | By meaning |
+|---|---|---|
+| Hidden themes found (20 diaries of 30 days, 60 themes) | 8 | **46** |
+| Days matched (1 = perfect) | 0.32 | 0.68 |
+| Groups shown that are no theme, per diary | 2.5 | 2.3 |
+
+- The limit for "same thought" (average similarity 0.22) was chosen on six other themes, then used once here. **The lines were written by Claude, about half of a theme sharing a word**, so the
+  gap will be smaller in real diaries. Two of six groups shown were still no theme: showing fewer, surer ones comes before any UI.
+- **Speed on the Mac:** 10 ms a sentence, 65 ms for a 60-word entry; slowed 4×: 40 and 236 ms; 6×: 59 and 360 ms. So work sentence by sentence in the background, not entry by entry.
+- **Download is about 40 MB, not 23:** model 23.0 MB, tokenizer 0.7, engine 14.3 (3.7 compressed), transformers.js 0.5.
+- **Real phone: not measured yet.** The test page runs on Kishore's phone over the home Wi-Fi.
+
 ## Step 2 — a small writer, in the native app (needs a Play build)
 
 - A Capacitor plugin around LiteRT-LM (Kotlin). The model is an optional download from Settings, Wi-Fi by default,

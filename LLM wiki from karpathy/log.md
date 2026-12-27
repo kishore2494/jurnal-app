@@ -1,4 +1,4 @@
-## 2026-12-27 — v314: My day for computers, app time from every device, Storage labels fixed
+## 2026-12-27 — v314 LIVE: My day for computers, app time from every device, Storage labels fixed
 
 - **Kishore:** an interface made for computers, not the phone's; and "in the settings there is a storage screen … all the text are overlapping", "make sure it doesn't happen in all the screens".
 - **My day** (`deskday.js`): features.md ▸ My day. **App time of all devices** (`devices.js`): the entry below; it reaches people only with Drive on.
