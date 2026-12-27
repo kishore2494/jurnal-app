@@ -19,6 +19,9 @@ last-28-days view against the 28 days before it.
   Keep the new text if visitors/day are up and conversion has not fallen by more than ~5 points.
   Weekly visitor numbers this small swing a lot; read the 28-day figure, not a single week.
 
+- **Changed again 2026-12-27:** short and full description only (offline and data claims corrected for Google Drive sync), title the same. In the same review: build 134 and a Data safety form that
+  now lists data types instead of "no data collected", which may move conversion by itself. Count from the day Google publishes it.
+
 ## Snapshots
 
 | Date read | Period | Source | Listing visitors/day | Conversion | Acquisitions | First opens | Total installs | Active devices | DAU (avg) | MAU | User loss/day | Rating |

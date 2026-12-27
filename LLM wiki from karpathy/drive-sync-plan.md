@@ -253,8 +253,8 @@ Rule: Daylog stays "private and offline"; Drive is "optional, to your own Google
 | Play short description | 100% offline. | Works offline. |
 | Play full description | completely offline, with no account and no cloud · No account, no cloud, no sync, no data collected · Works 100% offline | offline, with no account and no Daylog server · No account, no ads, optional sync to your own Google Drive · Works offline |
 
-The Play text needs Kishore's OK, and it restarts the listing measurement (next reading about 2027-01-26). Ready to send: `store/listing-new-2026-12-27.json` (the live text before it: `store/listing-live-before-2026-12-27.json`).
-It should not wait for step 4: since the Data safety form of 2026-12-27 the store shows "Data this app may collect" next to a text that says "no data collected".
+**The two Play rows are done:** sent to Google on 2026-12-27 with Kishore's OK (`store/listing-new-2026-12-27.json`), because the new Data safety form contradicted the old text. The rows about the website and the app are still open.
+It restarts the listing measurement (next reading about 2027-01-26).
 
 ## Data safety form (sent 2026-12-27)
 

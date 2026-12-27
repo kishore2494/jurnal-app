@@ -2,7 +2,8 @@
 
 - Kishore: "yes and yes but push for full production". First the form (13 data types, all optional, nothing shared), then `play.mjs upload` of `Daylog-134.aab`. Both show under "Changes in review".
 - **Known gap, told to Kishore:** Google's sign-in was never tried in the Android app with a real account on a real phone. It sits behind the Labs switch, off by default.
-- **Open, needs his OK:** the Play text still says "no cloud, no sync, no data collected". New text ready: `store/listing-new-2026-12-27.json`. Details: drive-sync-plan.md ▸ Data safety form.
+- **Play text corrected too, with his OK** (it said "no cloud, no sync, no data collected", against the form): now "works offline", "no Daylog server", an optional copy in the person's own Google Drive.
+  Sent, in review with the other two. Title, icon and pictures stay. Text: `store/listing-new-2026-12-27.json`; the one before: `store/listing-live-before-2026-12-27.json`.
 - **Then:** Kishore updates Daylog on his phone, saves a backup file, turns on the switch and connects.
 
 ## 2026-12-27 — v311 LIVE: Google Drive sync can be switched on (Settings ▸ Labs), web only
