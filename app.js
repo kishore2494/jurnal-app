@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v315';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v316';   // shown in More ▸ About so you can confirm the build on each device
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
@@ -2400,8 +2400,10 @@ function renderDeepSections() {
    Testers get silent web updates; this makes improvements visible so they keep
    giving feedback. Bump WHATS_NEW.v to re-show with new items. */
 const WHATS_NEW = {
-  v: 'w58',
+  v: 'w59',
   items: [
+    '🟩 <b>Your year as a picture</b> — Year in pixels and the streak pop-up now have a <b>Share</b> button: twelve small calendars in your mood colours, nothing you wrote on it. The month film ends with the Daylog logo.',
+    '📱 <b>Friends with an iPhone</b> — Daylog now shows them the exact taps to put it on their Home Screen: kishore2494.github.io/daily-pulse/iphone.html',
     '💭 <b>Thoughts that come back</b> — tap one in Stats ▸ Lens to see what was around it: apps, habits, people, the weekday. Mark it <b>Not me</b> if it does not fit, and write what helped: Daylog shows you your own words the next time it comes up.',
     '🛟 <b>Restored the wrong backup?</b> Daylog now keeps what was here before, for 30 days. Settings ▸ Backup & restore ▸ <b>Go back to it</b>.',
     '📷 <b>iPhone and Safari</b> — a photo or recording now keeps its file when you change its caption or name.',
