@@ -153,18 +153,24 @@
   }
 
   /* ---------- 2. the same thought in other words ---------- */
-  function group(V, min) {   // joins the two closest groups until nothing is closer than min
+  function group(V, min, gap, trim) {   // joins the two closest groups until nothing is closer than min, then keeps only groups that stand apart
     const n = V.length, M = V.map(a => V.map(b => near(a, b))), C = V.map((_, i) => [i]), z = V.map(() => 1), on = new Set(C.keys());
     for (;;) { let b = min, x = -1, y = -1; for (const i of on) for (const j of on) if (j > i && M[i][j] > b) { b = M[i][j]; x = i; y = j; } if (x < 0) break;
       for (const k of on) if (k !== x && k !== y) M[x][k] = M[k][x] = (M[x][k] * z[x] + M[y][k] * z[y]) / (z[x] + z[y]); z[x] += z[y]; C[x] = C[x].concat(C[y]); on.delete(y); }
-    return [...on].map(i => C[i]).filter(c => c.length > 2).map(c => ({ c, mid: c.map(i => [i, c.reduce((s, j) => s + near(V[i], V[j]), 0)]).sort((a, b) => b[1] - a[1])[0][0] }));
+    const N = V.map(a => V.map(b => near(a, b))), own = (c, i) => c.reduce((s, j) => s + (j === i ? 0 : N[i][j]), 0) / (c.length - 1), mean = a => a.reduce((s, x) => s + x, 0) / a.length;
+    return [...on].map(i => C[i]).filter(c => c.length > 2).map(c => {
+      const o = c.map(i => own(c, i)), m = mean(o); c = c.filter((_, k) => o[k] >= m * (trim || 0)); if (c.length < 3) return null;   // a line that hangs on loosely goes
+      const inn = mean(c.map(i => own(c, i))), rest = V.map((_, i) => i).filter(i => !c.includes(i)).map(i => mean(c.map(j => N[i][j]))).sort((a, b) => b - a).slice(0, 5);
+      if (gap && rest.length && inn - mean(rest) < gap) return null;   // no closer to each other than to the next best lines: not a thought of its own
+      return { c, mid: c.map(i => [i, own(c, i)]).sort((a, b) => b[1] - a[1])[0][0] };
+    }).filter(Boolean);
   }
   async function thoughts() {   // [{ say, days: [{ d, t }], fit }]
     const h = await head(), K = await kept(S().id), t0 = todayStr(), win = n => mine().filter(x => x.src === 'log' && x.f === 'journal' && x.d <= t0 && x.d > addDays(t0, -n));
     let src = win(30); if (new Set(src.map(x => x.d)).size < 8) src = win(90); if (new Set(src.map(x => x.d)).size < 8) return [];
     const L = []; src.forEach(x => x.s.forEach(t => { const v = K.get(key(t)); if (v && L.length < 320 && t.split(' ').length > 2) L.push({ d: x.d, t, v }); }));
     const marks = rtList().filter(x => x.id.slice(0, 2) === 'm:' && x.say && x.fit), mv = marks.length ? await numbers(cur(), marks.map(x => x.say)) : [], byWord = rtFind(DB.entries(), t0, rtMarks()).items;
-    return group(L.map(x => x.v), cut(h, 'same', .5)).map(g => {
+    return group(L.map(x => x.v), cut(h, 'same', .5), cut(h, 'gap', 0), cut(h, 'trim', 0)).map(g => {
       const m = L[g.mid], by = new Map(); g.c.forEach(i => { if (!by.has(L[i].d)) by.set(L[i].d, L[i].t); }); const days = [...by].map(([d, t]) => ({ d, t })).sort((a, b) => a.d < b.d ? 1 : -1);
       let fit = 0, c = cut(h, 'same', .5); mv.forEach((v, i) => { const n = near(v, m.v); if (n > c) { c = n; fit = +marks[i].fit; } }); return { say: m.t, days, fit };
     }).filter(g => g.days.length >= 3 && g.fit >= 0 && !byWord.some(w => g.days.filter(x => w.days.includes(x.d)).length >= g.days.length * .7)).sort((a, b) => b.fit - a.fit || b.days.length - a.days.length).slice(0, 4);
@@ -204,7 +210,7 @@
     const K = await kept(S().id), by = new Map(mine().filter(x => x.src === 'log' && x.f === 'journal').map(x => [x.d, x])); let tag = null;
     Object.keys(count).filter(t => count[t].length > 2 && !has.includes(t)).sort((a, b) => count[b].length - count[a].length).slice(0, 25).forEach(t => { const w = t.replace(/^#/, '').toLowerCase(), all = []; count[t].slice(-20).forEach(d => ((by.get(d) || {}).s || []).forEach(s => { if (s.toLowerCase().includes(w)) { const v = K.get(key(s)); if (v) V.forEach(x => all.push(near(x, v))); } })); all.sort((a, b) => b - a); if (all.length < 3) return; const c = (all[0] + all[1] + all[2]) / 3; if (c > cut(h, 'tag', .55) && (!tag || c > tag.c)) tag = { k: 'tag', s: t[0] === '#' ? t : '#' + t, c }; });
     if (tag) out.push(tag);
-    if (h.feel) { const lang = script(text), names = (h.feel.say[lang] || h.feel.say.en), flat = Object.values(h.feel.say).flat(); if (!flat.some(x => low.includes('#' + x))) { const m = new Float32Array(V[0].length); V.forEach(v => { let n = 0; for (const x of v) n += x * x; n = Math.sqrt(n); v.forEach((x, k) => { m[k] += x / n; }); }); const p = ask(h.feel, m).map((x, i) => [x, i]).sort((a, b) => b[0] - a[0]).slice(0, 3); out.push({ k: 'feel', s: p.map(x => names[x[1]]) }); } }
+    if (h.feel) { const lang = script(text), names = (h.feel.say[lang] || h.feel.say.en), flat = Object.values(h.feel.say).flat(); if (!flat.some(x => low.includes('#' + x))) { const m = new Float32Array(V[0].length); V.forEach(v => { let n = 0; for (const x of v) n += x * x; n = Math.sqrt(n); v.forEach((x, k) => { m[k] += x / n; }); }); const all = ask(h.feel, m).map((x, i) => [x, i]).sort((a, b) => b[0] - a[0]), sd = h.feel.side || [], s0 = (all.map(x => sd[x[1]]).find(x => x)) || 0, p = all.filter(x => !sd[x[1]] || sd[x[1]] === s0).slice(0, 3); out.push({ k: 'feel', s: p.map(x => names[x[1]]) }); } }
     const good = await goodDay(V, day); if (good) out.push(good);
     return out;
   }
