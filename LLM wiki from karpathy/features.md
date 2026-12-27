@@ -1036,7 +1036,7 @@ Kishore asked for "things to do" when the mood is low. All offline; JS in one bl
   [{ id, name, start, end|'' }] — LIST_SYNC (listSave stamps), BACKUP_KEYS, pushState. Sheet `#chsheet`:
   form (name, from, to / Still going; end before start refused) and page (`chStats`). Delete has Undo.
 
-## Kept copies (built 2026-12-26, not deployed)
+## Kept copies (built 2026-12-26, live in v310)
 
 What was on the device just before a restore, or before connecting Google Drive, stays for 30 days. Settings ▸ Backup & restore ▸ **Kept copies**: "Go back to it" and "Save as a file".
 - **Where:** gzip in IndexedDB `daylog-before`, its times and reasons in `dp.copies` (device only, never in a backup or a sync). At most three: the first of a row and the last two.

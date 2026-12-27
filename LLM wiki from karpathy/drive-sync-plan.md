@@ -5,8 +5,8 @@ sample data, and it is invisible in the app** until a Google client id is put in
 v308 (still invisible). Step 2: its web side is live since v309, its native side is build 134, not uploaded. Step 4 is still plan.
 **The Google Cloud side exists since 2026-12-26** (project, consent page in production, three clients: see "The Google Cloud project"). Its web client id is not in
 the code yet.
-**Joining safely** (a phone full of data connects to a Drive that already holds a Daylog) was made safe on 2026-12-26 and is NOT deployed: v309 still has the old
-way. Do not put the client id live without it.
+**Joining safely** (a phone full of data connects to a Drive that already holds a Daylog) was made safe on 2026-12-26 and is live since v310
+(2026-12-27). v309 and before had the old way.
 
 Kishore asked: instead of the Google Sheet script, one "Connect Google Drive" that makes the Sheet by itself and also keeps
 memories, photos, videos, voice notes and recordings. Answer: **yes, it can be done**, free, with no Daylog server.
@@ -126,7 +126,7 @@ Sheet carries no photos, and backup files carry no videos or recordings.
 **Not known yet:** how it behaves on the real Google; whether files made by the web client are visible to the Android client of the same project; whether
 a github.io address counts as an own domain for the logo on the consent page (the console accepted `kishore2494.github.io` as an authorized domain).
 
-## Joining: a device that already has a Daylog connects (built 2026-12-26, not deployed)
+## Joining: a device that already has a Daylog connects (built 2026-12-26, live in v310)
 
 Kishore: "If I connect the same Drive in my mobile too, all the data and videos will stay safe, nothing will get cleared, right?" With the code of v309 the answer
 was **no** for a phone with older data: items saved before v263 have no change time, the side that saved last then decided, and the phone's lists (tasks, notes, plans,

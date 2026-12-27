@@ -1,11 +1,20 @@
-## 2026-12-27 — Safari lost photos and recordings when a caption or name was changed (fixed, NOT deployed)
+## 2026-12-27 — v310 LIVE: safe joining, Kept copies, the Sheet and Safari fixes
+
+- **Live:** everything in the two entries below. What's new is w57 (Kept copies; iPhone and Safari). Google Drive is still invisible: `CLIENT` in `drive.js` is empty.
+- **Next, each with Kishore's word:** the client id in `CLIENT` (one more deploy), then native 134 on Play, then he connects his phone.
+- **Deployed in two halves:** the Mac had 1.9 GB free, too little for the sync fuzzers, so `tools/deploy.sh` ran on inbook in a fresh clone. All checks passed there, then GitHub refused the
+  push to prod. The push, tag and live check were then done from the Mac on the same commit. Why, and what to do next time: gotchas.md ▸ Always deploy with `tools/deploy.sh`.
+- **A failed check that was no fault:** the Los Angeles unit suite crossed midnight on GitHub. `tools/run-unit-tests.mjs` now runs a zone again, once, only when it failed and the date changed
+  there during the run. It also runs zones side by side where there is memory (about 2 GB each, so one at a time on the Mac): 2:24 instead of 4:20 on GitHub.
+
+## 2026-12-27 — Safari lost photos and recordings when a caption or name was changed (fixed, live in v310)
 
 - **An old fault in the live app, Safari and iPhone browsers only** (Android, Chrome and Firefox are fine, tested): a photo, video, voice note or recording whose caption or name was changed
   on a later visit lost its file. Found through one failed step of the Drive test in WebKit. Fixed and tested: old code 7 of 8 cases damaged, new code 0 of 80. Details, and the
   rule for new code: gotchas.md ▸ WebKit loses a stored Blob. A file that was already lost cannot be brought back, except from a backup or the photo library.
 - **For What's new in the next version:** "On iPhone and in Safari, a photo or recording keeps its file when you change its caption or name".
 
-## 2026-12-26 — Drive: tested on the real Google, and joining made safe (NOT deployed)
+## 2026-12-26 — Drive: tested on the real Google, and joining made safe (live in v310)
 
 - **Real Google, two rounds with sample data:** sign-in, sync, photos, voice, an 18 MB video, edits both ways, delete, disconnect, a folder thrown away by hand. Results:
   drive-sync-plan.md ▸ The real Google.

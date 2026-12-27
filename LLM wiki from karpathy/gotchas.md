@@ -129,6 +129,10 @@ waits for the build, then polls the LIVE url until it serves the expected `APP_V
 exits non-zero otherwise. It refuses to run on a dirty tree. Never report something as
 shipped on the strength of a `git push` exit code.
 
+**Low disk on the Mac (under 3,000 MB free):** its checks need about 2 GB of memory each and fill the swap. The checks can run on inbook in a fresh clone (`git clone -c core.autocrlf=false`,
+`npm.cmd ci`, Git Bash), but the push cannot when a file in `.github/workflows/` changed since the last deploy: inbook's GitHub login has no `workflow` scope, and prod refuses the push. Then run the
+part of the script after the checks from the Mac, in a clean worktree on the same commit (v310, 2026-12-27).
+
 ## zsh does not word-split unquoted `$VAR` (again, twice)
 
 Bitten twice more today:
