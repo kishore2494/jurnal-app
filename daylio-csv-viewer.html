@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The promise "nothing is uploaded", as a rule the browser enforces: no script on this page can open a connection, and no form can be sent. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<meta name="theme-color" content="#0c0e21">
+<title>Daylio CSV viewer: see your export as charts</title>
+<meta name="description" content="Open a Daylio CSV export in your browser: year in pixels, mood by month and weekday, and which activities go with better days. Free, no upload, no account.">
+<link rel="canonical" href="https://kishore2494.github.io/daily-pulse/daylio-csv-viewer.html">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kishore2494.github.io/daily-pulse/daylio-csv-viewer.html">
+<meta property="og:title" content="Daylio CSV viewer: see your export as charts">
+<meta property="og:description" content="Year in pixels, mood by month and weekday, and which activities go with better days. The file is read in your browser and is not uploaded.">
+<meta property="og:image" content="https://kishore2494.github.io/daily-pulse/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Daylog: your days, beautifully kept">
+<meta property="og:site_name" content="Daylog">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Daylio CSV viewer: see your export as charts">
+<meta name="twitter:description" content="Year in pixels, mood by month and weekday, and which activities go with better days. The file is read in your browser and is not uploaded.">
+<meta name="twitter:image" content="https://kishore2494.github.io/daily-pulse/og-card.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Daylio CSV viewer","url":"https://kishore2494.github.io/daily-pulse/daylio-csv-viewer.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any device with a modern browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Reads a Daylio CSV export in the browser and shows year in pixels, mood by month, weekday and time of day, activities on better and worse days, and a search in the notes. The file is not uploaded. Independent, not connected to Daylio."},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is my diary uploaded anywhere?","acceptedAnswer":{"@type":"Answer","text":"No. The file is read inside your browser, and nothing is kept after you close the page. Once the page is open you can switch off the internet and it still works."}},{"@type":"Question","name":"Where do I get the CSV file?","acceptedAnswer":{"@type":"Answer","text":"In Daylio, open More, then Export Entries, and choose CSV (table). Save the file or send it to yourself, then open it here."}},{"@type":"Question","name":"Does it work with my own mood names?","acceptedAnswer":{"@type":"Answer","text":"Yes. Daylio's file has the names of your moods but not which one is better. The page knows the five standard names and asks you where the others belong."}},{"@type":"Question","name":"Can it read the .daylio backup file?","acceptedAnswer":{"@type":"Answer","text":"No, only the CSV. The backup file is a different format, meant for moving Daylio to a new phone."}},{"@type":"Question","name":"Does an activity cause a better mood?","acceptedAnswer":{"@type":"Answer","text":"The charts cannot tell. They show which activities go with better or worse days. A good day can also be the reason you went for a walk."}}]}]}</script>
+<link rel="preload" href="fonts/self/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/self/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family: 'Bricolage Grotesque'; font-weight: 500 800; font-display: swap; src: url('fonts/self/bricolage.woff2') format('woff2'); }
+  @font-face { font-family: 'DM Sans'; font-weight: 400 700; font-display: swap; src: url('fonts/self/dm-sans.woff2') format('woff2'); }
+  :root {
+    --ink: #0c0e21; --ink-2: #15172f; --ink-3: #1d1f3e; --line: rgba(255,255,255,.09); --line-2: rgba(255,255,255,.16);
+    --cream: #fff4e6; --dim: #c3bfd3; --faint: #9a96ad;
+    --sun-x: linear-gradient(100deg, #ffc163, #ff8a4c 50%, #ff5a72); --amber: #ffb36b;
+    --display: 'Bricolage Grotesque', 'DM Sans', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+  body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--ink); color: var(--cream); line-height: 1.55; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(55% 40% at 18% 12%, rgba(255,138,76,.20), transparent 70%), radial-gradient(45% 35% at 92% 8%, rgba(168,85,247,.16), transparent 70%); }
+  a { color: inherit; text-decoration: none; }
+  img { display: block; max-width: 100%; height: auto; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; border-radius: 8px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+  .txt a, .faq a, .steps a, .fine a { color: var(--amber); text-decoration: underline; text-underline-offset: 3px; }
+
+  header { position: sticky; top: 0; z-index: 30; background: rgba(12,14,33,.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+  .nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-height: 44px; font: 800 21px/1 var(--display); letter-spacing: -.6px; }
+  .brand img { width: 34px; height: 34px; border-radius: 9px; }
+  .links { display: flex; align-items: center; gap: 26px; font-size: 15px; color: var(--dim); font-weight: 600; }
+  .links a { display: inline-flex; align-items: center; min-height: 44px; } .links a:hover { color: var(--cream); }
+  @media (max-width: 700px) { .links a:not(.keep) { display: none; } }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; font: 700 15.5px/1.15 'DM Sans', sans-serif; padding: 13px 22px; border-radius: 14px; border: 0; cursor: pointer; transition: transform .12s, filter .15s; text-align: center; }
+  .btn:active { transform: scale(.97); }
+  .btn-sun { background: var(--sun-x); color: #1b0f0a; box-shadow: 0 10px 30px -8px rgba(255,120,80,.6); } .btn-sun:hover { filter: brightness(1.06); }
+  .btn-ghost { background: rgba(255,255,255,.06); color: var(--cream); border: 1px solid var(--line-2); } .btn-ghost:hover { background: rgba(255,255,255,.1); }
+  .btn-sm { padding: 10px 16px; min-height: 44px; font-size: 14px; border-radius: 12px; }
+
+  .hero { padding-top: 56px; padding-bottom: 30px; }
+  .eyebrow, .kicker { font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--amber); }
+  h1 { font: 800 clamp(38px, 5.6vw, 62px)/1 var(--display); letter-spacing: -2px; margin: 16px 0 16px; max-width: 760px; }
+  h1 em { font-style: normal; background: var(--sun-x); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { font-size: 18px; color: var(--dim); max-width: 640px; }
+  .fine { font-size: 14.5px; color: var(--faint); } .fine b { color: var(--dim); }
+
+  .drop { margin-top: 28px; max-width: 760px; border: 2px dashed rgba(255,179,107,.45); border-radius: 22px; background: var(--ink-2); padding: 28px 24px; text-align: center; }
+  .drop.over { border-color: var(--amber); background: var(--ink-3); }
+  .drop p { margin-top: 14px; }
+  .drop .cta { justify-content: center; margin-top: 0; }
+  .cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 22px; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  input.vh:focus-visible + label { outline: 3px solid var(--amber); outline-offset: 3px; }
+  .err { margin-top: 16px; max-width: 760px; border: 1px solid rgba(255,90,114,.6); border-radius: 16px; background: rgba(255,90,114,.1); padding: 16px 18px; white-space: pre-line; }
+
+  section { padding: 46px 0; }
+  h2 { font: 800 clamp(28px, 3.8vw, 42px)/1.05 var(--display); letter-spacing: -1.2px; margin-bottom: 12px; }
+  h2:focus { outline: none; }
+  .kicker { margin-bottom: 12px; }
+  .lead { font-size: 17px; color: var(--dim); max-width: 660px; }
+  .group { margin-top: 44px; } .group > h3 { font: 700 25px/1.15 var(--display); letter-spacing: -.6px; } .group > .lead { margin-top: 6px; font-size: 16px; }
+
+  .banner { border: 1px solid rgba(255,179,107,.5); border-radius: 16px; background: rgba(255,179,107,.1); padding: 13px 18px; margin-bottom: 20px; font-size: 15px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+  .top { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; justify-content: space-between; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 22px; }
+  .tile { border: 1px solid var(--line); border-radius: 18px; background: var(--ink-2); padding: 15px 17px; }
+  .tile b { display: block; font: 700 25px/1.15 'DM Sans', sans-serif; } .tile span { font-size: 14px; color: var(--dim); }
+  .notes { list-style: none; margin-top: 14px; display: grid; gap: 6px; font-size: 14.5px; color: var(--dim); }
+  .notes li { padding-left: 18px; position: relative; } .notes li::before { content: ''; position: absolute; left: 3px; top: 9px; width: 6px; height: 6px; border-radius: 3px; background: var(--amber); }
+
+  .panel { margin-top: 20px; border: 1px solid var(--line-2); border-radius: 20px; background: var(--ink-2); }
+  .panel summary, .chart summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; font-weight: 700; }
+  .panel > summary { padding: 14px 20px; }
+  .panel > div { padding: 0 20px 20px; }
+  .moods { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px 26px; margin-top: 14px; }
+  .moods li { display: flex; align-items: center; gap: 12px; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 10px; }
+  .moods label { min-width: 0; overflow-wrap: anywhere; font-weight: 600; } .moods small { display: block; font-weight: 400; color: var(--faint); font-size: 13px; }
+  .moods .ask { color: var(--amber); }
+  select, input[type=search], input[type=date] { font: 500 16px/1.2 'DM Sans', sans-serif; color: var(--cream); background: var(--ink-3); border: 1px solid var(--line-2); border-radius: 12px; min-height: 46px; padding: 0 12px; color-scheme: dark; }
+  .moods select { flex: none; width: 150px; font-size: 15px; }
+  @media (max-width: 380px) { .moods { grid-template-columns: 1fr; } }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 16px; margin-top: 18px; align-items: start; }
+  .grid.wide { grid-template-columns: 1fr; }
+  .chart { border: 1px solid var(--line); border-radius: 20px; background: var(--ink-2); padding: 18px; min-width: 0; max-width: 100%; }
+  .grid.years .chart { max-width: 460px; width: 100%; }
+  .chart h4 { font: 700 19px/1.2 var(--display); letter-spacing: -.3px; }
+  .chart .sum { color: var(--dim); font-size: 15px; margin-top: 4px; }
+  .chart canvas { display: block; width: 100%; margin-top: 14px; touch-action: pan-y; }
+  .chart .read { min-height: 44px; margin-top: 8px; font-size: 14.5px; color: var(--dim); overflow-wrap: anywhere; } .chart .read.on { color: var(--cream); }
+  .chart .none { margin-top: 14px; color: var(--dim); font-size: 15px; border-radius: 14px; background: var(--ink-3); padding: 14px 16px; }
+  .chart details { margin-top: 6px; } .chart summary { font-size: 14.5px; color: var(--dim); }
+  .panel > summary, .chart summary { list-style: none; } .panel > summary::-webkit-details-marker, .chart summary::-webkit-details-marker { display: none; }
+  .panel > summary::before, .chart summary::before { content: '+'; color: var(--amber); font: 600 21px/1 'DM Sans', sans-serif; width: 20px; } .panel[open] > summary::before, .chart details[open] summary::before { content: '\2013'; }
+  .tb { max-height: 380px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; } td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: normal; } thead th { position: sticky; top: 0; background: var(--ink-3); color: var(--dim); font-weight: 600; }
+
+  .find { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; align-items: flex-end; } .find label { display: grid; gap: 6px; font-size: 14px; color: var(--dim); font-weight: 600; } .find label:first-child { flex: 1 1 260px; } .find input { width: 100%; }
+  .hits { list-style: none; margin-top: 14px; display: grid; gap: 8px; }
+  .hits details { border: 1px solid var(--line); border-radius: 14px; background: var(--ink-2); }
+  .hits summary { cursor: pointer; min-height: 48px; padding: 11px 16px; list-style: none; } .hits summary::-webkit-details-marker { display: none; } .hits summary span { color: var(--dim); font-size: 14.5px; overflow-wrap: anywhere; } .hits mark { background: rgba(255,179,107,.32); color: var(--cream); border-radius: 4px; padding: 0 2px; }
+  .hits .day { padding: 0 16px 14px; } .hits .day > div { border-top: 1px solid var(--line); padding: 10px 0; font-size: 15px; color: var(--dim); overflow-wrap: anywhere; } .hits .day b { color: var(--cream); } .hits .day p { white-space: pre-line; margin-top: 4px; }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 8px; vertical-align: -1px; }
+
+  .card { border: 1px solid var(--line); border-radius: 22px; padding: 24px; background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); }
+  .card h3 { font: 700 20px/1.2 var(--display); letter-spacing: -.3px; margin-bottom: 8px; } .card p { color: var(--dim); font-size: 15.5px; } .card p + p { margin-top: 10px; }
+  .steps { padding-left: 22px; display: grid; gap: 10px; color: var(--dim); font-size: 16.5px; max-width: 700px; margin-top: 18px; } .steps b, .txt b { color: var(--cream); }
+  .txt { color: var(--dim); font-size: 16px; max-width: 700px; display: grid; gap: 12px; margin-top: 16px; } .txt ul { padding-left: 20px; display: grid; gap: 8px; }
+  .keep-box { border-radius: 26px; border: 1px solid var(--line-2); background: radial-gradient(60% 80% at 50% 0%, rgba(255,138,76,.14), transparent 70%), var(--ink-2); padding: 34px 30px; }
+  @media (max-width: 560px) { .keep-box { padding: 28px 20px; } .tiles { grid-template-columns: 1fr 1fr; } .hero { padding-top: 38px; } .cta .btn { flex: 1 1 100%; } }
+
+  .faq { max-width: 760px; margin-top: 24px; display: grid; gap: 10px; }
+  .faq details { border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); }
+  .faq summary { cursor: pointer; list-style: none; position: relative; display: flex; align-items: center; min-height: 56px; padding: 14px 52px 14px 20px; font: 700 17px/1.3 var(--display); letter-spacing: -.2px; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: '+'; position: absolute; right: 20px; top: 50%; transform: translateY(-50%); color: var(--amber); font: 600 24px/1 'DM Sans', sans-serif; }
+  .faq details[open] summary::after { content: '\2013'; }
+  .faq details p { padding: 0 20px 18px; color: var(--dim); font-size: 15.5px; }
+
+  .final { text-align: center; padding-top: 60px; padding-bottom: 30px; }
+  .final img { width: 84px; height: 84px; border-radius: 22px; margin: 0 auto 22px; }
+  .final .lead { margin: 0 auto; } .final .cta { justify-content: center; }
+  footer { border-top: 1px solid var(--line); padding: 30px 0; margin-top: 40px; color: var(--faint); font-size: 14px; }
+  .foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+  .foot .brand { font-size: 17px; color: var(--dim); } .foot .brand img { width: 26px; height: 26px; border-radius: 7px; }
+  .foot-links { display: flex; flex-wrap: wrap; gap: 0 22px; } .foot-links a { display: inline-flex; align-items: center; min-height: 44px; } .foot-links a:hover { color: var(--cream); }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
+</style>
+</head>
+<body>
+
+<header><div class="wrap nav">
+  <a class="brand" href="landing.html"><img src="icons/icon-192.png" alt="" width="34" height="34">Daylog</a>
+  <nav class="links" aria-label="On this page">
+    <a href="#export">Get the file</a>
+    <a href="#reading">How to read it</a>
+    <a href="#questions">Questions</a>
+    <a class="keep" href="move-from-daylio.html">Move from Daylio</a>
+  </nav>
+</div></header>
+
+<main>
+  <div class="wrap hero">
+    <div class="eyebrow">Free tool, no account</div>
+    <h1>Your Daylio export, <em>as charts</em>.</h1>
+    <p class="sub">Open the CSV file from Daylio and see your year in pixels, your mood by month and weekday, and which activities go with better days.</p>
+
+    <div class="drop" id="drop">
+      <div class="cta">
+        <input class="vh" type="file" id="file" aria-describedby="private">
+        <label class="btn btn-sun" for="file">Choose your CSV file</label>
+        <button type="button" class="btn btn-ghost" id="sample">Try it with a sample</button>
+      </div>
+      <p class="fine">On a computer you can also drop the file anywhere on this page.</p>
+      <p class="fine" id="private"><b>The file is read in your browser and is not uploaded.</b> Nothing is kept when you close the page. Once the page is open, it works with the internet switched off.</p>
+    </div>
+    <div class="err" id="err" role="alert" hidden></div>
+    <noscript><p class="err">This tool needs JavaScript, because all the work happens in your browser.</p></noscript>
+    <p class="fine" style="margin-top:16px;max-width:760px">An independent page, not made by Daylio or connected to it. Daylio is the name of its owner's app.</p>
+  </div>
+
+  <section id="results" hidden aria-label="Your charts"><div class="wrap">
+    <div class="banner" id="samplebar" hidden><span><b>Sample.</b> This year is made up by the page. It is nobody's diary.</span><button type="button" class="btn btn-ghost btn-sm" id="savesample">Save the sample file</button></div>
+    <div class="top"><div><h2 id="rh" tabindex="-1">Your days</h2><p class="lead" id="span"></p></div><button type="button" class="btn btn-ghost btn-sm" id="again">Open another file</button></div>
+    <div class="tiles" id="tiles"></div>
+    <ul class="notes" id="notes"></ul>
+
+    <details class="panel" id="moods"><summary id="moods-sum"></summary><div>
+      <p class="fine">Daylio's file has the names of your moods, but not which is better. Say which of the five standard moods each one is closest to. Every chart follows at once.</p>
+      <ul class="moods" id="moodlist"></ul>
+    </div></details>
+
+    <div class="group"><h3>Year in pixels</h3><p class="lead">One square for each day. A day with several entries shows their average.</p><div class="grid years" id="g-years"></div></div>
+    <div class="group"><h3>When the mood is better</h3><p class="lead">Moods count from 1 (awful) to 5 (rad).</p><div class="grid wide" id="g-month"></div><div class="grid" id="g-when"></div></div>
+    <div class="group"><h3>Activities and mood</h3><p class="lead">These activities <b>go with</b> better or worse days. That is not proof that one leads to the other.</p><div class="grid" id="g-acts"></div></div>
+    <div class="group"><h3>Did you keep it up?</h3><div class="grid wide" id="g-weeks"></div></div>
+
+    <div class="group"><h3>Search your notes</h3><p class="lead">Lists the days whose notes have all the words you type.</p>
+      <div class="find"><label>Words in your notes<input type="search" id="q" autocomplete="off" spellcheck="false"></label><label>Or open one day<input type="date" id="one"></label></div>
+      <p class="fine" id="qsum" role="status" style="margin-top:12px"></p><ul class="hits" id="hits"></ul><button type="button" class="btn btn-ghost btn-sm" id="more" hidden style="margin-top:12px">Show more days</button>
+    </div>
+
+    <div class="group"><h3>Take it with you</h3><p class="lead">Every chart has its own <b>Save picture</b> button. For a spreadsheet:</p>
+      <div class="cta"><button type="button" class="btn btn-ghost" id="tidy">Save a tidy CSV, one row a day</button><button type="button" class="btn btn-ghost" id="std">Save the export with standard mood names</button></div>
+      <p class="fine" style="margin-top:12px;max-width:700px">The second file is your export with every mood you placed renamed to rad, good, meh, bad or awful. Many apps only read those five names. Your own names stay in your original file, so keep it.</p>
+    </div>
+  </div></section>
+
+  <section id="keep"><div class="wrap"><div class="keep-box">
+    <div class="kicker">Keep this going</div>
+    <h2>Carry on in Daylog</h2>
+    <p class="lead">Daylog is a free life log for Android and the web, without an account or ads. It reads the same CSV file, so your past days come along.</p>
+    <ol class="steps">
+      <li>Open Daylog and go to <b>Settings ▸ Backup &amp; restore</b>.</li>
+      <li>Under <b>Import days from a CSV</b>, tap <b>Choose a CSV file</b> and pick your Daylio export.</li>
+      <li>Read the preview. It says how many days are new and which moods it does not know. Then tap <b>Import</b>. An <b>Undo</b> button follows.</li>
+    </ol>
+    <div class="txt">
+      <p><b>What changes on the way:</b></p>
+      <ul>
+        <li>Daylog keeps one page a day. Several entries on one day become one: the moods are averaged, the notes are joined, the clock times are not kept.</li>
+        <li>Moods become a number out of 10: rad 9, good 7, meh 5, bad 3, awful 1. It knows only these five names, so with other names save <b>the export with standard mood names</b> above and import that one.</li>
+        <li>An activity with the same name as one of your Daylog habits ticks that habit. The others are written into the day's note.</li>
+        <li>Scales are not read, and Daylio's CSV has no photos.</li>
+      </ul>
+    </div>
+    <div class="cta">
+      <a class="btn btn-sun" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Ddaylio-csv-viewer-hero">Get it on Google Play</a>
+      <a class="btn btn-ghost" href="index.html">Use it in your browser</a>
+    </div>
+    <p class="fine" style="margin-top:14px">Looking at other apps too? <a href="move-from-daylio.html">Which apps can read a Daylio export</a>, with what each one leaves out.</p>
+  </div></div></section>
+
+  <section id="export"><div class="wrap">
+    <div class="kicker">Get the file</div>
+    <h2>Export the CSV from Daylio</h2>
+    <ol class="steps">
+      <li>In Daylio, open <b>More</b>, then <b>Export Entries</b>.</li>
+      <li>Choose <b>CSV (table)</b>. The PDF is for reading and printing, and this page cannot read it.</li>
+      <li>Save the file on your phone, or send it to yourself, and open it here.</li>
+    </ol>
+    <p class="fine" style="margin-top:16px;max-width:700px">The file ending in <b>.daylio</b> is a backup for Daylio itself, not the CSV. If the CSV choice is locked in your version, it may be part of Daylio Premium. The <a href="move-from-daylio.html#export">guide to moving</a> has the details.</p>
+  </div></section>
+
+  <section id="reading"><div class="wrap">
+    <div class="kicker">How to read it</div>
+    <h2>What the numbers mean</h2>
+    <div class="txt">
+      <ul>
+        <li><b>Mood of a day</b> is the average of that day's entries, from 1 (awful) to 5 (rad). Averages by month and weekday count each day once.</li>
+        <li><b>Activities:</b> the average mood of days with the activity, minus the average of all your other days. You need at least 10 days on both sides, or the activity is not shown.</li>
+        <li><b>The day after:</b> the same comparison for the next day's mood. Only pairs of days in a row that both have an entry count.</li>
+        <li><b>“Could be chance”</b> means the difference is smaller than two standard errors, a common measure of how much an average moves by luck. With many activities, one or two will still look linked by luck alone.</li>
+        <li>An activity you started using later is compared with all the days before it too. If your life changed in between, that change is in the number.</li>
+      </ul>
+      <p>These are descriptions of your own notes, not medical advice.</p>
+    </div>
+  </div></section>
+
+  <section id="questions"><div class="wrap">
+    <div class="kicker">Questions</div>
+    <h2>Good to know</h2>
+    <div class="faq">
+      <details><summary>Is my diary uploaded anywhere?</summary><p>No. The file is read inside your browser, and nothing is kept after you close the page. Once the page is open you can switch off the internet and it still works.</p></details>
+      <details><summary>Where do I get the CSV file?</summary><p>In Daylio, open More, then Export Entries, and choose CSV (table). Save the file or send it to yourself, then open it here.</p></details>
+      <details><summary>Does it work with my own mood names?</summary><p>Yes. Daylio's file has the names of your moods but not which one is better. The page knows the five standard names and asks you where the others belong.</p></details>
+      <details><summary>Can it read the .daylio backup file?</summary><p>No, only the CSV. The backup file is a different format, meant for moving Daylio to a new phone.</p></details>
+      <details><summary>Does an activity cause a better mood?</summary><p>The charts cannot tell. They show which activities go with better or worse days. A good day can also be the reason you went for a walk.</p></details>
+    </div>
+  </div></section>
+
+  <div class="wrap final">
+    <img src="icons/icon-192.png" alt="" width="84" height="84">
+    <h2>A place for the days to come</h2>
+    <p class="lead">Daylog keeps mood, habits, memories and time in one private log. Free, no account, no ads, works offline.</p>
+    <div class="cta">
+      <a class="btn btn-sun" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Ddaylio-csv-viewer-footer">Get it on Google Play</a>
+      <a class="btn btn-ghost" href="index.html">Use it in your browser</a>
+    </div>
+  </div>
+</main>
+
+<footer><div class="wrap foot">
+  <a class="brand" href="landing.html"><img src="icons/icon-192.png" alt="" width="26" height="26">Daylog</a>
+  <div class="foot-links">
+    <a href="landing.html">About Daylog</a>
+    <a href="move-from-daylio.html">Move from Daylio</a>
+    <a href="guide.html">How to use Daylog</a>
+    <a href="use-cases.html">All guides</a>
+    <a href="privacy.html">Privacy policy</a>
+  </div>
+</div></footer>
+
+<script>
+/* ============================================================
+   Part 1: reading the file and the statistics. Pure functions, no page, no clock:
+   tests/daylio-flow.mjs checks them against numbers worked out separately.
+   A day is a whole number (days since 1 January 1970, UTC), so no time zone can move it.
+   ============================================================ */
+var DaylioStats = (function () {
+  'use strict';
+  var DAY = 864e5, NAMES = [null, 'awful', 'bad', 'meh', 'good', 'rad'], WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], MIN = 10;
+  var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+  var fold = function (s) { return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); };
+  function dayNo(y, m, d) { var x = new Date(Date.UTC(y, m - 1, d)); return x.getUTCFullYear() === +y && x.getUTCMonth() === m - 1 && x.getUTCDate() === +d ? x.getTime() / DAY : null; }
+  function ymd(n) { var x = new Date(n * DAY); return { y: x.getUTCFullYear(), m: x.getUTCMonth() + 1, d: x.getUTCDate() }; }
+  function dayStr(n) { var x = ymd(n); return x.y + '-' + pad(x.m) + '-' + pad(x.d); }
+  function weekday(n) { return ((n + 3) % 7 + 7) % 7; }   // 0 = Monday (day 0 was a Thursday)
+  function fail(code, more) { var e = new Error(code); e.code = code; e.more = more; return e; }
+
+  /* Bytes to text. Daylio writes UTF-8; a spreadsheet that saved the file again may have used UTF-16 or an old Windows set. */
+  function decode(buf) {
+    var b = new Uint8Array(buf);
+    if (!b.length) throw fail('empty');
+    if (b[0] === 0x50 && b[1] === 0x4b) throw fail('zip');
+    if (b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46) throw fail('pdf');
+    if (b[0] === 0xff && b[1] === 0xfe) return { text: new TextDecoder('utf-16le').decode(b) };
+    if (b[0] === 0xfe && b[1] === 0xff) return { text: new TextDecoder('utf-16be').decode(b) };
+    try { return { text: new TextDecoder('utf-8', { fatal: true }).decode(b) }; } catch (e) { return { text: new TextDecoder('windows-1252').decode(b), oldSet: true }; }
+  }
+
+  /* CSV with quoted commas, quotes and line breaks. A quote mark inside a quoted note that is not doubled is kept as text
+     unless a comma or a line end follows it. `open` is the line of a quote that never closes. */
+  function csv(text, sep) {
+    var s = String(text).replace(/\r\n?/g, '\n'), n = s.length, rows = [], row = [], cell = '', q = false, fresh = true, line = 1, start = 1, qLine = 0;
+    function endCell() { row.push(cell); cell = ''; fresh = true; }
+    function endRow() { endCell(); if (row.some(function (c) { return c.trim() !== ''; })) rows.push({ line: start, cells: row }); row = []; }
+    for (var i = 0; i < n; i++) {
+      var c = s[i];
+      if (q) {
+        if (c === '"') {
+          if (s[i + 1] === '"') { cell += '"'; i++; continue; }
+          var j = i + 1; while (s[j] === ' ') j++;
+          if (j >= n || s[j] === sep || s[j] === '\n') { q = false; i = j - 1; } else cell += c;
+        } else { if (c === '\n') line++; cell += c; }
+      } else if (c === '"' && fresh) { q = true; fresh = false; qLine = line; }
+      else if (c === sep) endCell();
+      else if (c === '\n') { endRow(); line++; start = line; }
+      else { cell += c; fresh = false; }
+    }
+    if (cell !== '' || row.length) endRow();
+    return { rows: rows, open: q ? qLine : 0 };
+  }
+
+  /* "8:15 pm", "9:26 p. m.", "21:05", "21.05", "오후 8:15" to minutes after midnight, or null. */
+  function parseTime(v) {
+    var s = String(v == null ? '' : v).normalize('NFKC').replace(/[\u0660-\u0669]/g, function (d) { return d.charCodeAt(0) - 0x660; }).replace(/[\u06f0-\u06f9]/g, function (d) { return d.charCodeAt(0) - 0x6f0; });
+    var m = s.match(/(\d{1,2})\s*[:.h]\s*(\d{2})/i); if (!m) return null;
+    var h = +m[1], min = +m[2], rest = s.replace(m[0], ' ').toLowerCase().replace(/[^\p{L}]/gu, '');
+    var pm = /^p|오후|下午|午後|晚上|μμ|م/.test(rest), am = /^a|오전|上午|午前|早上|凌晨|πμ|ص/.test(rest);
+    if (pm && h < 12) h += 12; else if (am && h === 12) h = 0;
+    return h < 24 && min < 60 ? h * 60 + min : null;
+  }
+
+  /* Reads the date of each row. Daylio writes 2025-03-09. A spreadsheet may have turned it into 09/03/2025 or 3/9/2025: the file
+     runs from new to old, so the order of day and month that keeps the rows in line is the right one, and if both do, the one that puts the
+     days closer together. Exports from years ago had
+     "2019" and "January 23" in two columns. */
+  var MONTHS = null;
+  function monthWords() {
+    if (MONTHS) return MONTHS; MONTHS = {};
+    ['en', 'de', 'fr', 'es', 'it', 'pt', 'nl', 'pl', 'cs', 'sk', 'sv', 'da', 'nb', 'fi', 'hu', 'ro', 'tr', 'ru', 'uk', 'el', 'id', 'vi'].forEach(function (loc) {
+      ['long', 'short'].forEach(function (style) {
+        var f = new Intl.DateTimeFormat(loc, { month: style, day: 'numeric', timeZone: 'UTC' });
+        for (var m = 0; m < 12; m++) f.formatToParts(new Date(Date.UTC(2020, m, 5))).forEach(function (p) { if (p.type === 'month') { var k = fold(p.value).replace(/\./g, ''); if (!(k in MONTHS)) MONTHS[k] = m + 1; } });
+      });
+    });
+    return MONTHS;
+  }
+  function parts(v, order) {
+    var s = String(v == null ? '' : v).trim(), m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);
+    if (m) return dayNo(+m[1], +m[2], +m[3]);
+    m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4}|\d{2})\b/); if (!m) return null;
+    var y = +m[3] < 100 ? 2000 + +m[3] : +m[3];
+    return order === 'mdy' ? dayNo(y, +m[1], +m[2]) : dayNo(y, +m[2], +m[1]);
+  }
+  function dateOrder(values) {
+    function score(order) {
+      var bad = 0, up = 0, down = 0, last = null, lo = Infinity, hi = -Infinity;
+      values.forEach(function (v) { var n = parts(v, order); if (n == null) { bad++; return; } if (last != null) { if (n > last) up++; else if (n < last) down++; } last = n; lo = Math.min(lo, n); hi = Math.max(hi, n); });
+      return [bad, Math.min(up, down), hi - lo];
+    }
+    var a = score('mdy'), b = score('dmy'), i = a[0] !== b[0] ? 0 : a[1] !== b[1] ? 1 : 2; return a[i] < b[i] ? 'mdy' : 'dmy';
+  }
+  function yearAndDay(y, v) {
+    var words = fold(v).match(/\p{L}+/gu) || [], day = String(v).match(/\d{1,2}/), map = monthWords(), m = null;
+    words.forEach(function (w) { if (m == null && w in map) m = map[w]; });
+    return m && day && /^\d{4}$/.test(String(y).trim()) ? dayNo(+y, m, +day[0]) : null;
+  }
+
+  /* Notes can carry <br>, a few formatting tags and &amp;. "I <3 this" stays as it is. */
+  var ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+  function cleanNote(v) {
+    return String(v == null ? '' : v).replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h[1-6])>/gi, '\n').replace(/<\/?(b|i|u|s|em|strong|strike|del|span|font|p|div|ul|ol|li|h[1-6])(\s[^<>]*)?>/gi, '')
+      .replace(/&(#x[0-9a-f]{1,6}|#\d{1,7}|amp|lt|gt|quot|apos|nbsp);/gi, function (all, e) {
+        if (e[0] !== '#') return ENT[e.toLowerCase()];
+        var c = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : +e.slice(1); return c > 0 && c <= 0x10ffff && !(c >= 0xd800 && c <= 0xdfff) ? String.fromCodePoint(c) : all;
+      }).replace(/\n{3,}/g, '\n\n').trim();
+  }
+  function list(v) {   // "walk | friends" to names, each once
+    var seen = {}, out = [];
+    String(v || '').split('|').forEach(function (p) { var name = p.trim().replace(/\s+/g, ' '), k = name.toLowerCase(); if (name && !Object.prototype.hasOwnProperty.call(seen, k)) { seen[k] = 1; out.push(name); } });
+    return out;
+  }
+
+  /* The whole file: { entries, skipped, future, open, scales }. Throws an error with a `code` when it is not a Daylio CSV. */
+  function read(text, today) {
+    text = String(text).replace(/^\ufeff/, '');
+    if (!text.trim()) throw fail('empty');
+    var first = text.slice(0, 4000).split(/\r\n?|\n/)[0], tidy = function (h) { return h.trim().toLowerCase().replace(/[\s-]+/g, '_'); }, sep = null, head = [];
+    [',', ';', '\t'].forEach(function (s) { if (sep) return; var r = csv(first, s).rows[0]; var h = r ? r.cells.map(tidy) : []; if (h.indexOf('mood') >= 0 && (h.indexOf('full_date') >= 0 || h.indexOf('date') >= 0)) { sep = s; head = h; } });
+    if (!sep) throw fail('header', first.slice(0, 90));
+    var table = csv(text, sep), col = {}, rows = table.rows.slice(1), N = head.length;
+    head.forEach(function (h, i) { if (!(h in col)) col[h] = i; });
+    var cell = function (r, h) { return h in col ? r.cells[col[h]] || '' : ''; }, full = 'full_date' in col ? 'full_date' : 'date', old = !('full_date' in col) && 'year' in col;
+    if (!rows.length) throw fail('norows');
+    var order = old ? '' : dateOrder(rows.map(function (r) { return cell(r, full); })), out = { entries: [], skipped: 0, future: 0, open: table.open, scales: 'scales' in col };
+    rows.forEach(function (r) {
+      if (r.cells.length > N) r.cells = r.cells.slice(0, N - 1).concat(r.cells.slice(N - 1).join(sep));   // a stray quote split the note, the last column
+      var n = old ? yearAndDay(cell(r, 'year'), cell(r, 'date')) : parts(cell(r, full), order);
+      if (n == null) { out.skipped++; return; }
+      if (today != null && n > today) { out.future++; return; }
+      var mood = cell(r, 'mood').trim().replace(/\s+/g, ' ');
+      out.entries.push({ n: n, t: parseTime(cell(r, 'time')), mood: mood, key: mood.toLowerCase(), acts: list(cell(r, 'activities')), scales: list(cell(r, 'scales')).join(' | '), title: cleanNote(cell(r, 'note_title')), note: cleanNote(cell(r, 'note')),
+        raw: { date: cell(r, 'date'), weekday: cell(r, 'weekday'), time: cell(r, 'time'), activities: cell(r, 'activities'), scales: cell(r, 'scales'), note_title: cell(r, 'note_title'), note: cell(r, 'note') } });
+    });
+    if (!out.entries.length) throw fail('nodates', out.future);
+    return out;
+  }
+
+  /* Mood names. SURE: Daylio's own names in English (with one older name), German and Polish, from public parsers and a public German export.
+     GUESS: common words in other languages, always shown to the person to confirm. */
+  var SURE = { rad: 5, good: 4, meh: 3, bad: 2, fugly: 2, awful: 1, super: 5, gut: 4, ok: 3, schlecht: 2, lausig: 1, swietnie: 5, dobrze: 4, 'tak sobie': 3, zle: 2, okropnie: 1 };
+  var GUESS = [null,
+    'terrible horrible miserable depressed devastated mies schrecklich furchtbar terrible fatal pesimo affreux orribile terribile pessimo horrivel vreselijk verschrikkelijk hrozne okropny fruktansvart berbat uzasno ужасно отвратительно жахливо απαισια 糟糕 最悪 최악',
+    'sad down low anxious stressed angry tired sick frustrated unhappy traurig mal malo mauvais male cattivo ruim mau slecht zly spatne dalig darligt huono kotu плохо погано ασχημα 不好 悪い 나쁨',
+    'okay average neutral normal fine so-so soso bored regular mas o menos bof moyen cosi cosi mais ou menos matig gaat wel srednio normalne sadar нормально так себе ετσι κι ετσι 一般 普通 보통',
+    'happy great nice calm content well relaxed grateful frohlich bien bueno contento bene buono bem bom goed dobry dobre bra godt hyva iyi хорошо добре καλα 好 良い 좋음',
+    'amazing awesome excellent fantastic wonderful ecstatic perfect brilliant grossartig fantastisch increible genial excelente fantastico otimo incrivel geweldig skvele jattebra harika отлично супер чудово τελεια 很棒 最高 최고'];
+  var PHRASE = { 'mas o menos': 3, 'cosi cosi': 3, 'mais ou menos': 3, 'gaat wel': 3, 'так себе': 3, 'ετσι κι ετσι': 3, 'so so': 3 }, WORD = {};
+  GUESS.forEach(function (s, lv) { if (s) s.split(' ').forEach(function (w) { if (!(w in WORD)) WORD[w] = lv; }); });
+  ['mas', 'o', 'menos', 'cosi', 'mais', 'ou', 'gaat', 'wel', 'так', 'себе', 'ετσι', 'κι'].forEach(function (w) { delete WORD[w]; });
+  function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  /* { key: { label, n, level: 1..5 or null, how: 'sure' | 'guess' | 'ask' | 'you' } }; picks holds the person's own choices (0 = leave out). */
+  function levels(entries, picks) {
+    var out = {}; picks = picks || {};
+    entries.forEach(function (e) {
+      if (!e.key) return;
+      if (!own(out, e.key)) {
+        var f = fold(e.key), lv = own(SURE, f) ? SURE[f] : null, how = lv ? 'sure' : 'ask';
+        if (!lv) { lv = own(PHRASE, f) ? PHRASE[f] : own(WORD, f) ? WORD[f] : null; if (lv) how = 'guess'; }
+        if (own(picks, e.key)) { lv = picks[e.key] || null; how = 'you'; }
+        out[e.key] = { label: e.mood, n: 0, level: lv, how: how };
+      }
+      out[e.key].n++;
+    });
+    return out;
+  }
+
+  var mean = function (a) { return a.length ? a.reduce(function (s, x) { return s + x; }, 0) / a.length : null; };
+  /* One item per day with an entry, oldest first: { n, entries, mood (average 1..5 or null), low, high, acts: { key: label } }. */
+  function days(entries, lv) {
+    var by = {};
+    entries.forEach(function (e) { (by[e.n] = by[e.n] || []).push(e); });
+    return Object.keys(by).map(Number).sort(function (a, b) { return a - b; }).map(function (n) {
+      var es = by[n].slice().sort(function (a, b) { return (a.t == null ? 1440 : a.t) - (b.t == null ? 1440 : b.t); }), ms = [], acts = {};
+      es.forEach(function (e) { var l = own(lv, e.key) ? lv[e.key].level : null; if (l) ms.push(l); e.acts.forEach(function (a) { var k = a.toLowerCase(); if (!own(acts, k)) acts[k] = a; }); });
+      return { n: n, entries: es, mood: mean(ms), low: ms.length ? Math.min.apply(null, ms) : null, high: ms.length ? Math.max.apply(null, ms) : null, acts: acts };
+    });
+  }
+  function group(items, keyOf, val) {   // { key: { n, avg } }
+    var g = {}; items.forEach(function (x) { var v = val(x), k = keyOf(x); if (v == null || k == null) return; (g[k] = g[k] || []).push(v); });
+    var out = {}; Object.keys(g).forEach(function (k) { out[k] = { n: g[k].length, avg: mean(g[k]) }; }); return out;
+  }
+  var moodOf = function (d) { return d.mood; };
+  function byMonth(ds) {   // every month from the first to the last, also the empty ones
+    if (!ds.length) return [];
+    var g = group(ds, function (d) { return dayStr(d.n).slice(0, 7); }, moodOf), a = ymd(ds[0].n), b = ymd(ds[ds.length - 1].n), out = [];
+    for (var y = a.y, m = a.m; y < b.y || (y === b.y && m <= b.m); m === 12 ? (y++, m = 1) : m++) { var k = y + '-' + pad(m); out.push({ key: k, y: y, m: m, n: g[k] ? g[k].n : 0, avg: g[k] ? g[k].avg : null }); }
+    return out;
+  }
+  function byWeekday(ds) { var g = group(ds, function (d) { return weekday(d.n); }, moodOf); return WEEK.map(function (w, i) { return { name: w, n: g[i] ? g[i].n : 0, avg: g[i] ? g[i].avg : null }; }); }
+  var TIMES = [['Night', 'midnight to 5', 0, 300], ['Morning', '5 to noon', 300, 720], ['Afternoon', 'noon to 5', 720, 1020], ['Evening', '5 to 9 pm', 1020, 1260], ['Late evening', '9 pm to midnight', 1260, 1440]];
+  function byTime(entries, lv) {   // counts entries, not days
+    var g = group(entries, function (e) { if (e.t == null) return null; for (var i = 0; i < TIMES.length; i++) if (e.t >= TIMES[i][2] && e.t < TIMES[i][3]) return i; return null; }, function (e) { return own(lv, e.key) ? lv[e.key].level : null; });
+    return TIMES.map(function (t, i) { return { name: t[0], sub: t[1], n: g[i] ? g[i].n : 0, avg: g[i] ? g[i].avg : null }; });
+  }
+  function moodCounts(lv) { return Object.keys(lv).map(function (k) { return { key: k, name: lv[k].label, n: lv[k].n, level: lv[k].level }; }).sort(function (a, b) { return (b.level || 0) - (a.level || 0) || b.n - a.n; }); }
+
+  /* Average mood of days with an activity against all other days. lag 0: the same day. lag 1: the mood of the day AFTER, only where both days have
+     an entry. Needs `min` days on both sides. `chance`: the difference is under two standard errors (Welch). */
+  function activities(ds, lag, min) {
+    min = min || MIN; var at = {}, N = 0, S = 0, Q = 0, acc = {};
+    ds.forEach(function (d) { at[d.n] = d; });
+    ds.forEach(function (d) {
+      if (d.mood == null) return;
+      var src = lag ? at[d.n - lag] : d; if (!src) return;
+      N++; S += d.mood; Q += d.mood * d.mood;
+      Object.keys(src.acts).forEach(function (k) { var a = own(acc, k) ? acc[k] : (acc[k] = { name: src.acts[k], n: 0, s: 0, q: 0 }); a.n++; a.s += d.mood; a.q += d.mood * d.mood; });
+    });
+    var out = [], few = 0;
+    Object.keys(acc).forEach(function (k) {
+      var a = acc[k], m = N - a.n; if (a.n < min || m < min) { few++; return; }
+      var x = a.s / a.n, y = (S - a.s) / m, vx = Math.max(0, (a.q - a.n * x * x) / (a.n - 1)), vy = Math.max(0, (Q - a.q - m * y * y) / (m - 1)), se = Math.sqrt(vx / a.n + vy / m);
+      out.push({ key: k, name: a.name, with: a.n, without: m, avgWith: x, avgWithout: y, diff: x - y, se: se, chance: Math.abs(x - y) < 2 * se });
+    });
+    out.sort(function (a, b) { return b.diff - a.diff || (a.name < b.name ? -1 : 1); });
+    return { list: out, few: few, days: N };
+  }
+
+  function weeks(ds) {   // entries per week, Monday to Sunday; a week belongs to the year of its Thursday, but never to a year without an entry
+    if (!ds.length) return [];
+    var g = {}, mon = function (n) { return n - weekday(n); };
+    ds.forEach(function (d) { var w = g[mon(d.n)] = g[mon(d.n)] || { n: 0, days: 0 }; w.n += d.entries.length; w.days++; });
+    var out = [], y0 = ymd(ds[0].n).y, y1 = ymd(ds[ds.length - 1].n).y;
+    for (var w = mon(ds[0].n), end = mon(ds[ds.length - 1].n); w <= end; w += 7) { var y = Math.min(y1, Math.max(y0, ymd(w + 3).y)); out.push({ start: w, y: y, i: Math.floor((w + 3 - dayNo(y, 1, 1)) / 7), n: g[w] ? g[w].n : 0, days: g[w] ? g[w].days : 0 }); }
+    return out;
+  }
+  function runs(ds) {   // longest row of days with an entry, longest row of days without one between two entries
+    var run = null, gap = null, s = 0;
+    ds.forEach(function (d, i) {
+      if (i && d.n - ds[i - 1].n > 1) { var g = { days: d.n - ds[i - 1].n - 1, from: ds[i - 1].n + 1, to: d.n - 1 }; if (!gap || g.days > gap.days) gap = g; s = i; }
+      if (!run || i - s + 1 > run.days) run = { days: i - s + 1, from: ds[s].n, to: d.n };
+    });
+    return { run: run, gap: gap };
+  }
+  var noteOf = function (e) { return [e.title, e.note].filter(Boolean).join('\n\n'); };
+  function search(ds, q) {   // days whose notes have every word, newest first
+    var ws = fold(q).split(/\s+/).filter(Boolean); if (!ws.length) return [];
+    return ds.filter(function (d) { var t = fold(d.entries.map(noteOf).join('\n')); return ws.every(function (w) { return t.indexOf(w) >= 0; }); }).reverse();
+  }
+
+  function q(v) { v = String(v == null ? '' : v); return /[",\n\r;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function toCSV(rows) { return '\ufeff' + rows.map(function (r) { return r.map(q).join(','); }).join('\r\n') + '\r\n'; }
+  var r2 = function (x) { return x == null ? '' : String(Math.round(x * 100) / 100); };
+  function tidyCSV(ds) {
+    return toCSV([['date', 'weekday', 'entries', 'mood', 'lowest_mood', 'highest_mood', 'mood_names', 'activities', 'scales', 'note']].concat(ds.map(function (d) {
+      var es = d.entries, join = function (f, s) { return es.map(f).filter(Boolean).join(s); };
+      return [dayStr(d.n), WEEK[weekday(d.n)], es.length, r2(d.mood), r2(d.low), r2(d.high), join(function (e) { return e.mood; }, ' | '), Object.keys(d.acts).map(function (k) { return d.acts[k]; }).join(' | '), join(function (e) { return e.scales; }, ' | '), join(noteOf, '\n\n')];
+    })));
+  }
+  function standardCSV(file, lv) {   // the export again, moods renamed to the five standard names; a mood without a place keeps its name
+    var head = ['full_date', 'date', 'weekday', 'time', 'mood', 'activities'].concat(file.scales ? ['scales'] : [], ['note_title', 'note']);
+    return toCSV([head].concat(file.entries.map(function (e) { var l = own(lv, e.key) ? lv[e.key].level : null; return head.map(function (h) { return h === 'full_date' ? dayStr(e.n) : h === 'mood' ? (l ? NAMES[l] : e.mood) : e.raw[h]; }); })));
+  }
+
+  /* A made-up year. Always the same one: the numbers come from a fixed start value. */
+  function sampleCSV() {
+    var seed = 20250101, rnd = function () { seed = (seed + 0x6d2b79f5) | 0; var t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    var ACT = [['good sleep', .42, .8, 0], ['walk', .38, .45, .1], ['friends', .2, .7, .15], ['exercise', .28, .3, .35], ['reading', .33, .15, 0], ['cooking', .4, .05, 0], ['work', .6, -.35, 0], ['overtime', .13, -.8, -.4], ['late night', .18, .1, -.9], ['headache', .1, -1.1, -.1], ['chores', .3, 0, 0], ['music', .35, .1, 0], ['concert', .015, 1.2, 0]];
+    var NOTE = { 'good sleep': 'Slept through until the alarm.', walk: 'Long walk by the river, no phone.', friends: 'Dinner with Maya and Tom.', exercise: 'Run in the park, slow but done.', reading: 'Finished two chapters on the train.', cooking: 'Made soup. Said "never again", then had seconds.', work: 'Meetings, then more meetings.', overtime: 'Left the office at nine.', 'late night': 'One more episode, again.', headache: 'Headache since noon, dark room.', chores: 'Washing, shopping, the usual.', music: 'Old records, loud.', concert: 'Concert in the small hall.\nStill humming.' };
+    var MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], start = dayNo(2025, 1, 1), rows = [], carry = 0;
+    for (var i = 0; i < 365; i++) {
+      var n = start + i, wd = weekday(n), x = ymd(n), acts = [], score = 3.25 + carry + (wd > 4 ? .3 : 0) - (x.m === 11 || x.m === 2 ? .35 : 0) + (x.m === 6 || x.m === 7 ? .25 : 0); carry = 0;
+      ACT.forEach(function (a) { if (rnd() < (a[0] === 'work' ? (wd < 5 ? .85 : .05) : a[1])) { acts.push(a[0]); score += a[2]; carry += a[3]; } });
+      score += (rnd() + rnd() + rnd() - 1.5) * 1.3; var skip = rnd() < .06 || (i >= 218 && i < 229), two = rnd() < .16, words = rnd() < .45, pick = Math.floor(rnd() * Math.max(1, acts.length)), h = 19 + Math.floor(rnd() * 5), mi = Math.floor(rnd() * 60), shift = rnd() < .5 ? -1 : 0, mh = 7 + Math.floor(rnd() * 11);
+      if (skip) continue;
+      var name = function (s) { return NAMES[Math.max(1, Math.min(5, Math.round(s)))]; }, clock = function (hh, mm) { return (hh % 12 || 12) + ':' + pad(mm) + (hh < 12 ? ' am' : ' pm'); }, base = [dayStr(n), MN[x.m - 1] + ' ' + x.d, WEEK[wd]];
+      if (two) rows.push(base.concat([clock(mh, mi), name(score + shift), acts.slice(0, 1).join(' | '), '', '']));
+      rows.push(base.concat([clock(h, mi), name(score), acts.slice(two ? 1 : 0).join(' | '), words && acts[pick] === 'concert' ? 'At last' : '', words && acts.length ? NOTE[acts[pick]].replace(/\n/g, '<br>') : '']));
+    }
+    return toCSV([['full_date', 'date', 'weekday', 'time', 'mood', 'activities', 'note_title', 'note']].concat(rows.reverse()));
+  }
+
+  return { NAMES: NAMES, WEEK: WEEK, MIN: MIN, own: own, fold: fold, dayNo: dayNo, ymd: ymd, dayStr: dayStr, weekday: weekday, decode: decode, csv: csv, parseTime: parseTime, cleanNote: cleanNote, read: read, levels: levels, days: days, mean: mean,
+    byMonth: byMonth, byWeekday: byWeekday, byTime: byTime, moodCounts: moodCounts, activities: activities, weeks: weeks, runs: runs, noteOf: noteOf, search: search, tidyCSV: tidyCSV, standardCSV: standardCSV, sampleCSV: sampleCSV };
+})();
+</script>
+
+<script>
+/* ============================================================
+   Part 2: the page. Everything from the file goes in as text, never as HTML.
+   ============================================================ */
+(function () {
+  'use strict';
+  var D = DaylioStats, $ = function (id) { return document.getElementById(id); };
+  var INK = '#fff4e6', DIM = '#c3bfd3', FAINT = '#9a96ad', GRID = 'rgba(255,255,255,.13)', CARD = '#15172f', EMPTY = '#20223f', SUN = '#ffb36b', NOMOOD = '#fff4e6';
+  var COL = [null, '#e5484d', '#f7b08c', '#6b6985', '#8ccdf0', '#2f8dff'];   // two hues around a grey middle; told apart with the common kinds of colour blindness (checked on this background)
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], F = '"DM Sans", system-ui, sans-serif';
+  var file = null, picks = {}, sample = false, charts = [], ds = [], lv = {}, found = [], shown = 0;
+
+  function el(tag, props, kids) { var e = document.createElement(tag); Object.keys(props || {}).forEach(function (k) { if (k in e && k !== 'list') e[k] = props[k]; else e.setAttribute(k, props[k]); }); (kids || []).forEach(function (c) { e.append(c); }); return e; }
+  var num = function (n) { return n.toLocaleString('en-GB'); }, one = function (x) { return x == null ? 'none' : x.toFixed(1); }, rowsN = function (n) { return num(n) + (n === 1 ? ' row was' : ' rows were') + ' left out: '; };
+  var entriesN = function (n) { return num(n) + (n === 1 ? ' entry' : ' entries'); }, daysN = function (n) { return num(n) + (n === 1 ? ' day' : ' days'); };
+  function date(n, wd) { var x = D.ymd(n); return (wd ? D.WEEK[D.weekday(n)].slice(0, 3) + ' ' : '') + x.d + ' ' + MON[x.m - 1] + ' ' + x.y; }
+  var signed = function (x) { var s = Math.abs(x).toFixed(1); return (s === '0.0' ? '' : x > 0 ? '+' : '\u2212') + s; };
+  var level = function (e) { return D.own(lv, e.key) ? lv[e.key].level : null; };
+
+  /* ---- canvas helpers ---- */
+  function rr(c, x, y, w, h, r) { c.beginPath(); if (c.roundRect) c.roundRect(x, y, Math.max(0, w), h, r); else c.rect(x, y, Math.max(0, w), h); c.fill(); }
+  function txt(c, s, x, y, o) { o = o || {}; c.font = (o.w || 500) + ' ' + (o.s || 13) + 'px ' + F; c.fillStyle = o.c || DIM; c.textAlign = o.a || 'left'; c.textBaseline = o.b || 'alphabetic'; c.fillText(o.max ? fit(c, s, o.max) : s, x, y); }
+  function fit(c, s, max) { if (c.measureText(s).width <= max) return s; var a = Array.from(s); while (a.length && c.measureText(a.join('') + '\u2026').width > max) a.pop(); return a.join('') + '\u2026'; }
+
+  /* ---- the charts: { title, h(W), draw(ctx, W) → [[x, y, w, h, text], …] } ---- */
+  function yearChart(y) {
+    var at = {}, list = ds.filter(function (d) { return D.ymd(d.n).y === y; }); list.forEach(function (d) { at[d.n] = d; });
+    var CH = 15, TOP = 22, L = 24;
+    return { list: list, h: function () { return TOP + 31 * (CH + 2) + 32; }, draw: function (c, W) {
+      var cw = (W - L) / 12, hits = [];
+      for (var m = 1; m <= 12; m++) {
+        txt(c, MON[m - 1].slice(0, cw > 30 ? 3 : 1), L + cw * (m - .5) - 1, 13, { a: 'center', c: DIM, s: 12, w: 600 });
+        for (var d = 1; d <= 31; d++) {
+          var n = D.dayNo(y, m, d); if (n == null) continue;
+          var o = at[n], x = L + cw * (m - 1), yy = TOP + (d - 1) * (CH + 2);
+          c.fillStyle = !o ? EMPTY : o.mood == null ? NOMOOD : COL[Math.round(o.mood)];
+          if (o && o.mood == null) { c.strokeStyle = NOMOOD; c.lineWidth = 1.5; c.strokeRect(x + 1, yy + 1, cw - 4, CH - 2); } else rr(c, x, yy, cw - 2, CH, 3);
+          hits.push([x, yy, cw, CH + 2, date(n, true) + ': ' + (o ? dayLine(o) : 'no entry')]);
+        }
+      }
+      [1, 5, 10, 15, 20, 25, 30].forEach(function (d) { txt(c, String(d), L - 6, TOP + (d - 1) * (CH + 2) + 12, { a: 'right', s: 11.5, c: FAINT }); });
+      c.font = '500 12.5px ' + F; var x0 = 0, ly = TOP + 31 * (CH + 2) + 12, names = [5, 4, 3, 2, 1], room = names.reduce(function (s, l) { return s - 17 - c.measureText(D.NAMES[l]).width; }, W - 2) / 4, gapX = Math.max(4, Math.min(16, room));
+      names.forEach(function (l) { c.fillStyle = COL[l]; rr(c, x0, ly, 12, 12, 3); txt(c, D.NAMES[l], x0 + 17, ly + 10.5, { s: 12.5 }); x0 += 17 + c.measureText(D.NAMES[l]).width + gapX; });
+      return hits;
+    } };
+  }
+  function dayLine(o) {
+    var ms = o.entries.map(function (e) { return e.mood; }).filter(Boolean), a = Object.keys(o.acts).map(function (k) { return o.acts[k]; });
+    return (ms.join(', ') || 'no mood') + (o.entries.length > 1 && o.mood != null ? ' (average ' + one(o.mood) + ')' : '') + (a.length ? '. ' + a.slice(0, 8).join(', ') + (a.length > 8 ? '\u2026' : '') : '');
+  }
+  function monthChart(ms) {
+    var H = 216, L = 46, R = 12, T = 18, B = 26, big = ms.filter(function (m) { return m.n >= 5; }), hi = null, lo = null;
+    big.forEach(function (m) { if (!hi || m.avg > hi.avg) hi = m; if (!lo || m.avg < lo.avg) lo = m; }); if (hi === lo) lo = null;
+    return { hi: hi, lo: lo, h: function () { return H; }, draw: function (c, W) {
+      var iw = W - L - R, step = iw / ms.length, X = function (i) { return L + step * (i + .5); }, Y = function (v) { return T + (H - T - B) * (5 - v) / 4; }, hits = [], prev = null, r = step < 9 ? 0 : ms.length > 40 ? 3 : 4.5;
+      for (var v = 1; v <= 5; v++) { c.fillStyle = GRID; c.fillRect(L, Math.round(Y(v)), iw, 1); txt(c, D.NAMES[v], L - 8, Y(v) + 4, { a: 'right', s: 12 }); }
+      c.strokeStyle = SUN; c.lineWidth = 2; c.lineJoin = c.lineCap = 'round'; c.beginPath();
+      ms.forEach(function (m, i) { if (m.avg == null) { prev = null; return; } if (prev == null) c.moveTo(X(i), Y(m.avg)); else c.lineTo(X(i), Y(m.avg)); prev = i; }); c.stroke();
+      ms.forEach(function (m, i) {
+        var q = r || (m === hi || m === lo || (!(ms[i - 1] || {}).n && !(ms[i + 1] || {}).n) ? 3 : 0);   // many months on a phone: a plain line, dots only where they are needed
+        if (m.avg != null && q) { c.fillStyle = CARD; c.beginPath(); c.arc(X(i), Y(m.avg), q + 2, 0, 7); c.fill(); c.fillStyle = SUN; c.beginPath(); c.arc(X(i), Y(m.avg), q, 0, 7); c.fill(); }
+        hits.push([L + step * i, 0, step, H, MON[m.m - 1] + ' ' + m.y + ': ' + (m.avg == null ? 'no moods' : 'average ' + one(m.avg) + ', ' + daysN(m.n))]);
+      });
+      [hi, lo].forEach(function (m) { if (!m) return; var i = ms.indexOf(m), x = Math.max(L + 12, Math.min(W - R - 12, X(i))); txt(c, one(m.avg), x, m === hi ? Y(m.avg) - 11 : Y(m.avg) + 21, { a: 'center', c: INK, w: 700 }); });
+      var end = -99; ms.forEach(function (m, i) {
+        var many = ms.length > 14, s = many ? (m.m === 1 || (i === 0 && step * (13 - m.m) > 44) ? String(m.y) : '') : MON[m.m - 1] + (m.m === 1 || i === 0 ? ' ' + String(m.y).slice(2) : ''); if (!s) return;
+        c.font = '500 12px ' + F; var w = c.measureText(s).width, x = Math.max(L, Math.min(W - w, many ? X(i) - 3 : X(i) - w / 2)); if (x < end + 8) return; txt(c, s, x, H - 7, { s: 12 }); end = x + w;
+      });
+      return hits;
+    } };
+  }
+  function dotChart(rows, unit) {
+    var RH = 36, T = 24, L = rows.some(function (r) { return r.sub; }) ? 112 : 92, H = T + rows.length * RH + 4;
+    return { h: function () { return H; }, draw: function (c, W) {
+      var R = 40, iw = W - L - R, X = function (v) { return L + 8 + (iw - 16) * (v - 1) / 4; }, hits = [];
+      for (var v = 1; v <= 5; v++) { c.fillStyle = GRID; c.fillRect(Math.round(X(v)), T - 4, 1, H - T); if (iw > 190 || v % 2) txt(c, D.NAMES[v], X(v), 13, { a: 'center', s: 12 }); }
+      rows.forEach(function (r, i) {
+        var y = T + RH * i + RH / 2;
+        txt(c, r.name, 0, r.sub ? y - 2 : y + 5, { c: INK, s: 14, max: L - 8 }); if (r.sub) txt(c, r.sub, 0, y + 13, { c: FAINT, s: 11.5, max: L - 8 });
+        if (r.avg != null) { c.fillStyle = CARD; c.beginPath(); c.arc(X(r.avg), y, 8, 0, 7); c.fill(); c.fillStyle = SUN; c.beginPath(); c.arc(X(r.avg), y, 6, 0, 7); c.fill(); }
+        txt(c, r.avg == null ? '\u2013' : one(r.avg), W, y + 5, { a: 'right', c: INK, w: 700, s: 14 });
+        hits.push([0, y - RH / 2, W, RH, r.name + (r.sub ? ' (' + r.sub + ')' : '') + ': ' + (r.avg == null ? 'no moods' : 'average ' + r.avg.toFixed(2) + ', ' + unit(r.n))]);
+      });
+      return hits;
+    } };
+  }
+  function countChart(rows, total) {
+    var RH = 44, max = Math.max.apply(null, rows.map(function (r) { return r.n; }));
+    return { h: function () { return rows.length * RH; }, draw: function (c, W) {
+      return rows.map(function (r, i) {
+        var y = i * RH; txt(c, r.name, 0, y + 15, { c: INK, s: 14, max: W - 70 }); txt(c, num(r.n), W, y + 15, { a: 'right', c: INK, w: 700, s: 14 });
+        c.fillStyle = r.level ? COL[r.level] : FAINT; if (r.level) rr(c, 0, y + 22, Math.max(3, W * r.n / max), 12, [0, 4, 4, 0]); else { c.strokeStyle = FAINT; c.lineWidth = 1.5; c.strokeRect(1, y + 23, Math.max(3, W * r.n / max - 2), 10); }
+        return [0, y, W, RH, r.name + ': ' + entriesN(r.n) + ', ' + Math.round(100 * r.n / total) + '%' + (r.level ? '' : ' (left out of the averages)')];
+      });
+    } };
+  }
+  function diffChart(rows) {
+    var RH = 62, max = Math.max.apply(null, [.5].concat(rows.map(function (r) { return Math.abs(r.diff || 0); })));
+    return { h: function () { return rows.length * RH + 2; }, draw: function (c, W) {
+      var mid = W / 2, half = W / 2 - 2, hits = [];
+      rows.forEach(function (r, i) {
+        var y = i * RH; if (r.more) { txt(c, r.more, W / 2, y + 34, { a: 'center', c: FAINT }); return; }
+        txt(c, r.name, 0, y + 17, { c: INK, s: 14.5, w: 600, max: W - 58 }); txt(c, signed(r.diff), W, y + 17, { a: 'right', c: INK, w: 700, s: 14.5 });
+        c.fillStyle = EMPTY; c.fillRect(0, y + 28, W, 1); var w = Math.max(2, half * Math.abs(r.diff) / max); c.fillStyle = r.diff >= 0 ? COL[5] : COL[1]; c.globalAlpha = r.chance ? .5 : 1;
+        if (r.diff >= 0) rr(c, mid + 1, y + 23, w, 11, [0, 4, 4, 0]); else rr(c, mid - 1 - w, y + 23, w, 11, [4, 0, 0, 4]); c.globalAlpha = 1;
+        c.fillStyle = FAINT; c.fillRect(mid - .5, y + 20, 1, 17);
+        txt(c, daysN(r.with) + ' with, ' + num(r.without) + ' without' + (r.chance ? ', could be chance' : ''), 0, y + 50, { c: DIM, s: 12.5, max: W });
+        hits.push([0, y, W, RH, r.name + ': average ' + r.avgWith.toFixed(2) + ' on ' + daysN(r.with) + ' with it, ' + r.avgWithout.toFixed(2) + ' on ' + num(r.without) + ' without']);
+      });
+      return hits;
+    } };
+  }
+  function weekChart(ws) {
+    var ys = []; ws.forEach(function (w) { if (ys.indexOf(w.y) < 0) ys.push(w.y); }); ys.reverse();
+    var RH = 78, max = Math.max.apply(null, ws.map(function (w) { return w.n; }).concat(7));
+    return { h: function () { return ys.length * RH + 20; }, draw: function (c, W) {
+      var L = 44, cw = (W - L) / 54, hits = [];   // 54: a year touches at most 54 weeks
+      ys.forEach(function (y, r) { txt(c, String(y), 0, r * RH + 70, { c: INK, w: 600 }); c.fillStyle = GRID; c.fillRect(L, r * RH + 72, W - L, 1); });
+      ws.forEach(function (w) {
+        var r = ys.indexOf(w.y), x = L + cw * (w.i + 1), h = 60 * w.n / max; c.fillStyle = SUN; if (w.n) rr(c, x, r * RH + 72 - h, Math.max(1, cw - (cw > 5 ? 2 : 1)), h, [Math.min(3, cw / 3), Math.min(3, cw / 3), 0, 0]);
+        hits.push([x, r * RH, cw, RH, 'Week from ' + date(w.start) + ': ' + entriesN(w.n) + (w.n ? ' on ' + daysN(w.days) : '')]);
+      });
+      for (var m = 0; m < 12; m += 2) txt(c, MON[m], L + cw * (1 + 53 * m / 12), ys.length * RH + 12, { s: 12 });
+      return hits;
+    } };
+  }
+
+  /* ---- one card on the page ---- */
+  function card(box, id, title, chart, o) {
+    var kids = [el('h4', { textContent: title }), el('p', { className: 'sum', textContent: o.sum || '' })], cv = null, read = null;
+    if (!chart) { kids.push(el('p', { className: 'none', textContent: o.none })); box.append(el('article', { className: 'chart', id: id }, kids)); return; }
+    cv = el('canvas', { role: 'img', 'aria-label': (o.pic || title) + '. ' + (o.alt || o.sum || '') }); read = el('p', { className: 'read', textContent: 'Tap the picture to read a value.' });
+    kids.push(cv, read, el('button', { type: 'button', className: 'btn btn-ghost btn-sm', textContent: 'Save picture', 'aria-label': 'Save picture: ' + (o.pic || title), onclick: function () { png(c); } }));
+    if (o.head) kids.push(el('details', {}, [el('summary', { textContent: 'The numbers' }), el('div', { className: 'tb', tabIndex: 0, role: 'region', 'aria-label': title + ', table' }, [table(o.head, o.rows)])]));
+    box.append(el('article', { className: 'chart', id: id }, kids));
+    var c = { id: id, title: o.pic || title, cv: cv, chart: chart, hits: [], w: 0 }; charts.push(c);
+    var point = function (ev) { var b = cv.getBoundingClientRect(), x = ev.clientX - b.left, y = ev.clientY - b.top, h = c.hits.find(function (r) { return x >= r[0] && x < r[0] + r[2] && y >= r[1] && y < r[1] + r[3]; }); if (h) { read.textContent = h[4]; read.classList.add('on'); } };
+    cv.addEventListener('pointermove', point); cv.addEventListener('click', point);
+  }
+  function table(head, rows) {
+    var num = head.map(function (h) { return h[0] === '#'; });
+    return el('table', {}, [el('thead', {}, [el('tr', {}, head.map(function (h, i) { return el('th', { scope: 'col', className: num[i] ? 'n' : '', textContent: h.replace(/^#/, '') }); }))]), el('tbody', {}, rows.map(function (r) { return el('tr', {}, r.map(function (v, i) { return el('td', { className: num[i] ? 'n' : '', textContent: v == null ? '\u2013' : String(v) }); })); }))]);
+  }
+  function paint(c) {
+    var W = c.cv.clientWidth; if (!W) return; var H = c.chart.h(W), r = Math.min(3, window.devicePixelRatio || 1); c.w = W;
+    c.cv.style.height = H + 'px'; c.cv.width = Math.round(W * r); c.cv.height = Math.round(H * r); var x = c.cv.getContext('2d'); x.setTransform(r, 0, 0, r, 0, 0); c.hits = c.chart.draw(x, W);
+  }
+  function png(c) {
+    var W = 540, P = 24, H = c.chart.h(W - 2 * P), top = 62, bottom = 40, cv = document.createElement('canvas'), k = Math.min(2, 16000 / (top + H + bottom)); cv.width = W * k; cv.height = Math.round((top + H + bottom) * k);
+    var x = cv.getContext('2d'); x.scale(k, k); x.fillStyle = CARD; x.fillRect(0, 0, W, top + H + bottom);
+    txt(x, c.title, P, 38, { c: INK, s: 21, w: 700, max: W - 2 * P }); x.save(); x.translate(P, top); c.chart.draw(x, W - 2 * P); x.restore();
+    txt(x, (sample ? 'Made-up sample data. ' : '') + 'kishore2494.github.io/daily-pulse/daylio-csv-viewer.html', P, top + H + 26, { s: 11.5, c: FAINT });
+    cv.toBlob(function (b) { save(b, 'daylio-' + c.id.replace(/^c-/, '') + '.png'); }, 'image/png');
+  }
+  function save(blob, name) { var u = URL.createObjectURL(blob), a = el('a', { href: u, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); }
+
+  /* ---- everything from the file, again after each change of a mood ---- */
+  function render() {
+    lv = D.levels(file.entries, picks); ds = D.days(file.entries, lv); charts = [];
+    var first = ds[0].n, last = ds[ds.length - 1].n, rated = ds.filter(function (d) { return d.mood != null; }), ks = Object.keys(lv), out = ks.filter(function (k) { return !lv[k].level; }), outN = out.reduce(function (s, k) { return s + lv[k].n; }, 0), avg = D.mean(rated.map(function (d) { return d.mood; }));
+    ['tiles', 'notes', 'g-years', 'g-month', 'g-when', 'g-acts', 'g-weeks'].forEach(function (id) { $(id).textContent = ''; });
+    $('span').textContent = date(first) + ' to ' + date(last);
+    [[num(ds.length), 'days with an entry'], [num(file.entries.length), file.entries.length === 1 ? 'entry' : 'entries'], [avg == null ? '\u2013' : avg.toFixed(1), 'average mood, 1 to 5'], [Math.round(100 * ds.length / (last - first + 1)) + '%', 'of days have an entry']].forEach(function (t) { $('tiles').append(el('div', { className: 'tile' }, [el('b', { textContent: t[0] }), el('span', { textContent: t[1] })])); });
+    var say = function (s) { $('notes').append(el('li', { textContent: s })); }, blank = file.entries.filter(function (e) { return !e.key; }).length;
+    if (file.open) say('A quote mark that starts on line ' + num(file.open) + ' never closes, so the end of the file may be missing here. Export the file again if days are missing.');
+    if (file.skipped) say(rowsN(file.skipped) + 'no date this page can read.');
+    if (file.future) say(rowsN(file.future) + 'the date is after today.');
+    if (blank) say(entriesN(blank) + ' without a mood: counted as entries, left out of the averages.');
+    if (outN) say(entriesN(outN) + ' with a mood that has no place yet: left out of the averages. Place it below.');
+    if (file.oldSet) say('This file was saved in an old text format. Letters with accents may look wrong.');
+
+    /* years */
+    var ys = []; ds.forEach(function (d) { var y = D.ymd(d.n).y; if (ys[ys.length - 1] !== y) ys.push(y); }); ys.reverse();
+    ys.forEach(function (y) {
+      var ch = yearChart(y), a = D.mean(ch.list.filter(function (d) { return d.mood != null; }).map(function (d) { return d.mood; })), out1 = ch.list.filter(function (d) { return d.mood == null; }).length, sum = daysN(ch.list.length) + (a == null ? '' : ', average mood ' + one(a)) + (out1 ? '. Outlined: ' + daysN(out1) + ' without a mood that counts' : '');
+      card($('g-years'), 'c-year-' + y, String(y), ch, { pic: 'Year in pixels, ' + y, sum: sum, alt: sum + '. Use the search below to open any day.', head: ['Month', '#Days', '#Average'], rows: D.byMonth(ch.list).map(function (m) { return [MON[m.m - 1], m.n, m.avg == null ? null : m.avg.toFixed(2)]; }) });
+    });
+
+    /* when */
+    var none = 'No mood in this file has a place yet. Say above which are better.', best = function (rows, name) {
+      var r = rows.filter(function (x) { return x.n >= 5; }).sort(function (a, b) { return b.avg - a.avg; }); if (r.length < 2) return 'Not enough entries yet to compare.';
+      if (r[0].avg - r[r.length - 1].avg < .2) return 'Nearly the same throughout: ' + one(r[r.length - 1].avg) + ' to ' + one(r[0].avg) + '.';
+      return 'Highest ' + name(r[0]) + ' (' + one(r[0].avg) + '), lowest ' + name(r[r.length - 1]) + ' (' + one(r[r.length - 1].avg) + ').'; };
+    var ms = D.byMonth(rated), mc = rated.length ? monthChart(ms) : null, mName = function (m) { return MON[m.m - 1] + ' ' + m.y; };
+    card($('g-month'), 'c-month', 'Mood by month', mc, { none: none, sum: mc && best(ms, function (m) { return 'in ' + mName(m); }), head: ['Month', '#Days', '#Average'], rows: ms.map(function (m) { return [mName(m), m.n, m.avg == null ? null : m.avg.toFixed(2)]; }) });
+    var wd = D.byWeekday(ds); card($('g-when'), 'c-weekday', 'Mood by weekday', rated.length ? dotChart(wd, daysN) : null, { none: none, sum: rated.length ? best(wd, function (w) { return 'on ' + w.name; }) : '', head: ['Weekday', '#Days', '#Average'], rows: wd.map(function (w) { return [w.name, w.n, w.avg == null ? null : w.avg.toFixed(2)]; }) });
+    var tm = D.byTime(file.entries, lv), timed = tm.reduce(function (s, t) { return s + t.n; }, 0); card($('g-when'), 'c-time', 'Mood by time of day', timed ? dotChart(tm, entriesN) : null, { none: rated.length ? 'This file has no clock times this page can read.' : none, sum: timed ? best(tm, function (t) { return 'in the ' + t.name.toLowerCase(); }) + ' Counted by entry.' : '', head: ['Time of day', '#Entries', '#Average'], rows: tm.map(function (t) { return [t.name + ' (' + t.sub + ')', t.n, t.avg == null ? null : t.avg.toFixed(2)]; }) });
+    var mcs = D.moodCounts(lv), withMood = file.entries.length - blank; card($('g-when'), 'c-moods', 'How often each mood', mcs.length ? countChart(mcs, withMood) : null, { none: 'This file has no moods.', sum: mcs.length ? 'Most often: ' + mcs.slice().sort(function (a, b) { return b.n - a.n; })[0].name + '.' : '', alt: mcs.map(function (m) { return m.name + ' ' + m.n; }).join(', '), head: ['Mood', 'Counted as', '#Entries', '#Share'], rows: mcs.map(function (m) { return [m.name, m.level ? D.NAMES[m.level] : 'left out', m.n, Math.round(100 * m.n / withMood) + '%']; }) });
+
+    /* activities */
+    [[0, 'c-same', 'On the same day'], [1, 'c-after', 'On the day after']].forEach(function (t) {
+      var a = D.activities(ds, t[0]), L = a.list, rows = L.length > 16 ? L.slice(0, 8).concat({ more: (L.length - 16) + ' more in the table below' }, L.slice(-8)) : L, up = L.filter(function (r) { return r.diff > 0 && !r.chance; })[0], down = L.filter(function (r) { return r.diff < 0 && !r.chance; }).pop();
+      var sum = L.length ? (up ? '\u201c' + up.name + '\u201d goes with ' + (t[0] ? 'a better next day (' : 'better days (') + signed(up.diff) + '). ' : '') + (down ? '\u201c' + down.name + '\u201d goes with ' + (t[0] ? 'a worse next day (' : 'worse days (') + signed(down.diff) + '). ' : '') + (!up && !down ? 'No clear difference: everything here could be chance. ' : '') + (a.few ? num(a.few) + (a.few === 1 ? ' activity has' : ' activities have') + ' too few days to show.' : '') : '';
+      card($('g-acts'), t[1], t[2], L.length ? diffChart(rows) : null, { pic: t[0] ? 'Activities and the mood of the next day' : 'Activities and the mood of the day', sum: sum, none: rated.length ? 'No activity has ' + D.MIN + ' days with it and ' + D.MIN + ' without it yet.' : none, head: ['Activity', '#Mood with', '#Without', '#Difference', '#Days with', '#Days without', 'Note'], rows: L.map(function (r) { return [r.name, r.avgWith.toFixed(2), r.avgWithout.toFixed(2), (r.diff >= 0 ? '+' : '\u2212') + Math.abs(r.diff).toFixed(2), r.with, r.without, r.chance ? 'could be chance' : '']; }) });
+    });
+
+    /* weeks */
+    var ws = D.weeks(ds), rn = D.runs(ds), got = ws.filter(function (w) { return w.n; }).length;
+    card($('g-weeks'), 'c-weeks', 'Entries per week', weekChart(ws), { sum: 'An entry in ' + num(got) + ' of ' + num(ws.length) + ' weeks. Longest run: ' + daysN(rn.run.days) + ' in a row (' + date(rn.run.from) + ' to ' + date(rn.run.to) + '). ' + (rn.gap ? 'Longest gap: ' + daysN(rn.gap.days) + ' without an entry (' + date(rn.gap.from) + (rn.gap.days > 1 ? ' to ' + date(rn.gap.to) : '') + ').' : 'No day was missed.'), head: ['Week from', '#Entries', '#Days'], rows: ws.slice().reverse().map(function (w) { return [date(w.start), w.n, w.days]; }) });
+
+    moodPanel(ks); charts.forEach(paint); find();
+    $('one').min = D.dayStr(first); $('one').max = D.dayStr(last);
+    $('std').hidden = !ks.some(function (k) { return D.NAMES.indexOf(k) < 0; }); $('std').parentNode.nextElementSibling.hidden = $('std').hidden;
+  }
+
+  /* ---- where the moods belong ---- */
+  function moodPanel(ks) {
+    var rank = { ask: 0, guess: 1, you: 2, sure: 3 }, open = ks.filter(function (k) { return lv[k].how === 'ask' || lv[k].how === 'guess'; }), box = $('moods'), keepFocus = document.activeElement && document.activeElement.id;
+    $('moods-sum').textContent = open.length ? (open.length === 1 ? '1 mood needs' : open.length + ' moods need') + ' a look: where do they belong?' : 'Moods in this file: ' + ks.length;
+    if (!moodPanel.order) { moodPanel.order = ks.slice().sort(function (a, b) { return rank[lv[a].how] - rank[lv[b].how] || (lv[b].level || 0) - (lv[a].level || 0) || lv[b].n - lv[a].n; }); box.open = open.length > 0; }
+    $('moodlist').textContent = '';
+    moodPanel.order.forEach(function (k, i) {
+      var m = lv[k], s = el('select', { id: 'mood-' + i }), c = el('span', { className: 'sw' }); c.style.background = m.level ? COL[m.level] : 'transparent'; if (!m.level) c.style.border = '1.5px solid ' + FAINT;
+      if (m.how === 'ask') s.append(el('option', { value: '', textContent: 'Choose\u2026' }));
+      [[5, 'rad (best)'], [4, 'good'], [3, 'meh (middle)'], [2, 'bad'], [1, 'awful (worst)'], [0, 'leave out']].forEach(function (o) { s.append(el('option', { value: String(o[0]), textContent: o[1] })); });
+      s.value = m.how === 'ask' ? '' : String(m.level || 0); s.onchange = function () { if (s.value === '') return; picks[k] = +s.value; render(); };
+      $('moodlist').append(el('li', {}, [el('label', { htmlFor: 'mood-' + i }, [c, m.label, el('small', { className: m.how === 'ask' || m.how === 'guess' ? 'ask' : '', textContent: entriesN(m.n) + (m.how === 'guess' ? ', our guess: please check' : m.how === 'ask' ? ', no place yet' : '') })]), s]));
+    });
+    if (keepFocus && /^mood-/.test(keepFocus) && $(keepFocus)) $(keepFocus).focus({ preventScroll: true });
+  }
+
+  /* ---- search ---- */
+  function dayItem(d, words, open) {
+    var text = d.entries.map(D.noteOf).filter(Boolean).join(' \u00b7 ').replace(/\s+/g, ' '), sum = el('summary', {}), c = el('span', { className: 'sw' }); c.style.background = d.mood == null ? 'transparent' : COL[Math.round(d.mood)]; if (d.mood == null) c.style.border = '1.5px solid ' + FAINT;
+    sum.append(c, el('b', { textContent: date(d.n, true) })); if (text) { sum.append(' '); var sp = el('span', {}); snippet(sp, text, words); sum.append(sp); }
+    return el('li', {}, [el('details', { open: !!open }, [sum, el('div', { className: 'day' }, d.entries.map(function (e) {
+      var t = e.t == null ? '' : ('0' + Math.floor(e.t / 60)).slice(-2) + ':' + ('0' + e.t % 60).slice(-2) + ' ', k = [el('b', { textContent: t + (e.mood || 'no mood') })]; if (e.acts.length) k.push(' \u00b7 ' + e.acts.join(', ')); if (e.scales) k.push(el('p', { textContent: e.scales.replace(/ \| /g, '\n') })); var nt = D.noteOf(e); if (nt) k.push(el('p', { textContent: nt })); return el('div', {}, k);
+    }))])]);
+  }
+  function snippet(box, text, words) {   // 150 letters around the first word found, the words marked
+    var chars = Array.from(text), flat = '', map = []; chars.forEach(function (ch, i) { var f = D.fold(ch) || ' '; for (var j = 0; j < f.length; j++) { flat += f[j]; map.push(i); } });
+    var at = words.length ? flat.indexOf(words[0]) : 0, a = Math.max(0, (at < 0 ? 0 : map[at] || 0) - 50), b = Math.min(chars.length, a + 150), on = {};
+    words.forEach(function (w) { for (var p = flat.indexOf(w); p >= 0; p = flat.indexOf(w, p + w.length)) for (var j = p; j < p + w.length; j++) on[map[j]] = 1; });
+    if (a) box.append('\u2026'); for (var i = a; i < b;) { var j = i; while (j < b && !!on[j] === !!on[i]) j++; var s = chars.slice(i, j).join(''); box.append(on[i] ? el('mark', { textContent: s }) : s); i = j; } if (b < chars.length) box.append('\u2026');
+  }
+  function page() { var words = D.fold($('q').value).split(/\s+/).filter(Boolean); found.slice(shown, shown + 30).forEach(function (d) { $('hits').append(dayItem(d, words, found.length === 1)); }); shown = Math.min(found.length, shown + 30); $('more').hidden = shown >= found.length; }
+  function find() {
+    var q = $('q').value.trim(); found = q ? D.search(ds, q) : []; shown = 0; $('hits').textContent = ''; $('more').hidden = true; $('qsum').textContent = ''; if (!q) return;
+    $('one').value = ''; var s = found.length ? daysN(found.length) + ' found.' : 'No day has this in its notes.', on = {}; found.forEach(function (d) { on[d.n] = 1; });
+    var a = found.filter(function (d) { return d.mood != null; }), b = ds.filter(function (d) { return d.mood != null && !on[d.n]; }), avg = function (l) { return one(D.mean(l.map(function (d) { return d.mood; }))); };
+    if (a.length >= D.MIN && b.length >= D.MIN) s += ' Average mood on these days ' + avg(a) + ', on all other days ' + avg(b) + '.';
+    $('qsum').textContent = s; page();
+  }
+
+  /* ---- getting the file in ---- */
+  var KIND = {
+    zip: 'This looks like Daylio\u2019s backup file (.daylio), or a zip. This page reads the CSV instead.\nIn Daylio: More, then Export Entries, then CSV (table).',
+    pdf: 'This is a PDF. It is made for reading and printing, and its data cannot be read back.\nIn Daylio: More, then Export Entries, then CSV (table).',
+    empty: 'This file is empty. Please export it again from Daylio: More, then Export Entries, then CSV (table).',
+    norows: 'The file has the right first line, but no days under it. Please export it again from Daylio.',
+    size: 'This file is larger than 60 MB, far more than a CSV of diary entries. Is it the right one?',
+    other: 'This file could not be read. Nothing was changed. Please try to export it again.'
+  };
+  function trouble(e) {
+    var m = KIND[e.code] || KIND.other;
+    if (e.code === 'header') m = 'This does not look like a Daylio CSV. Its first line should name columns such as full_date, mood and activities.' + (e.more ? '\nThe first line here is: ' + e.more : '') + '\nIn Daylio: More, then Export Entries, then CSV (table).';
+    if (e.code === 'nodates') m = e.more ? 'Every date in this file is after today, so there is nothing to show.' : 'No row in this file has a date this page can read. If a spreadsheet saved it, please use the original export.';
+    $('err').textContent = m; $('err').hidden = false; $('err').scrollIntoView({ block: 'center' });
+  }
+  function start(make, isSample) {
+    $('err').hidden = true;
+    try { var now = new Date(), f = make(D.dayNo(now.getFullYear(), now.getMonth() + 1, now.getDate())); } catch (e) { trouble(e); return; }
+    file = f; sample = isSample; picks = {}; moodPanel.order = null; $('q').value = $('one').value = ''; $('samplebar').hidden = !isSample; $('rh').textContent = isSample ? 'A made-up year' : 'Your days'; $('results').hidden = false;
+    render(); $('results').scrollIntoView(); $('rh').focus({ preventScroll: true });
+  }
+  function take(f) {
+    if (!f) return; if (f.size > 60e6) { trouble({ code: 'size' }); return; } if (/\.daylio$/i.test(f.name)) { trouble({ code: 'zip' }); return; }
+    f.arrayBuffer().then(function (b) { start(function (today) { var t = D.decode(b), r = D.read(t.text, today); r.oldSet = t.oldSet; return r; }, false); }, function () { trouble({ code: 'other' }); });
+  }
+  var csvFile = function (text) { return new Blob([text], { type: 'text/csv;charset=utf-8' }); };
+  $('file').addEventListener('change', function () { take(this.files[0]); this.value = ''; });
+  $('sample').onclick = function () { start(function (today) { return D.read(D.sampleCSV(), today); }, true); };
+  $('savesample').onclick = function () { save(csvFile(D.sampleCSV()), 'daylio-sample-made-up.csv'); };
+  $('again').onclick = function () { $('file').click(); };
+  $('tidy').onclick = function () { save(csvFile(D.tidyCSV(ds)), 'daylio-one-row-a-day.csv'); };
+  $('std').onclick = function () { save(csvFile(D.standardCSV(file, lv)), 'daylio-standard-moods.csv'); };
+  var wait = 0; $('q').addEventListener('input', function () { clearTimeout(wait); wait = setTimeout(find, 140); });
+  $('one').addEventListener('change', function () { var v = this.value; if (!v) return; $('q').value = ''; find(); this.value = v; var d = ds.find(function (x) { return D.dayStr(x.n) === v; }); $('qsum').textContent = d ? '' : 'No entry on this day.'; if (d) $('hits').append(dayItem(d, [], true)); });
+  $('more').onclick = page;
+  var depth = 0, files = function (e) { return e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf('Files') >= 0; };
+  document.addEventListener('dragenter', function (e) { if (files(e)) { depth++; $('drop').classList.add('over'); } }); document.addEventListener('dragleave', function (e) { if (files(e) && --depth <= 0) { depth = 0; $('drop').classList.remove('over'); } });
+  document.addEventListener('dragover', function (e) { if (files(e)) e.preventDefault(); }); document.addEventListener('drop', function (e) { if (!files(e)) return; e.preventDefault(); depth = 0; $('drop').classList.remove('over'); take(e.dataTransfer.files[0]); });
+  var rs = 0; window.addEventListener('resize', function () { clearTimeout(rs); rs = setTimeout(function () { charts.forEach(function (c) { if (c.cv.clientWidth !== c.w) paint(c); }); }, 120); });
+  if (document.fonts && document.fonts.load) Promise.all([500, 600, 700].map(function (w) { return document.fonts.load(w + ' 14px "DM Sans"'); })).then(function () { charts.forEach(paint); }, function () {});   // the pictures need the font before the first draw
+})();
+</script>
+<script src="site/get.js"></script>
+</body>
+</html>
