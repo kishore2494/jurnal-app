@@ -251,7 +251,7 @@ Rule: Daylog stays "private and offline"; Drive is "optional, to your own Google
 | `landing.html` ▸ What happens if I change phones? | There is no cloud copy, so uninstalling without a backup erases your data. | Or connect your own Google Drive on both phones and everything comes across. With neither, uninstalling erases your data. |
 | `app.js` first-run page | No account. No sign-up. No cloud. … all kept on this phone. | No account. No sign-up. No Daylog server. … all kept on this phone, unless you connect your own Google Drive later. |
 | `app.js` first-run page ▸ One thing to know | Export a backup now and then (Settings ▸ Backup). | Export a backup now and then, or connect your own Google Drive (Settings). |
-| `tools/gen-seo-pages.mjs` (all SEO pages) | Everything stays on your phone, with no account. | Everything stays on your phone, with no account and an optional copy in your own Google Drive. |
+| `mood-tracker.html`, `tasks-and-plans.html`, `daily-pulse-vs-daylio.html` | A copy in your own Google Drive is being tested and is off. | An optional copy in your own Google Drive. |
 | `index.html` descriptions | Your data stays on your device. | Your data stays on your device, with an optional copy in your own Google Drive. |
 | `llms.txt` ▸ Privacy | stay on the device | stay on the device, or also in the person's own Google Drive if they connect it |
 | Play short description | 100% offline. | Works offline. |

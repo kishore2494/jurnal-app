@@ -1,3 +1,10 @@
+## 2026-12-28 — Website: 128 template pages became 8 real ones (branch `eight-pages`, NOT deployed)
+
+- Why: the `<feature>-for-<audience>.html` pages were near copies of each other, which Google counts as scaled content. Eight hand-written pages take their place, the old addresses redirect. distribution.md ▸ SEO.
+- Removed `tools/gen-seo-pages.mjs`, `factory-data.json`, `copy-cache.json`. `check-links.mjs` and `gen-sitemap.mjs` know redirect pages; the sitemap's dates come from git now.
+- Rules looked up in app.js while writing: Health Connect sleep covers 18:00 to 14:00 and the day always changes at midnight (matters for night shifts); the weekly review's "Needs love" counts out of 7 even for a times-a-week habit; the gym streak ends on a rest day; ticking exercises does not tick a workout habit; the focus of last week's review is not shown again on Monday. Each page says so. They are also candidates for a change in the app.
+- Facts about Daylio checked on its own pages; `daily-pulse-vs-daylio.html` names them.
+
 ## 2026-12-27 — Labs: Understand meaning, a small language model on the phone (built, NOT deployed)
 
 - Kishore: use the small AI for everything it helps with, check it properly, fine-tune it, look at the brain science, and plan how a new model reaches phones.

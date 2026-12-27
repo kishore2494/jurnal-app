@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="google-site-verification" content="NaRi1JakGHS3tfXnr7RHgNQvOsiUf2EZ5HSnGn1fLYs">
 <title>Daylog vs Daylio — which daily tracker fits you?</title>
-<meta name="description" content="Daylog vs Daylio: an honest comparison of price, offline use, what each one tracks and where your data lives. See which daily tracker fits you.">
+<meta name="description" content="Daylog vs Daylio: price, moods per day, what each one tracks, where your data lives. Facts checked on Daylio's own pages in December 2026.">
 <link rel="canonical" href="https://kishore2494.github.io/daily-pulse/daily-pulse-vs-daylio.html">
 <link rel="alternate" hreflang="x-default" href="https://kishore2494.github.io/daily-pulse/daily-pulse-vs-daylio.html">
 <link rel="alternate" hreflang="en" href="https://kishore2494.github.io/daily-pulse/daily-pulse-vs-daylio.html">
@@ -13,16 +13,16 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kishore2494.github.io/daily-pulse/daily-pulse-vs-daylio.html">
 <meta property="og:title" content="Daylog vs Daylio — which daily tracker fits you?">
-<meta property="og:description" content="Daylog vs Daylio: an honest comparison of price, offline use, what each one tracks and where your data lives. See which daily tracker fits you.">
+<meta property="og:description" content="Daylog vs Daylio: price, moods per day, what each one tracks, where your data lives. Facts checked on Daylio's own pages in December 2026.">
 <meta property="og:image" content="https://kishore2494.github.io/daily-pulse/og-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:site_name" content="Daylog">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Daylog vs Daylio — which daily tracker fits you?">
-<meta name="twitter:description" content="Daylog vs Daylio: an honest comparison of price, offline use, what each one tracks and where your data lives. See which daily tracker fits you.">
+<meta name="twitter:description" content="Daylog vs Daylio: price, moods per day, what each one tracks, where your data lives. Facts checked on Daylio's own pages in December 2026.">
 <meta name="twitter:image" content="https://kishore2494.github.io/daily-pulse/og-card.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is Daylog free like Daylio?","acceptedAnswer":{"@type":"Answer","text":"Daylog is free: every feature, with no ads. It is on Google Play and also runs in a browser. Daylio's pricing: Free, with premium."}},{"@type":"Question","name":"What does Daylog track that Daylio may not?","acceptedAnswer":{"@type":"Answer","text":"Daylog keeps mood, energy, a habit checklist with streaks, a gym log with animated demos, a journal and tasks in one place, private on your device. On Android it also measures your screen time."}},{"@type":"Question","name":"Can I keep my own data?","acceptedAnswer":{"@type":"Answer","text":"Yes. Everything saves on your device, and you can export it any time as a backup file or as a CSV for Excel. Nothing is locked in."}},{"@type":"Question","name":"Can I bring my Daylio history into Daylog?","acceptedAnswer":{"@type":"Answer","text":"Yes. In Settings ▸ Backup & restore, choose Import days from a CSV and pick your Daylio export. Daylog shows what it will add before it adds anything, and days you already logged keep what they have."}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is Daylog free like Daylio?","acceptedAnswer":{"@type":"Answer","text":"Daylog is free with every feature and no ads. Daylio has a free version too, which its help page calls unlimited. Advanced statistics, unlimited moods and goals, automatic backups and PDF export are part of Daylio Premium."}},{"@type":"Question","name":"What does Daylog track that Daylio may not?","acceptedAnswer":{"@type":"Answer","text":"Energy next to mood, a gym log with animated demos, tasks and projects, and a 24-hour time tracker. On Android it also measures your screen time and reads sleep and steps from Health Connect."}},{"@type":"Question","name":"Can I keep my own data?","acceptedAnswer":{"@type":"Answer","text":"Yes. Everything saves on your device, and you can export it any time as a backup file or as a CSV for Excel. Nothing is locked in."}},{"@type":"Question","name":"Can I bring my Daylio history into Daylog?","acceptedAnswer":{"@type":"Answer","text":"Yes. In Settings ▸ Backup & restore, choose Import days from a CSV and pick your Daylio export. Daylog shows what it will add before it adds anything, and days you already logged keep what they have."}}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Daylog","applicationCategory":"LifestyleApplication","operatingSystem":"Android, Web","description":"Daylog is a private, offline lifelog for Android and the web: mood, energy, habits, workouts, a journal and tasks in one place, with no account.","url":"https://kishore2494.github.io/daily-pulse/daily-pulse-vs-daylio.html","installUrl":"https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse","downloadUrl":"https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse","image":"https://kishore2494.github.io/daily-pulse/icons/icon-512.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <style>
   :root{--bg:#0e1116;--card:#161b22;--line:#242c37;--line2:#3d4857;--ink:#e6edf3;--soft:#9aa7b4;--accent:#ff6b4a;--accent-t:#ff6b4a;--accent2:#4ac0ff;--ok:#41d18b;--on-accent:#1b0f0a}
@@ -66,6 +66,8 @@
   th{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--soft)}
   td.dp{font-weight:600}
   th.dp-col{color:var(--ok)}
+  /* Phones: the row's name goes on its own line, so both apps are visible without scrolling sideways. */
+  @media (max-width:560px){table{min-width:0;font-size:14px}tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}th,td{border-bottom:0;padding:4px 10px 12px 0}tr>:first-child{grid-column:1/-1;padding:12px 0 0;color:var(--soft);font-size:13px}tr:first-child>:first-child{display:none}}
   section h2{font-size:22px;margin:0 0 12px}
   section > p{margin:0}
   .final{text-align:center;padding:44px 0 10px}
@@ -93,7 +95,7 @@
     <h1>Daylog vs Daylio</h1>
     <p class="sub">Daylio is a mood and micro-journal tracker. Daylog is a private, offline lifelog for Android and the web: mood, energy, habits, workouts, a journal and tasks in one place, with no account. Here is an honest look at where each one fits.</p>
     <div class="row">
-      <a class="cta" href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Ddaily-pulse-vs-daylio" onclick="if(window.gtag)gtag('event','play_click',{slug:'daily-pulse-vs-daylio',cta:'hero'})">Get it on Google Play</a>
+      <a class="cta" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Ddaily-pulse-vs-daylio" onclick="if(window.gtag)gtag('event','play_click',{slug:'daily-pulse-vs-daylio',cta:'hero'})">Get it on Google Play</a>
       <a class="cta ghost web" href="https://kishore2494.github.io/daily-pulse/" onclick="if(window.gtag)gtag('event','install_click',{slug:'daily-pulse-vs-daylio',cta:'hero'})">Use it in your browser</a>
     </div>
     <p class="fine">Free. No account, no ads.</p>
@@ -102,28 +104,30 @@
   <div class="table-scroll">
     <table>
       <tr><th>&nbsp;</th><th class="dp-col">Daylog</th><th>Daylio</th></tr>
-      <tr><td>Price</td><td class="dp">Free</td><td>Free, with premium</td></tr>
-      <tr><td>Works offline</td><td class="dp">Yes</td><td>Yes</td></tr>
-      <tr><td>What it tracks</td><td class="dp">Mood, energy, habits, workouts, a journal, tasks, time and screen time</td><td>Mood, activities, short journal</td></tr>
-      <tr><td>Your data</td><td class="dp">On your device; export a backup or a CSV any time</td><td>Varies</td></tr>
-      <tr><td>Platform</td><td class="dp">Android (Google Play) and any modern browser. No iOS app: on iPhone, add the web app to your home screen.</td><td>iOS, Android</td></tr>
+      <tr><td>Price</td><td class="dp">Free, every feature. Tips are optional and unlock nothing.</td><td>Free version. Premium adds advanced statistics, unlimited moods and goals, automatic backups and PDF export.</td></tr>
+      <tr><td>What it tracks</td><td class="dp">Mood, energy, habits, workouts, a journal, tasks, time and screen time</td><td>Mood, activities, goals and habits, notes, photos, voice recordings</td></tr>
+      <tr><td>Moods in a day</td><td class="dp">One, on a fixed grid of mood and energy</td><td>Several. You can rename the five moods and add your own; an unlimited number needs Premium.</td></tr>
+      <tr><td>Your data</td><td class="dp">On your device, no account. Backup file or CSV any time. A copy in your own Google Drive is being tested.</td><td>On your phone, no Daylio server. Optional backup to your Google Drive or iCloud. CSV and PDF export.</td></tr>
+      <tr><td>Lock</td><td class="dp">PIN; on Android also fingerprint or face. Free.</td><td>PIN or fingerprint. On iPhone the PIN is a Premium feature.</td></tr>
+      <tr><td>Platform</td><td class="dp">Android (Google Play) and any modern browser, computers included. No iOS app: on iPhone, add the web app to your home screen.</td><td>Android and iPhone. No version for computers or the web.</td></tr>
     </table>
   </div>
 
   <section>
     <h2>Where Daylio is strong</h2>
-    <p>Fast mood logging with activities and a strong stats view. If that is what you are after, it is a solid choice.</p>
+    <p>It is quick, and it can record a bad morning and a good evening as two entries. You choose the names and faces of your moods. Its "Influence on Mood" chart shows how an activity goes together with your mood on the same day and the day after, with a confidence level. It has a real iPhone app. If your moods change within hours, or you use an iPhone, Daylio is the better choice.</p>
   </section>
 
   <section>
     <h2>Where Daylog wins</h2>
-    <p>Daylog tracks mood too, and keeps energy, habits, workouts, a longer journal and tasks on the same screen. On Android it also measures your screen time and shows what heavy screen days cost your mood. Coming from Daylio? Import your Daylio CSV export and keep your history.</p>
+    <p>Daylog tracks mood too, and keeps energy, habits, workouts, a longer journal and tasks on the same screen. On Android it also measures your screen time and shows what heavy screen days cost your mood. Coming from Daylio? Import your Daylio CSV export and keep your history. If you made several entries on one day, their moods are averaged and their notes are joined.</p>
+    <p class="fine">Facts about Daylio were checked on 28 December 2026 on its pages: <a href="https://play.google.com/store/apps/details?id=net.daylio">Google Play</a> and its help pages about <a href="https://daylio.net/faq/docs/daylio-faq/about/daylio-premium-features/">Premium</a>, <a href="https://daylio.net/faq/docs/daylio-faq/about/how-secure-is-my-data/">data security</a>, <a href="https://daylio.net/faq/docs/daylio-faq/tutorials/create-and-manage-moods/">moods</a>, <a href="https://daylio.net/faq/docs/daylio-faq/about/activity-and-mood-statistics/">statistics</a> and <a href="https://daylio.net/faq/docs/daylio-faq/tutorials/writing-entries-on-computer/">computers</a>. On that day Google Play listed its in-app purchases at $0.99 to $79.99 in the US.</p>
   </section>
 
   <section>
     <h2>Common questions</h2>
-    <details><summary>Is Daylog free like Daylio?</summary><p>Daylog is free: every feature, with no ads. It is on Google Play and also runs in a browser. Daylio's pricing: Free, with premium.</p></details>
-    <details><summary>What does Daylog track that Daylio may not?</summary><p>Daylog keeps mood, energy, a habit checklist with streaks, a gym log with animated demos, a journal and tasks in one place, private on your device. On Android it also measures your screen time.</p></details>
+    <details><summary>Is Daylog free like Daylio?</summary><p>Daylog is free with every feature and no ads. Daylio has a free version too, which its help page calls unlimited. Advanced statistics, unlimited moods and goals, automatic backups and PDF export are part of Daylio Premium.</p></details>
+    <details><summary>What does Daylog track that Daylio may not?</summary><p>Energy next to mood, a gym log with animated demos, tasks and projects, and a 24-hour time tracker. On Android it also measures your screen time and reads sleep and steps from Health Connect.</p></details>
     <details><summary>Can I keep my own data?</summary><p>Yes. Everything saves on your device, and you can export it any time as a backup file or as a CSV for Excel. Nothing is locked in.</p></details>
     <details><summary>Can I bring my Daylio history into Daylog?</summary><p>Yes. In Settings ▸ Backup &amp; restore, choose Import days from a CSV and pick your Daylio export. Daylog shows what it will add before it adds anything, and days you already logged keep what they have.</p></details>
   </section>
@@ -132,7 +136,7 @@
     <h2>Try Daylog: free, offline, yours</h2>
     <p>No account and no cost. Your first day takes about a minute.</p>
     <div class="row">
-      <a class="cta" href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Ddaily-pulse-vs-daylio-footer" onclick="if(window.gtag)gtag('event','play_click',{slug:'daily-pulse-vs-daylio',cta:'footer'})">Get it on Google Play</a>
+      <a class="cta" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Ddaily-pulse-vs-daylio-footer" onclick="if(window.gtag)gtag('event','play_click',{slug:'daily-pulse-vs-daylio',cta:'footer'})">Get it on Google Play</a>
       <a class="cta ghost web" href="https://kishore2494.github.io/daily-pulse/" onclick="if(window.gtag)gtag('event','install_click',{slug:'daily-pulse-vs-daylio',cta:'footer'})">Use it in your browser</a>
     </div>
   </div>
@@ -150,6 +154,6 @@
 
   <footer>Daylog: a private, offline lifelog · <a href="landing.html">Overview</a> · <a href="use-cases.html">All guides</a> · <a href="privacy.html">Privacy</a></footer>
 </div>
-<script>if(/iPhone|iPad|iPod/.test(navigator.userAgent)){document.querySelectorAll('.row').forEach(function(r){var p=r.querySelector('a[href*="play.google.com"]'),w=r.querySelector('a.web');if(p&&w){w.classList.remove('ghost');p.classList.add('ghost');r.insertBefore(w,p);}});}</script>
+<script src="site/get.js"></script>
 </body>
 </html>

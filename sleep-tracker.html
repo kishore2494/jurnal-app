@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c0e21">
+<title>Sleep log that counts the whole night | Daylog</title>
+<meta name="description" content="Log sleep by hand, with a timer, or from a watch through Health Connect. How a night across midnight is counted, which source wins, and night shifts.">
+<link rel="canonical" href="https://kishore2494.github.io/daily-pulse/sleep-tracker.html">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://kishore2494.github.io/daily-pulse/sleep-tracker.html">
+<meta property="og:title" content="Sleep log that counts the whole night | Daylog">
+<meta property="og:description" content="Log sleep by hand, with a timer, or from a watch through Health Connect. How a night across midnight is counted, which source wins, and night shifts.">
+<meta property="og:image" content="https://kishore2494.github.io/daily-pulse/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Daylog: your days, beautifully kept">
+<meta property="og:site_name" content="Daylog">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sleep log that counts the whole night | Daylog">
+<meta name="twitter:description" content="Log sleep by hand, with a timer, or from a watch through Health Connect. How a night across midnight is counted, which source wins, and night shifts.">
+<meta name="twitter:image" content="https://kishore2494.github.io/daily-pulse/og-card.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I count a nap?","acceptedAnswer":{"@type":"Answer","text":"With the timer. A nap from 14:30 to 15:00 is added to the night that ended the same morning. The two time fields hold only one stretch."}},{"@type":"Question","name":"Do I need a watch?","acceptedAnswer":{"@type":"Answer","text":"No. Two typed times are as good as a watch for the length. Only the stages need a device on your wrist, and even those are estimates."}},{"@type":"Question","name":"What about the night the clocks change?","acceptedAnswer":{"@type":"Answer","text":"The timer measures real time and is right. Typed times are simply subtracted, so that one night is an hour off."}},{"@type":"Question","name":"I forgot to stop the timer. Now what?","acceptedAnswer":{"@type":"Answer","text":"Tap the block on the 24-hour timeline and correct its end. A single stretch is never counted as more than 16 hours of sleep."}},{"@type":"Question","name":"Does my phone use show up next to my sleep?","acceptedAnswer":{"@type":"Answer","text":"On Android the app can compare days of heavy and light phone use with the length of your sleep. It needs at least four days of each and a difference of 12 minutes."}}]}</script>
+<link rel="preload" href="fonts/self/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/self/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family: 'Bricolage Grotesque'; font-weight: 500 800; font-display: swap; src: url('fonts/self/bricolage.woff2') format('woff2'); }
+  @font-face { font-family: 'DM Sans'; font-weight: 400 700; font-display: swap; src: url('fonts/self/dm-sans.woff2') format('woff2'); }
+  :root {
+    --ink: #0c0e21; --ink-2: #15172f; --line: rgba(255,255,255,.09); --line-2: rgba(255,255,255,.16);
+    --cream: #fff4e6; --dim: #c3bfd3; --faint: #9a96ad; --amber: #ffb36b;
+    --sun-x: linear-gradient(100deg, #ffc163, #ff8a4c 50%, #ff5a72);
+    --display: 'Bricolage Grotesque', 'DM Sans', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--ink); color: var(--cream); line-height: 1.6; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(55% 40% at 18% 12%, rgba(255,138,76,.20), transparent 70%), radial-gradient(45% 35% at 92% 8%, rgba(168,85,247,.16), transparent 70%), radial-gradient(60% 40% at 50% 110%, rgba(255,79,109,.12), transparent 70%); }
+  a { color: inherit; text-decoration: none; }
+  a:focus-visible, summary:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; border-radius: 8px; }
+  main p a, main li a, main td a { color: var(--amber); text-decoration: underline; text-underline-offset: 3px; }
+  img { display: block; max-width: 100%; height: auto; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+  .text { max-width: 720px; } .wrap.text { max-width: 1120px; } .wrap.text > * { max-width: 720px; }
+
+  header { position: sticky; top: 0; z-index: 30; background: rgba(12,14,33,.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+  .nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-height: 44px; font: 800 21px/1 var(--display); letter-spacing: -.6px; }
+  .brand img { width: 34px; height: 34px; border-radius: 9px; }
+  .links { display: flex; align-items: center; gap: 26px; font-size: 15px; color: var(--dim); font-weight: 600; }
+  .links a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; }
+  .links a:not(.btn):hover { color: var(--cream); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; font: 700 15.5px/1 'DM Sans', sans-serif; min-height: 48px; padding: 15px 22px; border-radius: 14px; transition: transform .12s, filter .15s; }
+  .btn:active { transform: scale(.97); }
+  .btn-sun { background: var(--sun-x); color: #1b0f0a; box-shadow: 0 10px 30px -8px rgba(255,120,80,.6); }
+  .btn-sun:hover { filter: brightness(1.06); }
+  .btn-ghost { background: rgba(255,255,255,.06); color: var(--cream); border: 1px solid var(--line-2); }
+  .btn-sm { padding: 11px 16px; min-height: 44px; font-size: 14px; border-radius: 12px; box-shadow: none; }
+  @media (max-width: 760px) { .links a:not(.btn) { display: none; } }
+
+  .hero { display: grid; grid-template-columns: 1.25fr .75fr; gap: 48px; align-items: center; padding-top: 64px; padding-bottom: 34px; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--amber); }
+  .eyebrow::before { content: ''; width: 22px; height: 2px; background: var(--sun-x); border-radius: 2px; }
+  h1 { font: 800 clamp(37px, 5.4vw, 62px)/1.02 var(--display); letter-spacing: -1.9px; margin: 16px 0 18px; text-wrap: balance; }
+  .sub { font-size: 19px; color: var(--dim); max-width: 560px; }
+  .cta { display: flex; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+  .fine { font-size: 15px; color: var(--faint); margin-top: 16px; }
+  .ph { width: 288px; padding: 8px; border-radius: 38px; background: #08080c; box-shadow: 0 40px 80px -20px rgba(0,0,0,.7), inset 0 0 0 1.5px rgba(255,255,255,.08); justify-self: center; margin: 0 auto; }
+  .ph img { border-radius: 31px; width: 100%; }
+
+  section { padding: 44px 0; }
+  h2 { font: 800 clamp(28px, 3.5vw, 40px)/1.08 var(--display); letter-spacing: -1.1px; margin-bottom: 16px; text-wrap: balance; }
+  h3 { color: var(--cream); font: 700 20px/1.25 var(--display); letter-spacing: -.3px; margin: 26px 0 8px; }
+  p, li, td, dd { color: var(--dim); font-size: 17px; }
+  p + p { margin-top: 14px; }
+  b, strong { color: var(--cream); }
+  ul.plain, ol.plain { padding-left: 21px; display: grid; gap: 10px; margin-top: 16px; }
+  li::marker { color: var(--amber); }
+  .split { display: grid; grid-template-columns: 1.25fr .75fr; gap: 56px; align-items: center; }
+  .split.rev > .ph { order: -1; } .split.rev { grid-template-columns: .75fr 1.25fr; }
+  .card, .sample { border: 1px solid var(--line); border-radius: 22px; padding: 24px; background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); }
+  .card h3 { margin-top: 0; } .card p, .card li { font-size: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 26px; }
+  .sample { border-color: rgba(255,179,107,.38); background: var(--ink-2); }
+  .tag { display: inline-block; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #1b0f0a; background: var(--amber); border-radius: 7px; padding: 3px 9px; margin-bottom: 14px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+  caption { text-align: left; color: var(--faint); font-size: 15px; padding-bottom: 8px; }
+  th { text-align: left; font: 700 15px/1.3 'DM Sans', sans-serif; color: var(--cream); padding: 12px 14px 12px 0; border-bottom: 1px solid var(--line-2); vertical-align: top; }
+  td { font-size: 16px; padding: 12px 14px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .next { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .next a { display: inline-flex; align-items: center; min-height: 46px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line-2); font-weight: 600; font-size: 15px; background: rgba(255,255,255,.04); }
+  .next a:hover { border-color: var(--amber); }
+
+  .faq { max-width: 760px; margin-top: 22px; display: grid; gap: 10px; }
+  .faq details { border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); }
+  .faq summary { cursor: pointer; list-style: none; position: relative; display: flex; align-items: center; min-height: 56px; padding: 14px 52px 14px 20px; font: 700 17px/1.3 var(--display); letter-spacing: -.2px; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: '+'; position: absolute; right: 20px; top: 50%; transform: translateY(-50%); color: var(--amber); font: 600 24px/1 'DM Sans', sans-serif; }
+  .faq details[open] summary::after { content: '\2013'; }
+  .faq details p { padding: 0 20px 18px; font-size: 16px; }
+
+  .final { text-align: center; padding-top: 70px; padding-bottom: 40px; }
+  .final img { width: 84px; height: 84px; border-radius: 22px; margin: 0 auto 24px; box-shadow: 0 24px 50px -10px rgba(255,120,80,.45); }
+  .final .lead { font-size: 18px; max-width: 560px; margin: 0 auto; }
+  .final .cta { justify-content: center; }
+  footer { border-top: 1px solid var(--line); padding: 34px 0; margin-top: 50px; color: var(--faint); font-size: 14px; }
+  .foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+  .foot .brand { font-size: 17px; color: var(--dim); } .foot .brand img { width: 26px; height: 26px; border-radius: 7px; }
+  .foot-links { display: flex; flex-wrap: wrap; gap: 0 22px; }
+  .foot-links a { display: inline-flex; align-items: center; min-height: 44px; }
+  .foot-links a:hover { color: var(--cream); }
+
+  @media (max-width: 880px) {
+    .hero, .split, .split.rev { grid-template-columns: 1fr; gap: 34px; }
+    .split.rev > .ph { order: 1; } .hero { padding-top: 40px; } .grid { grid-template-columns: 1fr; } .ph { width: 262px; }
+  }
+  @media (max-width: 600px) {
+    section { padding: 34px 0; } .card, .sample { padding: 20px; }
+    table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    table.stack tr { display: block; padding: 14px 0; border-bottom: 1px solid var(--line); }
+    table.stack th[scope=row], table.stack td { display: block; padding: 2px 0; border: 0; }
+    table.stack td::before { content: attr(data-l) ': '; color: var(--faint); }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
+  .night { margin-top: 26px; border: 1px solid var(--line); border-radius: 22px; padding: 22px; background: var(--ink-2); }
+  .bar { position: relative; height: 54px; border-radius: 14px; overflow: hidden; background: rgba(255,255,255,.05); } .bar i { position: absolute; top: 0; bottom: 0; left: 29.6%; width: 41.7%; background: linear-gradient(90deg, #6d5df5, #38bdf8); display: grid; place-items: center; font: 700 16px/1 'DM Sans', sans-serif; color: #fff; }
+  .bar b { position: absolute; top: 0; bottom: 0; left: 33.3%; width: 2px; background: var(--amber); }
+  .ticks { position: relative; height: 24px; margin-top: 8px; } .ticks span { position: absolute; transform: translateX(-50%); font-size: 14px; color: var(--faint); white-space: nowrap; }
+  .src { counter-reset: s; list-style: none; display: grid; gap: 14px; margin-top: 22px; } .src li { counter-increment: s; display: grid; grid-template-columns: 40px 1fr; gap: 14px; } .src li::before { content: counter(s); width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: rgba(255,179,107,.16); color: var(--amber); font: 800 19px/1 var(--display); }
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="landing.html"><img src="icons/icon-192.png" alt="" width="34" height="34">Daylog</a>
+  <nav class="links" aria-label="Site">
+    <a href="habit-tracker.html">Habits</a><a href="mood-tracker.html">Mood</a><a href="journal.html">Journal</a><a href="focus-timer.html">Focus</a>
+    <a class="btn btn-sun btn-sm" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Dsleep-tracker-header">Get the app</a>
+  </nav>
+</div></header>
+
+<main>
+<div class="wrap hero">
+    <div>
+      <span class="eyebrow">Sleep tracker</span>
+      <h1>A sleep log that does not cut your night in half at midnight</h1>
+      <p class="sub">Type two times, let a timer run, or use the watch you already wear. You end up with one number per night, and a fair idea of how much sleep suits you.</p>
+      <div class="cta">
+        <a class="btn btn-sun" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Dsleep-tracker-hero">Get it on Google Play</a>
+        <a class="btn btn-ghost" href="index.html">Use it in your browser</a>
+      </div>
+    </div>
+    <div class="ph"><img src="site/img/feat-sleep-log.webp" width="560" height="1212" alt="Sleep on the Log: bed 23:20, wake 06:50, seven and a half hours" fetchpriority="high" decoding="async"></div>
+  </div>
+
+  <section><div class="wrap">
+    <h2>A night belongs to the morning</h2>
+    <p class="text">You go to bed on Friday at 23:20 and wake on Saturday at 06:50. Daylog books seven and a half hours to <b>Saturday</b>, in one piece. That way the sleep stands beside the day it had an influence on.</p>
+    <div class="night" role="img" aria-label="A bar from 18:00 to 12:00. Sleep runs from 23:20 to 06:50 across midnight and is counted as 7 hours 30 minutes on Saturday.">
+      <div class="bar"><i>7 h 30</i><b></b></div>
+      <div class="ticks"><span style="left:4%">18:00</span><span style="left:33.3%">midnight</span><span style="left:71.3%">06:50</span><span style="left:96%">12:00</span></div>
+    </div>
+    <p class="text" style="margin-top:20px">By hand: tap Sleep on the Log and enter bed and wake. A wake time earlier than the bed time is understood as the next morning. By timer: tap Sleep in the time tracker when the light goes off and stop it when you get up. Broken nights add up, because every stretch that ends on Saturday counts for Saturday.</p>
+  </div></section>
+
+  <section><div class="wrap split rev">
+    <div class="ph"><img src="site/img/feat-sleep-stages.webp" width="560" height="1212" alt="Seven nights with deep, light, REM and awake time from a wrist tracker" loading="lazy" decoding="async"></div>
+    <div>
+      <h2>If two sources disagree</h2>
+      <p>Phones, watches and people rarely report the same night. Daylog follows a fixed order:</p>
+      <ol class="src">
+        <li><p><b>What you typed.</b> It is never overwritten by a device.</p></li>
+        <li><p><b>Your own timer.</b> Used when the field is empty.</p></li>
+        <li><p><b>Health Connect</b>, on Android. This is where many bands, watches and sleep apps leave their data. Daylog only reads it. Stages (deep, light, REM, awake) come from there, one device per night.</p></li>
+        <li><p><b>The quiet phone.</b> With no tracker at all, the longest stretch of three hours or more in which the phone lay untouched is shown, clearly named "phone idle overnight".</p></li>
+      </ol>
+    </div>
+  </div></section>
+
+  <section><div class="wrap text">
+    <h2>If you work nights</h2>
+    <p>Two rules matter to you. Automatic sleep covers 18:00 to 14:00, so sleeping from 08:00 to 16:00 after a shift arrives incomplete from Health Connect. And the day in Daylog changes at midnight; there is no setting to move that.</p>
+    <p>What works: enter bed and wake yourself, or use the timer. 08:00 to 16:00 is then eight hours on the day you wake, and no device will change it. For notes about the shift itself, open yesterday with the date button when you write after midnight. If you need a day that starts at 18:00, Daylog is not made for that.</p>
+  </div></section>
+
+  <section><div class="wrap"><div class="sample text">
+    <span class="tag">Sample, 24 nights</span>
+    <h2>Finding the length that suits you</h2>
+    <table>
+      <thead><tr><th>Sleep</th><th>Nights</th><th>Average mood that day</th></tr></thead>
+      <tbody>
+        <tr><td>Under 6&nbsp;h</td><td>5</td><td>5.4</td></tr>
+        <tr><td>6 to 7&nbsp;h</td><td>9</td><td>6.2</td></tr>
+        <tr><td><b>7 to 8&nbsp;h</b></td><td><b>7</b></td><td><b>7.0</b></td></tr>
+        <tr><td>Over 8&nbsp;h</td><td>3</td><td>6.9</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:18px">Here Daylog would write "Your sleep sweet spot: 7–8h". It needs three nights in at least two of these groups, and a mood difference of 0.7 points, before it writes anything. Eight hours and more is as good in this sample, only with fewer nights behind it.</p>
+  </div></div></section>
+
+  <section><div class="wrap text">
+    <h2>What it cannot do</h2>
+    <p>Daylog has no microphone running at night. It does not hear snoring, does not wake you in a light phase, and does not judge apnoea or any other illness. In a browser it cannot notice sleep by itself at all; there you type or use the timer.</p>
+    <p>For sounds and an alarm that follows your sleep, take a dedicated app such as Sleep as Android. If it writes to Health Connect, its nights can show up in Daylog too. And if you sleep badly for weeks, a doctor is the better address than any app.</p>
+  </div></section>
+
+  <section><div class="wrap">
+    <h2>Small questions about nights</h2>
+    <div class="faq">
+      <details><summary>How do I count a nap?</summary><p>With the timer. A nap from 14:30 to 15:00 is added to the night that ended the same morning. The two time fields hold only one stretch.</p></details>
+      <details><summary>Do I need a watch?</summary><p>No. Two typed times are as good as a watch for the length. Only the stages need a device on your wrist, and even those are estimates.</p></details>
+      <details><summary>What about the night the clocks change?</summary><p>The timer measures real time and is right. Typed times are simply subtracted, so that one night is an hour off.</p></details>
+      <details><summary>I forgot to stop the timer. Now what?</summary><p>Tap the block on the 24-hour timeline and correct its end. A single stretch is never counted as more than 16 hours of sleep.</p></details>
+      <details><summary>Does my phone use show up next to my sleep?</summary><p>On Android the app can compare days of heavy and light phone use with the length of your sleep. It needs at least four days of each and a difference of 12 minutes.</p></details>
+    </div>
+    <div class="next"><a href="mood-tracker.html">How the mood side works</a><a href="focus-timer.html">Winding down with a timer</a></div>
+  </div></section>
+
+  <div class="wrap final">
+    <img src="icons/icon-192.png" alt="" width="92" height="92" loading="lazy" decoding="async">
+    <h2>Tomorrow morning, two times.</h2>
+    <p class="lead">When you went to bed, when you got up. That is the whole job. Free, offline, no account.</p>
+    <div class="cta">
+      <a class="btn btn-sun" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Dsleep-tracker-footer">Get it on Google Play</a>
+      <a class="btn btn-ghost" href="index.html">Use it in your browser</a>
+    </div>
+  </div>
+</main>
+
+<footer><div class="wrap foot">
+  <a class="brand" href="landing.html"><img src="icons/icon-192.png" alt="" width="26" height="26">Daylog</a>
+  <div class="foot-links">
+    <a href="landing.html">Overview</a>
+    <a href="guide.html">How to use</a>
+    <a href="use-cases.html">All guides</a>
+    <a href="privacy.html">Privacy policy</a>
+  </div>
+</div></footer>
+<script src="site/get.js"></script>
+</body>
+</html>

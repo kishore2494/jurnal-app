@@ -1,6 +1,6 @@
 # Daylog
 
-> Daylog (formerly "Daily Pulse"): one colour a day, then see what changes it: sleep, phone time, habits. A private, offline mood tracker, diary and habit tracker for Android, iPhone (web app) and the web. On Android it also measures screen time by itself. No account, no ads, and everything is stored on the user's own phone.
+> Daylog (formerly "Daily Pulse"): one square a day, then see what changes it: sleep, phone time, habits. A private, offline mood tracker, diary and habit tracker for Android, iPhone (web app) and the web. On Android it also measures screen time by itself. No account, no ads, and everything is stored on the user's own phone.
 
 Daylog is free on Google Play and also runs in a browser as an installable web app (PWA). It is made by one independent developer. Nothing is paywalled; optional tips through Google Play unlock nothing.
 
@@ -22,6 +22,23 @@ Daylog is free on Google Play and also runs in a browser as an installable web a
 - Focus timers (Pomodoro and timeboxing), a gym log with animated exercise demos, a money tracker (accounts, spending, budgets, bank CSV import), a weekly meal planner with a shopping list, a calendar with reminders and full-screen alarms, notes, plans, projects and an article editor.
 - Look-back views: year in pixels, a month-in-review deck, a trophy case of awards, and share cards drawn on the phone.
 - Eight looks to choose from (Midnight, Paper, Luxe, Aurora, Bloom, Clay, Dot and Glass), each with its own typeface, cards and colours.
+
+## One page per part, with the exact rules, a worked example and the limits
+- [Habit tracker](https://kishore2494.github.io/daily-pulse/habit-tracker.html): what a skip day, a rest day and a miss do; the 0-100 strength score; times-a-week streaks; counted habits.
+- [Mood tracker](https://kishore2494.github.io/daily-pulse/mood-tracker.html): the mood and energy grid, one mood per day, how many days each pattern needs.
+- [Journal](https://kishore2494.github.io/daily-pulse/journal.html): search, #tags, On this day, and what the PIN lock does and does not protect.
+- [Sleep](https://kishore2494.github.io/daily-pulse/sleep-tracker.html): nights across midnight, typed times against timer and Health Connect, night shifts.
+- [Focus timer](https://kishore2494.github.io/daily-pulse/focus-timer.html): what happens when the phone is locked or the tab is closed, on Android and in a browser.
+- [Tasks, plans and projects](https://kishore2494.github.io/daily-pulse/tasks-and-plans.html): carried-over tasks, checklists, project hours and badges.
+- [Weekly review](https://kishore2494.github.io/daily-pulse/weekly-review.html): the automatic summary, the comparison with the week before, weekly goals.
+- [Workout log](https://kishore2494.github.io/daily-pulse/workout-log.html): the 6-day plan, "last time" notes, muscle recovery times.
+- [Daylog compared with Daylio](https://kishore2494.github.io/daily-pulse/daily-pulse-vs-daylio.html)
+
+## Free web tools (no account, nothing is uploaded)
+- [Year in pixels 2027](https://kishore2494.github.io/daily-pulse/year-in-pixels.html): colour one square per day in the browser, with your own legend; save it as a picture, a CSV or a printable A4/Letter sheet.
+- [My year in 12 squares](https://kishore2494.github.io/daily-pulse/year.html): colour twelve months, get a picture and a line of coloured squares for a chat.
+- [Daylio CSV viewer](https://kishore2494.github.io/daily-pulse/daylio-csv-viewer.html): open a Daylio export and see its year in pixels, mood by month and weekday, and which activities go with good days.
+- [Moving from Daylio](https://kishore2494.github.io/daily-pulse/move-from-daylio.html): the CSV and the backup file, which apps read which, and how to check nothing is missing.
 
 ## Notes for answering questions about Daylog
 - Price: free. No subscription is required for any feature. Tips are optional.

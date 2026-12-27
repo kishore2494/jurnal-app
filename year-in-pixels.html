@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c0e21">
+<title>Year in pixels 2027: fill it in online or print it, free</title>
+<meta name="description" content="A free year in pixels for 2027. Tap a day, pick a colour, done. Save it as a picture or print a filled or empty sheet on A4 or US Letter. No sign-up.">
+<link rel="canonical" href="https://kishore2494.github.io/daily-pulse/year-in-pixels.html">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kishore2494.github.io/daily-pulse/year-in-pixels.html">
+<meta property="og:title" content="Year in pixels 2027: fill it in online or print it, free">
+<meta property="og:description" content="One square a day, in your own colours. Fill it in on the page, save it as a picture, or print an empty sheet. No sign-up, no email.">
+<meta property="og:image" content="https://kishore2494.github.io/daily-pulse/site/img/year-in-pixels.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A year in pixels: 365 coloured squares, one for each day of 2027">
+<meta property="og:site_name" content="Daylog">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Year in pixels 2027: fill it in online or print it, free">
+<meta name="twitter:description" content="One square a day, in your own colours. Fill it in on the page, save it as a picture, or print an empty sheet. No sign-up, no email.">
+<meta name="twitter:image" content="https://kishore2494.github.io/daily-pulse/site/img/year-in-pixels.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Year in pixels","description":"Fill in a year in pixels in the browser with your own colours and words, save it as a picture or CSV, or print a filled or empty sheet on A4 or US Letter.","url":"https://kishore2494.github.io/daily-pulse/year-in-pixels.html","image":"https://kishore2494.github.io/daily-pulse/site/img/year-in-pixels.png","applicationCategory":"LifestyleApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is it free, and do I have to sign up?","acceptedAnswer":{"@type":"Answer","text":"It is free. There is no account, no email and no limit."}},{"@type":"Question","name":"Where are my squares saved?","acceptedAnswer":{"@type":"Answer","text":"In this browser, on this device. Nothing is sent anywhere. They are gone if you clear the browser's data or use a private window. Safari also deletes what a website saved after seven days of use without a visit to that site, so press Save a copy now and then."}},{"@type":"Question","name":"How do I move it to another phone or computer?","acceptedAnswer":{"@type":"Answer","text":"Press Save a copy, send yourself the file, open this page on the other device and press Load a file. Colours, words and notes come along."}},{"@type":"Question","name":"Can I track more than my mood?","acceptedAnswer":{"@type":"Answer","text":"Yes. The list above the grid also has a habit, sleep, reading, energy, period, pain and one of your own. Each has its own squares, so you can keep several side by side."}},{"@type":"Question","name":"Does it work for other years?","acceptedAnswer":{"@type":"Answer","text":"Yes. Use the arrows next to the year. Leap years such as 2028 have their 29 February."}}]}</script>
+<link rel="preload" href="fonts/self/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/self/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family: 'Bricolage Grotesque'; font-weight: 500 800; font-display: swap; src: url('fonts/self/bricolage.woff2') format('woff2'); }
+  @font-face { font-family: 'DM Sans'; font-weight: 400 700; font-display: swap; src: url('fonts/self/dm-sans.woff2') format('woff2'); }
+  :root {
+    --ink: #0c0e21; --ink-2: #15172f; --ink-3: #1d1f3e; --line: rgba(255,255,255,.09); --line-2: rgba(255,255,255,.16);
+    --cream: #fff4e6; --dim: #c3bfd3; --faint: #9a96ad;
+    --sun-x: linear-gradient(100deg, #ffc163, #ff8a4c 50%, #ff5a72);
+    --amber: #ffb36b;
+    --display: 'Bricolage Grotesque', 'DM Sans', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--ink); color: var(--cream); line-height: 1.55; }
+  body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(55% 40% at 18% 12%, rgba(255,138,76,.16), transparent 70%), radial-gradient(45% 35% at 92% 8%, rgba(168,85,247,.14), transparent 70%), radial-gradient(60% 40% at 50% 110%, rgba(255,79,109,.12), transparent 70%); }
+  a { color: inherit; text-decoration: none; }
+  img { display: block; max-width: 100%; height: auto; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; background: none; border: 0; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  header { border-bottom: 1px solid var(--line); }
+  .nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-height: 44px; font: 800 21px/1 var(--display); letter-spacing: -.6px; }
+  .brand img { width: 34px; height: 34px; border-radius: 9px; }
+  .links { display: flex; align-items: center; gap: 26px; font-size: 15px; color: var(--dim); font-weight: 600; }
+  .links a:hover { color: var(--cream); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; font: 700 15.5px/1.1 'DM Sans', sans-serif; padding: 15px 22px; min-height: 48px; border-radius: 14px; border: 0; cursor: pointer; transition: transform .12s, filter .15s; }
+  .btn:active { transform: scale(.97); }
+  .btn-sun { background: var(--sun-x); color: #1b0f0a; box-shadow: 0 10px 30px -8px rgba(255,120,80,.6); }
+  .links .btn-sun:hover { color: #1b0f0a; }
+  .btn-sun:hover { filter: brightness(1.06); }
+  .btn-ghost { background: rgba(255,255,255,.06); color: var(--cream); border: 1px solid var(--line-2); }
+  .btn-sm { padding: 11px 16px; min-height: 44px; font-size: 14px; border-radius: 12px; box-shadow: none; }
+  .btn svg { width: 18px; height: 18px; }
+  .cta { display: flex; gap: 12px; margin-top: 26px; flex-wrap: wrap; }
+  @media (max-width: 700px) { .links a:not(.btn) { display: none; } }
+
+  /* ---- the tool ---- */
+  .tool { padding-top: 18px; padding-bottom: 30px; }
+  .bar { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  h1 { font: 800 30px/1.1 var(--display); letter-spacing: -1px; display: flex; align-items: center; margin-right: auto; }
+  h1 .t { margin-right: 6px; }
+  h1 #yr { min-width: 2.5em; text-align: center; background: var(--sun-x); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .ib { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line-2); background: rgba(255,255,255,.05); color: var(--cream); font-weight: 600; font-size: 14.5px; }
+  .ib:hover:not(:disabled) { background: rgba(255,255,255,.11); }
+  .ib:disabled { opacity: .38; cursor: default; }
+  .ib svg { width: 20px; height: 20px; }
+  h1 .ib { border-color: transparent; background: none; min-width: 44px; }
+  .pick { height: 44px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--ink-3); padding: 0 34px 0 14px; font-weight: 600; font-size: 16px; -webkit-appearance: none; appearance: none; min-width: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c3bfd3' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; background-size: 16px; }
+  .seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 12px; background: rgba(255,255,255,.04); overflow: hidden; }
+  .seg button { min-width: 44px; min-height: 44px; padding: 0 13px; font-weight: 600; font-size: 14.5px; color: var(--dim); display: inline-flex; align-items: center; justify-content: center; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed=true] { background: rgba(255,179,107,.2); color: var(--cream); }
+  .seg button:focus-visible { outline-offset: -3px; }
+  .seg svg { width: 20px; height: 20px; }
+
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  #grid { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .row { display: contents; }
+  .px { position: relative; display: grid; place-items: center; width: 100%; border-radius: 5px; background: rgba(255,255,255,.075); color: var(--faint); font-size: 11px; line-height: 1; font-weight: 600; touch-action: manipulation; }
+  .px:hover { box-shadow: 0 0 0 2px rgba(255,255,255,.35); }
+  .px svg { width: 62%; height: 62%; max-width: 18px; max-height: 18px; pointer-events: none; }
+  .px.note::after { content: ''; position: absolute; right: 2px; top: 2px; width: 7px; height: 7px; border-radius: 50%; background: #fff; border: 1.5px solid #14152b; }
+  .px.today { box-shadow: 0 0 0 2px var(--cream); }
+  .px.sel { box-shadow: 0 0 0 2px var(--ink), 0 0 0 5px var(--amber); z-index: 2; }
+  .px:focus-visible { outline: 3px solid var(--amber); outline-offset: 1px; z-index: 3; }
+  .hd { font-size: 12px; font-weight: 600; color: var(--faint); display: grid; place-items: center; line-height: 1; }
+  #grid.painting { cursor: crosshair; } #grid.painting .px { cursor: crosshair; touch-action: pinch-zoom; }
+
+  #grid[data-view=cols] { display: grid; grid-template-columns: 20px repeat(12, minmax(0, 1fr)); gap: 3px; }
+  #grid[data-view=cols] .px { height: 24px; }
+  #grid[data-view=cols] .hd { min-height: 20px; }
+  #grid[data-view=cols] .mh { position: sticky; top: 0; z-index: 5; margin: 0 -2px; min-height: 26px; }
+  #grid.stuck .mh { background: var(--ink); }
+  .mh b { font-weight: 600; } .mh .rest { display: none; }
+
+  #grid[data-view=rows] { display: grid; gap: 18px; }
+  #grid[data-view=rows] .row { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; }
+  #grid[data-view=rows] .hd { grid-column: 1 / -1; justify-content: start; font: 700 16px/1.2 var(--display); color: var(--cream); }
+  #grid[data-view=rows] .px { aspect-ratio: 1; border-radius: 8px; font-size: 13px; }
+  @media (min-width: 640px) { #grid[data-view=rows] .row { grid-template-columns: repeat(16, minmax(0, 1fr)); } }
+  @media (min-width: 980px) {
+    #grid[data-view=rows] { gap: 4px; }
+    #grid[data-view=rows] .row { grid-template-columns: 44px repeat(31, minmax(0, 1fr)); gap: 4px; }
+    #grid[data-view=rows] .hd { grid-column: 1; font: 600 14px/1 'DM Sans', sans-serif; color: var(--dim); }
+    #grid[data-view=rows] .px { font-size: 11px; border-radius: 6px; }
+  }
+
+  .panel { position: sticky; bottom: 0; z-index: 10; background: var(--ink-2); border: 1px solid var(--line-2); border-radius: 20px 20px 0 0; border-bottom: 0; margin: 0 -14px; padding: 10px 14px 12px; box-shadow: 0 -18px 34px -14px rgba(0,0,0,.65); }
+  .ptop { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+  #pday { flex: 1; min-width: 0; font: 700 17px/1.25 var(--display); letter-spacing: -.2px; }
+  #pday small { display: block; font: 500 13.5px/1.35 'DM Sans', sans-serif; color: var(--dim); letter-spacing: 0; }
+  .chips { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+  .chip { min-height: 52px; padding: 4px 3px 5px; border-radius: 11px; border: 1.5px solid transparent; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px; }
+  .chip i { display: grid; place-items: center; height: 26px; border-radius: 7px; font: 700 12px/1 'DM Sans', sans-serif; }
+  .chip i svg { width: 16px; height: 16px; }
+  .chip span { display: block; font-size: 12px; line-height: 1.2; font-weight: 600; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chip:hover { background: rgba(255,255,255,.06); }
+  .chip[aria-pressed=true] { border-color: var(--amber); background: rgba(255,179,107,.12); } .chip[aria-pressed=true] span { color: var(--cream); }
+  .chip.clear i { border: 1.5px dashed var(--line-2); color: var(--dim); }
+  .chip i kbd { display: none; font: inherit; }
+  #note { width: 100%; height: 46px; margin-top: 8px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line-2); background: rgba(0,0,0,.22); font-size: 16px; }
+  #note::placeholder { color: var(--faint); opacity: 1; }
+  .warn { margin-top: 8px; font-size: 14px; color: #ffc9a0; }
+
+  .count { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14.5px; color: var(--dim); }
+  .count i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; vertical-align: -1px; } .count b { color: var(--cream); }
+  .small { font-size: 14px; color: var(--faint); margin-top: 8px; }
+  .small button, .lnk { color: var(--amber); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; min-height: 44px; }
+
+  .edit { border: 1px solid var(--line); border-radius: 20px; background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); }
+  .edit summary { cursor: pointer; list-style: none; position: relative; display: flex; align-items: center; min-height: 54px; padding: 10px 48px 10px 18px; font: 700 16.5px/1.3 var(--display); }
+  .edit summary::-webkit-details-marker { display: none; }
+  .edit summary::after { content: '+'; position: absolute; right: 18px; top: 50%; transform: translateY(-50%); color: var(--amber); font: 600 24px/1 'DM Sans', sans-serif; }
+  .edit[open] summary::after { content: '\2013'; }
+  .ein { padding: 0 14px 16px; display: grid; gap: 14px; }
+  .ein label.f { display: grid; gap: 5px; font-size: 14px; color: var(--dim); font-weight: 600; }
+  .txt { width: 100%; height: 44px; padding: 0 12px; border-radius: 11px; border: 1px solid var(--line-2); background: rgba(0,0,0,.22); font-size: 16px; min-width: 0; }
+  .lrow { display: grid; grid-template-columns: 46px minmax(0, 1fr) 44px 44px; gap: 6px; margin-bottom: 6px; }
+  .lrow input[type=color] { width: 46px; height: 44px; padding: 3px; border-radius: 11px; border: 1px solid var(--line-2); background: none; cursor: pointer; }
+  .lrow .ib { font-size: 18px; }
+  .pals { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pal { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 13px; border-radius: 12px; border: 1px solid var(--line-2); background: rgba(255,255,255,.04); font-size: 14.5px; font-weight: 600; }
+  .pal:hover { background: rgba(255,255,255,.1); }
+  .pal i { display: flex; border-radius: 5px; overflow: hidden; } .pal i b { width: 11px; height: 16px; }
+  .chk { display: flex; align-items: flex-start; gap: 11px; min-height: 44px; padding: 10px 0; font-size: 15px; color: var(--dim); cursor: pointer; }
+  #mark-l { width: max-content; max-width: 100%; margin: 12px auto 0; }
+  .chk input { width: 22px; height: 22px; flex: none; accent-color: #ff8a4c; }
+
+  @media (max-width: 979px) { .tool { padding-left: 14px; padding-right: 14px; } }
+  @media (max-width: 520px) { h1 { width: 100%; font-size: 26px; } h1 .t { margin-right: auto; } .pick { flex: 1; } .plab { display: none; } }
+  @media (min-width: 560px) { .mh .rest { display: inline; } #grid[data-view=cols] { grid-template-columns: 28px repeat(12, minmax(0, 1fr)); } }
+  @media (min-width: 521px) { .plab { padding-right: 4px; } .ib.wide { padding: 0 13px; } }
+  @media (min-width: 980px) {
+    .panel { position: static; margin: 0; border-radius: 22px; border-bottom: 1px solid var(--line-2); padding: 18px 20px 20px; box-shadow: none; background: var(--ink-2); }
+    .chip { padding: 5px 5px 7px; } .chip i { height: 36px; } .chip span { font-size: 13px; text-align: center; }
+    .cols[data-view=cols] { grid-template-columns: minmax(0, 560px) minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 16px 44px; align-items: start; }
+    .cols[data-view=cols] #grid { grid-row: 1 / span 2; }
+    .cols[data-view=cols] #grid .px { height: clamp(19px, calc((100vh - 200px) / 31 - 3px), 28px); }
+    .cols[data-view=cols] #grid .hd { min-height: 0; }
+    .cols[data-view=cols] .below { grid-column: 1; grid-row: 3; } .cols[data-view=cols] .edit { grid-column: 2; grid-row: 2 / span 2; }
+    .cols[data-view=rows] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+    .cols[data-view=rows] #grid, .cols[data-view=rows] .below { grid-column: 1 / -1; } .cols[data-view=rows] .below { grid-row: 2; }
+  }
+  @media (min-width: 980px) and (hover: hover) { .chip i kbd { display: inline; } .chip i svg { display: none; } .sym .chip i svg { display: block; } .sym .chip i kbd { display: none; } }
+
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100vw - 28px); padding: 8px 10px 8px 18px; min-height: 52px; border-radius: 16px; background: #fff4e6; color: #1b1a2e; font-size: 15px; font-weight: 600; box-shadow: 0 18px 50px -10px rgba(0,0,0,.7); }
+  #toast button { min-height: 40px; padding: 0 14px; border-radius: 10px; background: #1b1a2e; color: #fff4e6; font-weight: 700; flex: none; } #toast:not(.can) { padding-right: 18px; } #toast:not(.can) button { display: none; }
+  @media (max-width: 979px) { #toast { bottom: auto; top: 14px; } }
+
+  /* ---- keep it ---- */
+  section { padding: 46px 0; }
+  .kicker { font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--amber); margin-bottom: 12px; }
+  h2 { font: 800 clamp(28px, 4vw, 42px)/1.05 var(--display); letter-spacing: -1.2px; margin-bottom: 14px; }
+  .lead { font-size: 18px; color: var(--dim); max-width: 620px; }
+  .out { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 26px; align-items: stretch; }
+  .card { border: 1px solid var(--line); border-radius: 22px; padding: 22px; background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); }
+  .out .card { display: flex; flex-direction: column; gap: 12px; }
+  .card h3 { font: 700 20px/1.2 var(--display); letter-spacing: -.3px; }
+  .card p { font-size: 15px; color: var(--dim); }
+  .card .btn { width: 100%; }
+  .prev { flex: 1; display: grid; place-items: center; min-height: 330px; padding: 16px; border-radius: 16px; background: rgba(0,0,0,.28); border: 1px solid var(--line); }
+  .prev svg { display: block; max-width: 100%; height: 300px; width: auto; border-radius: 8px; box-shadow: 0 14px 40px -12px rgba(0,0,0,.8); }
+  .prev.wall svg { border-radius: 18px; box-shadow: 0 0 0 5px #08080c, 0 0 0 6px rgba(255,255,255,.14), 0 14px 40px -8px rgba(0,0,0,.8); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .push { margin-top: auto; }
+  .seg.full { display: flex; } .seg.full button { flex: 1; padding: 0 6px; }
+  @media (max-width: 979px) { .out { grid-template-columns: minmax(0, 1fr); max-width: 560px; margin-left: auto; margin-right: auto; } }
+  @media (max-width: 420px) { .card { padding: 18px 16px; } }
+
+  /* ---- words ---- */
+  .read { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 44px 56px; align-items: start; }
+  .read > div { min-width: 0; }
+  .read h2 { font-size: clamp(25px, 3vw, 32px); letter-spacing: -.8px; }
+  .read p, .read li { color: var(--dim); font-size: 16.5px; } .read p + p { margin-top: 12px; }
+  .read ul, .read ol { padding-left: 21px; display: grid; gap: 9px; } .read b { color: var(--cream); }
+  .full { grid-column: 1 / -1; }
+  .ex { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 40px; align-items: center; }
+  .ex img { border-radius: 18px; border: 1px solid var(--line-2); }
+  @media (max-width: 880px) { .read, .ex { grid-template-columns: minmax(0, 1fr); gap: 36px; } .ex { gap: 22px; } }
+  .faq { max-width: 760px; margin: 26px auto 0; display: grid; gap: 10px; }
+  .faq details { border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); }
+  .faq summary { cursor: pointer; list-style: none; position: relative; display: flex; align-items: center; min-height: 56px; padding: 14px 52px 14px 20px; font: 700 17px/1.3 var(--display); letter-spacing: -.2px; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: '+'; position: absolute; right: 20px; top: 50%; transform: translateY(-50%); color: var(--amber); font: 600 24px/1 'DM Sans', sans-serif; }
+  .faq details[open] summary::after { content: '\2013'; }
+  .faq details p { padding: 0 20px 18px; color: var(--dim); font-size: 15.5px; }
+  .final { border-radius: 30px; padding: 44px 40px; border: 1px solid var(--line-2); background: radial-gradient(60% 80% at 50% 0%, rgba(255,138,76,.14), transparent 70%), var(--ink-2); text-align: center; }
+  .final .lead { margin: 0 auto; } .final .cta { justify-content: center; } .final h2 { font-size: clamp(26px, 3.4vw, 36px); }
+  @media (max-width: 560px) { .final { padding: 36px 20px; } .final .btn { width: 100%; } }
+  .center { text-align: center; } .faq { text-align: left; }
+
+  footer { border-top: 1px solid var(--line); padding: 34px 0; margin-top: 30px; color: var(--faint); font-size: 14px; }
+  .foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+  .foot .brand { font-size: 17px; color: var(--dim); } .foot .brand img { width: 26px; height: 26px; border-radius: 7px; }
+  .foot-links { display: flex; flex-wrap: wrap; gap: 0 22px; }
+  .foot-links a { display: inline-flex; align-items: center; min-height: 44px; }
+  .foot-links a:hover { color: var(--cream); }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
+
+  /* Printing prints the sheet and nothing else, one page. The paper size is set in #paper-css. */
+  #sheet { display: none; }
+  @media print {
+    html, body { background: #fff !important; margin: 0; padding: 0; }
+    body::before { display: none; }
+    body > *:not(#sheet) { display: none !important; }
+    #sheet { display: block; } #sheet svg { display: block; width: 100%; height: auto; }
+  }
+</style>
+<style id="paper-css">@page { size: A4 portrait; margin: 0; }</style>
+</head>
+<body>
+
+<header><div class="wrap nav">
+  <a class="brand" href="landing.html"><img src="icons/icon-192.png" alt="" width="34" height="34">Daylog</a>
+  <nav class="links">
+    <a href="#keep">Picture and print</a>
+    <a href="#legend">Tips</a>
+    <a href="#questions">Questions</a>
+    <a href="landing.html">What is Daylog?</a>
+    <a class="btn btn-sun btn-sm" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Dyear-in-pixels-hero">Get the app</a>
+  </nav>
+</div></header>
+
+<main>
+  <div class="wrap tool" id="tool">
+    <div class="bar">
+      <h1><span class="t">Year in pixels</span><button type="button" class="ib" id="y-prev" aria-label="Show 2026"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="yr" aria-live="polite">2027</span><button type="button" class="ib" id="y-next" aria-label="Show 2028"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></h1>
+      <select class="pick" id="what" aria-label="What the squares stand for"></select>
+      <div class="seg" role="group" aria-label="Layout">
+        <button type="button" data-view-set="cols" aria-pressed="true" aria-label="Months across, days down" title="Months across, days down"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3h3v18H5zM10.5 3h3v18h-3zM16 3h3v18h-3z"/></svg></button>
+        <button type="button" data-view-set="rows" aria-pressed="false" aria-label="One row for each month" title="One row for each month"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5h18v3H3zM3 10.5h18v3H3zM3 16h18v3H3z"/></svg></button>
+      </div>
+      <button type="button" class="ib" id="undo" aria-label="Undo" title="Undo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5L3.5 9.5 8 14M4 9.5h10a6 6 0 0 1 0 12h-3"/></svg></button>
+      <a class="ib wide" id="to-print" href="#keep" aria-label="Print an empty sheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3h10v5M7 17H3V8h18v9h-4M7 13.5h10V21H7z"/></svg><span class="plab">Empty sheet to print</span></a>
+    </div>
+
+    <div class="cols" id="cols" data-view="cols">
+      <div id="grid" role="grid" data-view="cols"></div>
+      <noscript><p class="lead">The grid needs JavaScript. Turn it on for this page and reload.</p></noscript>
+
+      <div class="panel" id="panel">
+        <div class="ptop"><div id="pday" aria-live="polite"></div>
+          <button type="button" class="ib wide" id="paint" aria-pressed="false" style="padding:0 13px"></button></div>
+        <div class="chips" id="chips" role="group" aria-label="Colours"></div>
+        <input id="note" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="A few words about this day" aria-label="Note for this day" hidden>
+        <p class="warn" id="warn" hidden></p>
+      </div>
+
+      <div class="below">
+        <div class="count" id="count"></div>
+        <p class="small" id="safe"></p>
+      </div>
+
+      <details class="edit" id="edit"><summary>Change the words and colours</summary>
+        <div class="ein">
+          <label class="f">Name of this grid<input class="txt" id="gname" type="text" maxlength="24" autocomplete="off"></label>
+          <div><div id="legend"></div><button type="button" class="ib" id="add" style="width:100%">Add a colour</button></div>
+          <div class="pals" id="pals" role="group" aria-label="Ready palettes"></div>
+          <label class="chk"><input type="checkbox" id="sym"><span>Show a symbol in each square, so colour is not the only sign</span></label>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <section id="keep"><div class="wrap">
+    <h2>Keep it, print it, take it with you</h2>
+    <p class="lead">Everything is made on your device. The page sends nothing and asks for nothing.</p>
+    <div class="out">
+      <div class="card">
+        <h3>Picture</h3>
+        <div class="seg full" role="group" aria-label="Shape of the picture" data-opt="shape"><button type="button" data-v="wall">Phone</button><button type="button" data-v="square">Square</button><button type="button" data-v="a4">A4</button></div>
+        <div class="seg full" role="group" aria-label="Background" data-opt="bg"><button type="button" data-v="dark">Dark</button><button type="button" data-v="light">Light</button></div>
+        <div class="prev" id="prev-pic"></div>
+        <label class="chk" id="pn-l"><input type="checkbox" id="pn"><span>Write my notes on it</span></label>
+        <div class="push" style="display:grid;gap:10px"><button type="button" class="btn btn-sun" id="png">Save the picture</button><button type="button" class="btn btn-ghost" id="share" hidden>Share it</button></div>
+      </div>
+      <div class="card" id="print-card">
+        <h3>Print</h3>
+        <div class="seg full" role="group" aria-label="Paper" data-opt="paper"><button type="button" data-v="a4">A4</button><button type="button" data-v="letter">US Letter</button></div>
+        <div class="seg full" role="group" aria-label="What to print" data-opt="fill"><button type="button" data-v="mine">My year</button><button type="button" data-v="empty">Empty sheet</button></div>
+        <div class="prev" id="prev-print"></div>
+        <label class="chk" id="words-l"><input type="checkbox" id="words"><span>Print my words in the legend (or leave lines to write on)</span></label>
+        <label class="chk" id="sn-l"><input type="checkbox" id="sn"><span>Print my notes next to it</span></label>
+        <button type="button" class="btn btn-sun push" id="print">Print</button>
+      </div>
+      <div class="card">
+        <h3>Files</h3>
+        <p><b>A copy of everything</b>: all years, colours and notes in one file. Load it on another device, or keep it in case this browser is cleared.</p>
+        <div class="two"><button type="button" class="btn btn-ghost" id="copy">Save a copy</button><button type="button" class="btn btn-ghost" id="load">Load a file</button></div>
+        <input type="file" id="file" accept=".json,.csv,application/json,text/csv,text/plain" hidden>
+        <p style="margin-top:10px"><b>CSV</b> for a spreadsheet: date, value, label and note of each day in <span class="y">2027</span>.</p>
+        <label class="chk"><input type="checkbox" id="scale"><span>Add a mood column that Daylog can read<br><span class="small" id="map"></span></span></label>
+        <button type="button" class="btn btn-ghost push" id="csv">Save as CSV</button>
+      </div>
+    </div>
+    <label class="chk" id="mark-l"><input type="checkbox" id="mark"><span>Put a small “Made with Daylog” on pictures and prints</span></label>
+  </div></section>
+
+  <section><div class="wrap ex">
+    <div>
+      <h2>What is a year in pixels?</h2>
+      <p class="lead">One page with a small square for every day. Each evening you give the day a colour that stands for something: your mood, your sleep, whether you practised. After a few weeks you see stretches and turns that a list never shows. This is an example of a full year.</p>
+    </div>
+    <img src="site/img/year-in-pixels.png" width="1200" height="630" loading="lazy" decoding="async" alt="An example: a year in pixels for 2027 with every day coloured by mood">
+  </div></section>
+
+  <section id="legend"><div class="wrap read">
+    <div>
+      <h2>Choose a legend you will still use in December</h2>
+      <ul>
+        <li><b>Few colours.</b> Five is plenty. With ten you stand there every night choosing between two greens.</li>
+        <li><b>Words you mean.</b> “Flat” or “proud” tells you more next year than “6 out of 10”.</li>
+        <li><b>One question for one grid.</b> Mood and sleep in the same squares answer neither.</li>
+        <li><b>One rule.</b> Colour the day as a whole, or how it ended. Pick one and stay with it.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Three ways to use it</h2>
+      <ol>
+        <li><b>Here, every evening.</b> Bookmark the page. Opening it, one tap and closing it takes ten seconds.</li>
+        <li><b>On paper.</b> Print the empty sheet, tape it into a notebook or onto the fridge, and leave the pencils next to it.</li>
+        <li><b>Looking back.</b> Go to last year with the arrow, press Paint and drag over the trip, the exams, the new job. Your photos help you remember.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>When you miss a week</h2>
+      <p>Fill in the days you still know, and leave the others empty. A gap is honest, a guess is not. You do not have to catch up or start again: colour today and the year goes on.</p>
+    </div>
+    <div>
+      <h2>Printing tips</h2>
+      <ul>
+        <li>Pick US Letter in the United States and Canada, A4 almost everywhere else.</li>
+        <li>In the print window choose 100% or “actual size”. It is always one page.</li>
+        <li>Felt pens show through normal paper. Use pencils, or paper of 120 g and up.</li>
+        <li>No printer at hand? Choose “Save as PDF” there and print it later.</li>
+      </ul>
+    </div>
+  </div></section>
+
+  <section id="questions"><div class="wrap center">
+    <h2>Questions</h2>
+    <div class="faq">
+      <details><summary>Is it free, and do I have to sign up?</summary><p>It is free. There is no account, no email and no limit.</p></details>
+      <details><summary>Where are my squares saved?</summary><p>In this browser, on this device. Nothing is sent anywhere. They are gone if you clear the browser's data or use a private window. Safari also deletes what a website saved after seven days of use without a visit to that site, so press Save a copy now and then.</p></details>
+      <details><summary>How do I move it to another phone or computer?</summary><p>Press Save a copy, send yourself the file, open this page on the other device and press Load a file. Colours, words and notes come along.</p></details>
+      <details><summary>Can I track more than my mood?</summary><p>Yes. The list above the grid also has a habit, sleep, reading, energy, period, pain and one of your own. Each has its own squares, so you can keep several side by side.</p></details>
+      <details><summary>Does it work for other years?</summary><p>Yes. Use the arrows next to the year. Leap years such as 2028 have their 29 February.</p></details>
+    </div>
+  </div></section>
+
+  <div class="wrap"><div class="final">
+    <h2>The same year, inside a diary</h2>
+    <p class="lead">Daylog fills a year like this from one tap a day, and lets you open any square to see that day. It reads the CSV from this page too: Settings ▸ Backup &amp; restore ▸ Import days from a CSV. Free, no account, no ads.</p>
+    <div class="cta">
+      <a class="btn btn-sun" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Dyear-in-pixels-footer">Get it on Google Play</a>
+      <a class="btn btn-ghost" href="index.html">Use it in your browser</a>
+    </div>
+  </div></div>
+</main>
+
+<footer><div class="wrap foot">
+  <a class="brand" href="landing.html"><img src="icons/icon-192.png" alt="" width="26" height="26">Daylog</a>
+  <div class="foot-links">
+    <a href="index.html">Open app</a>
+    <a href="guide.html">How to use</a>
+    <a href="use-cases.html">All guides</a>
+    <a href="privacy.html">Privacy policy</a>
+  </div>
+</div></footer>
+
+<div id="toast" role="status" hidden><span></span><button type="button">Undo</button></div>
+<div id="sheet" aria-hidden="true"></div>
+
+<script>
+/* Year in pixels. Everything stays in this browser: one localStorage key, yip.v1, and no requests.
+   The page shares its origin with the Daylog app, so it never touches the app's dp.* keys, and a
+   loaded file is checked field by field before anything from it reaches the page. */
+(function () {
+  'use strict';
+  var KEY = 'yip.v1', $ = function (id) { return document.getElementById(id); };
+  var MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var SYM = {   // drawn in a 24 x 24 box
+    x: 'M5 7.5L7.5 5 12 9.5 16.5 5 19 7.5 14.5 12 19 16.5 16.5 19 12 14.5 7.5 19 5 16.5 9.5 12z', down: 'M12 20L3 5h18z', bar: 'M4 9.5h16v5H4z', up: 'M12 4l9 15H3z',
+    star: 'M12 2l2.9 6.6 7.1.7-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.3l7.1-.7z', dot: 'M12 5a7 7 0 1 0 0 14a7 7 0 1 0 0-14z',
+    ring: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 8a4 4 0 1 1 0 8a4 4 0 1 1 0-8z', dia: 'M12 2l10 10-10 10L2 12z', plus: 'M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5z',
+    heart: 'M12 21C5 15.5 2.5 12.5 2.5 8.8a5 5 0 0 1 9.5-2.3 5 5 0 0 1 9.5 2.3c0 3.7-2.5 6.7-9.5 12.2z', check: 'M9.5 19.5L2.5 12.5 5.5 9.5l4 4L18.5 4.5l3 3z'
+  };
+  var SYMS = Object.keys(SYM);
+  /* The third palette was checked by simulating the three kinds of colour blindness: with 5 colours the two
+     closest stay clearly apart (11 or more in OKLab x 100), with 10 they get close, so there the symbols help. */
+  var PALS = [['Sunset', ['#5a4fa3', '#a8559f', '#ee6a74', '#ffa25c', '#ffdc7a']], ['Meadow', ['#c4513f', '#eb9a5b', '#f3dc8e', '#93c47d', '#2f8f6f']], ['Safe for colour-blind eyes', ['#2f55b8', '#5a9bea', '#c9d3de', '#ffcf70', '#e8720c']]];
+  /* Ready legends. The first colour is the lowest: key 1, value 1 in the CSV. */
+  var READY = {
+    mood: ['Mood', ['Awful', 'Low', 'Okay', 'Good', 'Great'], PALS[0][1]],
+    habit: ['Habit', ['Not done', 'Done'], ['#767a9e', '#58c98b'], ['x', 'check']],
+    sleep: ['Sleep hours', ['Under 5 h', '5 to 6 h', '6 to 7 h', '7 to 8 h', 'Over 8 h'], ['#6b4fd0', '#5b7fe8', '#57b5e6', '#7fdcc6', '#dcf5a8']],
+    books: ['Books read', ['No reading', 'A few pages', 'A chapter', 'A long read', 'Finished one'], ['#6f6a8c', '#a87752', '#dc9a55', '#f7c873', '#fff0b8']],
+    energy: ['Energy', ['Drained', 'Low', 'Okay', 'Good', 'Full'], ['#5563a0', '#5f9fd0', '#8fcdb0', '#f2d56b', '#ff9b4a']],
+    period: ['Period', ['Spotting', 'Light', 'Medium', 'Heavy'], ['#f6cdd5', '#f093a7', '#dd5375', '#a5284d']],
+    pain: ['Pain', ['None', 'Mild', 'Medium', 'Strong', 'Worst'], ['#8fd3b6', '#f6dc85', '#f5a85a', '#e5634d', '#b0305a']],
+    own: ['My own', ['First', 'Second', 'Third'], ['#5b8def', '#ffc163', '#ff6f79']]
+  };
+  var S, undo = [], sel = null, brush = null, stroke = null, broken = false;   // sel: the open day; brush: null = not painting, '' = eraser, else a colour's id
+  var OPT = { shape: 'wall', bg: 'dark', paper: /^(en-US|en-CA|es-MX|es-US|fr-CA)$/i.test(navigator.language || '') ? 'letter' : 'a4', fill: 'mine', words: true, pn: false, sn: true };   // pn, sn: the notes on the picture (off: pictures get shared) and on the print
+
+  /* ---- data ---- */
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function iso(y, m, d) { return y + '-' + pad(m + 1) + '-' + pad(d); }
+  function today() { var n = new Date(); return iso(n.getFullYear(), n.getMonth(), n.getDate()); }
+  function dim(y, m) { return new Date(y, m + 1, 0).getDate(); }
+  function realDay(s) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s); return !!m && +m[1] >= 1970 && +m[1] <= 2100 && +m[2] >= 1 && +m[2] <= 12 && +m[3] >= 1 && +m[3] <= dim(+m[1], m[2] - 1); }
+  function text(v, n) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, n); }
+  function fresh(k) {
+    var r = READY[k];
+    return { name: r[0], scale: k === 'mood' ? 1 : 0, leg: r[1].map(function (n, i) { return { i: 'abcdefghijklmnopqrstuvwxyz'[i], n: n, c: r[2][i], s: (r[3] || SYMS)[i] }; }), d: {} };
+  }
+  function clean(o) {   // anything read from a file or from storage: keep only what has the right shape
+    o = o && typeof o === 'object' ? o : {};
+    var y0 = Math.max(2027, new Date().getFullYear()), out = { v: 1, y: +o.y >= 1970 && +o.y <= 2100 ? Math.floor(+o.y) : y0, view: o.view === 'rows' ? 'rows' : 'cols', sym: o.sym ? 1 : 0, mark: o.mark === 0 ? 0 : 1, copied: +o.copied || 0, cur: 'mood', t: {} };
+    Object.keys(READY).forEach(function (k) {
+      var t = o.t && Object.prototype.hasOwnProperty.call(o.t, k) ? o.t[k] : null; if (!t || typeof t !== 'object') return;
+      var base = fresh(k), ids = {}, leg = (Array.isArray(t.leg) ? t.leg : []).filter(function (e) {
+        if (!e || !/^[a-z]$/.test(e.i) || ids[e.i] || !/^#[0-9a-f]{6}$/i.test(e.c)) return false; ids[e.i] = 1; return true;
+      }).slice(0, 10).map(function (e) { return { i: e.i, n: text(e.n, 24), c: e.c.toLowerCase(), s: SYM[e.s] && SYMS.indexOf(e.s) >= 0 ? e.s : 'dot' }; });
+      if (leg.length < 2) { leg = base.leg; ids = {}; } ids = {}; leg.forEach(function (e) { ids[e.i] = 1; });
+      var d = {}; if (t.d && typeof t.d === 'object') Object.keys(t.d).forEach(function (day) {
+        var v = t.d[day]; if (!realDay(day) || !Array.isArray(v)) return;
+        var c = ids[v[0]] ? v[0] : '', n = text(v[1], 80); if (c || n) d[day] = n ? [c, n] : [c];
+      });
+      out.t[k] = { name: text(t.name, 24) || base.name, scale: t.scale ? 1 : 0, leg: leg, d: d };
+    });
+    if (Object.prototype.hasOwnProperty.call(READY, o.cur)) out.cur = o.cur;
+    return out;
+  }
+  function read() { try { return clean(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) { return clean(null); } }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); broken = false; } catch (e) { broken = true; }
+    $('warn').hidden = !broken; if (broken) $('warn').textContent = 'This browser did not let the page save. Press “Save a copy” below before you close it.';
+  }
+  function T() { return S.t[S.cur] || (S.t[S.cur] = fresh(S.cur)); }
+  function entry(id) { return T().leg.filter(function (e) { return e.i === id; })[0] || null; }
+  function dayOf(d) { var v = T().d[d]; return { c: v ? entry(v[0]) : null, n: v && v[1] || '' }; }
+  function setDay(d, id, note) {   // returns whether anything changed
+    var t = T(), v = t.d[d] || [''], c = id === undefined ? v[0] : id, n = note === undefined ? v[1] || '' : note;
+    if (c === v[0] && n === (v[1] || '')) return false;
+    if (!c && !n) delete t.d[d]; else t.d[d] = n ? [c, n] : [c];
+    return true;
+  }
+  function used(y, t) { var n = {}, all = 0; t = t || T(); Object.keys(t.d).forEach(function (d) { if (t.d[d][0] && (!y || +d.slice(0, 4) === y)) { n[t.d[d][0]] = (n[t.d[d][0]] || 0) + 1; all++; } }); n.all = all; return n; }
+  function everything() { return Object.keys(S.t).reduce(function (s, k) { return s + Object.keys(S.t[k].d).length; }, 0); }
+
+  /* ---- undo: a copy of everything before each change; one drag, one typed note = one step ---- */
+  function snap() { var s = JSON.stringify(S); if (undo[undo.length - 1] !== s) { undo.push(s); if (undo.length > 60) undo.shift(); } $('undo').disabled = false; }
+  function back() {
+    if (!undo.length) return; var was = S; S = clean(JSON.parse(undo.pop())); ['view', 'sym', 'mark', 'copied'].forEach(function (k) { S[k] = was[k]; }); typing = null;   // how it looks is not undone, what is in it is
+    if (sel && +sel.slice(0, 4) !== S.y) sel = null; if (brush && !entry(brush)) brush = null;
+    save(); render(); toast('Undone');
+  }
+  var typing = null;   // the field being typed in: its first change makes the undo step
+  function once(key) { if (typing !== key) { snap(); typing = key; } }
+
+  /* ---- small helpers ---- */
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function rgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); }
+  function mix(an, n) {   // n colours spread over a palette
+    return Array.from({ length: n }, function (_, i) {
+      var t = n < 2 ? 0 : i / (n - 1) * (an.length - 1), k = Math.min(an.length - 2, Math.floor(t)), A = rgb(an[k]), B = rgb(an[k + 1]);
+      return '#' + A.map(function (x, j) { return ('0' + Math.round(x + (B[j] - x) * (t - k)).toString(16)).slice(-2); }).join('');
+    });
+  }
+  function inkOn(h) { var c = rgb(h).map(function (v) { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2] > .22 ? '#14152b' : '#ffffff'; }
+  function symEl(s, col) { var v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('aria-hidden', 'true'); p.setAttribute('d', SYM[s]); p.setAttribute('fill', col); v.appendChild(p); return v; }
+  function nice(d, wd) { var p = d.split('-').map(Number); return (wd ? WD[new Date(p[0], p[1] - 1, p[2]).getDay()] + ', ' : '') + p[2] + ' ' + MON[p[1] - 1] + (wd ? '' : ' ' + p[0]); }
+  var toastT = 0;
+  function toast(msg, canUndo) { var t = $('toast'); t.firstElementChild.textContent = msg; t.classList.toggle('can', !!canUndo); t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, canUndo ? 8000 : 2600); }
+
+  /* ---- the grid ---- */
+  function cellFace(b) {
+    var d = b.dataset.d, v = dayOf(d), num = +d.slice(8);
+    b.style.background = v.c ? v.c.c : ''; b.style.color = v.c ? inkOn(v.c.c) : ''; b.textContent = '';
+    if (v.c && S.sym) b.appendChild(symEl(v.c.s, inkOn(v.c.c))); else if (S.view === 'rows') b.textContent = num;
+    b.classList.toggle('note', !!v.n); b.title = v.n;
+    b.setAttribute('aria-label', nice(d) + ', ' + (v.c ? v.c.n || 'colour ' + (T().leg.indexOf(v.c) + 1) : 'empty') + (v.n ? ', note: ' + v.n : ''));
+  }
+  function cellAt(d) { return d && $('grid').querySelector('[data-d="' + d + '"]'); }
+  function drawGrid() {
+    var g = $('grid'), y = S.y, tdy = today(), frag = document.createDocumentFragment();
+    g.dataset.view = $('cols').dataset.view = S.view;
+    g.setAttribute('aria-label', T().name + ', ' + y + '. Arrow keys move, number keys colour the day.');
+    function cell(m, d) {
+      if (d > dim(y, m)) { var no = el('span'); no.setAttribute('role', 'gridcell'); no.setAttribute('aria-hidden', 'true'); return no; }
+      var b = el('button', 'px'); b.type = 'button'; b.dataset.d = iso(y, m, d); b.tabIndex = -1; b.setAttribute('role', 'gridcell');
+      if (b.dataset.d === tdy) { b.classList.add('today'); b.setAttribute('aria-current', 'date'); }
+      cellFace(b); return b;
+    }
+    function head(cls, txt, role) { var h = el('span', cls, txt); h.setAttribute('role', role); return h; }
+    var m, d, row;
+    if (S.view === 'cols') {
+      row = el('div', 'row'); row.setAttribute('role', 'row'); row.appendChild(head('hd mh', '', 'columnheader'));
+      for (m = 0; m < 12; m++) { var h = head('hd mh', null, 'columnheader'), b = el('b', '', MON[m][0]); b.appendChild(el('span', 'rest', MON[m].slice(1, 3))); b.setAttribute('aria-label', MON[m]); h.appendChild(b); row.appendChild(h); }
+      frag.appendChild(row);
+      for (d = 1; d <= 31; d++) { row = el('div', 'row'); row.setAttribute('role', 'row'); row.appendChild(head('hd', d, 'rowheader')); for (m = 0; m < 12; m++) row.appendChild(cell(m, d)); frag.appendChild(row); }
+    } else {
+      for (m = 0; m < 12; m++) { row = el('div', 'row'); row.setAttribute('role', 'row'); row.appendChild(head('hd', MON[m].slice(0, innerWidth < 980 ? 12 : 3), 'rowheader')); for (d = 1; d <= dim(y, m); d++) row.appendChild(cell(m, d)); frag.appendChild(row); }
+    }
+    g.textContent = ''; g.appendChild(frag); mark();
+  }
+  function mark() {   // the open day, and the one square Tab stops at
+    var g = $('grid'), c = cellAt(sel); g.querySelectorAll('.sel').forEach(function (x) { x.classList.remove('sel'); x.removeAttribute('aria-selected'); });
+    g.querySelectorAll('.px[tabindex="0"]').forEach(function (x) { x.tabIndex = -1; });
+    if (c && brush === null) { c.classList.add('sel'); c.setAttribute('aria-selected', 'true'); }
+    (c || cellAt(today()) || g.querySelector('.px')).tabIndex = 0;
+    g.classList.toggle('painting', brush !== null);
+  }
+
+  /* ---- the panel with the colours ---- */
+  function drawPanel() {
+    var p = $('pday'), v = sel ? dayOf(sel) : null, ch = $('chips'), paint = brush !== null, now = paint ? brush : v && v.c ? v.c.i : null;
+    p.textContent = '';
+    if (paint) { p.textContent = brush ? 'Painting: ' + (entry(brush).n || 'this colour') : 'Clearing days'; p.appendChild(el('small', '', matchMedia('(pointer: coarse)').matches ? 'Tap or drag over days. Two fingers scroll.' : 'Click days or drag over them.')); }
+    else if (sel) p.textContent = (sel === today() ? 'Today, ' + nice(sel, true) : nice(sel, true));
+    else { p.textContent = 'Tap a day, then a colour'; p.appendChild(el('small', '', 'Or press Paint and do many at once.')); }
+    var pb = $('paint'); pb.textContent = paint ? 'Done' : 'Paint'; pb.setAttribute('aria-pressed', String(paint)); pb.title = paint ? 'Stop painting' : 'Paint many days with one colour';
+    ch.textContent = '';
+    T().leg.forEach(function (e, i) {
+      var b = el('button', 'chip'), sw = el('i'); b.type = 'button'; b.dataset.c = e.i; b.title = e.n; sw.style.background = e.c; sw.style.color = inkOn(e.c);
+      sw.appendChild(el('kbd', '', (i + 1) % 10)); if (S.sym) sw.appendChild(symEl(e.s, inkOn(e.c)));
+      sw.setAttribute('aria-hidden', 'true'); b.appendChild(sw); b.appendChild(el('span', '', e.n || 'Colour ' + (i + 1))); b.setAttribute('aria-pressed', String(now === e.i)); ch.appendChild(b);
+    });
+    var c = el('button', 'chip clear'), x = el('i', '', '✕'); c.type = 'button'; c.dataset.c = ''; x.setAttribute('aria-hidden', 'true'); c.appendChild(x); c.appendChild(el('span', '', 'Clear')); c.setAttribute('aria-pressed', String(paint && !brush)); ch.appendChild(c);
+    var n = $('note'); n.hidden = !sel || paint; if (document.activeElement !== n) n.value = v ? v.n : '';
+  }
+  function drawCount() {
+    var u = used(S.y), c = $('count'), all = 0, m; for (m = 0; m < 12; m++) all += dim(S.y, m);
+    c.textContent = ''; var s = el('span'); s.appendChild(el('b', '', u.all)); s.appendChild(document.createTextNode(' of ' + all + ' days')); c.appendChild(s);
+    T().leg.forEach(function (e, i) { var x = el('span'), sw = el('i'); sw.style.background = e.c; x.appendChild(sw); x.appendChild(document.createTextNode((e.n || 'Colour ' + (i + 1)) + ' ')); x.appendChild(el('b', '', u[e.i] || 0)); c.appendChild(x); });
+    var f = $('safe'), old = everything() >= 30 && Date.now() - S.copied > 30 * 864e5; f.textContent = 'Saved in this browser only. Nothing is sent anywhere. ';
+    if (old) { f.appendChild(document.createTextNode(S.copied ? 'Your last copy is over a month old. ' : 'There is no copy yet. ')); var b = el('button', '', 'Save a copy'); b.type = 'button'; b.onclick = saveCopy; f.appendChild(b); }
+  }
+  function drawEdit() {
+    var t = T(), L = $('legend'); if (document.activeElement !== $('gname')) $('gname').value = t.name; $('sym').checked = !!S.sym; L.textContent = '';
+    t.leg.forEach(function (e, i) {
+      var r = el('div', 'lrow'), c = el('input'), n = el('input', 'txt'), up = el('button', 'ib', '↑'), rm = el('button', 'ib', '✕'), nm = e.n || 'colour ' + (i + 1);
+      c.type = 'color'; c.value = e.c; c.setAttribute('aria-label', 'Colour of ' + nm); n.type = 'text'; n.maxLength = 24; n.value = e.n; n.autocomplete = 'off'; n.setAttribute('aria-label', 'Word for colour ' + (i + 1));
+      up.type = rm.type = 'button'; up.setAttribute('aria-label', 'Move ' + nm + ' up'); rm.setAttribute('aria-label', 'Remove ' + nm); up.disabled = !i; rm.disabled = t.leg.length <= 2;
+      c.oninput = function () { once('c' + e.i); e.c = c.value; save(); $('grid').querySelectorAll('.px').forEach(cellFace); drawPanel(); drawCount(); later(); };
+      n.oninput = function () { once('n' + e.i); e.n = text(n.value, 24); save(); drawPanel(); drawCount(); drawFiles(); later(); };
+      n.onblur = c.onblur = function () { typing = null; $('grid').querySelectorAll('.px').forEach(cellFace); };
+      up.onclick = function () { snap(); t.leg.splice(i, 1); t.leg.splice(i - 1, 0, e); done(); var b = $('legend').children[i - 1].querySelectorAll('button')[0]; (b.disabled ? $('legend').children[i - 1].querySelector('.txt') : b).focus(); };
+      rm.onclick = function () {
+        snap(); var k = 0; Object.keys(t.d).forEach(function (d) { if (t.d[d][0] === e.i) { k++; setDay(d, ''); } });
+        t.leg.splice(i, 1); if (brush === e.i) brush = null; done(); ($('legend').children[Math.min(i, t.leg.length - 1)].querySelector('.txt')).focus({ preventScroll: true });
+        toast('Removed ' + nm + (k ? '. ' + k + (k === 1 ? ' day is' : ' days are') + ' empty now' : ''), true);
+      };
+      r.append(c, n, up, rm); L.appendChild(r);
+    });
+    $('add').disabled = t.leg.length >= 10; $('add').textContent = t.leg.length >= 10 ? 'Ten colours is the most' : 'Add a colour';
+    var P = $('pals'); P.textContent = '';
+    PALS.forEach(function (p) { var b = el('button', 'pal'), i = el('i'); b.type = 'button'; mix(p[1], 5).forEach(function (c) { var s = el('b'); s.style.background = c; i.appendChild(s); }); b.append(i, p[0]); b.onclick = function () { snap(); mix(p[1], t.leg.length).forEach(function (c, k) { t.leg[k].c = c; }); done(); }; P.appendChild(b); });
+  }
+  function moodOf(i, n) { return Math.round((1 + 4 * i / (n - 1)) * 100) / 100; }   // 1 to 5; Daylog spreads a 1-5 file over its own 1 to 10
+  function drawFiles() {
+    var t = T(); $('scale').checked = !!t.scale; $('mark').checked = !!S.mark; $('words').checked = OPT.words; $('words-l').hidden = OPT.fill !== 'empty';
+    var noted = Object.keys(t.d).some(function (d) { return t.d[d][1] && +d.slice(0, 4) === S.y; }); $('pn').checked = OPT.pn; $('sn').checked = OPT.sn; $('pn-l').hidden = !noted || OPT.shape === 'wall'; $('sn-l').hidden = !noted || OPT.fill === 'empty';
+    $('map').textContent = t.scale ? 'In Daylog, out of 10: ' + t.leg.map(function (e, i) { return (e.n || 'Colour ' + (i + 1)) + ' ' + Math.round(1 + (moodOf(i, t.leg.length) - 1) * 2.25); }).join(', ') + '.' : 'For a list of moods from low to high.';
+    document.querySelectorAll('[data-opt] button').forEach(function (b) { b.setAttribute('aria-pressed', String(OPT[b.parentNode.dataset.opt] === b.dataset.v)); });
+    document.querySelectorAll('.y').forEach(function (x) { x.textContent = S.y; });
+  }
+  function render() {
+    $('yr').textContent = S.y; $('y-prev').setAttribute('aria-label', 'Show ' + (S.y - 1)); $('y-next').setAttribute('aria-label', 'Show ' + (S.y + 1)); $('y-prev').disabled = S.y <= 1970; $('y-next').disabled = S.y >= 2100;
+    var w = $('what'); w.textContent = ''; Object.keys(READY).forEach(function (k) { var o = el('option', '', S.t[k] ? S.t[k].name : READY[k][0]); o.value = k; o.selected = k === S.cur; w.appendChild(o); });
+    document.querySelectorAll('[data-view-set]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.viewSet === S.view)); });
+    $('tool').classList.toggle('sym', !!S.sym); $('undo').disabled = !undo.length;
+    drawGrid(); drawPanel(); drawCount(); drawEdit(); drawFiles(); later();
+  }
+  function done() { typing = null; save(); render(); }
+  function touchDay(d) { var c = cellAt(d); if (c) cellFace(c); }
+  function colour(d, id) { if ((T().d[d] || [''])[0] === id) return; snap(); typing = null; setDay(d, id); save(); touchDay(d); drawPanel(); drawCount(); later(); }
+  function open(d, focus) { sel = d; typing = null; mark(); drawPanel(); var c = cellAt(d); if (c && focus) c.focus({ preventScroll: focus === 'still' }); }
+  function setBrush(b) { brush = b; if (b !== null) sel = null; mark(); drawPanel(); }
+
+  /* ---- pointing, dragging, keys ---- */
+  $('grid').addEventListener('click', function (ev) {
+    var c = ev.target.closest('[data-d]'); if (!c) return;
+    if (brush !== null) { colour(c.dataset.d, brush); return; }   // already painted by the pointer: nothing changes. This is for keys and screen readers
+    open(c.dataset.d, 'still');
+  });
+  function brushAt(x, y) { var e = document.elementFromPoint(x, y), c = e && e.closest && e.closest('#grid [data-d]'); if (c && setDay(c.dataset.d, brush)) { stroke.n++; cellFace(c); } }
+  function endStroke(keep) {
+    if (!stroke) return; var s = stroke; stroke = null;
+    if (!keep) { S = clean(JSON.parse(undo.pop())); render(); return; }
+    if (!s.n) { undo.pop(); $('undo').disabled = !undo.length; return; }
+    save(); drawCount(); later();
+  }
+  $('grid').addEventListener('pointerdown', function (ev) {
+    if (brush === null || ev.button) return;
+    if (!ev.isPrimary) { endStroke(false); return; }   // a second finger: this is a scroll, take the first dab back
+    if (stroke) endStroke(true);
+    typing = null; undo.push(JSON.stringify(S)); $('undo').disabled = false; stroke = { x: ev.clientX, y: ev.clientY, id: ev.pointerId, n: 0 }; brushAt(ev.clientX, ev.clientY);
+    if (ev.pointerType === 'mouse') ev.preventDefault();
+  });
+  document.addEventListener('pointermove', function (ev) {
+    if (!stroke || ev.pointerId !== stroke.id) return;
+    var dx = ev.clientX - stroke.x, dy = ev.clientY - stroke.y, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 8));   // a fast drag must not skip squares
+    for (var i = 1; i <= n; i++) brushAt(stroke.x + dx * i / n, stroke.y + dy * i / n);
+    stroke.x = ev.clientX; stroke.y = ev.clientY;
+  });
+  document.addEventListener('pointerup', function (ev) { if (stroke && ev.pointerId === stroke.id) endStroke(true); });
+  document.addEventListener('pointercancel', function (ev) { if (stroke && ev.pointerId === stroke.id) endStroke(false); });
+
+  function move(d, key) {
+    var p = d.split('-').map(Number), y = p[0], m = p[1] - 1, n = p[2], across = S.view === 'cols';
+    if (S.view === 'rows') {
+      var per = getComputedStyle(cellAt(d).parentNode).gridTemplateColumns.split(' ').length; if (per >= 31) per = 0;   // 0: a month fits on one line
+      if (key === 'ArrowLeft' || key === 'ArrowRight') { n += key === 'ArrowRight' ? 1 : -1; if (n < 1) { m--; n = 31; } else if (n > dim(y, m)) { m++; n = 1; } }
+      else if (!per) m += key === 'ArrowDown' ? 1 : -1;
+      else if (key === 'ArrowDown') { if (n + per <= dim(y, m)) n += per; else { n = (n - 1) % per + 1; m++; } }
+      else if (n > per) n -= per; else { m--; if (m >= 0) { var last = dim(y, m); while (n + per <= last) n += per; } }
+    } else if (across && (key === 'ArrowLeft' || key === 'ArrowRight')) m += key === 'ArrowRight' ? 1 : -1;
+    else { n += key === 'ArrowDown' ? 1 : -1; if (n < 1) { m--; n = 31; } else if (n > dim(y, m)) { m++; n = 1; } }
+    return m < 0 || m > 11 ? null : iso(y, m, Math.min(n, dim(y, m)));
+  }
+  document.addEventListener('keydown', function (ev) {
+    var t = ev.target, typed = /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) && t.type !== 'checkbox';
+    if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && ev.key.toLowerCase() === 'z' && !(typed && t.type === 'text')) { ev.preventDefault(); back(); return; }
+    if (typed || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    var on = t.dataset && t.dataset.d;
+    if (on && /^Arrow/.test(ev.key)) { ev.preventDefault(); var to = move(on, ev.key); if (to) { if (brush === null) open(to, true); else { var c = cellAt(to); t.tabIndex = -1; c.tabIndex = 0; c.focus(); } } return; }
+    if (ev.key === 'Escape' && brush !== null) { setBrush(null); return; }
+    var d = on || sel; if (!d) return;
+    if (/^\d$/.test(ev.key)) { var e = T().leg[(+ev.key + 9) % 10]; if (e) { ev.preventDefault(); colour(d, e.i); } }
+    else if (ev.key === 'Backspace' || ev.key === 'Delete') { ev.preventDefault(); colour(d, ''); }
+    else if (ev.key === 'n' && sel) { ev.preventDefault(); $('note').focus(); }
+  });
+  $('chips').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-c]'); if (!b) return; var id = b.dataset.c;
+    if (brush !== null || !sel) setBrush(id); else colour(sel, id);
+    var again = $('chips').querySelector('[data-c="' + id + '"]'); if (again) again.focus({ preventScroll: true });   // the row was drawn again under the finger
+  });
+  $('paint').onclick = function () { setBrush(brush !== null ? null : sel && dayOf(sel).c ? dayOf(sel).c.i : T().leg[T().leg.length - 1].i); };
+  $('note').addEventListener('input', function () { if (!sel) return; once('note' + sel); setDay(sel, undefined, text(this.value, 80)); save(); touchDay(sel); drawCount(); drawFiles(); later(); });
+  $('note').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === 'Escape') { ev.preventDefault(); this.blur(); var c = cellAt(sel); if (c && !matchMedia('(pointer: coarse)').matches) c.focus({ preventScroll: true }); } });
+  $('note').addEventListener('blur', function () { typing = null; });
+
+  function goYear(n) { S.y = Math.min(2100, Math.max(1970, S.y + n)); sel = null; save(); render(); }
+  $('y-prev').onclick = function () { goYear(-1); }; $('y-next').onclick = function () { goYear(1); };
+  $('undo').onclick = back; $('toast').querySelector('button').onclick = back;
+  $('what').onchange = function () { S.cur = this.value; brush = null; typing = null; if (S.cur === 'own' && !S.t.own) $('edit').open = true; T(); save(); render(); };
+  document.querySelectorAll('[data-view-set]').forEach(function (b) { b.onclick = function () { S.view = b.dataset.viewSet; save(); render(); }; });
+  $('gname').oninput = function () { once('gname'); T().name = text(this.value, 24) || READY[S.cur][0]; save(); $('what').selectedOptions[0].textContent = T().name; later(); };
+  $('gname').onblur = function () { typing = null; this.value = T().name; };
+  $('add').onclick = function () {
+    var t = T(), id = 'abcdefghijklmnopqrstuvwxyz'.split('').filter(function (i) { return !entry(i); })[0], have = t.leg.map(function (e) { return e.s; }), cols = t.leg.map(function (e) { return e.c; });
+    var spare = ['#5b8def', '#58c98b', '#ff6f79', '#c9d3de', '#b07ce8', '#ffc163', '#3fb8c4', '#e8720c', '#f29bc1', '#8a6f5a'].filter(function (c) { return cols.indexOf(c) < 0; });
+    snap(); t.leg.push({ i: id, n: '', c: spare[0], s: SYMS.filter(function (s) { return have.indexOf(s) < 0; })[0] }); done(); $('legend').lastElementChild.querySelector('.txt').focus();
+  };
+  $('sym').onchange = function () { S.sym = this.checked ? 1 : 0; save(); render(); };
+  $('mark').onchange = function () { S.mark = this.checked ? 1 : 0; save(); later(); };
+  $('scale').onchange = function () { T().scale = this.checked ? 1 : 0; save(); drawFiles(); };
+  ['words', 'pn', 'sn'].forEach(function (k) { $(k).onchange = function () { OPT[k] = this.checked; later(); }; });
+  document.querySelectorAll('[data-opt]').forEach(function (g) { g.addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (!b) return; OPT[g.dataset.opt] = b.dataset.v; drawFiles(); later(); }); });
+  $('to-print').onclick = function (ev) { ev.preventDefault(); OPT.fill = 'empty'; drawFiles(); later(); $('print-card').scrollIntoView({ block: 'center' }); $('print').focus({ preventScroll: true }); };
+  window.addEventListener('storage', function (ev) { if (ev.key === KEY && !stroke && !typing) { var v = S.view; S = read(); S.view = v; undo = []; if (brush && !entry(brush)) brush = null; render(); } });   // the page is open in a second tab
+
+  /* ---- the sheet: one drawing, two ways out (SVG for the preview and the printer, canvas for the picture) ----
+     r: box, t: text, l: line, s: symbol, g: soft light. Units: 0.1 mm on paper, pixels in pictures. */
+  var SIZE = { wall: [1440, 3120, 1], square: [2160, 2160, 1], a4: [2100, 2970, 3508 / 2970], letter: [2159, 2794, 2550 / 2159] }, FAM = ["'Bricolage Grotesque', 'DM Sans', sans-serif", "'DM Sans', sans-serif"];
+  var pen = document.createElement('canvas').getContext('2d');
+  function width(s, size, w, f) { pen.font = w + ' ' + size + 'px ' + FAM[f]; return pen.measureText(s).width; }
+  function fit(s, max, size, w, f) { if (width(s, size, w, f) <= max) return s; while (s && width(s + '…', size, w, f) > max) s = s.slice(0, -1); return s.trim() + '…'; }
+  function wrap(s, max, size, w, f) {
+    var out = [], cur = ''; s.split(/\s+/).forEach(function (p) {
+      while (width(p, size, w, f) > max) { var k = p.length; while (k > 1 && width(p.slice(0, k), size, w, f) > max) k--; if (cur) { out.push(cur); cur = ''; } out.push(p.slice(0, k)); p = p.slice(k); }
+      if (cur && width(cur + ' ' + p, size, w, f) > max) { out.push(cur); cur = p; } else cur = cur ? cur + ' ' + p : p;
+    }); if (cur) out.push(cur); return out;
+  }
+  function sheet(o) {
+    var W = SIZE[o.shape][0], H = SIZE[o.shape][1], t = T(), y = S.y, ops = [], u = used(y), dark = o.dark, empty = o.empty, leg = t.leg;
+    var ink = dark ? '#fff4e6' : '#1d1b30', soft = dark ? '#b0acc4' : '#5f5b73', rule = dark ? '#4a4c6b' : '#a5a1b3', blank = dark ? '#191b36' : o.print ? 'none' : '#ffffff', edge = dark ? 'none' : '#a5a1b3';
+    var r = function (x, yy, w, h, rx, f, s, sw) { ops.push(['r', x, yy, w, h, rx, f, s || 'none', sw || 0]); }, tx = function (x, yy, size, w, f, col, s, a) { ops.push(['t', x, yy, size, w, f, col, String(s), a || 'start']); };
+    if (!o.print) { r(0, 0, W, H, 0, dark ? '#0c0e21' : o.paper ? '#ffffff' : '#fffaf2'); if (dark) { ops.push(['g', W * .12, H * .1, W * .75, '#ff8a4c', .2]); ops.push(['g', W * .95, H * .3, W * .7, '#a855f7', .16]); ops.push(['g', W * .5, H * 1.02, W * .8, '#ff4f6d', .16]); } }
+    function cells(x0, y0, cw, ch, gap) {
+      for (var m = 0; m < 12; m++) for (var d = 1; d <= dim(y, m); d++) {
+        var v = empty ? null : dayOf(iso(y, m, d)).c, x = x0 + m * cw + gap / 2, yy = y0 + (d - 1) * ch + gap / 2, w = cw - gap, h = ch - gap, rx = Math.min(w, h) * .16;
+        if (v) { r(x, yy, w, h, rx, v.c); if (S.sym) { var z = Math.min(w, h) * .62; ops.push(['s', x + w / 2 - z / 2, yy + h / 2 - z / 2, z, v.s, inkOn(v.c)]); } } else r(x, yy, w, h, rx, blank, edge, o.print ? 2 : 1.5);
+      }
+    }
+    var i, x, yy;
+    if (o.shape === 'wall') {   // the clock sits on the top quarter of a lock screen: nothing is drawn there
+      var side = 84, num = 56, cw = (W - 2 * side - num) / 12, top = H * .245, ch = H * .59 / 31;
+      for (i = 0; i < 12; i++) tx(side + num + cw * (i + .5), top - 20, 32, 600, 1, soft, MON[i][0], 'middle');
+      for (i = 1; i <= 31; i++) tx(side + num - 18, top + ch * (i - .5) + 9, 25, 500, 1, soft, i, 'end');
+      cells(side + num, top, cw, ch, 9);
+      yy = top + ch * 31 + 92; tx(side + num, yy, 76, 800, 0, ink, y); tx(W - side, yy, 44, 700, 0, soft, fit(t.name, 620, 44, 700, 0), 'end'); yy += 72;
+      var line = [], full = W - 2 * side - num, lw = 0, flush = function () { var xx = side + num; line.forEach(function (e) { r(xx, yy - 25, 30, 30, 7, e.c); tx(xx + 42, yy, 32, 600, 1, soft, e.n); xx += width(e.n, 32, 600, 1) + 84; }); yy += 52; line = []; lw = 0; };
+      leg.forEach(function (e, k) { var q = { c: e.c, n: e.n || 'Colour ' + (k + 1) }, w = width(q.n, 32, 600, 1) + 84; if (lw + w - 42 > full) flush(); line.push(q); lw += w; }); flush();
+      if (S.mark) tx(W / 2, H - 58, 25, 500, 1, soft, 'Made with Daylog', 'middle');
+      return { w: W, h: H, ops: ops };
+    }
+    var M = W * .055, sq = o.shape === 'square', sideW = W * (sq ? .36 : .295), num2 = sq ? 52 : 58, gapX = W * .038, hh = sq ? 46 : 52, cw2 = (W - 2 * M - num2 - gapX - sideW) / 12, ch2 = (H - 2 * M - hh) / 31, gx = M + num2, gy = M + hh;
+    var f1 = sq ? 26 : 30, gp = sq ? 7 : 8;
+    for (i = 0; i < 12; i++) tx(gx + cw2 * (i + .5), gy - 14, f1, 600, 1, soft, MON[i].slice(0, 3), 'middle');
+    for (i = 1; i <= 31; i++) tx(gx - 14, gy + ch2 * (i - .5) + f1 * .34, f1 - 2, 500, 1, soft, i, 'end');
+    cells(gx, gy, cw2, ch2, gp);
+    x = W - M - sideW; var bottom = H - M, big = sideW / 2.42; yy = M + big * .74;
+    tx(x - big * .03, yy, big, 800, 0, ink, y); yy += big * .33; tx(x, yy, big * .235, 700, 0, ink, 'Year in pixels'); yy += big * .27; if (!empty || o.words) tx(x, yy, big * .19, 600, 1, soft, fit(t.name, sideW, big * .19, 600, 1));
+    yy += big * .3; var lh = Math.min(sq ? 104 : 98, (bottom - yy) * .62 / leg.length), sw = Math.min(lh * .62, 58), fs = Math.min(sq ? 44 : 38, lh * .42), most = Math.max.apply(null, leg.map(function (e) { return u[e.i] || 0; }).concat(1));
+    leg.forEach(function (e, k) {
+      var nm = e.n || 'Colour ' + (k + 1), cnt = u[e.i] || 0, tw = empty ? 0 : width(String(cnt), fs, 700, 1) + 18;
+      if (empty) { r(x + 1, yy, sw, sw, sw * .16, blank, edge, o.print ? 2 : 1.5); if (S.sym) ops.push(['s', x + sw * .2, yy + sw * .2, sw * .6, e.s, rule]); if (!o.words) ops.push(['l', x + sw + 22, yy + sw, x + sideW, yy + sw, rule, 2]); }
+      else { r(x, yy, sw, sw, sw * .16, e.c); if (S.sym) ops.push(['s', x + sw * .2, yy + sw * .2, sw * .6, e.s, inkOn(e.c)]); tx(x + sideW, yy + sw * .56, fs, 700, 1, ink, cnt, 'end'); if (cnt) r(x + sw + 22, yy + sw * .56 + fs * .32, Math.max(6, (sideW - sw - 22) * cnt / most), 7, 3.5, e.c); }
+      if (!empty || o.words) tx(x + sw + 22, empty ? yy + sw * .5 + fs * .34 : yy + sw * .56, fs, 600, 1, ink, fit(nm, sideW - sw - 22 - tw, fs, 600, 1));
+      yy += lh;
+    });
+    /* the rest of the column: the notes of the year, or lines to write on */
+    var end = bottom - (S.mark ? (sq ? 48 : 52) : 0), nf = sq ? 34 : 30, step = nf * 1.36, notes = empty || !o.notes ? [] : Object.keys(t.d).filter(function (d) { return t.d[d][1] && +d.slice(0, 4) === y; }).sort();
+    yy += lh * .55;
+    if (empty || ((o.print || o.paper) && !notes.length)) {
+      if (end - yy > 260) { tx(x, yy, nf + 4, 700, 0, soft, 'Days to remember'); for (yy += 92; yy <= end; yy += 88) ops.push(['l', x, yy, x + sideW, yy, rule, 2]); }
+    } else if (notes.length && end - yy > 160) {
+      tx(x, yy, nf + 4, 700, 0, soft, 'Notes'); yy += step * 1.5;
+      for (i = 0; i < notes.length; i++) {
+        var dl = +notes[i].slice(8) + ' ' + MON[notes[i].slice(5, 7) - 1].slice(0, 3), dw = nf * 3.9, ls = wrap(t.d[notes[i]][1], sideW - dw, nf, 400, 1), need = ls.length * step, more = i < notes.length - 1 ? step : 0;
+        if (yy + need - step + more > end) { tx(x, yy, nf, 500, 1, soft, 'and ' + (notes.length - i) + ' more'); break; }
+        tx(x, yy, nf, 700, 1, dayOf(notes[i]).c && dark ? dayOf(notes[i]).c.c : ink, dl); ls.forEach(function (s) { tx(x + dw, yy, nf, 400, 1, ink, s); yy += step; }); yy += nf * .28;
+      }
+    }
+    if (S.mark) tx(x + sideW, bottom, sq ? 26 : 25, 500, 1, soft, 'Made with Daylog', 'end');
+    return { w: W, h: H, ops: ops };
+  }
+  function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function r2(n) { return Math.round(n * 100) / 100; }
+  var gid = 0;
+  function toSVG(sh, label) {
+    var defs = '', body = sh.ops.map(function (o) {
+      if (o[0] === 'r') return '<rect x="' + r2(o[1]) + '" y="' + r2(o[2]) + '" width="' + r2(o[3]) + '" height="' + r2(o[4]) + '" rx="' + r2(o[5]) + '" fill="' + o[6] + '"' + (o[8] ? ' stroke="' + o[7] + '" stroke-width="' + o[8] + '"' : '') + '/>';
+      if (o[0] === 't') return '<text x="' + r2(o[1]) + '" y="' + r2(o[2]) + '" font-size="' + r2(o[3]) + '" font-weight="' + o[4] + '" font-family="' + FAM[o[5]] + '" fill="' + o[6] + '" text-anchor="' + o[8] + '">' + esc(o[7]) + '</text>';
+      if (o[0] === 'l') return '<path d="M' + r2(o[1]) + ' ' + r2(o[2]) + 'L' + r2(o[3]) + ' ' + r2(o[4]) + '" stroke="' + o[5] + '" stroke-width="' + o[6] + '"/>';
+      if (o[0] === 's') return '<path transform="translate(' + r2(o[1]) + ' ' + r2(o[2]) + ') scale(' + r2(o[3] / 24 * 10) / 10 + ')" d="' + SYM[o[4]] + '" fill="' + o[5] + '"/>';
+      var id = 'gl' + (++gid); defs += '<radialGradient id="' + id + '"><stop offset="0" stop-color="' + o[4] + '" stop-opacity="' + o[5] + '"/><stop offset="1" stop-color="' + o[4] + '" stop-opacity="0"/></radialGradient>';
+      return '<circle cx="' + r2(o[1]) + '" cy="' + r2(o[2]) + '" r="' + r2(o[3]) + '" fill="url(#' + id + ')"/>';
+    }).join('');
+    /* one unit less than the paper: a rounding error must not start a second page */
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + sh.w + ' ' + (sh.h - 4) + '" role="img" aria-label="' + esc(label) + '">' + (defs && '<defs>' + defs + '</defs>') + body + '</svg>';
+  }
+  function toCanvas(sh, scale) {
+    var c = document.createElement('canvas'), g = c.getContext('2d'); c.width = Math.round(sh.w * scale); c.height = Math.round(sh.h * scale); g.scale(scale, scale);
+    sh.ops.forEach(function (o) {
+      if (o[0] === 'r') { var x = o[1], y = o[2], w = o[3], h = o[4], r = o[5]; g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); if (o[6] !== 'none') { g.fillStyle = o[6]; g.fill(); } if (o[8] && o[7] !== 'none') { g.strokeStyle = o[7]; g.lineWidth = o[8]; g.stroke(); } }
+      else if (o[0] === 't') { g.font = o[4] + ' ' + o[3] + 'px ' + FAM[o[5]]; g.fillStyle = o[6]; g.textAlign = { start: 'left', middle: 'center', end: 'right' }[o[8]]; g.fillText(o[7], o[1], o[2]); }
+      else if (o[0] === 'l') { g.beginPath(); g.moveTo(o[1], o[2]); g.lineTo(o[3], o[4]); g.strokeStyle = o[5]; g.lineWidth = o[6]; g.stroke(); }
+      else if (o[0] === 's') { g.save(); g.translate(o[1], o[2]); g.scale(o[3] / 24, o[3] / 24); g.fillStyle = o[5]; g.fill(new Path2D(SYM[o[4]])); g.restore(); }
+      else { var G = g.createRadialGradient(o[1], o[2], 0, o[1], o[2], o[3]), q = rgb(o[4]).join(','); G.addColorStop(0, 'rgba(' + q + ',' + o[5] + ')'); G.addColorStop(1, 'rgba(' + q + ',0)'); g.fillStyle = G; g.fillRect(o[1] - o[3], o[2] - o[3], 2 * o[3], 2 * o[3]); }
+    });
+    return c;
+  }
+  function said() { var u = used(S.y); return T().name + ' in ' + S.y + ', one square for each day. ' + T().leg.map(function (e, i) { return (e.n || 'Colour ' + (i + 1)) + ' ' + (u[e.i] || 0); }).join(', ') + '.'; }
+  function picture() { return sheet({ shape: OPT.shape, dark: OPT.bg === 'dark', notes: OPT.pn }); }
+  function paper(look) { return sheet({ shape: OPT.paper, print: !look, paper: look, empty: OPT.fill === 'empty', words: OPT.words, notes: OPT.sn }); }
+  var fonts = document.fonts && document.fonts.load ? Promise.all(['800 40px "Bricolage Grotesque"', '700 40px "Bricolage Grotesque"', '400 20px "DM Sans"', '500 20px "DM Sans"', '600 20px "DM Sans"', '700 20px "DM Sans"'].map(function (f) { return document.fonts.load(f); })).catch(function () {}) : Promise.resolve();
+  var near = !window.IntersectionObserver, wait = 0;
+  function previews() {
+    if (!near) return;   // drawn when the cards come close to the screen, not on every tap
+    $('prev-pic').innerHTML = toSVG(picture(), 'Preview. ' + said()); $('prev-pic').classList.toggle('wall', OPT.shape === 'wall');
+    $('prev-print').innerHTML = toSVG(paper(true), OPT.fill === 'empty' ? 'Preview: an empty sheet for ' + S.y : 'Preview. ' + said());
+  }
+  function later() { clearTimeout(wait); wait = setTimeout(function () { fonts.then(previews); }, 120); }
+  if (window.IntersectionObserver) new IntersectionObserver(function (e) { $('grid').classList.toggle('stuck', !e[e.length - 1].isIntersecting); }).observe(document.querySelector('.bar'));   // the months get a background once they float over squares
+  if (!near) new IntersectionObserver(function (e) { near = e[e.length - 1].isIntersecting; if (near) later(); }, { rootMargin: '400px' }).observe($('keep'));
+
+  /* ---- out and in ---- */
+  function hand(name, blob) { var a = el('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 20000); }
+  function slug() { return (T().name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || S.cur) + '-' + S.y; }
+  function makePng() { return fonts.then(function () { return new Promise(function (ok, no) { toCanvas(picture(), SIZE[OPT.shape][2]).toBlob(function (b) { if (b) ok(b); else no(); }, 'image/png'); }); }); }
+  $('png').onclick = function () { makePng().then(function (b) { hand('year-in-pixels-' + slug() + '.png', b); toast('Picture saved'); }, function () { toast('This browser could not make the picture. Try the square one.'); }); };
+  $('share').onclick = function () { makePng().then(function (b) { return navigator.share({ files: [new File([b], 'year-in-pixels-' + slug() + '.png', { type: 'image/png' })] }); }).catch(function (e) { if (!e || e.name !== 'AbortError') toast('Sharing did not work here. Save the picture instead.'); }); };
+  try { if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [new File(['x'], 'a.png', { type: 'image/png' })] })) $('share').hidden = false; } catch (e) {}
+  function fillSheet() { $('paper-css').textContent = '@page { size: ' + (OPT.paper === 'letter' ? 'letter' : 'A4') + ' portrait; margin: 0; }'; $('sheet').innerHTML = toSVG(paper(), said()); }
+  $('print').onclick = function () { fonts.then(function () { fillSheet(); window.print(); }); };
+  window.addEventListener('beforeprint', fillSheet);   // also for Ctrl+P and the browser's own menu
+
+  function q(v) { v = String(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function csvText() {
+    var t = T(), rows = [['date', 'value', 'label', 'note'].concat(t.scale ? ['mood'] : [])];
+    Object.keys(t.d).filter(function (d) { return +d.slice(0, 4) === S.y; }).sort().forEach(function (d) { var i = t.leg.findIndex(function (e) { return e.i === t.d[d][0]; }), r = [d, i < 0 ? '' : i + 1, i < 0 ? '' : t.leg[i].n, t.d[d][1] || '']; if (t.scale) r.push(i < 0 ? '' : moodOf(i, t.leg.length)); rows.push(r); });
+    return rows.length > 1 ? rows.map(function (r) { return r.map(q).join(','); }).join('\r\n') + '\r\n' : '';
+  }
+  $('csv').onclick = function () { var s = csvText(); if (!s) { toast('There is nothing in ' + S.y + ' yet'); return; } hand('year-in-pixels-' + slug() + '.csv', new Blob(['\ufeff' + s], { type: 'text/csv' })); toast('CSV saved'); };
+  function saveCopy() { S.copied = Date.now(); hand('year-in-pixels-copy-' + today() + '.json', new Blob([JSON.stringify({ app: 'year-in-pixels', v: 1, data: S })], { type: 'application/json' })); save(); drawCount(); toast('Copy saved. Keep the file somewhere safe'); }
+  $('copy').onclick = saveCopy;
+  $('load').onclick = function () { $('file').value = ''; $('file').click(); };
+  $('file').onchange = function () {
+    var f = this.files && this.files[0]; if (!f) return; if (f.size > 5e6) { toast('That file is too big to be from this page'); return; }
+    var rd = new FileReader(); rd.onerror = function () { toast('The file could not be read'); };
+    rd.onload = function () { var s = String(rd.result || '').replace(/^\ufeff/, ''); try { if (/^\s*\{/.test(s)) loadCopy(s); else loadCsv(s); } catch (e) { toast(e && e.say || 'This file is not from this page'); } };
+    rd.readAsText(f);
+  };
+  function stop(say) { var e = new Error(say); e.say = say; throw e; }
+  function loadCopy(s) {
+    var j = JSON.parse(s); if (!j || j.app !== 'year-in-pixels' || !j.data) stop('This file is not from this page');
+    var n = clean(j.data), have = everything(), k = Object.keys(n.t).reduce(function (a, t) { return a + Object.keys(n.t[t].d).length; }, 0);
+    if (!k) stop('There are no days in this file');
+    if (have && !confirm('Replace what is on this page (' + have + (have === 1 ? ' day' : ' days') + ') with the file (' + k + (k === 1 ? ' day' : ' days') + ')?')) return;
+    snap(); var v = S.view; S = n; S.view = v; sel = null; brush = null; done(); toast('Loaded ' + k + (k === 1 ? ' day' : ' days'), true);
+  }
+  function csvRows(s) {
+    var first = s.split(/\r?\n/)[0], sep = (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : first.indexOf('\t') >= 0 ? '\t' : ',', rows = [], row = [], c = '', inq = false, i, ch;
+    for (i = 0; i < s.length; i++) { ch = s[i];
+      if (inq) { if (ch === '"') { if (s[i + 1] === '"') { c += '"'; i++; } else inq = false; } else c += ch; }
+      else if (ch === '"' && !c) inq = true; else if (ch === sep) { row.push(c); c = ''; } else if (ch === '\n') { row.push(c.replace(/\r$/, '')); rows.push(row); row = []; c = ''; } else c += ch; }
+    if (c || row.length) { row.push(c.replace(/\r$/, '')); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (x) { return x.trim(); }); });
+  }
+  function loadCsv(s) {
+    var rows = csvRows(s), h = (rows.shift() || []).map(function (x) { return x.trim().toLowerCase(); }), cd = h.indexOf('date'), cv = h.indexOf('value'), cl = h.indexOf('label'), cn = h.indexOf('note');
+    if (cd < 0 || (cv < 0 && cl < 0 && cn < 0)) stop('The first line needs the columns date and label');
+    /* a spreadsheet may have rewritten 2027-01-14 as 14/01/2027 or 1/14/2027: read it only if the file itself shows the order */
+    var parts = rows.map(function (r) { return /^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})$/.exec((r[cd] || '').trim()); }).filter(Boolean), dmy = parts.some(function (p) { return +p[1] > 12; }), mdy = parts.some(function (p) { return +p[2] > 12; });
+    if (parts.length && dmy === mdy) stop('The dates need to look like 2027-01-14');
+    var got = rows.map(function (r) { var x = (r[cd] || '').trim(), p = /^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})$/.exec(x), d = p ? p[3] + '-' + pad(+p[dmy ? 2 : 1]) + '-' + pad(+p[dmy ? 1 : 2]) : x.slice(0, 10); return { d: d, v: cv < 0 ? 0 : parseInt(r[cv], 10) || 0, l: cl < 0 ? '' : text(r[cl], 24), n: cn < 0 ? '' : text(r[cn], 80) }; }).filter(function (g) { return realDay(g.d) && (g.v || g.l || g.n); });
+    if (!got.length) stop('There are no days in this file');
+    snap(); var t = T(), key = function (x) { return x.toLowerCase(); }, find = function (l) { return t.leg.filter(function (e) { return key(e.n) === key(l); })[0]; }, k = 0, lost = 0, last = got[0].d;
+    if (!Object.keys(t.d).length && got.some(function (g) { return g.l && !find(g.l); })) {   // a new device: take the file's own words, in the order of their values
+      var names = {}; got.forEach(function (g) { if (g.l && !names[key(g.l)]) names[key(g.l)] = g; });
+      var list = Object.keys(names).map(function (n) { return names[n]; }).sort(function (a, b) { return a.v - b.v; }).slice(0, 10), cols = mix(READY[S.cur][2], Math.max(2, list.length));
+      if (list.length > 1) t.leg = list.map(function (g, i) { var o = find(g.l); return { i: 'abcdefghij'[i], n: g.l, c: o ? o.c : cols[i], s: SYMS[i] }; });
+    }
+    got.forEach(function (g) {
+      var e = g.l ? find(g.l) : g.v ? t.leg[g.v - 1] : null;
+      if (!e && g.l && t.leg.length < 10) { e = { i: 'abcdefghijklmnopqrstuvwxyz'.split('').filter(function (i) { return !entry(i); })[0], n: g.l, c: mix(PALS[2][1], 10)[t.leg.length], s: SYMS[t.leg.length % SYMS.length] }; t.leg.push(e); }
+      if (!e && (g.l || g.v)) { lost++; if (!g.n) return; }
+      setDay(g.d, e ? e.i : undefined, g.n || undefined); k++; last = g.d;
+    });
+    S.y = +last.slice(0, 4); sel = null; brush = null; done(); toast('Loaded ' + k + (k === 1 ? ' day' : ' days') + (lost ? '. ' + lost + ' had a colour this grid does not know' : ''), true);
+  }
+
+  S = read(); if (+today().slice(0, 4) === S.y) sel = today();   // the usual visit: open the page, one tap, done
+  render();
+  var wide = innerWidth >= 980; window.addEventListener('resize', function () { if ((innerWidth >= 980) !== wide) { wide = !wide; if (S.view === 'rows') drawGrid(); } });
+})();
+</script>
+<script src="site/get.js"></script>
+</body>
+</html>
