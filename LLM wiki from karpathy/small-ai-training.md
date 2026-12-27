@@ -35,8 +35,27 @@ IndicCrosslingualSTS; MASSIVE, 2,974 requests). MiniLM was the plan until 27 Dec
   OPUS, english-to-hinglish (Apache 2.0). Tanglish is made from Tamil by a script (`data.py`). No entry of any person, Kishore's
   included. Nothing written by Claude is trained on; Claude wrote only test lines.
 - **Where:** GitHub's free runners, from the temporary branches `lab-model` and `lab-check` of the public repo (no GPU was free
-  on Kaggle that evening). Ten settings side by side, 70 minutes each. The winner is chosen on dev scores only (set A, held-out
+  on Kaggle that evening). Round 1: ten settings side by side, 70 minutes each (nine finished). All nine beat the untouched
+  model on dev (2.66–2.77, before 2.37), and more steps helped, so round 2 runs eight settings for 290 minutes, with 30,000
+  short phrases added (`phrases.py`), because search words and money lines are short. The winner is chosen on dev scores only (set A, held-out
   translations, agreement with the teacher), never on the tests in the table.
+
+### Round 1, the winner's file as a phone reads it (`ai-lab/models/round1-c.bin`, 21.5 MB)
+
+| Test | words only | bekko untouched | trained, round 1 |
+|---|---|---|---|
+| Same thought, English | 0.17 | 0.43 | **0.45** |
+| Same thought, mixed languages | 0.13 | 0.56 | **0.70** |
+| Search, first 5 right | 0.16 | 0.71 | **0.72** |
+| Lines about money kept together | – | **0.63** | 0.46 |
+| English likeness | 0.49 | **0.85** | 0.83 |
+| English to Tamil | -0.14 | 0.43 | **0.47** |
+| English to Hindi | -0.02 | **0.67** | 0.63 |
+| Same kind of request, Tamil / Hindi | 0.01 / 0.02 | 0.55 / 0.60 | **0.58 / 0.64** |
+| Same request, Tamil / Hindi | 0.00 / 0.02 | 0.64 / 0.72 | **0.72 / 0.76** |
+
+The untouched column is the full 418 MB program, the trained one the 21.5 MB file. Better in the mixed languages, a little
+worse on likeness scores, clearly worse on money lines. The app has no job that depends on the money test.
 
 ## The small parts on top (`ai-lab/heads/`)
 
@@ -46,3 +65,7 @@ Simple sums on the 384 numbers, packed in the same file, made again for every ne
 - **feeling words** and **areas of life:** learned from 1,473 diary lines whose writers ticked their own feelings and topics (Lemotif, MIT).
   An area shows only where 8 of 10 were right on lines left out of the fitting.
 - **limits** (how close is close enough): theme set A only.
+- **Groups of thoughts** are judged whole, not pair by pair (`groups.py`): join at 0.32, drop lines that sit loosely, and show a
+  group only if its lines are clearly closer to each other than to the next best lines (gap 0.1). On set B this took wrong groups
+  from 3.1 a diary to 0.35, with the same number of right thoughts found (28%). Few and right beats many.
+- On 60 fresh lines that no limit was tuned on: 7 of 15 worries, 7 of 15 to-dos, none of 30 plain lines marked wrongly.
