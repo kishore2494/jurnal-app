@@ -1,0 +1,51 @@
+# Daylog for Windows and Mac: build, self-test, and drive the real program against the app. The two files are kept as artifacts; nothing is published.
+name: Desktop programs
+on:
+  push:
+    paths: ['desktop/**', 'devices.js', '.github/workflows/desktop.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        shell: powershell
+        run: ./desktop/win/build.ps1 "$env:GITHUB_WORKSPACE\out"
+      - name: Counting rules
+        shell: powershell
+        run: |
+          $p = Start-Process out\Daylog.exe -ArgumentList '--selftest','--out','self.txt' -Wait -PassThru; Get-Content self.txt; if ($p.ExitCode) { exit 1 }
+      - name: The program with the app
+        shell: powershell
+        run: |
+          $s = Start-Process python -ArgumentList '-m','http.server','8794','--bind','127.0.0.1' -PassThru -WindowStyle Hidden; Start-Sleep 2
+          $n = Start-Process notepad -PassThru
+          foreach ($t in @(@('flow','--url','http://127.0.0.1:8794/index.html'), @('live'))) {
+            $f = $t[0]; $a = @('--data', "$PWD\data-$f", '--probe', "$PWD\desktop\test\$f.js", '--out', "$PWD\$f.txt") + $t[1..9]
+            $p = Start-Process out\Daylog.exe -ArgumentList $a -PassThru; if (-not $p.WaitForExit(75000)) { $p.Kill(); 'no answer' | Set-Content "$f.txt" }
+            $r = Get-Content "$f.txt" -Raw; "$f : $r"; if ($r -notmatch '\\"ok\\":true') { $bad = 1 }
+          }
+          Get-ChildItem data-flow\apps -ErrorAction SilentlyContinue | ForEach-Object { $_.Name; Get-Content $_.FullName }
+          Stop-Process $s.Id, $n.Id -ErrorAction SilentlyContinue; if ($bad) { exit 1 }
+      - name: Install and remove
+        shell: powershell
+        run: |
+          Start-Process out\Daylog.exe -ArgumentList '--no-start' -Wait
+          $e = "$env:LOCALAPPDATA\Programs\Daylog\Daylog.exe"; $l = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Daylog.lnk"; $u = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Daylog'
+          "installed: $(Test-Path $e) $(Test-Path $l) $(Test-Path $u)"; if (-not ((Test-Path $e) -and (Test-Path $l) -and (Test-Path $u))) { exit 1 }
+          Start-Process $e -ArgumentList '--uninstall','--yes' -Wait; Start-Sleep 6; "left: $(Test-Path $e) $(Test-Path $l) $(Test-Path $u)"; if ((Test-Path $e) -or (Test-Path $l) -or (Test-Path $u)) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        with: { name: Daylog-Windows, path: out/Daylog.exe }
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash desktop/mac/build.sh "$PWD/out"
+      - run: out/Daylog.app/Contents/MacOS/Daylog --selftest
+      - uses: actions/upload-artifact@v4
+        with: { name: Daylog-Mac, path: out/*.dmg }

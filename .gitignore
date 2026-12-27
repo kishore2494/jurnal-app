@@ -2,3 +2,6 @@
 store/assets/*.aab
 store/assets/*.apk
 node_modules/
+
+desktop/win/packages/
+desktop/win/out/
