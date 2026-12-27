@@ -1,7 +1,7 @@
 # Recurring thoughts: what Elseself really does, what the research says, what Daylog should do (2026-12-27)
 
 Kishore, 2026-12-27: do not only build on what the reel says, find out what that app really does, then research the
-topic and see whether Daylog can do more. **Status: steps 1, 2 and 3 built on 2026-12-27 with his yes, not deployed (features.md ▸ Around it, Fits / Not me, What helped). Steps 4 and 5 are proposals.**
+topic and see whether Daylog can do more. **Status: steps 1, 2 and 3 built on 2026-12-27 with his yes, LIVE in v315 (features.md ▸ Around it, Fits / Not me, What helped). Steps 4 and 5 are proposals.**
 What exists today: features.md ▸ Recurring thoughts and ▸ Threads. The small AI: on-device-ai-plan.md.
 
 ## Elseself, the app in the reel

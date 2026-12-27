@@ -1,8 +1,13 @@
+## 2026-12-27 — v315 LIVE: what was around a thought, Not me, what helped
+
+- Kishore said ok to v315. All release checks passed on inbook, deployed from the Mac, live files equal the commit, the new page tried on the live site.
+- `tests/desk-flow.mjs` failed twice in WebKit ("Stats in 3 columns"): not a bug. The third column comes 0.3–0.7 s after a resize on a busy CI machine (12 of 12 timed runs, old and new version alike); the test waited 0.5 s. It now waits for it.
+
 ## 2026-12-27 — Windows and Mac programs can sign in to Google Drive (built, nothing published)
 
 - `desktop/mac/Daylog.swift`, `desktop/win/Daylog.cs` (class `Google`), `desktop/bridge.js` (`token`, `forget`, `signIn`), `drive.js` (`desk()`, `app()`). devices-plan.md ▸ Built. Tests: `desktop/test/google.py`, `signin.js`.
 
-## 2026-12-27 — Recurring thoughts: around it, Fits / Not me, What helped (built, NOT deployed)
+## 2026-12-27 — Recurring thoughts: around it, Fits / Not me, What helped (live in v315)
 
 - Kishore: "yes for both": build steps 1–3 of recurring-thoughts-plan.md, and make the "Desktop app" Google sign-in ID.
 - Built and tested (3,508 unit tests, looked at in light, dark and at computer size). features.md ▸ Around it, Fits / Not me, What helped.

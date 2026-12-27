@@ -423,7 +423,7 @@ Words and phrases (1–4 words) that come back in the journal, with their days a
 - Known limit: a phrase made only of grammar words ("what she said") is not found.
 - What could come next: recurring-thoughts-plan.md.
 
-### Around it, Fits / Not me, What helped (built 2026-12-27, NOT deployed)
+### Around it, Fits / Not me, What helped (LIVE in v315, 2026-12-27)
 
 - **Data:** `dp.thoughts`, one flat list: `f:<key>` = Fits (1) / Not me (−1), `h:<id>` = an answer to "What helped, or what is one small next step?" with its day. In LIST_SYNC and BACKUP_KEYS.
   Each answer is its own item, so answers from two phones both stay. `rtList` keeps items of a kind it does not know.
