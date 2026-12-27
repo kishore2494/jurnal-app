@@ -372,6 +372,7 @@ architecture.md ▸ "Every app is a shell". The WINDOW picks the shape, live:
   Items that must span everything go in `FULL`. Cards are only given `grid-row` / `grid-column`; the DOM is never reordered.
 - **Install:** `beforeinstallprompt` is kept; "Install app" in the sidebar and in Settings uses it, or shows the steps for that browser
   (`kindOf`). The manifest has jump-list shortcuts and wide screenshots.
+  The product page (`landing.html#computer`) has its own Install on Windows / Mac buttons with the same steps; `check-release` keeps the two in step.
 - **Keyboard:** 1–9 tabs, / search, ? the list, Esc closes the top pop-up (one press, one thing).
 - **Wording:** on a computer the app's small print says "this computer" (`reword`, display only, never in user text).
 - **Traps:** watch only the cards with ResizeObserver, not their box (else "ResizeObserver loop" errors, which the crash pop-up showed);

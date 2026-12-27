@@ -1,3 +1,13 @@
+## 2026-12-27 — v313: Install buttons for Windows and Mac on the product page
+
+- Kishore asked for a product page with a Play Store button and buttons for Windows and Mac. Still no `.exe`/`.dmg` (his earlier decision: computers install from the browser).
+- `landing.html` ▸ "On your computer": "Install on Windows" and "Install on Mac" (Linux and ChromeOS also get "Install on this computer"). On a computer the first screen shows the button for that computer too; phones do not.
+- **Chrome, Edge, Brave:** one click opens the browser's own install window. **Safari, Firefox, or already installed:** the steps for that browser. Pressed on another device: "open this page on your Windows PC / Mac".
+- The page now links the app's manifest, so a browser installs Daylog (`index.html`), not the product page. Proved in real Chrome 159: the event comes about 0.4 s after the page opens, with no service worker and no waiting time.
+- `tools/check-release.mjs` fails when the manifest link or a button is gone, or when the steps differ from the app's own (`HOW` in `desk.js`).
+- Also in v313: the Backup & restore text written after v312.
+- **Not tested:** Safari's File ▸ Add to Dock started from this page.
+
 ## 2026-12-27 — v312 LIVE: the website and the app no longer say "no cloud"
 
 - Kishore's OK. Changed only what is untrue once somebody turns Drive on ("no cloud", "nothing is ever uploaded", "never leaves your phone"): `landing.html`, `lifelog-app.html`, `photo-voice-journal.html`,

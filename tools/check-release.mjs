@@ -192,6 +192,18 @@ if (external.length) fail.push(`index.html loads third-party assets at runtime, 
 
 // 4. a card type is a promise; keep it one the page can pay
 //
+// The product page's Install buttons (v313). Without the app's manifest on that page a browser would install
+// the page itself, or offer nothing, and the page would look the same as before. Its steps are the app's own.
+{
+  const land = readFileSync("landing.html", "utf8"), desk = readFileSync("desk.js", "utf8");
+  if (!/<link rel="manifest" href="manifest\.webmanifest">/.test(land)) fail.push("landing.html lost its manifest link: its Install buttons would install the page, not Daylog");
+  for (const os of ["win", "mac"]) if (!land.includes(`data-inst="${os}"`)) fail.push(`landing.html has no Install button for ${os}`);
+  for (const b of ["chrome", "edge", "safari"]) {
+    const steps = desk.match(new RegExp(`\\n    ${b}: (\\[.*?\\]),`))?.[1];
+    if (!steps || !land.includes(`${b}: ${steps}`)) fail.push(`install steps for ${b} differ between landing.html and desk.js (HOW)`);
+  }
+}
+
 // 128 landing pages declared twitter:card = summary_large_image and shipped no image at all.
 // Every share of every one of them rendered blank where the picture goes, and nothing noticed,
 // because the pages themselves were otherwise perfect. A declaration the page cannot back is

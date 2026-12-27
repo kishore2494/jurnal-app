@@ -174,7 +174,7 @@
   const HOW = {
     chrome: ['Open the browser menu (three dots, top right).', 'Choose <b>Cast, save and share</b>, then <b>Install page as app</b>.'],
     edge: ['Open the browser menu (three dots, top right).', 'Choose <b>More tools</b> or <b>Apps</b>, then <b>Install this site as an app</b>.'],
-    safari: ['In the menu bar at the top of the screen, open <b>File</b>.', 'Choose <b>Add to Dock</b>. This needs macOS Sonoma or newer.'],
+    safari: ['In the menu bar at the top of the screen, open <b>File</b>.', 'Choose <b>Add to Dock</b>, then <b>Add</b>. This needs macOS Sonoma or newer.'],
     'firefox-win': ['Look for the small window icon at the right end of the address bar and choose it to put Daylog on the taskbar.', 'No icon there? Open this page in Edge or Chrome and install it from there.'],
     firefox: ['Firefox on this system cannot install web apps.', 'Open this page in Chrome, Edge, Brave or Chromium and choose Install there. In Firefox, Daylog still works in a normal tab.'],
     ios: ['Tap the <b>Share</b> button.', 'Choose <b>Add to Home Screen</b>.'],
