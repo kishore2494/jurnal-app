@@ -669,3 +669,19 @@ internal track.
 - **The pretend Google works from the emulator:** serve the worktree on 8791 with `swap()` applied to drive.js and `fake-google.mjs` on 8792, `ssh -R` both ports,
   `adb reverse` both. This is how the upload of a file from the app's own recorder was checked.
 - **inbook can have a real phone plugged in next to the emulator.** Always name the target: `adb -s emulator-5554`.
+
+## iPhone web app: traps (2026-12-28)
+
+- **Read `Version/26`, never `OS 18_7`.** Safari 26 and 27 report a frozen old iOS number, so a check on the OS shows the wrong taps.
+- An iPad says it is a Mac. `Macintosh` plus more than one touch point is an iPad.
+- The Home Screen icon starts with empty storage, whatever was in the Safari tab. Never let somebody write for days in the tab.
+- `navigator.storage.persist()` answers true in the icon and false in the tab.
+- `MediaRecorder.start()` must run inside the tap itself. After `await getUserMedia()` the tap is over and it fails silently.
+- **Seeing it without an iPhone:** a macOS runner on GitHub has Apple's simulator. A small XCUITest app (kept in `daylog/ai-lab/` ▸ `iphone-lab`,
+  not a repo) serves the site on localhost, taps through Safari's real menu and takes pictures. Free machines can take an hour to start.
+  Playwright's WebKit shows the drawing, not the menus or the separate storage.
+
+## Onboarding: an entry saved too early ends it (2026-12-28)
+
+`needsOnboard()` is "no data and no `dp.onboarded`". Anything that saves an entry before the last step makes the next start skip the
+reminder question and the tour. Keep answers in memory until the finish.

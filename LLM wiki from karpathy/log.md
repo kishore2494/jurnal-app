@@ -1,3 +1,14 @@
+## 2026-12-28 — Night work for v316: iPhone, first minute, free tools (built, NOT deployed)
+
+- Kishore (28 Dec, 03:10): build the distribution, look at SEO and AI answers, find what winners and losers do, and find a way for iPhones.
+- **iPhone:** `iphone.html`, `addhome.js`, a guide in the app, honest texts about what an iPhone cannot do. features.md ▸ iPhone, gotchas.md ▸ iPhone web app.
+- **First minute:** one tap on a mood lights today's square, and the day is logged after setup. features.md ▸ Onboarding.
+- **Free tools:** Year in pixels 2027, My year in 12 squares, screen time and mood in 14 days, Daylio viewer, moving from Daylio. distribution.md ▸ SEO.
+- **Sharing:** buttons on the streak pop-up and Year in pixels, a new share card, the month film ends with where to get the app.
+- **Same sentence everywhere:** "One square a day. Then see what changes it: sleep, phone time, habits."
+- The app's own address has plain words and links for readers without JavaScript (`<noscript>` in index.html).
+- The strategy and the research behind it are private and not in this repo: `daylog/docs/distribution/`.
+
 ## 2026-12-28 — Website: 128 template pages became 8 real ones (branch `eight-pages`, NOT deployed)
 
 - Why: the `<feature>-for-<audience>.html` pages were near copies of each other, which Google counts as scaled content. Eight hand-written pages take their place, the old addresses redirect. distribution.md ▸ SEO.

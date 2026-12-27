@@ -70,6 +70,16 @@ night in every style); no apostrophes in sw.js comments inside ASSETS (check-rel
   Play policy. Mood ≥7 only picks the moment.
 
 ## Onboarding (first run only)
+**First screen since v316 (built 2026-12-28): one tap is the app.** "How is today?", five colours (`OB_MOODS`, the values the
+widget's faces save) and the year as small squares (`obYearSVG`). The tap lights today's square; the privacy and backup line and the
+restore door stay below. Why: 127 people had the app in December and 73 opened it in 28 days, and the old first minute was a slogan, a
+warning and "10%". Rules:
+- The mood waits in memory (`obMood`) and is saved only at "Start logging". An entry saved earlier would make `needsOnboard()`
+  false, so somebody who closes the app at step 2 would never see it again. Restoring from an old phone drops the tap.
+- The tour's first step and the ring know that today is logged ("Logged ✓ 1 of 10").
+- In a Safari tab on an iPhone the Home Screen guide comes before this screen (see iPhone below).
+- Test: `tests/first-minute.mjs`.
+
 **2 steps since v262 (was 4):** (1) welcome + privacy + backup note + the restore door; (2) "Make it yours": the 4
 starter habits (tap to drop) and "Remind me to log my day" ticked at 21:00 → "Start logging". Step 2 is the only
 place onboarding asks for notification permission, so everyone who finishes passes it (`OB_LAST = 1`; an old step
@@ -453,6 +463,35 @@ training: [small-ai-training.md](small-ai-training.md). How a model reaches phon
 - Kept: `dp.mind` (state, this phone only), IndexedDB `daylog-mind` (numbers), cache `daylog-model-1` (the file). None of it in a backup or a sync. Switching off deletes all three.
 - The person's answers are words in `dp.thoughts`: `m:…` (Fits / Not me on a meaning group), `w:…` (Did it happen).
 - Test: `MODEL=<file> node tests/mind-flow.mjs`. The model file is not in this repo, so CI skips it.
+
+## iPhone — the web app on the Home Screen (built 2026-12-28 for v316)
+
+There is no App Store app (99 USD a year and a review; not decided). What an iPhone gets is this website as an icon.
+
+**No website can add itself.** Apple gives no iPhone browser a way to do it, not even after a "yes", and the menu cannot be opened
+from a page. So Daylog shows the exact taps for the phone in hand, with a picture of each button and an arrow to the real one.
+- `addhome.js`: which phone and browser this is (`info`), which guide fits (`planId`), the steps, the arrow, and the way out of
+  another app's browser (Instagram, WhatsApp and so on cannot add icons). Used by `iphone.html` (public page, QR code on a computer)
+  and by the app. `site/get.js` turns every "Get it on Google Play" button marked `data-get` into "Get it on your iPhone".
+- Taps: iOS 26: three dots ▸ Share ▸ View More ▸ Add to Home Screen ▸ Open as Web App on ▸ Add. iOS 18: Share at the bottom ▸ scroll ▸
+  Add to Home Screen ▸ Add. iOS 27: the page button left of the address. Checked in Apple's simulator, not on a real iPhone.
+- **Safari and the icon keep separate data** (localStorage, IndexedDB, cookies and cache; seen in the simulator). So the app asks for the
+  Home Screen before the first entry, a tab with entries shows how to carry them over (backup, then restore in the icon), and the icon
+  says once that it holds the diary. Removing the icon deletes the diary; a second icon is a second, empty diary. Safari may delete a
+  tab's data after 7 days without a visit; the icon is not affected.
+
+| Works in the icon | Does not work |
+|---|---|
+| all logging, Stats, patterns, tasks, plans, trackers, lock | own reminders and alarms (iPhone gives web apps no timer): the page offers a Siri sentence and a calendar entry instead |
+| photos, voice notes, recordings (kept in the app), backup by the share sheet | app time, screen time, Health data, widget: Apple gives none of it to a web app |
+| offline, badge on the icon | GPS trips with the screen off, vibration |
+| Understand meaning (the small AI) | live voice typing is not dependable, so its button is hidden (`html.apple [data-mic]`) |
+
+- iPhone recorders start only directly inside a tap (WebKit bug 325916): after the permission question the app asks for one more tap
+  (`recTap`, `voiceBegin`, `recWebBegin`).
+- Google Drive sign-in uses a pop-up window. In the icon it will probably fail; not tested on a phone.
+- Texts that promise something an iPhone cannot do are switched by `APPLE` in app.js. Write new promises the same way.
+- Tests: `tests/iphone-flow.mjs`. The real taps: Apple's simulator on GitHub (temporary branch, see gotchas.md ▸ iPhone).
 
 ## Trips — GPS walks, runs and rides (web side LIVE in v287, 2026-12-08; the Play app needs native build 125; share picture built 2026-12-08, NOT deployed)
 

@@ -24,6 +24,9 @@ stays readable.
 | `seo` | `web` | page slug (new pages add `-hero` / `-footer`) | the feature pages, the comparison pages and the two guides |
 | `llms` | `web` | — | llms.txt |
 
+iPhones and iPads get `iphone.html` in place of the Play link everywhere: `getLink()` in the app, `data-get` + `site/get.js` on the website.
+A shared card made on an iPhone carries that page's address, which serves both kinds of phone.
+
 **Where to read it:** Play Console ▸ Grow users ▸ Store performance, with traffic source filtered
 to "Ads and referrals".
 
@@ -70,6 +73,15 @@ to "Ads and referrals".
     checked against Daylio's own pages on 2026-12-28 and names its sources. The other seven still
     say "Varies" in the "Your data" row: check the facts or remove the row.
   - `use-cases.html` is the short list of all of these.
+  - **Free tools (2026-12-28), useful without the app:** `year-in-pixels.html` (colour a year, keep it in the browser, save a picture),
+    `daylio-csv-viewer.html` (a Daylio export as charts, read in the browser, nothing is uploaded), `move-from-daylio.html` (how to
+    move, what comes over and what does not), `year.html` (made by the Videos session),
+    `screen-time-and-mood.html` (a 14-day test on one person: light and normal phone days drawn by lot in pairs, the answer stays closed
+    until the end, an exact swap test says how often luck alone would do the same). Tests: `tests/pixels-flow.mjs`,
+    `tests/daylio-flow.mjs`, `tests/screenmood-flow.mjs`; all run in three browsers in `pages-flow.yml`. They share the app's import rules: when the CSV import changes, look at both Daylio pages.
+  - `index.html` has a `<noscript>` with words and links. Most AI crawlers run no JavaScript; without it the app's address is an empty page.
+  - **One sentence everywhere:** "One square a day. Then see what changes it: sleep, phone time, habits." Site, llms.txt, first screen.
+    Do not write "one colour a day": the app Pixels says that.
   - `lifelog-app.html` targets "lifelog", the softest term in the 2026-11-01 Play search.
   - `photo-voice-journal.html` covers the new feature.
   - llms.txt is the summary that AI assistants and Ask Play read. Keep it in step with features.
@@ -78,8 +90,8 @@ to "Ads and referrals".
 
 - **Never claim:**
   - open source (no license is declared)
-  - iOS (there is only the web app)
-  - AI (insights are on-device statistics)
+  - an iOS app or the App Store. "Works on iPhone from the Home Screen" is right; say what does not work there (features.md ▸ iPhone).
+  - AI, while Understand meaning is a test in Labs (insights are on-device statistics; the FAQ says "Not unless you switch it on")
   - "nothing ever leaves the phone": the optional Google Sheet sync and ntfy reminders do send
     data. Use "stays on your phone" or "no account".
   - Google Sheet sync as a feature a new user can turn on. It is not offered to new users:
