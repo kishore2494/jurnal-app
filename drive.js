@@ -23,8 +23,9 @@
 (function () {
   'use strict';
   /* The web client id of Daylog's Google Cloud project. Public by design (it is in every sign-in address); there is
-     no secret in this app. Empty = the feature does not exist: no switch in Labs, nothing loaded, nothing sent. */
-  const CLIENT = '';
+     no secret in this app. Empty = the feature does not exist: no switch in Labs, nothing loaded, nothing sent.
+     With it: a switch in Settings ▸ Labs, off until the person turns it on. */
+  const CLIENT = '1030444332596-c3p2o8fmb67jvh6970vuqa9mhee29gjm.apps.googleusercontent.com';
   const SCOPE = 'https://www.googleapis.com/auth/drive.file';
   const API = 'https://www.googleapis.com/drive/v3', UP = 'https://www.googleapis.com/upload/drive/v3', SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets';
   const KEY = 'dp.drive', TOK = 'dp.driveTok', FMT = 1;

@@ -9014,6 +9014,7 @@
     try {
       KEYS.forEach(k => localStorage.removeItem(k));
       ok('drive: nothing about it shows until the person asks for it', !Drive.on() && !Drive.offered() && Drive.rowHTML(row) === '' && Drive.state() === 'off');
+      ok('drive: with the switch off there is only the switch, and nothing of Google is loaded', /aria-checked="false"|aria-pressed="false"/.test(Drive.labsRow()) && !document.querySelector('script[src*="google"]'), Drive.labsRow().slice(0, 200));
       localStorage.setItem('dp.driveClient', 'test'); localStorage.setItem('dp.labsDrive', '1');
       ok('drive: the Labs switch adds the row under Your data', Drive.offered() && Drive.rowHTML(row) === 'ROW' && /set-labs-drive/.test(Drive.labsRow()));
       window.Capacitor = Object.assign({}, window.Capacitor, { isNativePlatform: () => true }); const plug = window.Capacitor.Plugins; window.Capacitor.Plugins = {};
