@@ -329,7 +329,8 @@ function savedToast(ok, msg) {
    (dp.listAt) and when each was deleted (dp.listDel), per list, by id. The pull (mergeList)
    then merges item by item. Recorded at save time, so no screen has to remember to do it. */
 const LIST_SYNC = ['tasks', 'notes', 'plans', 'projects', 'reminders', 'exercises', 'timeacts', 'events', 'docs', 'timebox', 'goals', 'finaccts', 'fintx', 'finmarks', 'chapters',
-  'meals', 'meallib', 'mealshop'];   // Meals: the plan, your meals, the shopping list (see the Meals block)
+  'meals', 'meallib', 'mealshop',   // Meals: the plan, your meals, the shopping list (see the Meals block)
+  'thoughts'];                      // Recurring thoughts: Fits / Not me, and what helped (see rtMarks)
 const LIST_DEL_KEEP = 90 * 864e5;   // long enough to reach every phone that syncs at all
 // The feedback box keeps its draft: Back or a tab switch used to wipe a long message.
 document.addEventListener('input', (ev) => { if (ev.target.id === 'fb-text') { try { localStorage.setItem('dp.fbDraft', ev.target.value.slice(0, 5000)); } catch (e) {} } });
@@ -1649,7 +1650,7 @@ function syncState(touched) {
     projectnames: safeParse(localStorage.getItem('dp.pjnames'), {}),
     finaccts: finAccts(), fintx: finTx(), finmarks: finMarks(),
     finbudget: finBudgets(), fincats: safeParse(localStorage.getItem('dp.fincats'), []), finset: finSet(),
-    meals: mealPlan(), meallib: mealLib(), mealshop: mealShop(),
+    meals: mealPlan(), meallib: mealLib(), mealshop: mealShop(), thoughts: rtList(),
     intentcfg: safeParse(localStorage.getItem('dp.intentcfg'), null) || undefined,   // absent until set here: a phone that never chose has no say
     gapskip: safeParse(localStorage.getItem('dp.gapskip'), {}),
     awards: safeParse(localStorage.getItem('dp.awards'), {}),
@@ -3573,7 +3574,7 @@ function renderToday() {
         <button type="button" class="jt-chip" data-jt="idea">💡 Idea</button>
       </div>
       <textarea data-txt="journal" placeholder="How was your day?" style="min-height:110px">${escapeHtml(draft.journal || '')}</textarea>
-      <div class="jr-acts"><button type="button" class="mic-btn" data-mic="[data-txt=journal]">🎤 Speak</button>${recLogBtnHTML()}</div></div>` : '';
+      <div class="jr-acts"><button type="button" class="mic-btn" data-mic="[data-txt=journal]">🎤 Speak</button>${recLogBtnHTML()}</div><div data-rt-back="${logDate}">${rtBackHTML(draft.journal, logDate)}</div></div>` : '';
 
   // Each Log card is a named section; the user controls order and visibility
   // (Customize ▸ Log screen sections). Build them as a map, then emit in their order.
@@ -14760,6 +14761,7 @@ const BACKUP_KEYS = ['entries', 'tasks', 'notes', 'plans', 'projects', 'pjnames'
   'hapticsOff', 'ringOff', 'throwbackOff', 'moodMeterOff', 'nudgeOff',
   'usageDisclosure', 'exactAsked',
   'meals', 'meallib', 'mealshop',   // Meals: the plan, your meals, the shopping list
+  'thoughts',                       // Recurring thoughts: Fits / Not me, and what helped
   'letters',                        // v270: sealed letters to future you (their photos/voice ride the media section)
   'brain',                          // Brain gym: best score per game per day
   'intentcfg',                      // the morning intention: on/off, and that its offer was answered
@@ -16368,8 +16370,11 @@ function rtSay(forms) {
   return Object.keys(n).sort((a, b) => n[b] - n[a] || (b === b.toLowerCase()) - (a === a.toLowerCase()) || (a < b ? -1 : 1))[0] || '';
 }
 /* → { span, written, hard, items: [{ key, say, days, mood }] }, most days first. mood is { on, off } only
-   with RT_SIDE days on both sides and a gap of 1 or more on the 1–10 scale. */
-function rtFind(ents, today) {
+   with RT_SIDE days on both sides and a gap of 1 or more on the 1–10 scale.
+   marks (rtMarks): a thought marked Fits comes first; one marked Not me is left out, and still takes the
+   place of a phrase that is mostly the same days, or its other half would show up instead. */
+function rtFind(ents, today, marks) {
+  const mk = k => (marks && marks[k]) || 0;
   const real = d => ents[d] && !ents[d].sample, text = d => (real(d) && typeof ents[d].journal === 'string') ? ents[d].journal : '';
   const win = n => { const a = []; for (let i = n - 1; i >= 0; i--) a.push(addDays(today, -i)); return a; };
   let span = 30, all = win(30), wrote = all.filter(d => rtWords(text(d)).length);
@@ -16389,40 +16394,82 @@ function rtFind(ents, today) {
   c.sort((a, b) => b.n - a.n || b.days.length - a.days.length);
   const gone = new Set();
   c.forEach(l => { if (!gone.has(l)) c.forEach(x => { if (x.n < l.n && !gone.has(x) && !gone.has(l) && inside(x, l)) gone.add(l.days.length >= x.days.length * 0.7 ? x : l); }); });
-  c = c.filter(g => !gone.has(g)).sort((a, b) => b.days.length - a.days.length || b.n - a.n || (b.days[b.days.length - 1] > a.days[a.days.length - 1] ? 1 : -1));
+  c = c.filter(g => !gone.has(g)).sort((a, b) => (mk(b.key) > 0) - (mk(a.key) > 0) || b.days.length - a.days.length || b.n - a.n || (b.days[b.days.length - 1] > a.days[a.days.length - 1] ? 1 : -1));
   // …and two overlapping phrases from the same days ("call with manager", "with manager again") are one too.
   const keep = [];
   for (const g of c) {
-    if (keep.length >= 6) break;
+    if (keep.filter(k => mk(k.key) >= 0).length >= 6) break;
     const set = new Set(g.days);
     if (keep.some(k => g.key.split(' ').some(w => !RT_STOP.has(w) && k.key.split(' ').includes(w)) && k.days.filter(d => set.has(d)).length >= g.days.length * 0.8)) continue;
     keep.push(g);
   }
   const mood = ds => ds.map(d => real(d) && ents[d].mood != null && ents[d].mood !== '' ? +ents[d].mood : NaN).filter(v => !isNaN(v));
   const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
-  res.items = keep.map(g => {
+  res.items = keep.filter(g => mk(g.key) >= 0).map(g => {
     const set = new Set(g.days), on = mood(g.days), off = mood(all.filter(d => !set.has(d)));
     const m = on.length >= RT_SIDE && off.length >= RT_SIDE ? { on: mean(on), off: mean(off) } : null;
-    return { key: g.key, say: rtSay(g.forms), days: g.days, mood: m && Math.abs(m.on - m.off) >= 1 ? m : null };
+    return { key: g.key, say: rtSay(g.forms), days: g.days, fit: mk(g.key) > 0, mood: m && Math.abs(m.on - m.off) >= 1 ? m : null };
   });
   return res;
 }
+/* What the person said about their thoughts: dp.thoughts, a flat list that syncs item by item (LIST_SYNC).
+   { id: 'f:' + key, key, say, fit: 1 | -1 }     Fits / Not me
+   { id: 'h:' + …, key, d, t }                   what helped, or a next step, written on day d
+   Every answer is its own item, so answers from two phones both stay. */
+const RT_HELP_MAX = 300;
+function rtList() { const v = safeParse(localStorage.getItem('dp.thoughts'), []); return Array.isArray(v) ? v.filter(x => x && x.id) : []; }   // an item of a kind this version does not know stays in the list
+function rtSave(list) { const ok = listSave('dp.thoughts', list); pushState(); return ok; }
+function rtMarks(list) { const m = {}; (list || rtList()).forEach(x => { if (x.fit && x.key) m[x.key] = +x.fit; }); return m; }
+function rtFit(key, say, fit) {   // fit 0 takes the mark away
+  const l = rtList().filter(x => x.id !== 'f:' + key);
+  if (fit) l.push({ id: 'f:' + key, key, say: String(say || key).slice(0, 80), fit });
+  return rtSave(l);
+}
+function rtHelps(key, list) { return (list || rtList()).filter(x => x.key === key && typeof x.t === 'string' && x.t && x.d).sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : a.id < b.id ? 1 : -1)); }
+function rtHelpAdd(key, text) {
+  const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, RT_HELP_MAX); if (!t) return false;
+  return rtSave(rtList().concat([{ id: 'h:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key, d: todayStr(), t }]));
+}
+/* The line under the journal when a thought with an answer comes up again: your own words from last time.
+   Nothing on a day with crisis words (Lift is there for that), and nothing the day the answer was written. */
+function rtBack(text, day) {
+  if (!String(text || '').trim() || rtHard(text)) return null;
+  const list = rtList(), off = rtMarks(list), seen = new Set();
+  for (const h of list.filter(x => x.key && typeof x.t === 'string' && x.t && x.d && x.d < day).sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : a.id < b.id ? 1 : -1))) {
+    if (seen.has(h.key) || off[h.key] < 0) continue;
+    seen.add(h.key);
+    const at = rtAt(text, h.key); if (at) return { key: h.key, say: String(text).slice(at.i, at.e).replace(/\s+/g, ' '), d: h.d, t: h.t };
+  }
+  return null;
+}
+function rtBackHTML(text, day) {
+  const b = rtBack(text, day); if (!b) return '';
+  return `<button type="button" class="rt-back" data-th-open="${escapeHtml(b.key)}"><span>“${escapeHtml(b.say)}” came up again. On ${escapeHtml(prettyDate(b.d))} you wrote:</span><b>${escapeHtml(b.t)}</b></button>`;
+}
+// When you leave the journal box, never while you type.
+document.addEventListener('focusout', ev => {
+  const t = ev.target; if (!t || !t.matches || !t.matches('[data-txt="journal"], #dd-journal')) return;
+  const box = t.parentElement && t.parentElement.querySelector('[data-rt-back]'); if (!box) return;
+  const h = rtBackHTML(t.value, box.dataset.rtBack); if (box.innerHTML !== h) box.innerHTML = h;
+});
 function rtHTML(ents, today) {
-  const r = rtFind(ents, today); if (!r.written) return '';
+  const list = rtList(), marks = rtMarks(list), r = rtFind(ents, today, marks); if (!r.written) return '';
+  const hid = list.filter(x => x.fit < 0 && x.key), hidden = hid.length ? `<details class="rt-hid"><summary>${hid.length} marked Not me</summary>${hid.map(x => `<div class="rt-hid-r"><span>“${escapeHtml(x.say || x.key)}”</span><button type="button" class="btn btn-ghost btn-sm" data-rt-unhide="${escapeHtml(x.key)}">Bring back</button></div>`).join('')}</details>` : '';
   const lift = r.hard ? `<button type="button" class="rt-lift" data-lift-open>Some of what you wrote sounds heavy. You do not have to carry it alone: see who you can talk to ${icon('chevR', 14)}</button>` : '';
   const head = `<h2>💭 Recurring thoughts <span class="hint">last ${r.span} days</span></h2>`;
   if (!r.items.length) return `<div class="card rt-card">${head}${lift}<div class="hint">${r.written < RT_WRITTEN
     ? `Write in your journal on ${RT_WRITTEN} days and the words that keep coming back show up here. So far: ${r.written} of ${RT_WRITTEN}.`
-    : 'Nothing has come back on 3 or more days. Your entries are about different things.'}</div></div>`;
+    : hid.length ? 'Nothing else has come back on 3 or more days.' : 'Nothing has come back on 3 or more days. Your entries are about different things.'}</div>${hidden}</div>`;
   const first = addDays(today, -(r.span - 1)), n1 = v => (Math.round(v * 10) / 10).toFixed(1);
   const pos = d => (Math.round((new Date(d + 'T12:00:00') - new Date(first + 'T12:00:00')) / 86400000) + 0.5) / r.span * 100;
   return `<div class="card rt-card">${head}${lift}
-    ${r.items.map(x => `<button type="button" class="rt-row" data-th-open="${escapeHtml(x.key)}">
-      <span class="rt-top"><b class="rt-say">“${escapeHtml(x.say)}”</b><span class="rt-n">${x.days.length} days</span></span>
+    ${r.items.map(x => { const help = rtHelps(x.key, list)[0]; return `<button type="button" class="rt-row" data-th-open="${escapeHtml(x.key)}">
+      <span class="rt-top"><b class="rt-say">“${escapeHtml(x.say)}”${x.fit ? ' <i class="rt-fit">Fits</i>' : ''}</b><span class="rt-n">${x.days.length} days</span></span>
       <span class="rt-line" aria-hidden="true">${x.days.map(d => `<i style="left:${pos(d).toFixed(1)}%"></i>`).join('')}</span>
       ${x.mood ? `<span class="hint rt-mood">Mood ${n1(x.mood.on)} on those days, ${n1(x.mood.off)} on the others</span>` : ''}
-    </button>`).join('')}
-    <div class="hint rt-foot">Found on your phone in what you wrote. No AI, nothing sent. Tap one to see its days. A pattern, not a cause.</div></div>`;
+      ${help && !r.hard ? `<span class="hint rt-mood">You wrote: “${escapeHtml(help.t)}”</span>` : ''}
+    </button>`; }).join('')}
+    <div class="hint rt-foot">Found on your phone in what you wrote. No AI, nothing sent. Tap one to see its days and what was around it. A pattern, not a cause.</div>${hidden}</div>`;
 }
 function lensHTML() {
   const today = todayStr(), ents = DB.entries(), habits = (habitCfg() || []).filter(h => h && h.key && !h.hidden);
@@ -21584,7 +21631,7 @@ function tagThread(tag) {
     const a = Math.max(0, i - 50), b = Math.min(t.length, i + tag.length + 60);
     return (a > 0 ? '…' : '') + t.slice(a, b).trim() + (b < t.length ? '…' : '');
   };
-  return { tag, label: phrase ? '“' + (rtSay(forms) || tag) + '”' : tag, find: phrase ? (forms.slice().sort((a, b) => a.length - b.length)[0] || tag) : tag, days: on, n: on.length, first: on[0] || null, last: on[on.length - 1] || null, since, months,
+  return { tag, label: phrase ? '“' + (rtSay(forms) || tag) + '”' : tag, find: phrase ? (forms.slice().sort((a, b) => a.length - b.length)[0] || tag) : tag, phrase, base: all.filter(d => !set.has(d) && (!phrase || String(e[d].journal || '').trim())), days: on, n: on.length, first: on[0] || null, last: on[on.length - 1] || null, since, months,
     mood: cmp('mood'), sleep: cmp('sleepHours'), next: cmp('mood', true),
     recent: on.slice(-8).reverse().map(d => ({ d, text: snip(d) })) };
 }
@@ -21598,8 +21645,132 @@ function thOpen(tag) {
   thRender(); buzz(8);
 }
 function thClose() { const el = document.getElementById('thsheet'); if (el) el.classList.remove('on'); thTag = null; }
-function thRender() {
+/* ---------- What was around it ----------
+   The days with a thought (or a #tag) against the other days within two weeks of one, so a thought from
+   exam month is not compared with a holiday half a year away. For a thought only days with writing count:
+   a day without a word cannot say the thought was absent.
+   Many things are looked at, and among fifty a few always differ by luck. So each gets a chance value
+   (t for amounts, hypergeometric for yes/no) and only those that pass Benjamini–Hochberg at 10% and
+   differ enough to matter are shown; the page names what showed no clear difference. */
+const TA_NEAR = 14, TA_Q = 0.1, TA_SHOW = 5;
+const TA_KEYS = ['energy', 'deep', 'steps', 'screen', 'rhr', 'h_exerciseMin', 'h_slDeep', 'h_slAwake', 'h_hrv', 'a_u', 'a_l', 'x_time', 'x_focus', 'x_tasks', 'x_gym', 'x_trip', 'x_spend'];
+function taErfc(x) {   // Numerical Recipes, error under 1.2e-7
+  const t = 1 / (1 + 0.5 * x);
+  return t * Math.exp(-x * x - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+}
+/* Two groups of amounts → { p, d } (Welch's t, Wallace's normal approximation; d = gap in spreads). */
+function taNum(a, b) {
+  const va = a.reduce((s, v, _, l) => s + (v - lensMean(a)) ** 2, 0) / (a.length - 1), vb = b.reduce((s, v) => s + (v - lensMean(b)) ** 2, 0) / (b.length - 1);
+  const gap = lensMean(a) - lensMean(b), sd = Math.sqrt(((a.length - 1) * va + (b.length - 1) * vb) / (a.length + b.length - 2));
+  if (!(sd > 0)) return gap ? null : { p: 1, d: 0 };   // every day the same amount: no spread to judge by
+  const ea = va / a.length, eb = vb / b.length, t2 = gap * gap / (ea + eb), df = Math.max(1, (ea + eb) ** 2 / (ea * ea / (a.length - 1) + eb * eb / (b.length - 1)));
+  return { p: taErfc((8 * df + 1) / (8 * df + 3) * Math.sqrt(df * Math.log(1 + t2 / df)) / Math.SQRT2), d: gap / sd };
+}
+/* k of n days with it, K of N days in all → how likely a share at least this far out is by luck. */
+function taCat(k, n, K, N) {
+  const lf = m => { let s = 0; for (let i = 2; i <= m; i++) s += Math.log(i); return s; };
+  const ch = (a, b) => lf(a) - lf(b) - lf(a - b), all = ch(N, n);
+  let up = 0, dn = 0;
+  for (let i = Math.max(0, n - (N - K)); i <= Math.min(n, K); i++) { const q = Math.exp(ch(K, i) + ch(N - K, n - i) - all); if (i >= k) up += q; if (i <= k) dn += q; }
+  return Math.min(1, 2 * Math.min(up, dn));
+}
+/* → { n, m, ok, tried, found: [{ l, on, off, more }], same: [labels] } */
+function thAround(on, base, src) {
+  const T = src.today, from = addDays(T, -364), ON = on.filter(d => d >= from), near = new Set();
+  ON.forEach(d => { for (let i = -TA_NEAR; i <= TA_NEAR; i++) near.add(addDays(d, i)); });
+  const set = new Set(ON), OFF = base.filter(d => near.has(d) && !set.has(d)), res = { n: ON.length, m: OFF.length, ok: ON.length >= TH_MIN && OFF.length >= TH_MIN, tried: 0, found: [], same: [] };
+  if (!res.ok) return res;
+  const by = {}; src.days.forEach(r => { by[r.d] = r; });
+  const tests = [], num = (l, f, get) => {
+    const a = ON.map(get).filter(v => v != null), b = OFF.map(get).filter(v => v != null); if (a.length < TH_MIN || b.length < TH_MIN) return;
+    const r = taNum(a, b); if (r) tests.push({ l, p: r.p, big: Math.abs(r.d) >= 0.5, more: r.d > 0, on: f(lensMean(a)), off: f(lensMean(b)) });
+  };
+  src.defs.forEach(m => {
+    if (!TA_KEYS.includes(m.k) && !/^e_/.test(m.k)) return;
+    const zero = /^x_/.test(m.k) && ON.concat(OFF).filter(d => by[d] && by[d][m.k] != null).length >= TH_MIN;   // no trip that day is 0 km, once trips are in use
+    num(m.l, m.f, d => { const v = by[d] && by[d][m.k]; return v != null ? v : zero ? 0 : null; });
+  });
+  const tot = {}; ON.concat(OFF).forEach(d => { const r = src.apps[d]; if (stValidRec(r)) Object.keys(r.a).forEach(p => { const v = r.a[p]; tot[p] = (tot[p] || 0) + (+(Array.isArray(v) ? v[0] : v) || 0); }); });
+  Object.keys(tot).filter(p => p !== '_o' && tot[p] >= 1800).sort((a, b) => tot[b] - tot[a]).slice(0, 8).forEach(p => num(stName(p, src.meta), v => fmtMin(Math.round(v)) || '0m',
+    d => { const r = src.apps[d]; if (!stValidRec(r)) return null; const v = r.a[p]; return (+(Array.isArray(v) ? v[0] : v) || 0) / 60; }));
+  // yes or no on a day. has(d) → true, false, or null (that day does not count, like a habit's rest day)
+  const cat = (l, has, only) => {
+    const a = ON.map(has).filter(v => v != null), b = OFF.map(has).filter(v => v != null), k = a.filter(Boolean).length, j = b.filter(Boolean).length;
+    if (a.length < TH_MIN || b.length < TH_MIN || k + j < 3 || (only && k < 3)) return;
+    tests.push({ l, p: taCat(k, a.length, k + j, a.length + b.length), big: Math.abs(k / a.length - j / b.length) >= 0.25, more: k / a.length > j / b.length, on: `${k} of ${a.length} days`, off: `${j} of ${b.length}`, quiet: only });
+  };
+  for (let w = 0; w < 7; w++) cat(new Date(addDays(weekStart(T), w) + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long' }), d => wdIndex(d) === w, true);
+  src.habits.forEach(h => cat(stripLeadEmoji(h.label || h.key), d => { const e = src.ents[d]; if (!e || !e.habits) return null; const v = hVal(e, h.key, d, src.ents); return v === H_SKIP ? null : v === H_DONE; }));
+  const word = {}, put = (l, d) => { (word[l] = word[l] || new Set()).add(d); };
+  src.mem.forEach(m => { const d = memDate(m); memArr(m.people).forEach(p => put('With ' + p, d)); if (String(m.place || '').trim()) put('At ' + String(m.place).trim(), d); });
+  ON.concat(OFF).forEach(d => tagsIn((src.ents[d] || {}).journal).forEach(t => { if (t !== src.tag) put(t, d); }));
+  Object.keys(word).forEach(l => cat(l, d => word[l].has(d), true));
+  tests.sort((a, b) => a.p - b.p); let pass = 0; tests.forEach((t, i) => { if (t.p <= TA_Q * (i + 1) / tests.length) pass = i + 1; });
+  res.tried = tests.length;
+  res.found = tests.slice(0, pass).filter(t => t.big).slice(0, TA_SHOW);
+  res.same = tests.filter(t => !res.found.includes(t) && !t.quiet).map(t => t.l);   // a weekday, a person or a tag that did not stand out is not worth a name
+  return res;
+}
+function thSources(tag) {
+  const today = todayStr(), ents = DB.entriesRO(), habits = (habitCfg() || []).filter(h => h && h.key && !h.hidden), hs = healthStore(), apps = stStore(), extra = lensExtraDefs();
+  return { today, tag, ents, habits, apps, meta: stMeta(), mem: memList(), defs: LENS_M.concat(extra),
+    days: lensAddExtra(lensDays(ents, hs, apps, habits.map(h => h.key), today, 365), ents, hs, apps, lensExtStores(today, 365), extra, today, 365) };
+}
+function thAroundHTML(r) {
+  const a = thAround(r.days, r.base, thSources(r.tag)), head = '<h2 class="mr-card-t">What was around it</h2>';
+  if (!a.ok) return `<div class="card mr-card th-card">${head}<div class="hint">Needs ${TH_MIN} days with it and ${TH_MIN} without it, close together. So far: ${a.n} and ${a.m}.</div></div>`;
+  if (!a.tried) return '';
+  const names = a.same.slice(0, 6).map(l => escapeHtml(l)).join(', '), more = a.same.length - 6;
+  return `<div class="card mr-card th-card">${head}
+    ${a.found.map(f => `<div class="mr-row ta-row"><span class="ta-l">${escapeHtml(f.l)}<small>${f.more ? 'more' : 'less'} on these days</small></span><span class="yr-vs"><b>${escapeHtml(f.on)}</b> vs ${escapeHtml(f.off)}</span></div>`).join('')
+      || '<div class="hint">Nothing stood out: these days look like the days around them.</div>'}
+    ${names ? `<div class="hint mr-note">No clear difference: ${names}${more > 0 ? ` and ${more} more` : ''}.</div>` : ''}
+    <div class="hint mr-note">Compared with the ${a.m} other days within two weeks of one of these. ${a.tried} things checked on your phone. A pattern, not a cause.</div></div>`;
+}
+/* Fits / Not me, and what helped. Only for a thought: a #tag is something you chose to write. */
+const _thHelp = {};   // typed and not saved yet, by thought: closing the page or tapping Fits keeps it
+function thFitHTML(r) {
+  const fit = rtMarks()[r.tag] || 0;
+  return `<div class="th-fit" role="group" aria-label="Does this fit you?"><button type="button" class="btn btn-ghost btn-sm${fit > 0 ? ' on' : ''}" data-rt-fit="1" aria-pressed="${fit > 0}">Fits</button><button type="button" class="btn btn-ghost btn-sm${fit < 0 ? ' on' : ''}" data-rt-fit="-1" aria-pressed="${fit < 0}">Not me</button><span class="hint">${fit > 0 ? 'Kept at the top of your thoughts' : fit < 0 ? 'Left out of your thoughts' : 'Is this really a thought of yours?'}</span></div>`;
+}
+function thMineHTML(r) {
+  const helps = rtHelps(r.tag), e = DB.entriesRO(), cut = addDays(todayStr(), -30);
+  const hard = r.days.some(d => d >= cut && rtHard(e[d] && e[d].journal));
+  return hard ? `<button type="button" class="rt-lift" data-lift-open>Some of what you wrote on these days sounds heavy. You do not have to carry it alone: see who you can talk to ${icon('chevR', 14)}</button>` : `<div class="card mr-card th-card">
+      <h2 class="mr-card-t">What helped?</h2>
+      ${helps.slice(0, 5).map(h => `<div class="th-help"><span><b>${escapeHtml(h.t)}</b><small>${escapeHtml(prettyDate(h.d))}</small></span><button type="button" class="th-del" data-rt-help-del="${escapeHtml(h.id)}" aria-label="Delete this answer">✕</button></div>`).join('')}
+      <textarea id="th-help" maxlength="${RT_HELP_MAX}" placeholder="What helped, or what is one small next step?" aria-label="What helped, or what is one small next step?">${escapeHtml(_thHelp[r.tag] || '')}</textarea>
+      <div class="th-help-a"><button type="button" class="btn btn-primary btn-sm" data-rt-help-add>Save</button><span class="hint">Shown under your journal when this comes up again.</span></div></div>`;
+}
+document.addEventListener('input', ev => { if (ev.target.id === 'th-help' && thTag) _thHelp[thTag] = ev.target.value; });
+document.addEventListener('click', ev => {
+  const t = ev.target && ev.target.closest ? ev.target : null; if (!t) return;
+  const stats = () => { const s = document.getElementById('s-dash'); if (s && s.classList.contains('active')) RENDER.dash(); };
+  const un = t.closest('[data-rt-unhide]'); if (un) { rtFit(un.dataset.rtUnhide, '', 0); stats(); toast('Back in your thoughts'); return; }
+  if (!thTag) return;
+  const f = t.closest('[data-rt-fit]');
+  if (f) {
+    const was = rtMarks()[thTag] || 0, want = +f.dataset.rtFit === was ? 0 : +f.dataset.rtFit, key = thTag, say = tagThread(key).label.replace(/^“|”$/g, '');
+    if (!rtFit(key, say, want)) return;
+    buzz(8);
+    if (want < 0) { thClose(); stats(); undoToast('Left out of your thoughts', () => { rtFit(key, say, was); stats(); }); } else { thRender(true); stats(); }
+    return;
+  }
+  if (t.closest('[data-rt-help-add]')) {
+    const box = document.getElementById('th-help'); if (!box || !box.value.trim()) { if (box) box.focus(); return; }
+    if (rtHelpAdd(thTag, box.value)) { delete _thHelp[thTag]; thRender(true); stats(); toast('Saved'); }
+    return;
+  }
+  const del = t.closest('[data-rt-help-del]');
+  if (del) {
+    const it = rtList().find(x => x.id === del.dataset.rtHelpDel); if (!it) return;
+    rtSave(rtList().filter(x => x.id !== it.id)); thRender(true); stats();
+    undoToast('Answer deleted', () => { rtSave(rtList().filter(x => x.id !== it.id).concat([it])); if (thTag) thRender(true); stats(); });
+  }
+});
+function thRender(stay) {
   const el = document.getElementById('thsheet'); if (!el || !thTag) return;
+  const y = stay ? el.scrollTop : 0;
   const r = tagThread(thTag), n1 = v => v == null ? '–' : (Math.round(v * 10) / 10).toFixed(1);
   const big = (v, l) => `<div class="mr-big"><div class="mr-v">${v}</div><div class="mr-l">${l}</div></div>`;
   const max = Math.max(1, ...r.months.map(m => m.n));
@@ -21617,7 +21788,9 @@ function thRender() {
       </div>
       ${r.first ? `<div class="hint mr-note">First ${escapeHtml(prettyDate(r.first))}${r.first.slice(0, 4) !== todayStr().slice(0, 4) ? ' ' + r.first.slice(0, 4) : ''} · last ${escapeHtml(prettyDate(r.last))}${r.last.slice(0, 4) !== todayStr().slice(0, 4) ? ' ' + r.last.slice(0, 4) : ''}</div>` : ''}
       <div class="yr-months th-months" role="img" aria-label="Days with ${escapeHtml(r.label)} in each of the last 12 months">${r.months.map(m => `<div class="yr-m${m.n ? '' : ' none'}"><b>${m.n || ''}</b><i style="height:${m.n ? Math.max(8, Math.round(m.n / max * 100)) : 3}%;${m.n ? 'background:var(--accent)' : ''}"></i><span>${'JFMAMJJASOND'[m.m]}</span></div>`).join('')}</div>
+      ${r.phrase && r.n ? thFitHTML(r) : ''}
     </div>
+    ${r.phrase && r.n ? thMineHTML(r) : ''}
     <div class="card mr-card th-card">
       <h2 class="mr-card-t">On days with ${escapeHtml(r.label)}</h2>
       ${row('Mood', r.mood, '')}
@@ -21625,11 +21798,13 @@ function thRender() {
       ${row('Mood the day after', r.next, '')}
       <div class="hint mr-note">Compared with the days you logged without it. A pattern, not a cause.</div>
     </div>
+    ${r.n ? thAroundHTML(r) : ''}
     ${r.recent.length ? `<div class="card mr-card th-card"><h2 class="mr-card-t">Recent mentions</h2>
       ${r.recent.map(x => `<button type="button" class="th-mention" data-th-day="${x.d}"><span class="th-d">${escapeHtml(prettyDate(x.d))}${x.d.slice(0, 4) !== todayStr().slice(0, 4) ? ' ' + x.d.slice(0, 4) : ''}</span><span class="th-t">${escapeHtml(x.text)}</span></button>`).join('')}
     </div>` : ''}
     <div class="ss-acts"><button type="button" class="btn btn-ghost" data-th-search>Search every mention</button></div>
   </div>`;
+  if (stay) el.scrollTop = y;
 }
 document.addEventListener('click', ev => {
   const t = ev.target && ev.target.closest ? ev.target : null; if (!t) return;

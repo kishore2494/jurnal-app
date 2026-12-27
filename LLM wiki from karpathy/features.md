@@ -423,6 +423,17 @@ Words and phrases (1–4 words) that come back in the journal, with their days a
 - Known limit: a phrase made only of grammar words ("what she said") is not found.
 - What could come next: recurring-thoughts-plan.md.
 
+### Around it, Fits / Not me, What helped (built 2026-12-27, NOT deployed)
+
+- **Data:** `dp.thoughts`, one flat list: `f:<key>` = Fits (1) / Not me (−1), `h:<id>` = an answer to "What helped, or what is one small next step?" with its day. In LIST_SYNC and BACKUP_KEYS.
+  Each answer is its own item, so answers from two phones both stay. `rtList` keeps items of a kind it does not know.
+- **Not me** leaves the thought out of the card (`rtFind(ents, today, marks)`); it still takes the place of a phrase on mostly the same days, or its other half would pop up. Undo, and a "marked Not me" list with Bring back. **Fits** pins it to the top.
+- **What helped:** on the thought's page. When the thought is in the journal on a later day, `rtBack` shows the newest answer under the journal box (Log and My day), only after you leave the box.
+- **What was around it** (`thAround`, thought and #tag pages): amounts (energy, steps, screen, unlocks, last use, time, money, deep-log numbers …), the 8 biggest apps, habits, weekday, people and places from memories, other #tags.
+  Compared with days within 14 days of one, at least 5 on each side. For a thought only days with writing count.
+  Up to 60 things are looked at, so each gets a chance value and only those that pass Benjamini–Hochberg at 10% **and** differ enough are shown (up to 5). The rest is named as "No clear difference". Random days: at most 12 finds in 60 tries (unit test).
+- **Crisis words** within 30 days on a day of that thought: no question, no answer shown; the Lift button instead. The page never asks "why".
+
 ## Trips — GPS walks, runs and rides (web side LIVE in v287, 2026-12-08; the Play app needs native build 125; share picture built 2026-12-08, NOT deployed)
 
 Kishore, 2026-12-08: "record trips with phone GPS", "route shape only" (no map tiles, nothing leaves the phone).

@@ -10,7 +10,7 @@ One-line catalog of every page. Start here.
 - **[roadmap.md](roadmap.md)** — decided-but-not-built work (Google sign-in + Cloudflare blob sync, pay-what-you-want sub, foreground service, feedback endpoint) and open questions.
 - [devices-plan.md](devices-plan.md) — app time on Mac and Windows, all devices joined through Drive, the desktop interface: facts, research on funded products, order of work, costs
 - [drive-sync-plan.md](drive-sync-plan.md) — one-tap Google Drive sync: what is built (days, Sheet, photos, videos, voice notes, recordings, and the Play app's sign-in in build 134; not switched on), how a device with its own data joins without losing any, the test on the real Google, what Google allows, the Google Cloud project and its client ids, and the wording to change on the day it goes on
-- **[recurring-thoughts-plan.md](recurring-thoughts-plan.md)** — proposal, nothing built: what the reel's app Elseself really does, the research on repeating thoughts, five steps for Daylog in order.
+- **[recurring-thoughts-plan.md](recurring-thoughts-plan.md)** — steps 1–3 built, 4–5 proposals: what the reel's app Elseself really does, the research on repeating thoughts, five steps for Daylog in order.
 - **[on-device-ai-plan.md](on-device-ai-plan.md)** — plan only, nothing built: small AI models that run on the phone (which, how big, what for, how to fine-tune for free, when to stop).
 - **[schema.md](schema.md)** — the rules this wiki follows (ingest / query / lint).
 - **[log.md](log.md)** — reverse-chronological timeline of changes and decisions.

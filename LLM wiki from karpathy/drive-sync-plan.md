@@ -195,6 +195,7 @@ Two "devices": `localhost:8791` and `kishore2494.github.io` in one browser.
 | `Daylog web` (goes in `CLIENT`) | `1030444332596-c3p2o8fmb67jvh6970vuqa9mhee29gjm.apps.googleusercontent.com` |
 | `Daylog Play` | `1030444332596-s6fu3jpuf61hevgvqb48ui3s18ne74ft.apps.googleusercontent.com` |
 | `Daylog direct` | `1030444332596-1oegcbhdcb8u41gsio6j2r005mf135bo.apps.googleusercontent.com` |
+| `Daylog desktop` (type "Desktop app", made 2026-12-27) | `1030444332596-4n7q572uvb66ao1vprafepnkskbnkar3.apps.googleusercontent.com`. Its key is only on the Mac, `~/.config/daylog/google-desktop-client.json` (Google shows it once). Never in a repo |
 
 Client ids are public. Google also made a client secret for the web client; Daylog does not use it and it was not saved anywhere.
 Checked without signing in: Google's sign-in page opens for `https://kishore2494.github.io` and `http://localhost:8791`; an address that is not on the

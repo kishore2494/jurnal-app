@@ -5108,7 +5108,7 @@
       ok('a 200-day-old time-block delete record is dropped in the merge, a young one kept', !('old' in td) && !('older' in td) && td.young === now - day, td);
       ok('…without a push to put it back', !sent.some(x => x.type === 'state'), sent.length);
       const savers = { tasks: DB.saveTasks, notes: DB.saveNotes, plans: DB.savePlans, projects: DB.saveProjects, reminders: DB.saveReminders, exercises: DB.saveExercises, timeacts: DB.saveTimeacts, events: DB.saveEvents, docs: DB.saveDocs, timebox: DB.saveTimebox, goals: saveGoals, finaccts: finSaveAccts, fintx: finSaveTx, finmarks: finSaveMarks,
-        meals: mealSavePlan, meallib: mealSaveLib, mealshop: mealSaveShop, chapters: chSave };
+        meals: mealSavePlan, meallib: mealSaveLib, mealshop: mealSaveShop, chapters: chSave, thoughts: rtSave };
       ok('every list in the sync is saved through listSave', LIST_SYNC.every(k => savers[k] && savers[k].toString().includes("listSave('dp." + k + "'")), LIST_SYNC.filter(k => !(savers[k] && savers[k].toString().includes("listSave('dp." + k + "'"))));
     } finally {
       window.fetch = fSnap; window.toast = tSnap; clearTimeout(pushTimer); _pushPending = null;
@@ -8784,6 +8784,55 @@
         ok('thoughts: its page finds the same days, and says it the way you wrote it', lf && pg.n === lf.days.length && pg.label === '“Deadlines”' && pg.mood.ok && pg.mood.with === 4, [lf, pg.n, pg.label, pg.mood]);
         ok('thoughts: …with the words around it, and a search that finds them', /Again the Deadlines/.test(pg.recent[0].text) && pg.find === 'Deadlines');
         ok('thoughts: a #tag page is unchanged', tagThread('#none').label === '#none' && tagThread('#none').find === '#none');
+        /* Fits / Not me, what helped, and what was around it */
+        { const K = ['dp.thoughts', 'dp.listAt', 'dp.listDel', 'dp.apps', 'dp.appmeta', 'dp.docs', 'dp.settings'], sn = {}; K.forEach(k => { sn[k] = localStorage.getItem(k); });
+          try {
+            localStorage.removeItem('dp.thoughts'); localStorage.removeItem('dp.docs');
+            ok('mine: both ways to answer sync and are in the backup', LIST_SYNC.includes('thoughts') && BACKUP_KEYS.includes('thoughts') && Array.isArray(syncState(1).thoughts));
+            const ks = m => rtFind(live, now, m).items.map(x => x.key), first = ks({});
+            ok('mine: Not me leaves a thought out, Fits puts it first', first.includes('deadline') && !ks({ deadline: -1 }).includes('deadline') && ks({ [first[first.length - 1]]: 1 })[0] === first[first.length - 1], first);
+            const two = mk(20, i => ({ journal: i % 4 ? topics[i % 8] : i % 8 ? 'call with manager' : 'with manager again' })), t2 = rtFind(two, T).items.map(x => x.key).filter(k => /manager/.test(k));
+            ok('mine: hiding a phrase does not bring up its other half', t2.length === 1 && !rtFind(two, T, { [t2[0]]: -1 }).items.some(x => /manager/.test(x.key)), t2);
+            rtFit('deadline', 'Deadlines', -1);
+            ok('mine: the card lists what is hidden, with a way back', /1 marked Not me/.test(rtHTML(live, now)) && /data-rt-unhide="deadline"/.test(rtHTML(live, now)) && !/data-th-open="deadline"/.test(rtHTML(live, now)));
+            rtFit('deadline', 'Deadlines', 0); ok('mine: brought back', rtList().length === 0 && /data-th-open="deadline"/.test(rtHTML(live, now)));
+            thOpen('deadline'); let sh = document.getElementById('thsheet');
+            ok('mine: the page asks whether it fits and what helped, never why', !!sh.querySelector('[data-rt-fit="1"]') && !!sh.querySelector('#th-help') && !/\bwhy\b/i.test(sh.textContent));
+            sh.querySelector('#th-help').value = 'Started <b>one</b> hour earlier'; sh.querySelector('#th-help').dispatchEvent(new Event('input', { bubbles: true }));
+            sh.querySelector('[data-rt-fit="1"]').click();
+            ok('mine: a tap on Fits keeps what you were typing', rtMarks().deadline === 1 && sh.querySelector('#th-help').value === 'Started <b>one</b> hour earlier');
+            sh.querySelector('[data-rt-help-add]').click();
+            ok('mine: the answer is kept with its day and shown escaped', rtHelps('deadline').length === 1 && rtHelps('deadline')[0].d === now && /Started &lt;b&gt;one/.test(sh.innerHTML) && sh.querySelector('#th-help').value === '');
+            ok('mine: not repeated on the day it was written', rtBack('deadlines again', now) === null);
+            const bk = rtBack('Ugh, Deadlines again', addDays(now, 3));
+            ok('mine: next time it comes up, your own words come back', bk && bk.key === 'deadline' && bk.say === 'Deadlines' && /one<\/b> hour/.test(bk.t) && /&lt;b&gt;/.test(rtBackHTML('Deadlines', addDays(now, 3))), bk);
+            ok('mine: nothing on other text, or on a day with crisis words', rtBack('a calm walk', addDays(now, 3)) === null && rtBack('deadline, I want to die', addDays(now, 3)) === null);
+            sh.querySelector('[data-rt-help-del]').click(); ok('mine: an answer can be deleted', rtHelps('deadline').length === 0);
+            document.querySelector('#toast .toast-undo').click(); ok('mine: …and brought back with Undo', rtHelps('deadline').length === 1);
+            sh.querySelector('[data-rt-fit="-1"]').click(); ok('mine: Not me closes the page', !sh.classList.contains('on') && rtMarks().deadline === -1);
+            ok('mine: a hidden thought says nothing under the journal', rtBack('deadline', addDays(now, 3)) === null);
+            document.querySelector('#toast .toast-undo').click(); ok('mine: Undo gives back the mark it had', rtMarks().deadline === 1);
+            const bad = Object.assign({}, live, { [now]: { mood: 3, journal: 'Deadlines. I want to die' } }); DB.saveEntries(bad); thOpen('deadline'); sh = document.getElementById('thsheet');
+            ok('mine: with crisis words nearby it asks nothing and points to Lift', !sh.querySelector('#th-help') && !!sh.querySelector('[data-lift-open]')); thClose();
+            thOpen('#none2'); ok('mine: a #tag page asks neither', !document.querySelector('#thsheet [data-rt-fit]') && !document.querySelector('#thsheet #th-help')); thClose();
+            // two phones: both answers stay
+            const A = [{ id: 'h:1', key: 'x', d: '2026-01-01', t: 'a' }], B = [{ id: 'h:2', key: 'x', d: '2026-01-02', t: 'b' }], mg = mergeList(A, B, { 'h:1': 5 }, { 'h:2': 6 }, {}, {}, true);
+            ok('mine: answers from two phones both stay', JSON.stringify(mg).includes('h:1') && JSON.stringify(mg).includes('h:2'));
+            // statistics
+            ok('around: chance values match the textbook', Math.abs(taErfc(1.96 / Math.SQRT2) - 0.05) < 0.0005 && Math.abs(taCat(3, 4, 4, 8) - 0.4857) < 0.001 && taNum([1, 2, 3, 4, 5], [1, 2, 3, 4, 5]).p > 0.99, [taErfc(1.96 / Math.SQRT2), taCat(3, 4, 4, 8)]);
+            const tt = taNum([5, 6, 7, 8, 9], [1, 2, 3, 4, 5]); ok('around: a t of 4 on 8 days is about 0.004', Math.abs(tt.p - 0.00395) < 0.0006, tt);
+            const day = {}, ap = {}; let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+            for (let i = 0; i < 60; i++) { const d = addDays(now, -i), hit = i % 4 === 0; day[d] = { mood: 6, energy: Math.round(4 + rnd() * 4), sleepHours: 7, journal: hit ? 'deadline is close' : topics[i % 8] }; ap[d] = { t: 9000, a: { 'com.google.android.youtube': [(hit ? 7000 : 2000) + rnd() * 900, 1], 'com.whatsapp': [1500 + rnd() * 900, 1] } }; }
+            DB.saveEntries(day); localStorage.setItem('dp.apps', JSON.stringify(ap));
+            const pg2 = tagThread('deadline'), ar = thAround(pg2.days, pg2.base, thSources('deadline'));
+            ok('around: finds the app that goes with it, and only that', ar.ok && ar.found.length && ar.found.every(f => /youtube/i.test(f.l)) && ar.found[0].more, ar.found);
+            ok('around: names what showed no difference', ar.same.includes('Energy') && ar.same.some(x => /whatsapp/i.test(x)), ar.same);
+            ok('around: too few days claims nothing', thAround(pg2.days.slice(0, 3), pg2.base, thSources('deadline')).ok === false);
+            const far = thAround([addDays(now, -100), addDays(now, -101), addDays(now, -102), addDays(now, -103), addDays(now, -104)], pg2.base, thSources('deadline')); ok('around: far-away days are not compared', far.m === 0 && !far.ok, far);
+            let hits = 0; for (let r = 0; r < 60; r++) { const ds = Object.keys(day).filter(() => rnd() < 0.2), st = new Set(ds); Object.keys(ap).forEach(d => { ap[d].a = {}; for (let q = 0; q < 8; q++) ap[d].a['app.n' + q] = [2000 + rnd() * 2000, 1]; }); const so = thSources('deadline'); so.apps = ap; hits += thAround(ds, Object.keys(day).filter(d => !st.has(d)), so).found.length; }
+            ok('around: random days seldom "find" anything', hits <= 12, hits);
+          } finally { K.forEach(k => { if (sn[k] == null) localStorage.removeItem(k); else localStorage.setItem(k, sn[k]); }); const x = document.getElementById('thsheet'); if (x) x.remove(); DB.saveEntries(live); }
+        }
         if (keepE == null) localStorage.removeItem('dp.entries'); else DB.saveEntries(JSON.parse(keepE));
       }
       /* Dial, the second test design (dial.js): the switch, the geometry, and that it saves through the same Log. */

@@ -106,7 +106,7 @@
           <div class="dd-over" data-dd-over>${now != null ? `<u class="dd-now" style="left:${now.toFixed(2)}%"></u>` : ''}<u class="dd-cross" hidden></u></div></div>
         <div class="dd-read" id="dd-read" aria-live="off">${empty ? 'Nothing recorded for this day yet.' : 'Point at an hour to see what it held.'}</div></section>
       <div class="dd-cols">
-        <section class="card dd-write"><h2>Write</h2><textarea id="dd-journal" placeholder="What happened, and what will you want to remember?" aria-label="Journal">${escapeHtml(en.journal || '')}</textarea><div class="dd-wf"><span id="dd-saved"></span><button type="button" class="dd-more" data-dd-log>Open the full Log</button></div>
+        <section class="card dd-write"><h2>Write</h2><textarea id="dd-journal" placeholder="What happened, and what will you want to remember?" aria-label="Journal">${escapeHtml(en.journal || '')}</textarea><div data-rt-back="${d}">${rtBackHTML(en.journal, d)}</div><div class="dd-wf"><span id="dd-saved"></span><button type="button" class="dd-more" data-dd-log>Open the full Log</button></div>
           ${pics.length ? `<div class="dd-pics" data-mset="day">${pics.slice(0, 5).map(r => `<button class="mthumb" data-mview="${r.id}" aria-label="Photo"><img src="${mediaUrl(r)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}</section>
         <section class="card dd-went"><h2>How it went</h2>${scale('mood', 'Mood', +en.mood || 0)}${scale('energy', 'Energy', +en.energy || 0)}${habits(d, en)}${tasks(d)}</section>
         <section class="card dd-where"><h2>Where the time went</h2>${where(d)}</section>

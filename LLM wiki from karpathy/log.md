@@ -1,3 +1,9 @@
+## 2026-12-27 — Recurring thoughts: around it, Fits / Not me, What helped (built, NOT deployed)
+
+- Kishore: "yes for both": build steps 1–3 of recurring-thoughts-plan.md, and make the "Desktop app" Google sign-in ID.
+- Built and tested (3,508 unit tests, looked at in light, dark and at computer size). features.md ▸ Around it, Fits / Not me, What helped.
+- `Daylog desktop` client made in the Google Cloud project (drive-sync-plan.md).
+
 ## 2026-12-27 — Research: Elseself and repeating thoughts (nothing built)
 
 - Kishore: find out what the reel's app really does, use the real phone, research the topic, see if we can do more. New page recurring-thoughts-plan.md.
