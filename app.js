@@ -3575,7 +3575,7 @@ function renderToday() {
         <button type="button" class="jt-chip" data-jt="idea">💡 Idea</button>
       </div>
       <textarea data-txt="journal" placeholder="How was your day?" style="min-height:110px">${escapeHtml(draft.journal || '')}</textarea>
-      <div class="jr-acts"><button type="button" class="mic-btn" data-mic="[data-txt=journal]">🎤 Speak</button>${recLogBtnHTML()}</div><div data-rt-back="${logDate}">${rtBackHTML(draft.journal, logDate)}</div></div>` : '';
+      <div class="jr-acts"><button type="button" class="mic-btn" data-mic="[data-txt=journal]">🎤 Speak</button>${recLogBtnHTML()}</div><div data-rt-back="${logDate}">${rtBackHTML(draft.journal, logDate)}</div><div data-mind-line></div></div>` : '';
 
   // Each Log card is a named section; the user controls order and visibility
   // (Customize ▸ Log screen sections). Build them as a map, then emit in their order.
@@ -3622,7 +3622,7 @@ function renderToday() {
     </div>`,
     health: () => (logDate === todayStr() ? healthCardHTML() : ''),
     trips: () => tripLogCardHTML(logDate),
-    reflection: () => ((reflect || journalHtml) ? `<div class="card">
+    reflection: () => (window.Mind && logDate === todayStr() ? Mind.askHTML() : '') + ((reflect || journalHtml) ? `<div class="card">
       <h2>Reflection</h2>
       ${reflect}
       ${journalHtml}
@@ -7798,6 +7798,7 @@ function renderSearch() {
     <div id="search-results">${searchQ ? runSearch(searchQ) : '<div class="empty">Type at least 2 characters. Tip: search a <b>#tag</b> to see every day you mentioned it.</div>'}</div>`;
   const inp = document.getElementById('search-q');
   if (inp && !searchQ) setTimeout(() => inp.focus(), 50);
+  if (window.Mind) Mind.onSearch(searchQ);
 }
 /* Search matches every WORD of the query, anywhere in the field: "landlord deposit" found
    nothing in "Argued with landlord about the deposit" when the whole phrase had to match. */
@@ -7880,7 +7881,7 @@ document.addEventListener('input', (ev) => {
   searchQ = ev.target.value;
   const sx = document.getElementById('search-clear'); if (sx) sx.hidden = !searchQ;
   clearTimeout(_searchTimer);
-  _searchTimer = setTimeout(() => { const r = document.getElementById('search-results'); if (r) r.innerHTML = searchQ.trim().length >= 2 ? runSearch(searchQ) : '<div class="empty">Type at least 2 characters.</div>'; }, 220);
+  _searchTimer = setTimeout(() => { const r = document.getElementById('search-results'); if (r && window.Mind) Mind.onSearch(searchQ); if (r) r.innerHTML = searchQ.trim().length >= 2 ? runSearch(searchQ) : '<div class="empty">Type at least 2 characters.</div>'; }, 220);
 });
 document.addEventListener('click', (ev) => {
   // tag chips in Stats → search that tag
@@ -12395,7 +12396,7 @@ function renderSettings() {
     ${group('Support',
       row('id="open-invite"', 'share', 'Tell a friend', 'A card or a link · how people find Daylog') +
       (tipPlugin() ? row('id="open-tip"', 'heart', 'Support Daylog', 'An optional tip · unlocks nothing', 'set-tip') : ''))}
-    ${group('Labs', labsRowHTML() + (window.Drive ? Drive.labsRow() : ''))}
+    ${group('Labs', labsRowHTML() + (window.Drive ? Drive.labsRow() : '') + (window.Mind ? Mind.labsRow() : ''))}
     <p class="set-about">Daylog ${APP_VERSION} · Your data stays on this phone${s.syncUrl ? ' and your Google Sheet' : window.Drive && Drive.on() ? ' and in your own Google Drive' : ''} · <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>`;
   if (settingsPage === 'storage') storageMeasure();
 }
@@ -12580,7 +12581,7 @@ document.addEventListener('click', async (ev) => {
     // The photo database must really go too. A flag survives the reload so a delete that was
     // blocked or slow is finished at the next start; the time limit means the reload always comes.
     try { localStorage.setItem('dp.mediaWipe', '1'); } catch (e) {}
-    const wiped = Promise.all([mediaWipe(), recWipe(), tripWipe(), window.DriveMedia && DriveMedia.wipe ? DriveMedia.wipe() : true, window.Drive ? Drive.copyForget() : true]).then(([ok, ok2]) => { if (ok && ok2) localStorage.removeItem('dp.mediaWipe'); });
+    const wiped = Promise.all([mediaWipe(), recWipe(), tripWipe(), window.DriveMedia && DriveMedia.wipe ? DriveMedia.wipe() : true, window.Drive ? Drive.copyForget() : true, window.Mind ? Mind.forget() : true]).then(([ok, ok2]) => { if (ok && ok2) localStorage.removeItem('dp.mediaWipe'); });
     Promise.all([Promise.race([wiped, new Promise(r => setTimeout(r, 5000))]), new Promise(r => setTimeout(r, 900))])
       .then(() => location.reload());
     return;
@@ -14817,6 +14818,7 @@ const BACKUP_EXCLUDED = [
   'sampleMeta',                        // marks which rows are seeded demo data on this install
   'devapps', 'appsShare', 'appcatAt', // app time of your other devices (read again from your Drive), this device's yes to sharing its own, when a category last changed here
   'drive', 'driveTok', 'driveClient', 'labsDrive', 'driveWas', 'copies', 'sheetHas', 'linkWas',   // Google Drive sync: this device's connection and its one-hour pass (never in a file)
+  'mind',                              // Understand meaning (Labs): which model file this device has (never in a file: the numbers are rebuilt here)
   'touched', 'pausedAct', 'pausedPid', 'timelogDel', 'listAt', 'listDel', 'gymAt', 'cfgAt',
   'tlDirty',                           // days whose time summary waits for a re-sum on this install
   'sheetScript',                       // which script version this device's sync link answered with
@@ -16455,12 +16457,13 @@ document.addEventListener('focusout', ev => {
 });
 function rtHTML(ents, today) {
   const list = rtList(), marks = rtMarks(list), r = rtFind(ents, today, marks); if (!r.written) return '';
+  if (window.Mind && Mind.ready()) setTimeout(Mind.onThoughts, 0);   // fills #mind-rt below with the same thought in other words
   const hid = list.filter(x => x.fit < 0 && x.key), hidden = hid.length ? `<details class="rt-hid"><summary>${hid.length} marked Not me</summary>${hid.map(x => `<div class="rt-hid-r"><span>“${escapeHtml(x.say || x.key)}”</span><button type="button" class="btn btn-ghost btn-sm" data-rt-unhide="${escapeHtml(x.key)}">Bring back</button></div>`).join('')}</details>` : '';
   const lift = r.hard ? `<button type="button" class="rt-lift" data-lift-open>Some of what you wrote sounds heavy. You do not have to carry it alone: see who you can talk to ${icon('chevR', 14)}</button>` : '';
   const head = `<h2>💭 Recurring thoughts <span class="hint">last ${r.span} days</span></h2>`;
-  if (!r.items.length) return `<div class="card rt-card">${head}${lift}<div class="hint">${r.written < RT_WRITTEN
+  if (!r.items.length) return `<div class="card rt-card">${head}${lift}<div class="hint" id="rt-none">${r.written < RT_WRITTEN
     ? `Write in your journal on ${RT_WRITTEN} days and the words that keep coming back show up here. So far: ${r.written} of ${RT_WRITTEN}.`
-    : hid.length ? 'Nothing else has come back on 3 or more days.' : 'Nothing has come back on 3 or more days. Your entries are about different things.'}</div>${hidden}</div>`;
+    : hid.length ? 'Nothing else has come back on 3 or more days.' : 'Nothing has come back on 3 or more days. Your entries are about different things.'}</div>${window.Mind ? Mind.tally() : ''}<div id="mind-rt"></div>${hidden}</div>`;
   const first = addDays(today, -(r.span - 1)), n1 = v => (Math.round(v * 10) / 10).toFixed(1);
   const pos = d => (Math.round((new Date(d + 'T12:00:00') - new Date(first + 'T12:00:00')) / 86400000) + 0.5) / r.span * 100;
   return `<div class="card rt-card">${head}${lift}
@@ -16470,7 +16473,8 @@ function rtHTML(ents, today) {
       ${x.mood ? `<span class="hint rt-mood">Mood ${n1(x.mood.on)} on those days, ${n1(x.mood.off)} on the others</span>` : ''}
       ${help && !r.hard ? `<span class="hint rt-mood">You wrote: “${escapeHtml(help.t)}”</span>` : ''}
     </button>`; }).join('')}
-    <div class="hint rt-foot">Found on your phone in what you wrote. No AI, nothing sent. Tap one to see its days and what was around it. A pattern, not a cause.</div>${hidden}</div>`;
+    ${window.Mind ? Mind.tally() : ''}<div id="mind-rt"></div>
+    <div class="hint rt-foot">Found on your phone in what you wrote. ${window.Mind && Mind.ready() ? 'Nothing sent.' : 'No AI, nothing sent.'} Tap one to see its days and what was around it. A pattern, not a cause.</div>${hidden}</div>`;
 }
 function lensHTML() {
   const today = todayStr(), ents = DB.entries(), habits = (habitCfg() || []).filter(h => h && h.key && !h.hidden);
@@ -28519,7 +28523,7 @@ refreshStreak();
 if (localStorage.getItem('dp.tlDirty')) syncTimelog();   // days a time-log change left un-summed when the app was killed
 // A delete-everything whose photo database did not finish going is finished first.
 if (localStorage.getItem('dp.mediaWipe') === '1' && mediaSupported()) {
-  Promise.race([Promise.all([mediaWipe(), recWipe(), window.DriveMedia && DriveMedia.wipe ? DriveMedia.wipe() : true, window.Drive ? Drive.copyForget() : true]).then(([ok, ok2]) => { if (ok && ok2) localStorage.removeItem('dp.mediaWipe'); }), new Promise(r => setTimeout(r, 5000))])
+  Promise.race([Promise.all([mediaWipe(), recWipe(), window.DriveMedia && DriveMedia.wipe ? DriveMedia.wipe() : true, window.Drive ? Drive.copyForget() : true, window.Mind ? Mind.forget() : true]).then(([ok, ok2]) => { if (ok && ok2) localStorage.removeItem('dp.mediaWipe'); }), new Promise(r => setTimeout(r, 5000))])
     .then(() => { mediaLoad(); recBoot(); });
 } else { mediaLoad(); recBoot(); }   // recBoot: reattach to a recording that kept going while the app was closed
 // Returning from the standalone How-to guide (index.html?go=settings) lands on Settings, not home.
@@ -28608,6 +28612,7 @@ setTimeout(() => {
 hbInit();
 pullState((ok, why) => { if (why === 'full') toast(syncFailMsg(why), true); });   // multi-device: pull latest from your Sheet on open
 if (window.Drive) Drive.start();   // …or from Google Drive (drive.js)
+if (window.Mind) Mind.start();     // Settings ▸ Labs ▸ Understand meaning (mind.js); does nothing while it is off
 setTimeout(discMaybe, 6000);   // "Have you tried…": after the logo screen and the first look at the day
 if ('serviceWorker' in navigator) {
   // If a service worker already controls this page, auto-reload once when a new

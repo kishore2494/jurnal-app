@@ -9616,6 +9616,32 @@
     ok(`drive life: three devices add and remove things in any order, offline, late, full, leaving and coming back (${runs} runs, ${fulls} with a full storage): nothing added is lost, nothing removed comes back, all agree`, !bad.length && fulls > 1, bad);
   })();
 
+  /* ---------- Understand meaning (mind.js, Settings ▸ Labs, off). The model itself: tests/mind-flow.mjs in a browser ---------- */
+  (() => {
+    ok('mind: it loads and is off', !!window.Mind && !Mind.on() && !Mind.ready() && Mind.askHTML() === '');
+    if (!window.Mind) return;
+    const P = Mind.pieces;
+    ok('mind: an entry becomes sentences', P('Went to work. Boss shouted again! Then home\nSlept badly').join('|') === 'Went to work.|Boss shouted again! Then home|Slept badly' && P('Tired.\nSlept badly').length === 2, P('Went to work. Boss shouted again! Then home\nSlept badly'));
+    ok('mind: a sentence with crisis words is never read', !P('Long day at work. I want to die. Ate rice at home.').some(x => rtHard(x)) && P('I want to die').length === 0);
+    ok('mind: headings, links and import lines are left out, a tag is read as a word', P('Grateful for: my sister calling\nhttps://x.y/z\nActivities: gym, tea\nlong day #work_stress again').join('|') === 'my sister calling|long day #work_stress again' && Mind.plain('long day #work_stress again') === 'long day work stress again', P('Grateful for: my sister calling\nhttps://x.y/z\nActivities: gym, tea\nlong day #work_stress again'));
+    ok('mind: Tamil and Hindi sentences are cut too', P('இன்று வேலை அதிகம். தூக்கம் வரவில்லை என்று நினைக்கிறேன்.').length >= 1 && P('आज नींद नहीं आई। बॉस ने फिर डाँटा।').length === 2);
+    ok('mind: a very long sentence is cut into parts of 40 words at most', P(Array(130).fill('word').join(' ')).every(x => x.split(' ').length <= 40) && P(Array(130).fill('word').join(' ')).join(' ').split(' ').length === 130);
+    const v = (...a) => Int8Array.from(a), g = Mind.group([v(100, 0, 0), v(90, 20, 0), v(95, 5, 9), v(0, 100, 0), v(0, 0, 100), v(5, 96, 0)], .8);
+    ok('mind: the closest sentences make a group, two alone do not', g.length === 1 && g[0].c.slice().sort().join() === '0,1,2' && g[0].c.includes(g[0].mid), JSON.stringify(g));
+    ok('mind: the same sentence has the same key, another has another', Mind.key('Boss shouted') === Mind.key('boss shouted') && new Set(Array.from({ length: 4000 }, (_, i) => Mind.key('line ' + i))).size === 4000);
+    const was = localStorage.getItem('dp.thoughts'), wm = localStorage.getItem('dp.mind'), T = todayStr();
+    try {
+      rtSave([{ id: 'w:1', w: 'What if I fail <b>', d: addDays(T, -7), ask: T }, { id: 'w:2', w: 'later', d: T, ask: addDays(T, 5) }, { id: 'f:x', key: 'x', say: 'x', fit: 1 }]);
+      ok('mind: nothing is asked while it is off', Mind.askHTML() === '');
+      localStorage.setItem('dp.mind', '{"on":1}');
+      ok('mind: a worry comes back on its day, as text, one at a time', /What if I fail &lt;b&gt;/.test(Mind.askHTML()) && !/later/.test(Mind.askHTML()));
+      ok('mind: worries change nothing about Fits and What helped', rtMarks().x === 1 && rtHelps('x').length === 0 && Object.keys(rtMarks()).length === 1);
+      ok('mind: the count waits for 5 answers', Mind.tally() === '' && (rtSave(['no', 'no', 'no', 'part', 'yes'].map((o, i) => ({ id: 'w:' + i, w: 'a' + i, d: T, out: o }))), /5 worries\. 3 did not happen, 1 did partly, 1 did\./.test(Mind.tally())), Mind.tally());
+      ok('mind: on without a model changes nothing yet', Mind.on() && !Mind.ready());
+    } finally { if (was != null) localStorage.setItem('dp.thoughts', was); else localStorage.removeItem('dp.thoughts'); if (wm != null) localStorage.setItem('dp.mind', wm); else localStorage.removeItem('dp.mind'); }
+    ok('mind: which model a phone has is never in a backup', !BACKUP_KEYS.includes('mind'));
+  })();
+
   if (snapshot != null) localStorage.setItem('dp.tasks', snapshot); else localStorage.removeItem('dp.tasks');
 
   const summary = { pass, fail, results: R };
