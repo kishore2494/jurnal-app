@@ -15429,8 +15429,8 @@ function syncReminders() {
 }
 // Download an .ics so the phone calendar alarms even when the app is closed.
 // RFC5545-valid: includes DTSTAMP + DURATION (Google/Apple reject events without them).
-function exportReminderCalendar() {
-  const rs = DB.reminders().filter(r => r.enabled && r.time);
+function exportReminderCalendar(list) {
+  const rs = list || DB.reminders().filter(r => r.enabled && r.time);
   if (!rs.length) { toast('Add a reminder first', true); return; }
   const pad = n => String(n).padStart(2, '0');
   const now = new Date();
@@ -15453,6 +15453,12 @@ function exportReminderCalendar() {
       'END:VEVENT\r\n';
   });
   ics += 'END:VCALENDAR\r\n';
+  /* On an iPhone a downloaded .ics opens Apple's own "Add To Calendar" sheet, with the time, "Repeats daily" and the alert filled in
+     (seen in Apple's simulator, iOS 26). The share sheet, which saveFile would open, has no calendar in it. */
+  if (APPLE) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' })); a.download = 'daylog-reminders.ics';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return;
+  }
   saveFile('daylog-reminders.ics', ics, 'text/calendar;charset=utf-8');
 }
 
@@ -28415,7 +28421,7 @@ function renderOnboard() {
      this app cannot compute. */
   if (obStep === 1 && !obRestore) body = `
     <h1>Make it yours</h1>
-    <p class="ob-lead">${APPLE ? 'One quick choice, already set. Change it any time.' : 'Two quick choices, both already set. Change either any time.'}</p>
+    <p class="ob-lead">${APPLE ? 'Your checklist is set, a reminder is one tap away. Change both any time.' : 'Two quick choices, both already set. Change either any time.'}</p>
     <div class="ob-sec">Your daily checklist <span>tap to drop any</span></div>
     <div class="habits ob-grid">${habitCfg().map(h => `
       <div class="habit ${obHideH.has(h.key) ? '' : 'on'}" data-ob-habit="${h.key}">
@@ -28423,7 +28429,10 @@ function renderOnboard() {
       </div>`).join('')}</div>
     <p class="ob-note ob-note-tight">Add your own on the Log, or later in <b>Settings ▸ Customize</b>.</p>
     ${APPLE ? `<div class="ob-sec">A daily reminder <span>your iPhone can do it</span></div>
-    <div class="card ob-siri">Say to Siri: <b>“Remind me every day at 9 pm to open Daylog.”</b><span>An iPhone lets only App Store apps ring by themselves. You can also add it to your calendar in <b>Settings ▸ Reminders</b>.</span></div>` : `<div class="ob-sec">A daily reminder <span>one a day, at a time you pick</span></div>
+    <div class="card ob-siri">
+      <div class="field"><label for="ob-cal-time">Every day at</label><input type="time" id="ob-cal-time" value="21:00"></div>
+      <button type="button" class="btn btn-ghost" data-ob-cal>📅 Add to my calendar</button>
+      <span>An iPhone lets only App Store apps ring by themselves, so your calendar rings for Daylog. Or say to Siri: <b>“Remind me every day at 9 pm to open Daylog.”</b></span></div>` : `<div class="ob-sec">A daily reminder <span>one a day, at a time you pick</span></div>
     <div class="card ob-rem">
       <label class="ev-alarm-row" style="margin:0 0 10px"><input type="checkbox" id="ob-rem-on" checked> Remind me to log my day</label>
       <div class="field"><label for="ob-rem-time">At</label><input type="time" id="ob-rem-time" value="21:00"></div>
@@ -28437,13 +28446,17 @@ function renderOnboard() {
 document.addEventListener('click', (ev) => {
   const el = document.getElementById('onboard');
   if (!el || !el.classList.contains('on')) return;
+  if (ev.target.closest('[data-ob-cal]')) {
+    const t = (document.getElementById('ob-cal-time') || {}).value; exportReminderCalendar([{ id: 'daily', label: 'Log my day in Daylog', time: /^\d\d:\d\d$/.test(t || '') ? t : '21:00' }]); return;
+  }
   const hb = ev.target.closest('[data-ob-habit]');
   if (hb) {
     /* Re-render keeps the reminder fields as the person left them: they sit on the same step. */
     const remOn = document.getElementById('ob-rem-on'), remT = document.getElementById('ob-rem-time');
-    const keep = remOn ? { on: remOn.checked, t: remT && remT.value } : null;
+    const keep = remOn ? { on: remOn.checked, t: remT && remT.value } : null, calT = (document.getElementById('ob-cal-time') || {}).value;
     const k = hb.dataset.obHabit; obHideH.has(k) ? obHideH.delete(k) : obHideH.add(k); renderOnboard();
     if (keep) { const a = document.getElementById('ob-rem-on'), b = document.getElementById('ob-rem-time'); if (a) a.checked = keep.on; if (b && keep.t) b.value = keep.t; }
+    const c = document.getElementById('ob-cal-time'); if (c && calT) c.value = calT;
     return;
   }
   /* The add-your-own rows (habits, activities) left onboarding on 2026-11-21: the Log's checklist has

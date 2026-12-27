@@ -5881,6 +5881,7 @@ button.nv-day:active i { transform: scale(.82); }
 .ob-year .ob-lit { opacity: 1; transform-box: fill-box; transform-origin: center; animation: ob-lit .7s cubic-bezier(.3, 1.6, .5, 1) both; }
 @keyframes ob-lit { from { transform: scale(5); opacity: 0; } 55% { opacity: 1; } }
 .ob-keep { font-size: 13.5px; text-align: center; }
+@media (max-height: 600px) { .ob-icon { width: 46px; height: 46px; } .ob-mood { min-height: 74px; padding: 4px 2px; } }
 @media (prefers-reduced-motion: reduce) { .ob-year .ob-lit { animation: none; } .ob-mood i { transition: none; } }
 
 /* ---------- iPhone and iPad (html.apple, set in app.js when addhome.js says so) ---------- */
@@ -5889,7 +5890,7 @@ html.apple [data-mic] { display: none !important; }
 .ob-icon { display: block; margin: 0 auto; border-radius: 18px; }
 .ob-guide { padding: 18px 16px; }
 .ob-guide .ah-lead { color: var(--text); }
-.ob-siri { font-size: 16px; line-height: 1.5; } .ob-siri span { display: block; margin-top: 8px; font-size: 14px; color: var(--text-dim); }
+.ob-siri { font-size: 16px; line-height: 1.5; } .ob-siri > span { display: block; margin-top: 10px; font-size: 14px; color: var(--text-dim); } .ob-siri .btn { width: 100%; margin-top: 10px; }
 .copy-box .dk-guide { overflow-y: auto; min-height: 0; }
 .rec-tap { align-items: center; text-align: center; width: min(88vw, 340px); padding: 26px 20px 20px; }
 .rec-tap .rec-tap-go { display: grid; place-content: center; justify-items: center; gap: 8px; width: 168px; height: 168px; border-radius: 50%; font-size: 17px; }

@@ -482,7 +482,7 @@ from a page. So Daylog shows the exact taps for the phone in hand, with a pictur
 
 | Works in the icon | Does not work |
 |---|---|
-| all logging, Stats, patterns, tasks, plans, trackers, lock | own reminders and alarms (iPhone gives web apps no timer): the page offers a Siri sentence and a calendar entry instead |
+| all logging, Stats, patterns, tasks, plans, trackers, lock | own reminders and alarms (iPhone gives web apps no timer). Instead **Add to my calendar** (first setup and Settings ▸ Reminders): a downloaded `.ics` opens Apple's "Add To Calendar" sheet with the time, "Repeats daily" and the alert filled in (seen in the simulator, iOS 26). Or a sentence for Siri |
 | photos, voice notes, recordings (kept in the app), backup by the share sheet | app time, screen time, Health data, widget: Apple gives none of it to a web app |
 | offline, badge on the icon | GPS trips with the screen off, vibration |
 | Understand meaning (the small AI) | live voice typing is not dependable, so its button is hidden (`html.apple [data-mic]`) |
