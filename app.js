@@ -3116,7 +3116,8 @@ function yearPixelsHTML(year) {
     <div class="yp-grid">${rows}</div>
     <div class="yp-legend"><span class="hint">low</span>
       ${MOOD_SCALE.map(c => `<i style="background:${c}"></i>`).join('')}
-      <span class="hint">high</span></div>
+      <span class="hint">high</span>
+      <button type="button" class="btn btn-ghost btn-sm yp-share" data-share-card="pixels" data-share-arg="${y}">${icon('share', 15)} Share</button></div>
   </div>`;
 }
 document.addEventListener('click', (ev) => {
@@ -4165,6 +4166,7 @@ function showMilestone(n) {
       <div class="ms-title">day streak!</div>
       <div class="ms-msg">${msg}</div>
       <button class="btn btn-primary" id="ms-close">Keep going →</button>
+      <button class="btn btn-ghost btn-sm" data-share-card="streak" style="margin-top:8px">Make a share card</button>
     </div>`;
   m.classList.add('on');
   buzzPattern([80, 60, 80, 60, 160]);
@@ -18585,7 +18587,7 @@ function filmDraw(x, F, t) {
   x.save(); x.globalAlpha = Math.max(0, fade);
   try { FILM_SCENE[sc.k](x, F, lt, lt / sc.dur); } catch (e) {}
   x.restore();
-  x.globalAlpha = 0.55;
+  x.globalAlpha = last ? 0.55 * (1 - filmClamp((lt - 1.5) / 0.7)) : 0.55;
   filmText(x, 'Daylog', 540, 1850, { size: 34, weight: 700, font: col.display, color: filmC(col.text) });
   x.globalAlpha = 1;
 }
@@ -18685,6 +18687,11 @@ const FILM_SCENE = {
     lines.forEach((ln, k) => filmText(x, ln, 540, 860 + k * 124 + (1 - e) * 50, { size: 104, weight: 800, font: col.display, color: filmC(col.text) }));
     x.globalAlpha = base * filmEase((lt - 0.9) / 0.9);
     filmText(x, 'Keep writing it down.', 540, 880 + lines.length * 124 + 40, { size: 46, weight: 500, font: col.body, color: filmC(col.dim) });
+    // a stranger who is sent this film must be able to tell what made it (28 Dec 2026)
+    x.globalAlpha = base * filmEase((lt - 1.5) / 0.7);
+    if (F.logo) { x.save(); filmRR(x, 484, 1408, 112, 112, 26); x.clip(); x.drawImage(F.logo, 484, 1408, 112, 112); x.restore(); }
+    filmText(x, 'Made with Daylog', 540, 1590, { size: 48, weight: 700, font: col.display, color: filmC(col.text) });
+    filmText(x, 'A private diary · free on Google Play', 540, 1650, { size: 36, weight: 500, font: col.body, color: filmC(col.dim) });
   },
 };
 
@@ -18757,13 +18764,14 @@ async function filmOpen(ym) {
       <button type="button" class="film-x" data-film-close aria-label="Close">✕</button></div>
     <div class="film-foot"></div>`;
   document.body.appendChild(el);
-  const F = _film = { ym, fd, scenes, col, el, cv: el.querySelector('canvas'), img: null, t: 0, total: 0, playing: false, held: false, last: performance.now(), raf: 0, rec: null, video: null };
+  const F = _film = { ym, fd, scenes, col, el, cv: el.querySelector('canvas'), img: null, logo: null, t: 0, total: 0, playing: false, held: false, last: performance.now(), raf: 0, rec: null, video: null };
   F.total = filmTotal(F);
   try { safeSet('dp.filmSeen', ym); } catch (e) {}
   filmFootRender(); filmSize(); filmFrame();
   requestAnimationFrame(() => el.classList.add('on'));
   const waits = [];
   try { if (document.fonts && document.fonts.load) [`800 100px ${col.display}`, `600 50px ${col.display}`, `500 40px ${col.body}`, `italic 400 40px ${col.body}`, `700 40px ${col.body}`].forEach(f => waits.push(document.fonts.load(f).catch(() => {}))); } catch (e) {}
+  waits.push(new Promise(res => { const im = new Image(); im.onload = () => { F.logo = im; res(); }; im.onerror = () => res(); im.src = 'icons/icon-192.png'; }));
   if (fd.photo) waits.push(new Promise(res => { const im = new Image(); im.onload = () => { F.img = im; res(); }; im.onerror = () => res(); im.src = mediaUrl(fd.photo, 'f'); }));
   await Promise.race([Promise.all(waits), new Promise(r => setTimeout(r, 2500))]);
   if (_film !== F) return;
@@ -21404,7 +21412,7 @@ function mrRender() {
       <button type="button" class="btn btn-primary btn-sm" data-mr-step="1" ${mrPage === cards.length - 1 ? 'disabled' : ''}>Next →</button>
     </div>
     <div class="ss-acts">${filmMonthOk(mrYM) ? `<button type="button" class="btn btn-primary" data-film-open="${mrYM}">${icon('playFill', 15)} Watch ${MR_MON[+mrYM.slice(5, 7) - 1]} as a film</button>` : ''}
-      <button type="button" class="btn btn-ghost" data-share-card="pixels">🖼️ Make a share card</button></div>
+      <button type="button" class="btn btn-ghost" data-share-card="pixels" data-share-arg="${mrYM.slice(0, 4)}">🖼️ Make a share card</button></div>
     <div class="hint ss-note">Worked out from your log every time you open it. Nothing is stored, and nothing expires.</div>
   </div>`;
 }
@@ -22891,48 +22899,57 @@ function drawStreak(g, H) {
   cardFooter(g, H);
 }
 
-function drawPixels(g, H) {
-  const yr = new Date().getFullYear();
-  cardChrome(g, H, String(yr));
-  const e = DB.entries();
+/* One square a day. The colours are the app's own (moodColor), so the picture a friend gets is the one on
+   your Stats page. A tall card has room for twelve small calendars, the way people draw it on paper; the
+   shorter post keeps the grid of the app: one row a month, 31 days across. */
+function drawPixels(g, H, arg) {
+  const now = new Date().getFullYear(), yr = /^\d{4}$/.test(String(arg)) ? +arg : now;   // the year on the card it was opened from
+  const e = DB.entries(), tall = H - CARD_BODY >= 500;
   const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  g.textAlign = 'center'; g.fillStyle = CARD_INK; g.font = cardFont(66, 800);
-  const sh = bodyTop(H);
-  g.fillText('Year in pixels', CARD_W / 2, sh + CARD_BODY * 0.185);
-
-  // 31 columns (days) x 12 rows (months) — the same shape the app itself draws, so the
-  // card reads as Daylog and not a generic heatmap. The 53-week GitHub grid this replaced
-  // was 1532px wide and ran straight off both edges of a 1080px card.
-  const pad = 88, lab = 74, gap = 4;
-  const cell = Math.floor((CARD_W - pad * 2 - lab - gap * 30) / 31);
-  const gx = pad + lab, rowH = cell + gap + 3;
-  const gy = sh + CARD_BODY * 0.235;
   let logged = 0, sum = 0, moodDays = 0;
+  const day = (mon, d, x, y, s) => {
+    const ds = yr + '-' + String(mon + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+    const en = cardDayOk(e[ds]) ? e[ds] : null, m = en && en.mood != null && en.mood !== '' ? +en.mood : null;
+    if (en) logged++;
+    if (m != null) { sum += m; moodDays++; }
+    g.fillStyle = en ? (m != null ? moodColor(m) : CARD_NOMOOD) : '#1d2436';
+    roundRect(g, x, y, s, s, Math.max(5, s * 0.2)); g.fill();
+  };
+  const days = mon => new Date(yr, mon + 1, 0).getDate();
+  const words = () => logged.toLocaleString() + (logged === 1 ? ' day' : ' days') + ' logged' + (moodDays ? ' · average mood ' + (sum / moodDays).toFixed(1) : '');
+  const legend = y => {   // low … high, so that a stranger can read it
+    const w = 46, x0 = CARD_W / 2 - (MOOD_SCALE.length * (w + 6) - 6) / 2;
+    MOOD_SCALE.forEach((c, i) => { g.fillStyle = c; roundRect(g, x0 + i * (w + 6), y, w, 18, 6); g.fill(); });
+    g.fillStyle = CARD_DIM; g.font = cardFont(28, 600); g.textAlign = 'right'; g.fillText('low', x0 - 16, y + 18); g.textAlign = 'left'; g.fillText('high', x0 + MOOD_SCALE.length * (w + 6) + 10, y + 18);
+  };
+  cardChrome(g, H, String(yr));
+  g.textAlign = 'center'; g.fillStyle = CARD_INK;
+  if (tall) {
+    g.font = cardFont(84, 800); g.fillText('My ' + yr + ' in pixels', CARD_W / 2, 262);
+    g.fillStyle = CARD_DIM; g.font = cardFont(38, 500); g.fillText('one square a day, coloured by mood', CARD_W / 2, 326);
+    const s = 34, gap = 5, mw = 7 * s + 6 * gap, gx = (CARD_W - 168 - 3 * mw) / 2, y0 = 440, mh = 290;
+    for (let mon = 0; mon < 12; mon++) {
+      const x = 84 + (mon % 3) * (mw + gx), y = y0 + Math.floor(mon / 3) * mh, lead = (new Date(yr, mon, 1).getDay() - weekFirst() + 7) % 7;
+      g.textAlign = 'left'; g.fillStyle = CARD_INK; g.font = cardFont(30, 700); g.fillText(MON[mon], x, y - 16);
+      for (let d = 1; d <= days(mon); d++) { const p = lead + d - 1; day(mon, d, x + (p % 7) * (s + gap), y + Math.floor(p / 7) * (s + gap), s); }
+    }
+    g.textAlign = 'center'; g.fillStyle = CARD_INK; g.font = cardFont(40, 700); g.fillText(words(), CARD_W / 2, 1594);
+    cardFooter(g, H); return;
+  }
+  const sh = bodyTop(H), pad = 88, lab = 74, gap = 4;
+  g.font = cardFont(66, 800); g.fillText('My ' + yr + ' in pixels', CARD_W / 2, sh + CARD_BODY * 0.185);
+  // 31 columns (days) x 12 rows (months): the 53-week GitHub grid this replaced ran off both edges of a 1080px card.
+  const cell = Math.floor((CARD_W - pad * 2 - lab - gap * 30) / 31), gx = pad + lab, rowH = cell + gap + 3, gy = sh + CARD_BODY * 0.235;
   for (let mon = 0; mon < 12; mon++) {
     const ry = gy + mon * rowH;
-    g.textAlign = 'right'; g.fillStyle = CARD_DIM; g.font = cardFont(24, 600);
-    g.fillText(MON[mon], gx - 16, ry + cell - 3);
-    for (let day = 1; day <= 31; day++) {
-      if (new Date(yr, mon, day).getMonth() !== mon) continue;
-      const ds = yr + '-' + String(mon + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
-      const en = cardDayOk(e[ds]) ? e[ds] : null;
-      const m = en && en.mood != null && en.mood !== '' ? +en.mood : null;
-      if (en) logged++;
-      if (m != null) { sum += m; moodDays++; }
-      g.fillStyle = en ? (m != null ? moodColour(m) : CARD_NOMOOD) : '#1a2133';
-      roundRect(g, gx + (day - 1) * (cell + gap), ry, cell, cell, 5); g.fill();
-    }
+    g.textAlign = 'right'; g.fillStyle = CARD_DIM; g.font = cardFont(24, 600); g.fillText(MON[mon], gx - 16, ry + cell - 3);
+    for (let d = 1; d <= days(mon); d++) day(mon, d, gx + (d - 1) * (cell + gap), ry, cell);
   }
-  let y = gy + 12 * rowH + 56;
-  g.fillStyle = CARD_DIM; g.font = cardFont(30, 500); g.textAlign = 'center';
-  g.fillText('one square per day · colour is mood', CARD_W / 2, y);
-  y = cardHero(g, y + 178, logged, logged === 1 ? 'day logged this year' : 'days logged this year', CARD_ACCENT);
-  // Divide by the days that HAVE a mood, not by every logged day — mixing the two
-  // understated the average for anyone who logs habits without rating their mood.
-  if (moodDays) {
-    g.fillStyle = CARD_INK; g.font = cardFont(40, 700); g.textAlign = 'center';
-    g.fillText('average mood ' + (sum / moodDays).toFixed(1) + ' / 10', CARD_W / 2, y + 40);
-  }
+  let y = gy + 12 * rowH + 42;
+  legend(y);
+  // Divided by the days that HAVE a mood, not by every logged day: mixing the two understated the average.
+  y = cardHero(g, y + 266, logged, (logged === 1 ? 'day logged ' : 'days logged ') + (yr === now ? 'this year' : 'in ' + yr), CARD_ACCENT);
+  if (moodDays) { g.fillStyle = CARD_INK; g.font = cardFont(40, 700); g.textAlign = 'center'; g.fillText('average mood ' + (sum / moodDays).toFixed(1) + ' / 10', CARD_W / 2, y + 40); }
   cardFooter(g, H);
 }
 
@@ -23096,7 +23113,7 @@ async function buildCardBlob(kind, ratio, arg) {
   const pset = kind === 'photos' ? await cardPhotoSet() : null;
   _cardQR = kind === 'invite' ? null : q;      // the invite draws its own, bigger one
   try {
-    ({ streak: drawStreak, pixels: drawPixels, year: (gg, hh) => drawYear(gg, hh, arg), habit: drawHabit, insight: drawInsight,
+    ({ streak: drawStreak, pixels: (gg, hh) => drawPixels(gg, hh, arg), year: (gg, hh) => drawYear(gg, hh, arg), habit: drawHabit, insight: drawInsight,
        award: (gg, hh) => drawAward(gg, hh, arg), invite: (gg, hh) => drawInvite(gg, hh, q),
        photos: (gg, hh) => drawPhotos(gg, hh, pset) }[kind] || drawStreak)(g, H);
   } finally { _cardQR = null; }
@@ -23290,7 +23307,10 @@ document.addEventListener('click', async (ev) => {
   }
 
   const sh = t.closest('[data-share-card]');
-  if (sh) { shareSheetOpen(sh.dataset.shareCard || 'streak'); buzz(10); return; }
+  if (sh) {
+    const ms = document.getElementById('milestone'); if (ms) ms.classList.remove('on');   // shared from the streak pop-up
+    shareSheetOpen(sh.dataset.shareCard || 'streak', sh.dataset.shareArg); buzz(10); return;
+  }
 
   if (t.id === 'ss-close' || t.id === 'sharesheet') { shareSheetClose(); return; }
   if (t.id === 'ss-wa') {

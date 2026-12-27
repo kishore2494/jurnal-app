@@ -1336,6 +1336,7 @@ svg.chart, .chart-bar, #graph-svg { max-width: 100%; display: block; }
 .yp-legend { display: flex; align-items: center; gap: 3px; margin-top: 10px; }
 .yp-legend i { display: block; width: 13px; height: 8px; border-radius: 2px; }
 .yp-legend .hint { font-size: 10px; }
+.yp-legend .yp-share { margin-left: auto; min-height: 36px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; width: auto; }
 
 /* ---- Customize > Log screen sections rows ---- */
 .cfg-secTxt { flex: 1; min-width: 0; }
