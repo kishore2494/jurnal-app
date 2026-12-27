@@ -30,7 +30,7 @@
     wk.onmessage = e => { const d = e.data, x = wait.get(d.k); wait.delete(d.k); if (!wait.size) w.t = setTimeout(() => w.end(), 60000); if (x) d.err ? x[1](new Error(d.err)) : x[0](d); };
     wk.onerror = e => { if (e.preventDefault) e.preventDefault(); w.end(); };
     w.up = w.ask({ load: { cache: CACHE, parts: m.parts } }).then(d => { w.head = d.head; return w; });
-    w.up.catch(e => { if (W[m.id] === w) w.end(); if (e.message === 'missing') lost(m.id); });
+    w.up.catch(e => { if (W[m.id] === w) w.end(); if (/^(missing|not a model file)$/.test(e.message)) lost(m.id); });
     return w;
   }
   const up = m => worker(m).up, cur = () => { const s = S(); return { id: s.id, parts: s.parts || [] }; };
@@ -131,9 +131,9 @@
   async function drop(id, parts) { if (W[id]) W[id].end(); delete mem[id]; const keep = new Set([...(S().parts || []), ...((S().next || {}).parts || [])]); const c = await caches.open(CACHE); for (const u of parts || []) if (!keep.has(u)) await c.delete(u); await tx('readwrite', s => s.delete(range(id))); }
   // The browser cleared the file (Safari does after some weeks, any browser when the phone is full): fetch it again, but at most
   // once a day on its own. The numbers of your sentences may still be there, they are kept under the model's id.
-  function lost(id) {
-    const s = S(); if (s.next && s.next.id === id) return put({ next: null }); if (s.id !== id) return;
-    const again = Date.now() - (s.lost || 0) < DAY; put({ id: null, parts: null, next: null, lost: Date.now(), wait: again ? 1 : null }); renderSettingsIfShown(); if (!again) setTimeout(() => check(), 1000);
+  async function lost(id) {
+    const s = S(), parts = s.parts || []; if (s.next && s.next.id === id) return put({ next: null }); if (s.id !== id) return;
+    const again = Date.now() - (s.lost || 0) < DAY; put({ id: null, parts: null, next: null, lost: Date.now(), wait: again ? 1 : null }); renderSettingsIfShown(); try { const c = await caches.open(CACHE); for (const u of parts) await c.delete(u); } catch (e) {} if (!again) setTimeout(() => check(), 1000);
   }
   async function forget() { note = ''; Object.values(W).forEach(w => w.end()); Object.keys(mem).forEach(k => delete mem[k]); try { (await db()).close(); } catch (e) {} dbP = null; try { indexedDB.deleteDatabase(DBN); } catch (e) {} try { await caches.delete(CACHE); } catch (e) {} }
   /* ---------- 1. search by meaning ---------- */
