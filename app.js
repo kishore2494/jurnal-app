@@ -3575,7 +3575,7 @@ function renderToday() {
         <button type="button" class="jt-chip" data-jt="idea">💡 Idea</button>
       </div>
       <textarea data-txt="journal" placeholder="How was your day?" style="min-height:110px">${escapeHtml(draft.journal || '')}</textarea>
-      <div class="jr-acts"><button type="button" class="mic-btn" data-mic="[data-txt=journal]">🎤 Speak</button>${recLogBtnHTML()}</div><div data-rt-back="${logDate}">${rtBackHTML(draft.journal, logDate)}</div><div data-mind-line></div></div>` : '';
+      <div class="jr-acts"><button type="button" class="mic-btn" data-mic="[data-txt=journal]">🎤 Speak</button>${recLogBtnHTML()}</div><div data-rt-back="${logDate}">${rtBackHTML(draft.journal, logDate)}</div><div data-mind-line>${window.Mind ? Mind.line(draft.journal || '') : ''}</div></div>` : '';
 
   // Each Log card is a named section; the user controls order and visibility
   // (Customize ▸ Log screen sections). Build them as a map, then emit in their order.

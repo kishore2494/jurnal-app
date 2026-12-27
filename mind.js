@@ -237,14 +237,18 @@
   const hush = () => S().hush === todayStr();
   async function onWrite(t, day) {   // when you leave the journal box, never while you type
     const box = t.parentElement && t.parentElement.querySelector('[data-mind-line]'); if (!box || !ready() || hush()) return; const text = t.value; if (box._t === text) return; box._t = text;
-    try { const o = await offers(text, day); if (box._t !== text || !box.isConnected) return; const c = [];
+    try { const o = await offers(text, day); if (box._t !== text) return; const c = [];
+      // the page may have been drawn again while the model was reading: the line goes to the box that holds the same words now
+      const to = box.isConnected ? box : [...document.querySelectorAll('[data-mind-line]')].find(b => { const x = b.parentElement.querySelector('textarea'); return x && x.value === text; }); if (!to) return; to._t = text;
       o.forEach(x => { if (x.k === 'feel') c.push(`<div class="mind-row"><span class="hint">Does one of these fit?</span>${x.s.map(w => `<button type="button" class="mind-chip" data-mind-tag="#${E(w)}">${E(w)}</button>`).join('')}</div>`);
         if (x.k === 'tag') c.push(`<div class="mind-row"><span class="hint">Your tag?</span><button type="button" class="mind-chip" data-mind-tag="${E(x.s)}">${E(x.s)}</button></div>`);
         if (x.k === 'todo') c.push(`<div class="mind-row"><span class="hint">“${E(short(x.s, 60))}”</span><button type="button" class="mind-chip" data-mind-task="${E(x.s)}">Make it a task</button></div>`);
         if (x.k === 'good') c.push(`<div class="mind-row"><button type="button" class="rt-back" data-th-day="${x.d}"><span>A good day of yours, ${E(prettyDate(x.d))}:</span><b>${E(short(x.s, 140))}</b></button></div>`);
         if (x.k === 'worry') c.push(`<div class="mind-row"><span class="hint">“${E(short(x.s, 60))}”</span><button type="button" class="mind-chip" data-mind-later="${E(x.s)}" data-d="${day}">Ask me in a week if it happened</button></div>`); });
-      box.innerHTML = c.length ? c.join('') + `<button type="button" class="mind-x" data-mind-hush>Not today</button>` : ''; } catch (e) {}
+      to.innerHTML = c.length ? c.join('') + `<button type="button" class="mind-x" data-mind-hush>Not today</button>` : ''; last = { text, html: to.innerHTML }; } catch (e) {}
   }
+  let last = null;   // the line on the screen, so a redraw does not take it away
+  function line(text) { return ready() && last && last.text === text && !hush() ? last.html : ''; }
 
   /* ---------- 5. Did it happen? The answers are words in dp.thoughts: { id: 'w:…', w, d, ask, out } ---------- */
   const worries = () => rtList().filter(x => typeof x.w === 'string' && x.w && x.d);
@@ -263,10 +267,10 @@
     const t = ev.target.closest && ev.target.closest('#set-mind,[data-mind-fit],[data-mind-tag],[data-mind-task],[data-mind-later],[data-mind-hush],[data-mind-out]'); if (!t) return; const d = t.dataset;
     if (t.id === 'set-mind') { buzz(12); set(!on()); return; }
     if (d.mindFit) { const id = 'm:' + key(d.t); rtSave(rtList().filter(x => x.id !== id).concat([{ id, say: d.t.slice(0, 200), fit: +d.mindFit }])); toast(+d.mindFit > 0 ? 'Kept as one of yours' : 'Hidden'); onThoughts(); return; }
-    const line = t.closest('[data-mind-line]'), gone = () => { const r = t.closest('.mind-row'); if (r) r.remove(); if (line && !line.querySelector('.mind-row')) line.innerHTML = ''; };
-    if (d.mindTag) { const box = line.parentElement.querySelector('textarea'); box.value = box.value.replace(/\s*$/, '') + ' ' + d.mindTag; line._t = box.value; box.dispatchEvent(new Event('input', { bubbles: true })); box.dispatchEvent(new Event('change', { bubbles: true })); gone(); return; }
-    if (d.mindTask) { const l = DB.tasks(); l.unshift({ id: 't' + Date.now(), text: d.mindTask, done: false, created: todayStr(), color: '' }); DB.saveTasks(l); toast('Added to your tasks'); gone(); return; }
-    if (d.mindLater) { rtSave(rtList().concat([{ id: 'w:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), w: d.mindLater.slice(0, 300), d: d.d, ask: addDays(todayStr(), 7) }])); toast('Daylog asks you on ' + prettyDate(addDays(todayStr(), 7))); gone(); return; }
+    const line = t.closest('[data-mind-line]'), gone = () => { const r = t.closest('.mind-row'); if (r) r.remove(); if (line && !line.querySelector('.mind-row')) line.innerHTML = ''; if (line && last) last.html = line.innerHTML; };
+    if (d.mindTag) { const box = line.parentElement.querySelector('textarea'); box.value = box.value.replace(/\s*$/, '') + ' ' + d.mindTag; gone(); line._t = box.value; if (last) last.text = box.value; box.dispatchEvent(new Event('input', { bubbles: true })); box.dispatchEvent(new Event('change', { bubbles: true })); return; }
+    if (d.mindTask) { gone(); const l = DB.tasks(); l.unshift({ id: 't' + Date.now(), text: d.mindTask, done: false, created: todayStr(), color: '' }); DB.saveTasks(l); toast('Added to your tasks'); return; }
+    if (d.mindLater) { gone(); rtSave(rtList().concat([{ id: 'w:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), w: d.mindLater.slice(0, 300), d: d.d, ask: addDays(todayStr(), 7) }])); toast('Daylog asks you on ' + prettyDate(addDays(todayStr(), 7))); return; }
     if ('mindHush' in d) { put({ hush: todayStr() }); if (line) line.innerHTML = ''; return; }
     if (d.mindOut) { rtSave(rtList().map(x => x.id !== d.id ? x : d.mindOut === 'wait' ? Object.assign({}, x, { ask: addDays(todayStr(), 7) }) : Object.assign({}, x, { out: d.mindOut, outD: todayStr() }))); const c = t.closest('.mind-ask'); if (c) c.outerHTML = askHTML(); toast(d.mindOut === 'wait' ? 'Asks again in a week' : 'Kept'); }
   });
@@ -276,5 +280,5 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden && on()) { check(); read(); } });
   let rT = 0; function changed() { if (!ready()) return; clearTimeout(rT); rT = setTimeout(read, 4000); }
   function start() { if (!on()) return; setTimeout(() => { check(); read(); }, 6000); }
-  window.Mind = { on, ready, can, labsRow, set, start, forget, check, read, changed, onSearch, onThoughts, askHTML, tally, search, thoughts, back, offers, areas, group, pieces, plain, mine, near, key, numbers: t => numbers(cur(), t), kept: () => kept(S().id), head, state: () => ({ note, s: S(), busy, reading: !!reading }), end: () => Object.values(W).forEach(w => w.end()) };
+  window.Mind = { on, ready, can, labsRow, line, set, start, forget, check, read, changed, onSearch, onThoughts, askHTML, tally, search, thoughts, back, offers, areas, group, pieces, plain, mine, near, key, numbers: t => numbers(cur(), t), kept: () => kept(S().id), head, state: () => ({ note, s: S(), busy, reading: !!reading }), end: () => Object.values(W).forEach(w => w.end()) };
 })();
