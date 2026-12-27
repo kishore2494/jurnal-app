@@ -70,8 +70,9 @@ to "Ads and referrals".
     has something real for it (night shifts in sleep-tracker, terms in weekly-review, client hours in
     tasks-and-plans).
   - 8 comparison pages (`daily-pulse-vs-*.html`, file names kept for their URLs). Daylio's was
-    checked against Daylio's own pages on 2026-12-28 and names its sources. The other seven still
-    say "Varies" in the "Your data" row: check the facts or remove the row.
+    checked against Daylio's own pages on 2026-12-28 and names its sources. The other seven got
+    facts in their "Your data" row the same day (Loop's privacy page and FAQ, the App Store page of Streaks); Fabulous has no
+    such row, because its policy could not be found.
   - `use-cases.html` is the short list of all of these.
   - **Free tools (2026-12-28), useful without the app:** `year-in-pixels.html` (colour a year, keep it in the browser, save a picture),
     `daylio-csv-viewer.html` (a Daylio export as charts, read in the browser, nothing is uploaded), `move-from-daylio.html` (how to
