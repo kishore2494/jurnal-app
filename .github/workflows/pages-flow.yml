@@ -19,9 +19,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm i --no-save playwright@1.66.1 && npx playwright install --with-deps ${{ matrix.engine }}
-      - run: node tests/iphone-flow.mjs ${{ matrix.engine }}
-      - run: node tests/first-minute.mjs ${{ matrix.engine }}
-      - run: node tests/share-flow.mjs ${{ matrix.engine }}
-      - run: node tests/screenmood-flow.mjs ${{ matrix.engine }}
-      - run: node tests/pixels-flow.mjs ${{ matrix.engine }}
-      - run: node tests/daylio-flow.mjs ${{ matrix.engine }}
+      - { if: '!cancelled()', run: 'node tests/iphone-flow.mjs ${{ matrix.engine }}' }
+      - { if: '!cancelled()', run: 'node tests/first-minute.mjs ${{ matrix.engine }}' }
+      - { if: '!cancelled()', run: 'node tests/share-flow.mjs ${{ matrix.engine }}' }
+      - { if: '!cancelled()', run: 'node tests/screenmood-flow.mjs ${{ matrix.engine }}' }
+      - { if: '!cancelled()', run: 'node tests/pixels-flow.mjs ${{ matrix.engine }}' }
+      - { if: '!cancelled()', run: 'node tests/daylio-flow.mjs ${{ matrix.engine }}' }
