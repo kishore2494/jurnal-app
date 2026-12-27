@@ -30,7 +30,7 @@
     wk.onmessage = e => { const d = e.data, x = wait.get(d.k); wait.delete(d.k); if (!wait.size) w.t = setTimeout(() => w.end(), 60000); if (x) d.err ? x[1](new Error(d.err)) : x[0](d); };
     wk.onerror = e => { if (e.preventDefault) e.preventDefault(); w.end(); };
     w.up = w.ask({ load: { cache: CACHE, parts: m.parts } }).then(d => { w.head = d.head; return w; });
-    w.up.catch(() => { if (W[m.id] === w) w.end(); });
+    w.up.catch(e => { if (W[m.id] === w) w.end(); if (e.message === 'missing') lost(m.id); });
     return w;
   }
   const up = m => worker(m).up, cur = () => { const s = S(); return { id: s.id, parts: s.parts || [] }; };
@@ -101,7 +101,7 @@
   const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
   let busy = false;
   async function check(tapped) {
-    const s = S(); if (!s.on || busy || !navigator.onLine) return; if (!tapped && s.id && Date.now() - (s.seen || 0) < DAY) return;
+    const s = S(); if (!s.on || busy || !navigator.onLine) return; if (!tapped && (s.id || s.wait) && Date.now() - (s.seen || 0) < DAY) return;
     busy = true;
     try {
       const r = await fetch(BASE + 'models.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('list ' + r.status);
@@ -125,10 +125,16 @@
     try { const t = (w.test || []).flat(), v = t.length ? await numbers(m, t) : []; fine = true; for (let i = 0; i < v.length; i += 3) if (near(v[i], v[i + 1]) <= near(v[i], v[i + 2])) fine = false; } catch (e) { fine = false; }
     if (!fine) { put({ bad: w.id }); await drop(m.id, urls); say(S().id ? '' : 'It does not run on this phone. Nothing else changes.'); return; }
     if (S().id) { put({ next: m }); read(); return; }
-    put({ id: m.id, parts: urls, bad: null }); say(''); renderSettingsIfShown(); read();
+    put({ id: m.id, parts: urls, bad: null, wait: null }); say(''); renderSettingsIfShown(); read();
   }
   async function swap(m) { const s = S(), old = { id: s.id, parts: s.parts || [] }; put({ id: m.id, parts: m.parts, next: null }); if (old.id && old.id !== m.id) await drop(old.id, old.parts); }
   async function drop(id, parts) { if (W[id]) W[id].end(); delete mem[id]; const keep = new Set([...(S().parts || []), ...((S().next || {}).parts || [])]); const c = await caches.open(CACHE); for (const u of parts || []) if (!keep.has(u)) await c.delete(u); await tx('readwrite', s => s.delete(range(id))); }
+  // The browser cleared the file (Safari does after some weeks, any browser when the phone is full): fetch it again, but at most
+  // once a day on its own. The numbers of your sentences may still be there, they are kept under the model's id.
+  function lost(id) {
+    const s = S(); if (s.next && s.next.id === id) return put({ next: null }); if (s.id !== id) return;
+    const again = Date.now() - (s.lost || 0) < DAY; put({ id: null, parts: null, next: null, lost: Date.now(), wait: again ? 1 : null }); renderSettingsIfShown(); if (!again) setTimeout(() => check(), 1000);
+  }
   async function forget() { note = ''; Object.values(W).forEach(w => w.end()); Object.keys(mem).forEach(k => delete mem[k]); try { (await db()).close(); } catch (e) {} dbP = null; try { indexedDB.deleteDatabase(DBN); } catch (e) {} try { await caches.delete(CACHE); } catch (e) {} }
   /* ---------- 1. search by meaning ---------- */
   const cut = (h, k, d) => h.cut && h.cut[k] != null ? h.cut[k] : d;
