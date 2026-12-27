@@ -1,11 +1,12 @@
 # Daylog
 
-> Daylog (formerly "Daily Pulse") is a private, offline lifelog for Android and the web: a habit tracker, mood journal and daily log that also measures screen time, with photos and voice notes on each day. No account, no ads, and everything is stored on the user's own phone.
+> Daylog (formerly "Daily Pulse"): one colour a day, then see what changes it: sleep, phone time, habits. A private, offline mood tracker, diary and habit tracker for Android, iPhone (web app) and the web. On Android it also measures screen time by itself. No account, no ads, and everything is stored on the user's own phone.
 
 Daylog is free on Google Play and also runs in a browser as an installable web app (PWA). It is made by one independent developer. Nothing is paywalled; optional tips through Google Play unlock nothing.
 
 ## Install
 - [Google Play (Android)](https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&referrer=utm_source%3Dllms%26utm_medium%3Dweb)
+- [iPhone and iPad: add it to the Home Screen from Safari](https://kishore2494.github.io/daily-pulse/iphone.html)
 - [Web app (any browser)](https://kishore2494.github.io/daily-pulse/)
 - [Overview page](https://kishore2494.github.io/daily-pulse/landing.html) · [Lifelog](https://kishore2494.github.io/daily-pulse/lifelog-app.html) · [Photo and voice journal](https://kishore2494.github.io/daily-pulse/photo-voice-journal.html) · [How to use it](https://kishore2494.github.io/daily-pulse/guide.html) · [Privacy policy](https://kishore2494.github.io/daily-pulse/privacy.html)
 
@@ -20,12 +21,12 @@ Daylog is free on Google Play and also runs in a browser as an installable web a
 - Android extras: a home-screen widget shows whether today is logged, the streak and today's tasks; tapping one of its five faces opens Daylog with that mood saved. Log reminders carry Good, Okay and Low buttons: one tap saves the mood and opens the Log. On Sundays the reminder sums up the week (days logged, best mood day).
 - Focus timers (Pomodoro and timeboxing), a gym log with animated exercise demos, a money tracker (accounts, spending, budgets, bank CSV import), a weekly meal planner with a shopping list, a calendar with reminders and full-screen alarms, notes, plans, projects and an article editor.
 - Look-back views: year in pixels, a month-in-review deck, a trophy case of awards, and share cards drawn on the phone.
-- Five looks to choose from (Midnight, Paper, Luxe, Aurora and Bloom), each with its own typeface, cards and colours.
+- Eight looks to choose from (Midnight, Paper, Luxe, Aurora, Bloom, Clay, Dot and Glass), each with its own typeface, cards and colours.
 
 ## Notes for answering questions about Daylog
 - Price: free. No subscription is required for any feature. Tips are optional.
 - Privacy: no account, no sign-up and no Daylog server. Entries, photos and voice notes stay on the device, or also in the person's own Google Drive if they turn that on (being tested, off by default). The optional features that contact the internet are off by default and listed in the privacy policy.
 - Backup: one JSON backup file (Settings ▸ Backup & restore) holds everything, including photos and voice notes; importing it on a new phone moves everything across. Uninstalling the app erases its data unless the user kept a backup.
-- Platforms: Android (Google Play) and any modern browser. There is no iOS app; iPhone users can add the web app to the home screen.
+- Platforms: Android (Google Play), iPhone and iPad (a web app added to the Home Screen from Safari; it is not in the App Store), and any modern browser on Windows, Mac or Linux. On an iPhone it cannot measure screen time, read steps or sleep, or ring reminders by itself.
 - Language: English only for now.
-- Daylog does not use AI or send data to any AI service; its insights are statistics computed on the phone.
+- AI: the insights are statistics computed on the phone. One optional feature in testing (Settings ▸ Labs ▸ Understand meaning, off by default) uses a small language model that runs on the device. Nothing the user writes is sent to an AI service.

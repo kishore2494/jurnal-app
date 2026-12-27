@@ -5869,3 +5869,15 @@ button.nv-day:active i { transform: scale(.82); }
 .mind-tally { margin-top: 12px; }
 .mind-bar { display: block; height: 6px; margin: 6px 0; border-radius: 3px; background: var(--bg-card-2); overflow: hidden; }
 .mind-bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+
+/* ---------- iPhone and iPad (html.apple, set in app.js when addhome.js says so) ---------- */
+/* Voice typing works once there and then not until Daylog is closed: the keyboard's own microphone does it better. */
+html.apple [data-mic] { display: none !important; }
+.ob-icon { display: block; margin: 0 auto; border-radius: 18px; }
+.ob-guide { padding: 18px 16px; }
+.ob-guide .ah-lead { color: var(--text); }
+.ob-siri { font-size: 16px; line-height: 1.5; } .ob-siri span { display: block; margin-top: 8px; font-size: 14px; color: var(--text-dim); }
+.copy-box .dk-guide { overflow-y: auto; min-height: 0; }
+.rec-tap { align-items: center; text-align: center; width: min(88vw, 340px); padding: 26px 20px 20px; }
+.rec-tap .rec-tap-go { display: grid; place-content: center; justify-items: center; gap: 8px; width: 168px; height: 168px; border-radius: 50%; font-size: 17px; }
+.rec-tap .btn-ghost { min-height: 44px; }

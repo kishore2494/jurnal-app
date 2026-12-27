@@ -185,12 +185,16 @@
     const k = installKind();
     if (k === 'prompt') { const o = offer; offer = null; o.prompt(); if (o.userChoice) o.userChoice.then(() => again(), () => {}); return; }
     if (!HOW[k]) return;
+    if (k === 'ios' && window.AddHome) {   // the taps for this very iPhone, with pictures (addhome.js)
+      const i = AddHome.now(), can = AddHome.STEPS[AddHome.planId(i)]; AddHome.style();
+      return sheet('Daylog on your Home Screen', `<div class="dk-guide">${AddHome.guideHTML(i)}<p class="hint"><b>What you wrote here does not move by itself:</b> Safari and the Home Screen app keep separate diaries. Save a backup first (Settings ▸ Backup &amp; restore), then choose that file in the new app.</p></div>${can ? '<button type="button" class="btn btn-ghost" data-dk-x data-ah-point>Show me where to tap</button>' : ''}`);
+    }
     sheet('Install Daylog', `<p class="hint">Daylog opens in its own window, with its own icon, and works offline.</p><ol class="dk-how">${HOW[k].map(s => `<li>${s}</li>`).join('')}</ol>
-      <p class="hint">Installing does not move your data. The installed app has the same data as this browser. To bring your phone’s data here, use Settings ▸ Backup &amp; restore.</p>`);
+      <p class="hint">${k === 'safari' ? 'The app in the Dock starts empty: Safari keeps what you wrote here for itself. Save a backup first (Settings ▸ Backup &amp; restore), then choose that file in the app.' : 'Installing does not move your data. The installed app has the same data as this browser. To bring your phone’s data here, use Settings ▸ Backup &amp; restore.'}</p>`);
   }
   function installRow() {
     const k = installKind(); if (k === 'none' || k === 'installed') return '';
-    return `<button class="set-row" id="set-install"><span class="set-ico">${icon('download', 21)}</span><span class="set-txt"><span class="set-lbl">Install Daylog</span><span class="set-sub">Its own window and icon · Windows, Mac, Linux, phone</span></span><span class="set-go" aria-hidden="true">›</span></button>`;
+    return `<button class="set-row" id="set-install"><span class="set-ico">${icon('download', 21)}</span><span class="set-txt"><span class="set-lbl">${k === 'ios' ? 'Add to your Home Screen' : 'Install Daylog'}</span><span class="set-sub">${k === 'ios' ? 'Its own icon, and Safari cannot erase it' : 'Its own window and icon · Windows, Mac, Linux, phone'}</span></span><span class="set-go" aria-hidden="true">›</span></button>`;
   }
   document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('#set-install')) install(); });
 

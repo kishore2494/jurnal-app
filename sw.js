@@ -9,9 +9,10 @@ const ASSETS = [
   './body3d.js',   // the 3D figure of the Gym muscle map: app.js loads it on first use, offline too
   './dial.js', './dial.css', './fonts/self/unbounded.woff2',   // test design no. 2 (Settings ▸ Labs)
   './desk.js', './desk.css', './deskday.js',   // the computer layout
+  './addhome.js',   // iPhone: the install guide and what an iPhone can do
   './devices.js', './drive.js', './drive-media.js',   // Google Drive sync (Labs)
   './mind.js', './words.js', './words-worker.js',   // Understand meaning (Labs); the model file itself is not here
-  './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
+  './manifest.webmanifest', './icons/icon-192.png', './icons/icon-180.png', './icons/icon-512.png',
   './fonts/twemoji.woff2',
   './fonts/self/dm-sans.woff2', './fonts/self/sora.woff2',
   // v256 UI styles: Paper, Luxe, Aurora, Bloom — precached so a style looks the same offline
