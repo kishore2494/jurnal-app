@@ -16,7 +16,8 @@ update is needed, because the Play app loads the same web files.
    for a connection that is not mobile data. A dropped connection continues from the last finished piece.
 3. Every piece is checked against its fingerprint (sha256). A wrong piece is thrown away and fetched again, three tries.
 4. The model must pass its own test on this phone: for each line of three, a must be closer to b than to c. If it fails, the
-   phone keeps the old one and does not try that model again by itself.
+   phone keeps the old one and does not try that model again by itself. An error while loading is not a failed test: it gets
+   three tries on three days first.
 5. It reads all entries in the background, newest first, only while Daylog is open and not below 20% battery. **The old
    model keeps answering until this is done.**
 6. Then the switch, in one step. The old file and its numbers are deleted.
@@ -38,9 +39,18 @@ update is needed, because the Play app loads the same web files.
 - **`minApp`:** a model that needs newer app code names the version; older apps leave it alone.
 - A person who switches it off deletes the file and all numbers at once.
 
+## When the browser throws the file away
+
+Browsers may clear stored files (Safari after some weeks without a visit, any browser when the phone is full). The app notices
+at the next use, or when the stored file is damaged, empties the store and fetches it again: at once the first time, after that
+at most once a day, and on Wi-Fi. The numbers of the sentences stay valid, they belong to the same model. Until the file is
+back the app works as if the switch were off (`lost()` in `mind.js`).
+
+WebKit's **private window** loses files this big within a minute, so `tests/mind-flow.mjs` uses a real profile there.
+
 ## Making a new one
 
 `daylog/ai-lab/` (not in this repo): `test/run.py` scores a model on every job, `gh/` trains (small-ai-training.md), `heads/` makes the small parts on top, `engine/pack.py`
 makes the one file, `engine/check.mjs` compares it with the original program, `engine/publish.py` cuts it into pieces and
 writes `models.json`. **Rule: a new model goes out only if it beats the one in use on the same tests, and no job gets clearly
-worse.** Training text is made up or from free public sets; never from a person's entries.
+worse.** Training text comes from free public sets only; never from a person's entries.
