@@ -1,10 +1,9 @@
 # Google Drive sync — plan and state
 
-**State 2026-12-26: steps 1, 2 and 3 are built (`drive.js`, `drive-media.js`, native `DriveAuthPlugin`), the web part is tested on the real Google with
-sample data, and it is invisible in the app** until a Google client id is put in `CLIENT` at the top of `drive.js`. See the "What is built" parts below. Steps 1 and 3 are live since
-v308 (still invisible). Step 2: its web side is live since v309, its native side is build 134, not uploaded. Step 4 is still plan.
-**The Google Cloud side exists since 2026-12-26** (project, consent page in production, three clients: see "The Google Cloud project"). Its web client id is not in
-the code yet.
+**State 2026-12-27: switched on for the web in v311.** The client id is in `CLIENT` at the top of `drive.js`, so everybody has the switch Settings ▸ Labs ▸ "Google Drive sync (testing)", off until they turn it on.
+Steps 1, 2 and 3 are built (`drive.js`, `drive-media.js`, native `DriveAuthPlugin`), and the web part is tested on the real Google with sample data. The Play app shows nothing before build 134
+(built, not uploaded): it needs the native sign-in. **Before 134 goes to Play, the Data safety form** (`store/PASTE-9-data-safety-drive.txt`): from then on the switch is visible there. Step 4 is still plan.
+**The Google Cloud side exists since 2026-12-26** (project, consent page in production, three clients: see "The Google Cloud project").
 **Joining safely** (a phone full of data connects to a Drive that already holds a Daylog) was made safe on 2026-12-26 and is live since v310
 (2026-12-27). v309 and before had the old way.
 
@@ -65,7 +64,7 @@ Sheet carries no photos, and backup files carry no videos or recordings.
 
 - **`drive.js` (`window.Drive`)**: connect, disconnect, sync, the Sheet, the Settings page and the Labs row. On a computer a "Tap to sync" button shows
   in the sidebar when Google's one-hour pass has run out.
-- **Who sees it:** nobody while `CLIENT` is empty. With an id: Settings ▸ Labs ▸ "Google Drive sync (testing)", then Your data ▸ Google Drive. The Play
+- **Who sees it:** nobody while `CLIENT` is empty (until v310). With an id (since v311): Settings ▸ Labs ▸ "Google Drive sync (testing)", then Your data ▸ Google Drive. The Play
   app shows nothing until a build has the native `DriveAuth` plugin (`token({interactive})` returns `{token, expiresIn}`).
 - **For a test id without a code change:** `localStorage['dp.driveClient']`.
 - **Files are found by public `properties`**, not by name: `dl` = `root` / `sheet` / `state`, `dev` (device), `t` (counter, base 36), `s_<dev>` (what that
@@ -180,6 +179,8 @@ Two "devices": `localhost:8791` and `kishore2494.github.io` in one browser.
 - A phone full of data joined second: nothing missing on either side, nothing doubled.
 - **Google's file list lags** for a moment after a change. The daily look skips files sent in the last 10 minutes, so files lost right after their upload used to wait a day.
   Now the look comes again after 11 minutes (`audit()` returns `late`).
+- **Done again on 2026-12-27 with the code of v311** (the id from the code, joining after the review fixes): a phone with 300+ days joins second, a habit deleted afterwards, disconnect and
+  connect again, the folder thrown away by hand, "Go back to it" after disconnecting. Nothing missing, nothing doubled, all files byte for byte the same.
 - Not tested yet: native build 134 on a real phone with a Google account.
 - **To test again without touching the live site:** serve the app on port 8791, open the live address in the same test browser and answer its requests from the local
   folder (CDP `Fetch.enable` plus `Network.setBypassServiceWorker`). Clean up with the app's own "Delete the copy in Drive".
@@ -228,7 +229,7 @@ Certificate fingerprints are public (anyone can read them from an installed app)
 
 ## Order of work
 
-1. **Built 2026-12-26.** Connect + state file + Sheet, on the web, behind a Labs switch. Tested on the real Google 2026-12-26. Next: joining made safe goes live, then the client id (both need Kishore's "deploy").
+1. **Built 2026-12-26.** Connect + state file + Sheet, on the web, behind a Labs switch. Tested on the real Google 2026-12-26. Joining made safe is live in v310, the client id in v311.
 2. **Built 2026-12-26 as native build 134.** Privacy page updated. Still to do: the upload (Kishore's OK), the real Google, and the Data safety form
    (`store/PASTE-9-data-safety-drive.txt`).
 3. **Built 2026-12-26 for the web.** Photos, voice notes, videos and recordings. Tested on the real Google 2026-12-26. Still to do: the Play app after step 2.

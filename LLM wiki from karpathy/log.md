@@ -1,3 +1,12 @@
+## 2026-12-27 — v311 LIVE: Google Drive sync can be switched on (Settings ▸ Labs), web only
+
+- **The client id is in `drive.js`.** On the web, Settings ▸ Labs has "Google Drive sync (testing)", off by default. Nothing of Google is loaded until it is on and the Drive page is opened.
+  Not in What's new, because it is a test. The Play app shows nothing before build 134.
+- **Tested on the real Google first, with the code of v311** and sample data in Kishore's account (all of it removed from the Drive afterwards, now in its bin): a phone with 300+ days joining second,
+  disconnect and connect again, the folder thrown away by hand, "Go back to it". Nothing missing, nothing doubled, files byte for byte the same.
+- **Kept copies lists one copy for each time a device connects,** newest on top. To undo everything since the first connect, pick the oldest one.
+- **Next, with Kishore's word:** the Data safety form first (`store/PASTE-9-data-safety-drive.txt`), because the switch is visible in the Play app from build 134; then native 134; then he connects his phone.
+
 ## 2026-12-27 — v310 LIVE: safe joining, Kept copies, the Sheet and Safari fixes
 
 - **Live:** everything in the two entries below. What's new is w57 (Kept copies; iPhone and Safari). Google Drive is still invisible: `CLIENT` in `drive.js` is empty.
