@@ -35,6 +35,7 @@ Daylog is free on Google Play and also runs in a browser as an installable web a
 - [Daylog compared with Daylio](https://kishore2494.github.io/daily-pulse/daily-pulse-vs-daylio.html)
 
 ## Free web tools (no account, nothing is uploaded)
+- [Does screen time affect your mood? A 14-day test](https://kishore2494.github.io/daily-pulse/screen-time-and-mood.html): a randomised test on one person. The page draws light and normal phone days, takes one mood number a day, and shows the difference with how often chance alone would give the same.
 - [Year in pixels 2027](https://kishore2494.github.io/daily-pulse/year-in-pixels.html): colour one square per day in the browser, with your own legend; save it as a picture, a CSV or a printable A4/Letter sheet.
 - [My year in 12 squares](https://kishore2494.github.io/daily-pulse/year.html): colour twelve months, get a picture and a line of coloured squares for a chat.
 - [Daylio CSV viewer](https://kishore2494.github.io/daily-pulse/daylio-csv-viewer.html): open a Daylio export and see its year in pixels, mood by month and weekday, and which activities go with good days.

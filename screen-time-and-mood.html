@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c0e21">
+<title>Does screen time affect your mood? A free 14-day test</title>
+<meta name="description" content="Test it on yourself in 14 days: 7 days with less phone, 7 normal ones, drawn by lot. One mood number a day, then an honest answer. Free, no sign-up.">
+<link rel="canonical" href="https://kishore2494.github.io/daily-pulse/screen-time-and-mood.html">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kishore2494.github.io/daily-pulse/screen-time-and-mood.html">
+<meta property="og:title" content="Does screen time affect your mood? A free 14-day test">
+<meta property="og:description" content="Test it on yourself in 14 days: 7 days with less phone, 7 normal ones, drawn by lot. One mood number a day, then an honest answer. Free, no sign-up.">
+<meta property="og:image" content="https://kishore2494.github.io/daily-pulse/site/img/screen-time-and-mood.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Fourteen days as coloured squares, seven light phone days and seven normal days">
+<meta property="og:site_name" content="Daylog">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Does screen time affect your mood? A free 14-day test">
+<meta name="twitter:description" content="Test it on yourself in 14 days: 7 days with less phone, 7 normal ones, drawn by lot. One mood number a day, then an honest answer. Free, no sign-up.">
+<meta name="twitter:image" content="https://kishore2494.github.io/daily-pulse/site/img/screen-time-and-mood.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Screen time and mood: 14-day test","description":"A small randomised experiment on yourself: light phone days and normal days drawn by lot, one mood number a day, and a result that says how often chance alone would give the same.","url":"https://kishore2494.github.io/daily-pulse/screen-time-and-mood.html","image":"https://kishore2494.github.io/daily-pulse/site/img/screen-time-and-mood.png","applicationCategory":"HealthApplication","operatingSystem":"Any (web browser)","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"Daylog","url":"https://kishore2494.github.io/daily-pulse/landing.html"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Why does the page choose the days, and not me?","acceptedAnswer":{"@type":"Answer","text":"Because we would choose the easy days. If every light day is a Sunday, the test measures Sundays. The page draws one light and one normal day out of every two days in a row, so weekdays, weather and busy weeks fall on both sides."}},{"@type":"Question","name":"Can 14 days prove anything?","acceptedAnswer":{"@type":"Answer","text":"A big effect, yes. A small one, no. If less phone really lifts your day by 2 points out of 10, this test shows it about three times out of four. If it is 1 point, only about one time in four. That is why the page can go on for another 14 days, and why “no clear difference” never means “no effect”."}},{"@type":"Question","name":"What if I miss a day or go over the limit?","acceptedAnswer":{"@type":"Answer","text":"Leave a missed day empty: that pair is left out. If you go over the limit, write down the real hours and keep the day where it is. Moving it would spoil the draw. The result tells you how far apart the two kinds of day really were."}},{"@type":"Question","name":"Where do I see my screen time?","acceptedAnswer":{"@type":"Answer","text":"Android: Settings ▸ Digital Wellbeing. iPhone: Settings ▸ Screen Time. Look at the whole day the next morning, and write the mood down first, in the evening."}},{"@type":"Question","name":"Who sees my numbers?","acceptedAnswer":{"@type":"Answer","text":"Nobody. They stay in this browser, on this device. The page sends nothing. They are gone if you clear the browser’s data or use a private window, so press Save as a file if they matter to you."}},{"@type":"Question","name":"Is this medical advice?","acceptedAnswer":{"@type":"Answer","text":"No. It is a small experiment about ordinary days. If you feel low most of the time, or you think of hurting yourself, please talk to a doctor or somebody you trust now. Do not wait for day 14."}}]}</script>
+<link rel="preload" href="fonts/self/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/self/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family: 'Bricolage Grotesque'; font-weight: 500 800; font-display: swap; src: url('fonts/self/bricolage.woff2') format('woff2'); }
+  @font-face { font-family: 'DM Sans'; font-weight: 400 700; font-display: swap; src: url('fonts/self/dm-sans.woff2') format('woff2'); }
+  :root {
+    --ink: #0c0e21; --ink-2: #15172f; --ink-3: #1d1f3e; --line: rgba(255,255,255,.09); --line-2: rgba(255,255,255,.16);
+    --cream: #fff4e6; --dim: #c3bfd3; --faint: #9a96ad;
+    --sun-x: linear-gradient(100deg, #ffc163, #ff8a4c 50%, #ff5a72);
+    --amber: #ffb36b;
+    --display: 'Bricolage Grotesque', 'DM Sans', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--ink); color: var(--cream); line-height: 1.55; }
+  body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(55% 40% at 18% 12%, rgba(255,138,76,.16), transparent 70%), radial-gradient(45% 35% at 92% 8%, rgba(168,85,247,.14), transparent 70%), radial-gradient(60% 40% at 50% 110%, rgba(255,79,109,.12), transparent 70%); }
+  a { color: inherit; text-decoration: none; }
+  img { display: block; max-width: 100%; height: auto; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; background: none; border: 0; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  header { border-bottom: 1px solid var(--line); }
+  .nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-height: 44px; font: 800 21px/1 var(--display); letter-spacing: -.6px; }
+  .brand img { width: 34px; height: 34px; border-radius: 9px; }
+  .links { display: flex; align-items: center; gap: 26px; font-size: 15px; color: var(--dim); font-weight: 600; }
+  .links a:hover { color: var(--cream); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; font: 700 15.5px/1.1 'DM Sans', sans-serif; padding: 15px 22px; min-height: 48px; border-radius: 14px; border: 0; cursor: pointer; transition: transform .12s, filter .15s; }
+  .btn:active { transform: scale(.97); }
+  .btn-sun { background: var(--sun-x); color: #1b0f0a; box-shadow: 0 10px 30px -8px rgba(255,120,80,.6); }
+  .links .btn-sun:hover { color: #1b0f0a; }
+  .btn-sun:hover { filter: brightness(1.06); }
+  .btn-ghost { background: rgba(255,255,255,.06); color: var(--cream); border: 1px solid var(--line-2); }
+  .btn-sm { padding: 11px 16px; min-height: 44px; font-size: 14px; border-radius: 12px; box-shadow: none; }
+  .btn svg { width: 18px; height: 18px; }
+  .cta { display: flex; gap: 12px; margin-top: 26px; flex-wrap: wrap; }
+  @media (max-width: 700px) { .links a:not(.btn) { display: none; } }
+
+
+  /* ---- the test ---- */
+  .tool { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr); gap: 44px; align-items: start; padding-top: 40px; padding-bottom: 24px; }
+  h1 { font: 800 clamp(34px, 4.6vw, 54px)/1.03 var(--display); letter-spacing: -1.6px; margin-bottom: 16px; }
+  h1 em { font-style: normal; background: var(--sun-x); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .how { list-style: none; display: grid; gap: 12px; margin-top: 24px; counter-reset: n; }
+  .how li { display: grid; grid-template-columns: 34px 1fr; gap: 14px; align-items: start; color: var(--dim); font-size: 16px; counter-increment: n; }
+  .how li::before { content: counter(n); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: rgba(255,179,107,.14); color: var(--amber); font: 800 16px/1 var(--display); }
+  .how b { color: var(--cream); }
+  .box { padding: 24px; } .box h2 { font-size: 25px; letter-spacing: -.6px; margin-bottom: 6px; }
+  .sub { color: var(--dim); font-size: 15px; }
+  .lab { display: block; font-weight: 700; font-size: 15px; margin: 20px 0 9px; } .lab span { font-weight: 500; color: var(--faint); }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; padding: 5px; border-radius: 15px; background: rgba(0,0,0,.3); border: 1px solid var(--line); }
+  .seg button { min-height: 44px; border-radius: 11px; font-weight: 700; font-size: 15px; color: var(--dim); }
+  .seg button[aria-pressed=true] { background: #fff4e6; color: #1b1a2e; }
+  .go { width: 100%; margin-top: 22px; }
+  .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; margin-top: 16px; }
+  .d { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; min-width: 0; align-content: center; gap: 3px; min-height: 74px; padding: 6px 0; border-radius: 14px; background: rgba(255,255,255,.045); border: 1.5px solid var(--line); font-size: 12px; color: var(--dim); }
+  .d b { font: 800 18px/1 var(--display); color: var(--cream); } .d i { font-style: normal; font-size: 12px; font-weight: 700; }
+  .d.light i { color: #8fd8ff; } .d.set { border-color: transparent; color: #14121f; } .d.set b, .d.set.light i { color: #14121f; }
+  .d[aria-pressed=true] { box-shadow: 0 0 0 3px var(--ink-2), 0 0 0 5px var(--amber); } .d:disabled { opacity: .5; cursor: default; }
+  .ed { margin-top: 18px; padding: 18px; border-radius: 18px; background: rgba(0,0,0,.28); border: 1px solid var(--line); }
+  .ed h3 { font: 700 19px/1.25 var(--display); letter-spacing: -.3px; } .ed .do { margin-top: 4px; color: var(--dim); font-size: 15px; } .ed .do b { color: #8fd8ff; }
+  .ten { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; }
+  .ten button { min-height: 46px; border-radius: 11px; color: #14121f; font: 800 16px/1 var(--display); opacity: .62; transition: transform .14s, opacity .14s; }
+  .ten button[aria-checked=true] { opacity: 1; transform: translateY(-3px) scale(1.08); box-shadow: 0 0 0 2px var(--ink-2), 0 0 0 4px var(--cream); }
+  .ends { display: flex; justify-content: space-between; color: var(--faint); font-size: 13px; margin-top: 7px; }
+  .hrs { display: flex; align-items: center; gap: 10px; } .hrs input { width: 92px; min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line-2); background: rgba(255,255,255,.06); font-size: 17px; font-weight: 700; text-align: center; }
+  .hrs span { color: var(--dim); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; } .row .btn { flex: 1 1 auto; }
+  .res svg { display: block; width: 100%; max-width: 440px; height: auto; margin: 16px auto 6px; } .key { margin-top: 10px; font-size: 14px; color: var(--faint); } .key b { color: #8fd8ff; }
+  .big { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; } .big div { padding: 14px 16px; border-radius: 16px; background: rgba(0,0,0,.28); border: 1px solid var(--line); }
+  .big b { display: block; font: 800 38px/1.05 var(--display); letter-spacing: -1px; } .big span { font-size: 14px; color: var(--dim); } .big .l b { color: #8fd8ff; }
+  .say { margin-top: 14px; font: 700 20px/1.3 var(--display); letter-spacing: -.3px; } .why { margin-top: 8px; color: var(--dim); font-size: 15px; }
+  .tag { display: inline-block; margin-bottom: 10px; padding: 5px 11px; border-radius: 99px; background: rgba(143,216,255,.14); color: #8fd8ff; font-size: 13px; font-weight: 700; }
+  .stack { display: grid; gap: 16px; } .stack > * { min-width: 0; }
+  @media (max-width: 520px) { .d:not(.light) i { visibility: hidden; } }   /* seven words do not fit on a phone: only the light days carry one, the line below says so */
+  .read a, .faq a { color: var(--amber); text-decoration: underline; text-underline-offset: 3px; }
+  @media (max-width: 900px) { .tool { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-top: 26px; } .tool.on #app { order: -1; } }   /* a running test comes before the words */
+  @media (max-width: 520px) { .ten { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; } }
+  @media (max-width: 420px) { .box { padding: 18px 14px; } .week { gap: 5px; } .ed { padding: 16px 12px; } }
+  @media (max-width: 350px) { .week { gap: 3px; } .box { padding: 18px 12px; } .hrs input { width: 72px; } .ends { font-size: 12px; } }
+  section { padding: 46px 0; }
+  .kicker { font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--amber); margin-bottom: 12px; }
+  h2 { font: 800 clamp(28px, 4vw, 42px)/1.05 var(--display); letter-spacing: -1.2px; margin-bottom: 14px; }
+  .lead { font-size: 18px; color: var(--dim); max-width: 620px; }
+  .card { border: 1px solid var(--line); border-radius: 22px; padding: 22px; background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); }
+  /* ---- words ---- */
+  .read { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 44px 56px; align-items: start; }
+  .read > div { min-width: 0; }
+  .read h2 { font-size: clamp(25px, 3vw, 32px); letter-spacing: -.8px; }
+  .read p, .read li { color: var(--dim); font-size: 16.5px; } .read p + p { margin-top: 12px; }
+  .read ul, .read ol { padding-left: 21px; display: grid; gap: 9px; } .read b { color: var(--cream); }
+  .full { grid-column: 1 / -1; }
+  .ex { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 40px; align-items: center; }
+  @media (max-width: 880px) { .read, .ex { grid-template-columns: minmax(0, 1fr); gap: 36px; } .ex { gap: 22px; } }
+  .faq { max-width: 760px; margin: 26px auto 0; display: grid; gap: 10px; }
+  .faq details { border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); }
+  .faq summary { cursor: pointer; list-style: none; position: relative; display: flex; align-items: center; min-height: 56px; padding: 14px 52px 14px 20px; font: 700 17px/1.3 var(--display); letter-spacing: -.2px; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: '+'; position: absolute; right: 20px; top: 50%; transform: translateY(-50%); color: var(--amber); font: 600 24px/1 'DM Sans', sans-serif; }
+  .faq details[open] summary::after { content: '\2013'; }
+  .faq details p { padding: 0 20px 18px; color: var(--dim); font-size: 15.5px; }
+  .final { border-radius: 30px; padding: 44px 40px; border: 1px solid var(--line-2); background: radial-gradient(60% 80% at 50% 0%, rgba(255,138,76,.14), transparent 70%), var(--ink-2); text-align: center; }
+  .final .lead { margin: 0 auto; } .final .cta { justify-content: center; } .final h2 { font-size: clamp(26px, 3.4vw, 36px); }
+  @media (max-width: 560px) { .final { padding: 36px 20px; } .final .btn { width: 100%; } }
+  .center { text-align: center; } .faq { text-align: left; }
+
+  footer { border-top: 1px solid var(--line); padding: 34px 0; margin-top: 30px; color: var(--faint); font-size: 14px; }
+  .foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+  .foot .brand { font-size: 17px; color: var(--dim); } .foot .brand img { width: 26px; height: 26px; border-radius: 7px; }
+  .foot-links { display: flex; flex-wrap: wrap; gap: 0 22px; }
+  .foot-links a { display: inline-flex; align-items: center; min-height: 44px; }
+  .foot-links a:hover { color: var(--cream); }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
+
+  /* Printing prints the sheet and nothing else, one page. The paper size is set in #paper-css. */
+  #sheet { display: none; }
+  @media print {
+    html, body { background: #fff !important; margin: 0; padding: 0; }
+    body::before { display: none; }
+    body > *:not(#sheet) { display: none !important; }
+    #sheet { display: block; } #sheet svg { display: block; width: 100%; height: auto; }
+  }
+  #sheet { display: none; }
+  @media print { body { background: #fff; color: #000; } body::before, header, main, footer { display: none !important; } #sheet { display: block; font-size: 12pt; } #sheet h1 { font-size: 20pt; letter-spacing: 0; } #sheet table { width: 100%; border-collapse: collapse; margin-top: 12pt; } #sheet td, #sheet th { border: 1px solid #888; padding: 7pt 8pt; text-align: left; } #sheet p { margin-top: 10pt; } }
+</style>
+</head>
+<body>
+
+<header><div class="wrap nav">
+  <a class="brand" href="landing.html"><img src="icons/icon-192.png" alt="" width="34" height="34">Daylog</a>
+  <nav class="links">
+    <a href="#method">How it works</a>
+    <a href="#known">What is known</a>
+    <a href="#questions">Questions</a>
+    <a href="landing.html">What is Daylog?</a>
+    <a class="btn btn-sun btn-sm" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Dscreen-time-and-mood-hero">Get the app</a>
+  </nav>
+</div></header>
+
+<main>
+  <div class="wrap tool">
+    <div>
+      <h1>Does screen time affect <em>your</em> mood?</h1>
+      <p class="lead">Studies answer for the average person. This page tests it on you: 14 days, one number a day, one honest answer.</p>
+      <ol class="how">
+        <li><span><b>The page draws 7 light days</b> and 7 normal ones. On a light day you stay under a limit you choose.</span></li>
+        <li><span><b>Each evening, one number from 1 to 10</b> for how the day felt. The next morning, the hours your phone counted.</span></li>
+        <li><span><b>On day 14 the answer opens:</b> how far apart the two kinds of day were, and how often luck alone would do the same.</span></li>
+      </ol>
+      <noscript><p class="lead" style="margin-top:18px">The test needs JavaScript. You can do it on paper: toss a coin for the first day of every two days in a row, and make the second day the other kind.</p></noscript>
+    </div>
+    <div class="stack" id="app"></div>
+  </div>
+
+  <section id="method"><div class="wrap read">
+    <div>
+      <h2>Why draw lots?</h2>
+      <p>If you only look back at your days, you cannot tell which came first. A bad day can mean more scrolling as easily as scrolling can make a bad day. When a coin decides, your mood in the morning has no say in what kind of day it is.</p>
+      <p>Every two days in a row hold one light and one normal day, in random order. Doctors use the same idea to find out whether a treatment works for one person; they call it an <a href="https://www.bmj.com/content/350/bmj.h1793">N-of-1 trial</a>.</p>
+    </div>
+    <div>
+      <h2>How the answer is worked out</h2>
+      <p>For each pair the page takes the mood of the light day minus the mood of the normal day, and averages the seven differences. Then it swaps “light” and “normal” in every possible way, 128 ways for seven pairs, and counts how often luck gives a difference at least that big.</p>
+      <p>Ten in 100 or fewer: we call it a real sign. More: we say that the test cannot tell.</p>
+    </div>
+    <div>
+      <h2>Three things that spoil it</h2>
+      <ul>
+        <li><b>Looking early.</b> Once you have seen “light days are better”, you score them better. So the answer stays closed.</li>
+        <li><b>Guessing the hours.</b> Take the number from your phone. People are bad at this: a <a href="https://www.nature.com/articles/s41562-021-01117-5">review of 106 comparisons</a> found that their own reports were rarely an accurate match for the logs.</li>
+        <li><b>Hoping.</b> You know which day it is, and that alone can move the number. Nobody can hide a phone from its owner, so take a small difference lightly.</li>
+      </ul>
+    </div>
+    <div id="known">
+      <h2>What studies found</h2>
+      <ul>
+        <li>Students who kept their phone to two hours a day or less for three weeks reported less stress and fewer signs of depression, and better sleep and well-being. The effects were small to medium, and they <a href="https://link.springer.com/article/10.1186/s12916-025-03944-z">faded when the hours came back</a>.</li>
+        <li>In another trial people <a href="https://academic.oup.com/pnasnexus/article/4/2/pgaf017/8016017">blocked mobile internet for two weeks</a>. Screen time fell from 314 to 161 minutes a day, and well-being, mental health and attention improved on average. Of the 266 who installed the block, 119 kept it on for at least ten days.</li>
+        <li>Nobody in either trial could be kept from knowing which group they were in. Your own test has the same weak point.</li>
+      </ul>
+    </div>
+  </div></section>
+
+  <section id="questions"><div class="wrap center">
+    <h2>Questions</h2>
+    <div class="faq">
+      <details><summary>Why does the page choose the days, and not me?</summary><p>Because we would choose the easy days. If every light day is a Sunday, the test measures Sundays. The page draws one light and one normal day out of every two days in a row, so weekdays, weather and busy weeks fall on both sides.</p></details>
+      <details><summary>Can 14 days prove anything?</summary><p>A big effect, yes. A small one, no. If less phone really lifts your day by 2 points out of 10, this test shows it about three times out of four. If it is 1 point, only about one time in four. That is why the page can go on for another 14 days, and why “no clear difference” never means “no effect”.</p></details>
+      <details><summary>What if I miss a day or go over the limit?</summary><p>Leave a missed day empty: that pair is left out. If you go over the limit, write down the real hours and keep the day where it is. Moving it would spoil the draw. The result tells you how far apart the two kinds of day really were.</p></details>
+      <details><summary>Where do I see my screen time?</summary><p>Android: Settings ▸ Digital Wellbeing. iPhone: Settings ▸ Screen Time. Look at the whole day the next morning, and write the mood down first, in the evening.</p></details>
+      <details><summary>Who sees my numbers?</summary><p>Nobody. They stay in this browser, on this device. The page sends nothing. They are gone if you clear the browser’s data or use a private window, so press Save as a file if they matter to you.</p></details>
+      <details><summary>Is this medical advice?</summary><p>No. It is a small experiment about ordinary days. If you feel low most of the time, or you think of hurting yourself, please talk to a doctor or somebody you trust now. Do not wait for day 14.</p></details>
+    </div>
+  </div></section>
+
+  <div class="wrap"><div class="final">
+    <h2>After the test: the same question, every day</h2>
+    <p class="lead">Daylog is a free diary for one tap a day. On Android it reads your screen time by itself and shows what goes with your better days: phone, sleep, habits. It also reads the file from this page. No account, no ads.</p>
+    <div class="cta">
+      <a class="btn btn-sun" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Dscreen-time-and-mood-footer">Get it on Google Play</a>
+      <a class="btn btn-ghost" href="index.html">Use it in your browser</a>
+    </div>
+  </div></div>
+</main>
+
+<footer><div class="wrap foot">
+  <a class="brand" href="landing.html"><img src="icons/icon-192.png" alt="" width="26" height="26">Daylog</a>
+  <div class="foot-links">
+    <a href="index.html">Open app</a>
+    <a href="year-in-pixels.html">Year in pixels</a>
+    <a href="use-cases.html">All guides</a>
+    <a href="privacy.html">Privacy policy</a>
+  </div>
+</div></footer>
+<div id="sheet" aria-hidden="true"></div>
+
+<script>
+/* Screen time and mood, a 14-day test on one person. Everything stays in this browser: one localStorage key, stm.v1, no requests.
+   S = { v: 1, start: 'YYYY-MM-DD', limit: hours, plan: 'LNNLLN…' (L = light day; days 1+2 are a pair, 3+4 the next…), days: { index: { m: 1–10, h: hours } }, open: true once the answer was opened } */
+(function () {
+  'use strict';
+  var KEY = 'stm.v1', $app = document.getElementById('app'), SCALE = ['#ef5f5f', '#f0834a', '#f2b13c', '#c9c94a', '#8fce5b', '#4fc07d', '#33b78e'];
+  var WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var S = read(), sel = null, pick = { limit: 2, first: 0 }, broken = false;
+
+  /* ---- days, kept as local dates ---- */
+  function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function dayAt(i) { var p = S.start.split('-'); return new Date(+p[0], +p[1] - 1, +p[2] + i, 12); }
+  function nowIdx() { var p = S.start.split('-'), t = new Date(); return Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate(), 12) - new Date(+p[0], +p[1] - 1, +p[2], 12)) / 864e5); }
+  function color(m) { return SCALE[Math.round((m - 1) / 9 * 6)]; }
+  function hm(h) { var m = Math.round(h * 60); return Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : ''); }
+  function f1(x) { return (Math.round(x * 10) / 10).toFixed(1); }
+
+  /* ---- keep ---- */
+  function read() {
+    try {
+      var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!s || s.v !== 1 || !/^\d{4}-\d\d-\d\d$/.test(s.start) || !/^[LN]{14}([LN]{14})?$/.test(s.plan)) return null;
+      var days = {}; Object.keys(s.days || {}).forEach(function (k) { var d = s.days[k] || {}, m = +d.m, h = +d.h, o = {}; if (m >= 1 && m <= 10) o.m = Math.round(m); if (d.h != null && h >= 0 && h <= 24) o.h = h; if (+k >= 0 && +k < s.plan.length && (o.m || o.h != null)) days[+k] = o; });
+      return { v: 1, start: s.start, limit: +s.limit > 0 ? +s.limit : 2, plan: s.plan, days: days, open: !!s.open };
+    } catch (e) { return null; }
+  }
+  function save() { try { if (S) localStorage.setItem(KEY, JSON.stringify(S)); else localStorage.removeItem(KEY); broken = false; } catch (e) { broken = true; } }
+  function coin() { try { var a = new Uint8Array(1); crypto.getRandomValues(a); return a[0] & 1; } catch (e) { return Math.random() < 0.5 ? 1 : 0; } }
+  function draw(pairs) { var s = ''; for (var i = 0; i < pairs; i++) s += coin() ? 'LN' : 'NL'; return s; }
+
+  /* ---- the answer ---- */
+  function work(plan, days) {
+    var d = [], L = [], N = [], hl = [], hn = [];
+    for (var i = 0; i + 1 < plan.length; i += 2) {
+      var a = days[i], b = days[i + 1]; if (!a || !b || !a.m || !b.m) continue;
+      var l = plan[i] === 'L' ? a : b, n = plan[i] === 'L' ? b : a; d.push(l.m - n.m); L.push(l.m); N.push(n.m); if (l.h != null) hl.push(l.h); if (n.h != null) hn.push(n.h);
+    }
+    if (!d.length) return { pairs: 0 };
+    var avg = function (x) { return x.length ? x.reduce(function (p, c) { return p + c; }, 0) / x.length : null; };
+    /* every way to swap the two days of each pair, counted by the sum it gives */
+    var ways = new Map([[0, 1]]); d.forEach(function (x) { var next = new Map(); ways.forEach(function (c, k) { [x, -x].forEach(function (s) { next.set(k + s, (next.get(k + s) || 0) + c); }); }); ways = next; });
+    var sum = Math.abs(d.reduce(function (p, c) { return p + c; }, 0)), hit = 0, all = 0; ways.forEach(function (c, k) { all += c; if (Math.abs(k) >= sum) hit += c; });
+    return { pairs: d.length, diff: avg(d), light: avg(L), normal: avg(N), L: L, N: N, luck: hit / all, hl: avg(hl), hn: avg(hn) };
+  }
+  function verdict(r) {
+    var out = { say: '', why: [] }, times = Math.max(1, Math.round(r.luck * 100)), up = r.diff > 0;
+    if (r.luck <= 0.1 && Math.abs(r.diff) >= 0.5) { out.sure = true; out.say = 'Your light days were ' + f1(Math.abs(r.diff)) + ' points ' + (up ? 'better.' : 'worse.'); out.why.push('Luck alone would give a difference this big in about ' + times + ' of 100 tests. That is a real sign, not a proof.'); if (!up) out.why.push('Less phone did not help you here. Maybe the phone is where you meet people, or your limit was too strict.'); }
+    else { out.say = 'No clear difference.'; out.why.push(r.diff === 0 ? 'Both kinds of day came out the same.' : 'Your light days were ' + f1(Math.abs(r.diff)) + ' points ' + (up ? 'better' : 'worse') + ', but luck alone does that in about ' + times + ' of 100 tests.'); out.why.push('That does not mean “no effect”: ' + r.pairs * 2 + ' days can only show a big one.'); }
+    if (r.hl != null && r.hn != null) { var gap = r.hn - r.hl; if (gap < 0.5) out.why.push('But look at the hours: ' + hm(r.hl) + ' on light days, ' + hm(r.hn) + ' on normal days. The two kinds of day were nearly the same, so this test could not answer the question.'); else out.why.push('Your phone counted ' + hm(r.hl) + ' on light days and ' + hm(r.hn) + ' on normal days.'); }
+    return out;
+  }
+  function chart(r) {   // one dot a day, the line is the average
+    var W = 340, H = 214, y = function (m) { return 14 + (10 - m) / 9 * 158; }, col = function (list, cx, name) {
+      var seen = {}, s = ''; list.forEach(function (m) { var k = seen[m] = (seen[m] || 0) + 1, off = (k % 2 ? 1 : -1) * Math.floor(k / 2) * 18.5; s += '<circle cx="' + (cx + off) + '" cy="' + y(m).toFixed(1) + '" r="8" fill="' + color(m) + '"/>'; });
+      var a = list.reduce(function (p, c) { return p + c; }, 0) / list.length; return s + '<line x1="' + (cx - 62) + '" x2="' + (cx + 62) + '" y1="' + y(a).toFixed(1) + '" y2="' + y(a).toFixed(1) + '" stroke="#fff4e6" stroke-width="2.5" stroke-dasharray="1 6" stroke-linecap="round"/><text x="' + cx + '" y="204" text-anchor="middle" fill="#c3bfd3" font-size="14" font-weight="600">' + name + '</text>'; };
+    var grid = [1, 4, 7, 10].map(function (m) { return '<line x1="34" x2="' + (W - 8) + '" y1="' + y(m) + '" y2="' + y(m) + '" stroke="rgba(255,255,255,.09)"/><text x="22" y="' + (y(m) + 4.5) + '" text-anchor="end" fill="#9a96ad" font-size="13">' + m + '</text>'; }).join('');
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Mood of each day. Light days average ' + f1(r.light) + ', normal days ' + f1(r.normal) + '" font-family="DM Sans, system-ui, sans-serif">' + grid + col(r.L, 108, 'light days') + col(r.N, 258, 'normal days') + '</svg>';
+  }
+  function resHTML(r, tag) {
+    var v = verdict(r);
+    return '<div class="card box res" id="answer">' + (tag ? '<span class="tag">' + tag + '</span>' : '') + '<h2>' + (tag ? 'What you get on day 14' : 'Your answer') + '</h2><div class="big"><div class="l"><b>' + f1(r.light) + '</b><span>average mood, light days</span></div><div><b>' + f1(r.normal) + '</b><span>average mood, normal days</span></div></div>' + chart(r) + '<p class="say">' + v.say + '</p>' + v.why.map(function (w) { return '<p class="why">' + w + '</p>'; }).join('')
+      + (tag ? '' : '<div class="row"><button type="button" class="btn btn-ghost btn-sm" id="copy">Copy the result</button>' + (S.plan.length === 14 ? '<button type="button" class="btn btn-ghost btn-sm" id="more">Go on for 14 more days</button>' : '') + '</div>') + '</div>';
+  }
+
+  /* ---- drawing ---- */
+  function setupHTML() {
+    var seg = function (id, list, cur) { return '<div class="seg" role="group" aria-label="' + id + '">' + list.map(function (o) { return '<button type="button" data-' + id + '="' + o[0] + '" aria-pressed="' + (o[0] === cur) + '">' + o[1] + '</button>'; }).join('') + '</div>'; };
+    var ex = work('LNNLNLLNLNNLLN', { 0: { m: 7, h: 1.7 }, 1: { m: 5, h: 4.6 }, 2: { m: 6, h: 5.1 }, 3: { m: 7, h: 1.9 }, 4: { m: 4, h: 5.8 }, 5: { m: 7, h: 1.6 }, 6: { m: 8, h: 1.5 }, 7: { m: 6, h: 3.9 }, 8: { m: 6, h: 2.0 }, 9: { m: 7, h: 4.2 }, 10: { m: 5, h: 5.0 }, 11: { m: 8, h: 1.8 }, 12: { m: 7, h: 1.4 }, 13: { m: 6, h: 4.4 } });
+    return '<div class="card box"><h2>Start your test</h2><p class="sub">Takes ten seconds. Change nothing else in your days.</p><span class="lab">On a light day I stay under <span>(calls and maps do not count)</span></span>' + seg('limit', [[1, '1 h'], [1.5, '1½ h'], [2, '2 h'], [3, '3 h']], pick.limit) + '<span class="lab">Day 1 is</span>' + seg('first', [[0, 'today'], [1, 'tomorrow']], pick.first) + '<button type="button" class="btn btn-sun go" id="go">Draw my 14 days</button></div>' + resHTML(ex, 'Example with made-up numbers');
+  }
+  function planHTML() {
+    var n = S.plan.length, t = nowIdx(), h = '', done = 0, i;
+    if (sel == null || sel >= n) { sel = Math.max(0, Math.min(n - 1, t)); for (i = 0; i < Math.min(t, n); i++) if (!S.days[i] || !S.days[i].m) { sel = i; break; } if (t >= 0 && t < n && !(S.days[t] && S.days[t].m)) sel = t; }
+    for (i = 0; i < n; i++) { var d = S.days[i] || {}, dt = dayAt(i), L = S.plan[i] === 'L'; if (d.m) done++; if (i % 7 === 0) h += (i ? '</div>' : '') + '<div class="week">';
+      h += '<button type="button" class="d' + (L ? ' light' : '') + (d.m ? ' set' : '') + '" data-day="' + i + '"' + (d.m ? ' style="background:' + color(d.m) + '"' : '') + ' aria-pressed="' + (i === sel) + '" aria-label="Day ' + (i + 1) + ', ' + WD[dt.getDay()] + ' ' + dt.getDate() + ' ' + MO[dt.getMonth()] + ', ' + (L ? 'light' : 'normal') + (d.m ? ', mood ' + d.m : '') + '"' + (i > t ? ' disabled' : '') + '><span>' + WD[dt.getDay()] + '</span><b>' + (d.m || dt.getDate()) + '</b><i>' + (L ? 'light' : 'normal') + '</i></button>'; }
+    var cur = S.days[sel] || {}, cd = dayAt(sel), light = S.plan[sel] === 'L', r = work(S.plan, S.days), over = t >= n || (t === n - 1 && done === n), min = n / 2 - 2;
+    var ed = t < 0 ? '<div class="ed"><h3>Starts ' + (t === -1 ? 'tomorrow' : 'on ' + WD[cd.getDay()] + ' ' + cd.getDate() + ' ' + MO[cd.getMonth()]) + '</h3><p class="do">Day 1 is a <b>' + (light ? 'light day: under ' + hm(S.limit) : 'normal day') + '</b>. Come back here in the evening.</p></div>'
+      : '<div class="ed"><h3>Day ' + (sel + 1) + (sel === t ? ', today' : ', ' + WD[cd.getDay()] + ' ' + cd.getDate() + ' ' + MO[cd.getMonth()]) + '</h3><p class="do">' + (light ? '<b>Light day:</b> under ' + hm(S.limit) + ' of phone.' : 'Normal day: use your phone as you always do.') + '</p><span class="lab" id="ml">In the evening: how was the day?</span><div class="ten" role="radiogroup" aria-labelledby="ml">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (m) { return '<button type="button" role="radio" aria-checked="' + (cur.m === m) + '" data-m="' + m + '" style="background:' + color(m) + '">' + m + '</button>'; }).join('') + '</div><div class="ends"><span>as bad as it gets</span><span>as good as it gets</span></div><label class="lab" for="hh">The next morning: what did the phone count?</label><div class="hrs"><input id="hh" inputmode="numeric" maxlength="2" value="' + (cur.h != null ? Math.floor(Math.round(cur.h * 60) / 60) : '') + '" aria-label="hours"><span>h</span><input id="mm" inputmode="numeric" maxlength="2" value="' + (cur.h != null ? Math.round(cur.h * 60) % 60 : '') + '" aria-label="minutes"><span>min</span></div></div>';
+    var next = S.open && r.pairs ? '' : over && r.pairs >= min ? '<div class="card box"><h2>All done</h2><p class="sub">' + r.pairs * 2 + ' of ' + n + ' days count.</p><button type="button" class="btn btn-sun go" id="open">Open my answer</button></div>'
+      : over ? '<div class="card box"><h2>Too few days</h2><p class="sub">The answer needs ' + min + ' complete pairs, and there are ' + r.pairs + '. Fill in what you still remember, or go on for 14 more days.</p>' + (n === 14 ? '<button type="button" class="btn btn-sun go" id="more">Go on for 14 more days</button>' : '') + '</div>'
+      : '<p class="sub" style="padding:0 4px">🔒 The answer opens on ' + WD[dayAt(n - 1).getDay()] + ' ' + dayAt(n - 1).getDate() + ' ' + MO[dayAt(n - 1).getMonth()] + ', once that day has its number. Looking early would change how you score your days.</p>';
+    return (S.open && r.pairs ? resHTML(r) : '') + '<div class="card box"><h2>' + (done ? done + ' of ' + n + ' days' : 'Your ' + n + ' days are drawn') + '</h2><p class="sub">' + (broken ? '<b>This browser does not let the page save.</b> Print the plan and write by hand.' : 'Saved in this browser. Come back to this page every evening.') + '</p>' + h + '</div><p class="key"><b>light</b> = under ' + hm(S.limit) + ' of phone. The other days are normal days.</p>' + ed + '<div class="row"><button type="button" class="btn btn-ghost btn-sm" id="print">Print the plan</button><button type="button" class="btn btn-ghost btn-sm" id="csv">Save as a file</button><button type="button" class="btn btn-ghost btn-sm" id="reset">Start over</button></div></div>' + next;
+  }
+  function render() { $app.parentNode.classList.toggle('on', !!S); $app.innerHTML = S ? planHTML() : setupHTML(); }
+
+  /* ---- taps ---- */
+  function keepHours() { var a = document.getElementById('hh'), b = document.getElementById('mm'); if (!a || sel == null) return; var x = a.value.trim(), z = b.value.trim(), d = S.days[sel] || {}; if (x === '' && z === '') delete d.h; else { var v = (parseInt(x, 10) || 0) + (parseInt(z, 10) || 0) / 60; if (v < 0 || v > 24) return; d.h = Math.round(v * 60) / 60; } if (d.m || d.h != null) S.days[sel] = d; else delete S.days[sel]; save(); }
+  function file(name, text) { var a = document.createElement('a'), u = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); }
+  function text() { var r = work(S.plan, S.days), v = verdict(r); return 'My ' + S.plan.length + '-day screen time test: ' + f1(r.light) + ' average mood on days under ' + hm(S.limit) + ', ' + f1(r.normal) + ' on normal days. ' + v.say + '\n' + v.why[0] + '\nhttps://kishore2494.github.io/daily-pulse/screen-time-and-mood.html'; }
+  $app.addEventListener('input', function (e) { if (e.target.id === 'hh' || e.target.id === 'mm') { e.target.value = e.target.value.replace(/\D/g, ''); keepHours(); } });
+  $app.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return; var d = b.dataset, back = null;
+    if (d.limit) { pick.limit = +d.limit; back = '[data-limit="' + d.limit + '"]'; } else if (d.first) { pick.first = +d.first; back = '[data-first="' + d.first + '"]'; }
+    else if (b.id === 'go') { var t = new Date(); S = { v: 1, start: iso(new Date(t.getFullYear(), t.getMonth(), t.getDate() + pick.first, 12)), limit: pick.limit, plan: draw(7), days: {}, open: false }; sel = null; save(); }
+    else if (d.day) { sel = +d.day; back = '[data-day="' + d.day + '"]'; }
+    else if (d.m) { var o = S.days[sel] || {}; if (o.m === +d.m) delete o.m; else o.m = +d.m; if (o.m || o.h != null) S.days[sel] = o; else delete S.days[sel]; save(); back = '[data-m="' + d.m + '"]'; }
+    else if (b.id === 'open') { S.open = true; save(); }
+    else if (b.id === 'more') { S.plan += draw(7); S.open = false; sel = null; save(); }
+    else if (b.id === 'reset') { if (!confirm('Delete this test and its numbers? This cannot be undone.')) return; S = null; sel = null; save(); }
+    else if (b.id === 'print') { document.getElementById('sheet').innerHTML = '<h1>Screen time and mood: ' + S.plan.length + '-day test</h1><p>Light day: under ' + hm(S.limit) + ' of phone. Mood from 1 (as bad as it gets) to 10 (as good as it gets), written down in the evening. Hours from the phone, the next morning.</p><table><tr><th>Day</th><th>Date</th><th>Kind</th><th>Mood 1–10</th><th>Phone hours</th></tr>' + S.plan.split('').map(function (k, i) { var x = dayAt(i), o = S.days[i] || {}; return '<tr><td>' + (i + 1) + '</td><td>' + WD[x.getDay()] + ' ' + x.getDate() + ' ' + MO[x.getMonth()] + '</td><td>' + (k === 'L' ? 'light' : 'normal') + '</td><td>' + (o.m || '') + '</td><td>' + (o.h != null ? hm(o.h) : '') + '</td></tr>'; }).join('') + '</table><p>kishore2494.github.io/daily-pulse/screen-time-and-mood.html</p>'; window.print(); return; }
+    else if (b.id === 'csv') { file('screen-time-and-mood-' + S.start + '.csv', 'date,mood,Screen time (hrs),kind of day\n' + S.plan.split('').map(function (k, i) { var o = S.days[i] || {}; return [iso(dayAt(i)), o.m || '', o.h != null ? Math.round(o.h * 100) / 100 : '', k === 'L' ? 'light' : 'normal'].join(','); }).join('\n') + '\n'); return; }
+    else if (b.id === 'copy') { var ok = function () { b.textContent = 'Copied'; }, no = function () { b.textContent = 'Copying is blocked here'; }; try { navigator.clipboard.writeText(text()).then(ok, no); } catch (x) { no(); } return; }
+    else return;
+    render(); var f = back && $app.querySelector(back); if (f) f.focus({ preventScroll: true });
+    if (b.id === 'open' || b.id === 'go' || b.id === 'more') { var a = b.id === 'open' ? document.getElementById('answer') : $app; a.scrollIntoView({ block: 'start' }); }
+  });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && S && !(document.activeElement && document.activeElement.tagName === 'INPUT')) { sel = null; render(); } });   // the next evening the tab is often still open
+  window.STM = { work: work, verdict: verdict };   // for the test
+  render();
+})();
+</script>
+<script src="site/get.js"></script>
+</body>
+</html>
