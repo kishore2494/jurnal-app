@@ -2,6 +2,7 @@
 //   node tests/drive-flow.mjs [chromium|firefox|webkit] [state|files|phone|join]      needs: npm i --no-save playwright
 //   state = days, tasks, the Sheet · files = photos, videos, voice notes, recordings ·
 //   phone = the Play app: Google's Android sign-in, its own recorder's files ·
+//   apps = app time of a phone, a computer and a browser, each its own file ·
 //   join = a phone that already has a Daylog connects to a Drive that holds another one: nothing of either may go · none named = all, side by side
 // CI runs it on Linux in all three engines (.github/workflows/drive.yml). Sample data only. SHOTS=dir keeps pictures.
 import http from 'node:http';
@@ -17,7 +18,7 @@ const ME = fileURLToPath(import.meta.url), ROOT = path.join(path.dirname(ME), '.
 if (!part) {
   const run = p => new Promise(f => { const c = spawn(process.execPath, [ME, eng, p], { env: process.env }); let o = ''; c.stdout.on('data', d => o += d); c.stderr.on('data', d => o += d); c.on('close', n => { console.log(`--- ${p}\n${o}`); f(n); }); });
   const row = async l => { let bad = 0; for (const p of l) bad |= await run(p) ? 1 : 0; return bad; };   // two at a time: four browsers at once are too much for a CI machine
-  process.exit((await Promise.all([row(['files']), row(['state', 'phone', 'join'])])).some(Boolean) ? 1 : 0);
+  process.exit((await Promise.all([row(['files']), row(['state', 'phone', 'join', 'apps'])])).some(Boolean) ? 1 : 0);
 }
 const pw = await import(process.env.PLAYWRIGHT || 'playwright'), engine = (pw.default || pw)[eng];
 const SEED = readFileSync(path.join(ROOT, 'tools/seed-store-data.js'), 'utf8');
@@ -305,9 +306,39 @@ async function joinFlow() {
   await drivePage(P); await P.click('#drv-off'); await P.waitForTimeout(500); const p3 = await snap(P); ok('Disconnect: everything stays on the phone', JSON.stringify(p3.lists) === JSON.stringify((await snap(A)).lists) && await sum(P, id.v1) === bytes.v1 && await sum(P, id.p1) === bytes.p1);
   return [A, P];
 }
+/* App time per device: a phone (its plugin is pretended), a computer with Daylog's own program (pretended bridge), and a plain browser. */
+async function appsFlow() {
+  const [P, M, B] = await Promise.all([dev('P', 390, 844, true, async c => { await c.addInitScript(() => { window.Capacitor = undefined; }); }), dev('M', 1366, 768, false), dev('B', 1280, 800, false)]);
+  const bridge = () => { const H = h => { const a = new Array(24).fill(0); Object.keys(h).forEach(k => { a[k] = h[k] * 60000; }); return a; }; window._counts = []; window._ms = window._ms || 3000000;
+    window.DaylogDesktop = { kind: 'mac', setCounting: on => { window._counts.push(on); }, apps: async d => d < addDays(todayStr(), -2) ? null : { date: d, totalMs: window._ms + 600000, hours: H({ 0: 30, 1: 30 }), firstUseMin: 5, lastUseMin: 90, apps: [{ id: 'com.microsoft.VSCode', label: 'Visual Studio Code', ms: window._ms, opens: 6, hours: H({ 0: 30, 1: 20 }) }, { id: 'com.google.Chrome', label: 'Google Chrome', ms: 600000, opens: 9, hours: H({ 1: 10 }) }] } }; };
+  await M.addInitScript(bridge); await M.reload(); await M.waitForTimeout(900);
+  const cap = () => { localStorage.setItem('dp.usageApps', '1'); window.Devices.plugin = () => ({ screenTimeApps: async () => null }); }; await P.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { if (window.Devices) window.Devices.plugin = () => ({ screenTimeApps: async () => null }); }); }); await P.evaluate(cap);
+  const page = async p => { await p.evaluate(() => { Devices.pick(null); stOpen(); }); await p.waitForTimeout(400); }, apps = () => live('apps'), sync = async (...l) => { for (const p of l) { await p.evaluate(() => Drive.run({ now: true })); await settle(p); } };
+
+  await page(M); ok('the computer asks before it counts', await M.evaluate(() => /also while this window is closed/.test(document.getElementById('s-screen').innerText) && !_counts.length && !Object.keys(stStore()).length)); await shot(M, 'apps-M-ask');
+  await M.click('[data-st-consent]'); await M.waitForFunction(() => Object.keys(stStore()).length === 3); ok('after the yes it counts, and shows its days', await M.evaluate(() => _counts.join() === 'true' && /Visual Studio Code/.test(document.getElementById('s-screen').innerText)));
+  for (const p of [P, M, B]) { await drivePage(p); await link(p); }
+  ok('connected, but no app time leaves a device without a yes', !apps().length && !(await M.evaluate(() => localStorage.getItem('dp.appsShare'))));
+  for (const p of [P, M]) { await page(p); await shot(p, 'apps-offer-' + (p === P ? 'P' : 'M')); await p.click('[data-dv-share="1"]'); }
+  await sync(P, M, P, B); ok('each device has its own small file, in the Daylog folder', apps().length === 2 && apps().every(f => f.parents[0] === live('root')[0].id), apps().map(f => f.name));
+  ok('app time is not in the sync files', states().every(s => !JSON.stringify(s.body).includes('VSCode')) );
+  const sum = p => p.evaluate(() => { Devices.pick('all'); const v = Devices.view(), y = addDays(todayStr(), -1), own = d => d.d[y] ? d.d[y].t : 0; return { sel: v.sel, y: v.store[y] && v.store[y].t, n: Object.keys(Devices._t.all()).length }; });
+  const [sp, sm, sb] = [await sum(P), await sum(M), await sum(B)]; ok('phone, computer and browser show the same total for yesterday', sp.y > 3600 && sp.y === sm.y && sm.y === sb.y, [sp, sm, sb]); ok('a device keeps only the others here', sp.n === 1 && sm.n === 1 && sb.n === 2);
+  await B.evaluate(() => { Devices.pick('all'); stOpen(addDays(todayStr(), -1)); }); await B.waitForTimeout(400); ok('a browser that counts nothing itself shows all of them, and each one', await B.evaluate(() => document.querySelectorAll('.dv-row').length === 2 && document.querySelectorAll('.dv-chip').length === 3 && !/A browser cannot see/.test(document.getElementById('s-screen').innerText)));
+  await shot(B, 'apps-B-all'); await P.evaluate(() => { Devices.pick('all'); stOpen(addDays(todayStr(), -1)); }); await P.waitForTimeout(400); await shot(P, 'apps-P-all'); ok('nothing runs out of the phone’s screen', await P.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await B.click('.dv-chip:last-child'); await B.waitForTimeout(200); ok('one tap: one device', await B.evaluate(() => !document.querySelector('.dv-row') && document.querySelector('.dv-chip.on:last-child')));
+
+  const v0 = apps().map(f => f.properties.t).join(), st0 = states().map(s => s.props.t).join(); await M.evaluate(() => { _ms = 4000000; _stTodayAt = 0; return stRefresh({ force: true }); }); await sync(M);
+  ok('new minutes do not send a file every time', apps().map(f => f.properties.t).join() === v0); await M.evaluate(() => { const s = JSON.parse(localStorage.getItem('dp.drive')); s.apps.t -= 11 * 60000; localStorage.setItem('dp.drive', JSON.stringify(s)); }); await sync(M, B);
+  ok('ten minutes later they go, and the big sync file stays as it was', apps().map(f => f.properties.t).join() !== v0 && states().map(s => s.props.t).join() === st0); ok('the browser has the new minutes', await B.evaluate(() => Object.values(Devices._t.all()).some(d => d.k === 'mac' && d.d[todayStr()].t === 4600)));
+  await M.evaluate(() => stSetCat('mac.com.microsoft.VSCode', 'games')); await M.evaluate(() => { const s = JSON.parse(localStorage.getItem('dp.drive')); s.apps.t = 0; localStorage.setItem('dp.drive', JSON.stringify(s)); }); await sync(M, P); ok('a category changed on one device is changed on the others', await P.evaluate(() => stOver()['mac.com.microsoft.VSCode'] === 'games'));
+  await page(M); await M.evaluate(() => { Devices.pick(''); renderScreen(); }); await M.click('.st-foot [data-dv-share="0"]'); await sync(M, P, B); ok('stop sharing: its file goes, and the others forget it', apps().length === 1 && await P.evaluate(() => !Devices.some()) && await B.evaluate(() => Object.keys(Devices._t.all()).length === 1)); ok('…and the computer still has its own days', await M.evaluate(() => Object.keys(stStore()).length === 3));
+  await B.evaluate(() => Drive.disconnect()); ok('Disconnect: the other devices’ app time is gone from this browser', await B.evaluate(() => localStorage.getItem('dp.devapps') === null));
+  return [P, M, B];
+}
 const dbs = p => p.evaluate(async () => indexedDB.databases ? (await indexedDB.databases()).map(d => d.name) : []);
 
 let ps = [];
-try { ps = await ({ state: stateFlow, phone: phoneFlow, join: joinFlow }[part] || filesFlow)(); } catch (e) { ok('the run finished', false, String(e && e.stack || e)); }
+try { ps = await ({ state: stateFlow, phone: phoneFlow, join: joinFlow, apps: appsFlow }[part] || filesFlow)(); } catch (e) { ok('the run finished', false, String(e && e.stack || e)); }
 ok('Google refused no request', !G.bad.length, G.bad); ok('no page errors', !ps.some(p => p.errs.length), ps.map(p => p.errs));
 console.log(R.filter(Boolean).length + ' of ' + R.length + ' passed'); if (b) await b.close(); for (const [c, dir] of open) { await c.close(); rmSync(dir, { recursive: true, force: true }); } srv.close(); gs.close(); process.exit(R.every(Boolean) ? 0 : 1);

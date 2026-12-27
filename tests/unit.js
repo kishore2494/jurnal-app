@@ -8107,6 +8107,42 @@
     }
   })();
 
+  // ---- Devices: app time from every device (devices.js; the way through Drive is in tests/drive-flow.mjs ▸ apps) ----
+  (function () {
+    const KEYS = ['dp.apps', 'dp.appmeta', 'dp.appcat', 'dp.appcatAt', 'dp.devapps', 'dp.appsShare', 'dp.usageApps', 'dp.health'], snap = KEYS.map(k => localStorage.getItem(k)), T = Devices._t, was = window.DaylogDesktop;
+    const t = todayStr(), y = addDays(t, -1), H = o => { const a = new Array(24).fill(0); Object.keys(o).forEach(h => { a[h] = o[h] * 60000; }); return stHourEnc(a); };
+    const ph = { t: 3600, a: { 'com.android.chrome': [1800, 10], 'com.whatsapp': [1800, 20] }, h: H({ 9: 40, 21: 20 }), u: 50, us: 'k', f: 540, l: 1290 };
+    const mac = { t: 7200, a: { 'mac.com.google.Chrome': [3600, 5, H({ 9: 50, 10: 10 })], 'mac.com.microsoft.VSCode': [3600, 4] }, h: H({ 9: 50, 10: 60, 11: 10 }), f: 545, l: 700 };
+    const file = (o) => Object.assign({ app: 'daylog-apps', fmt: 1, n: 'Safari on Mac', k: 'mac', d: { [t]: mac }, m: { 'mac.com.google.Chrome': ['Google Chrome', null], 'mac.com.microsoft.VSCode': ['Code', null] }, c: { at: 0, o: {} } }, o);
+    try {
+      KEYS.forEach(k => localStorage.removeItem(k));
+      ok('dev: with one device nothing about devices shows', !Devices.some() && Devices.chips() === '' && Devices.cur() === '' && Devices.card([t], true) === '' && Devices.offer() === '');
+      ok('dev: a program gets an id Screen time accepts', [T.appId('win', 'Adobe Premiere Pro.exe'), T.appId('win', 'ms-teams.exe'), T.appId('mac', 'com.google.Chrome'), T.appId('mac', 'com.foo-bar.App')].every(stPkgOk) && T.appId('win', 'Code.exe') === 'win.code' && stCatOf('win.code') === 'prod' && stCatOf('mac.com.spotify.client') === 'video' && stCatOf('win.ms_teams') === 'prod');
+      ok('dev: no program sits in two categories', (() => { const seen = {}; return Object.values(ST_DESK).join(' ').split(/\s+/).every(p => stPkgOk(p) && !seen[p] && (seen[p] = 1)); })());
+      const bad = T.clean(file({ k: 'toaster', d: { [t]: Object.assign({}, mac, { a: { 'mac.ok.app': [60, 1, 'short'], '<img src=x>': [5, 1], 'mac.neg.app': [-5, 1] }, h: '<b>', u: 'x' }), nonsense: mac, '2026-01-01': { t: 'x', a: {} } }, m: { 'mac.ok.app': ['<b>x</b>', 7], '<img>': ['x'] }, c: { at: 5, o: { 'mac.ok.app': 'prod', 'mac.neg.app': 'bogus' } } }));
+      ok('dev: from a file only what has the right shape is taken', bad.k === 'pc' && Object.keys(bad.d).join() === t && JSON.stringify(bad.d[t]) === JSON.stringify({ t: 7200, a: { 'mac.ok.app': [60, 1] }, f: 545, l: 700 }) && Object.keys(bad.m).join() === 'mac.ok.app' && JSON.stringify(bad.c.o) === '{"mac.ok.app":"prod"}', bad);
+      ok('dev: another kind of file, or one from a newer Daylog, is left alone', T.clean({ app: 'daylog', d: {} }) === null && T.clean(file({ fmt: 9 })) === null && T.clean(null) === null);
+      localStorage.setItem('dp.apps', JSON.stringify({ [t]: ph, [y]: ph })); localStorage.setItem('dp.appmeta', JSON.stringify({ 'com.android.chrome': { l: 'Chrome', c: null }, 'com.whatsapp': { l: 'WhatsApp', c: 'social' } })); localStorage.setItem('dp.usageApps', '1');
+      const f = T.clean(file()); delete f.c; localStorage.setItem('dp.devapps', JSON.stringify({ m1: Object.assign(f, { t: 5 }) }));
+      const v = Devices.view(), r = v.store[t];
+      ok('dev: with a second device the page starts with all of them, added up', v.sel === 'all' && r.t === 10800 && r.u === 50 && r.f === 540 && r.l === 1290 && v.store[y].t === 3600, r);
+      ok('dev: Chrome on the phone and on the Mac is one app', Object.keys(r.a).length === 3 && Math.max(...Object.keys(r.a).map(k => r.a[k][0])) === 5400, r.a);
+      ok('dev: hours add up past 60 minutes', r.hs[9] === 90 && r.hs[10] === 60 && stAgg(v.store, [t], v.meta, {}).hours[9] === 90);
+      localStorage.setItem('dp.devapps', JSON.stringify({ m1: Object.assign({}, f, { t: 5 }), old: { t: 1, n: 'x', k: 'phone', d: { [y]: ph }, m: {} } }));
+      ok('dev: a phone restored from a backup does not count its old days twice', Devices.view().store[y].t === 3600 && T.rows(y).length === 1);
+      Devices.pick('m1'); ok('dev: one device alone', Devices.view().store[t].t === 7200 && Devices.word() === 'your Mac' && stDayTotalMin(y, Object.defineProperty(Devices.view().store, '_other', { value: true })) === null);
+      Devices.pick(''); ok('dev: this device alone, as before', Devices.view().store[t].t === 3600); Devices.pick(null);
+      ok('dev: the hours of each device', (() => { const h = document.createElement('div'); h.innerHTML = Devices.card([t], true); return h.querySelectorAll('.dv-row').length === 2 && h.querySelectorAll('.dv-h i').length === 48 && /67%/.test(h.textContent) && /33%/.test(h.textContent); })());
+      ok('dev: nothing is shared without a yes', !Devices.sharing());
+      // the computer program
+      let asked = []; window.DaylogDesktop = { kind: 'win', setCounting: on => asked.push(on), apps: async d => ({ date: d, totalMs: 60000, hours: [], apps: [{ id: 'Code.exe', label: 'Visual Studio Code', ms: 60000, opens: 1 }] }) };
+      ok('dev: in the computer program the page works like in the phone app', stMode() === 'native' && !!stPlugin().desk && Devices.kind() === 'win'); localStorage.setItem('dp.appsShare', '1'); const m = T.mine();
+      ok('dev: its own file holds its own days, not the others’', m.k === 'win' && Object.keys(m.d).sort().join() === [y, t].join() && !m.m['mac.com.google.Chrome'] && !JSON.stringify(m).includes('VSCode'));
+      ok('dev: its own file passes its own check', canonJSON(T.clean(m).d[t]) === canonJSON(ph));
+      ok('dev: the words are the computer’s', !/Android|phone/i.test(stFootDeskHTML(Devices)) && (localStorage.removeItem('dp.usageApps'), /on this computer/.test(stGateHTML('native')) && !/Android|phone/i.test(stGateHTML('native'))));
+    } finally { KEYS.forEach((k, i) => snap[i] == null ? localStorage.removeItem(k) : localStorage.setItem(k, snap[i])); if (was) window.DaylogDesktop = was; else delete window.DaylogDesktop; Devices.pick(null); }
+  })();
+
   // ---- Screen time by app (Play build 126; 2026-12-08) ----
   (function () {
     const KEYS = ['dp.apps', 'dp.appmeta', 'dp.appcat', 'dp.appicons', 'dp.usageApps', 'dp.health', 'dp.settings', 'dp.entries'];

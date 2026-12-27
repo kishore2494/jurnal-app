@@ -4567,6 +4567,19 @@ html:not(.lh-top) .lh-in::before { animation-play-state: paused; }
 .st-f-tot { fill: var(--st-tot); }
 .st-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--cat, var(--text-faint)); }
 
+/* Which device (devices.js): chips, and one row of 24 hours per device */
+.dv-chips { display: flex; gap: 8px; overflow-x: auto; margin: 2px -2px 10px; padding: 2px; scrollbar-width: none; }
+.dv-chips::-webkit-scrollbar { display: none; }
+.dv-chip { display: inline-flex; align-items: center; gap: 7px; flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--text-dim); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.dv-chip.on { background: color-mix(in srgb, var(--accent) 16%, var(--card)); border-color: color-mix(in srgb, var(--accent) 55%, transparent); color: var(--text); }
+.dv-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 12px; align-items: center; width: 100%; padding: 11px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.dv-row + .dv-row { border-top: 1px solid var(--border); }
+.dv-n { display: flex; align-items: center; gap: 9px; min-width: 0; } .dv-n b { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .dv-n svg { color: var(--text-dim); flex: none; }
+.dv-v { font-variant-numeric: tabular-nums; } .dv-v b { font-weight: 700; } .dv-v i { font-style: normal; color: var(--text-dim); font-size: 12.5px; margin-left: 8px; }
+.dv-h { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px; }
+.dv-h i { height: 22px; border-radius: 4px; background: var(--accent-2); opacity: calc(.1 + var(--v) * .9); }
+.dv-ax { display: flex; justify-content: space-between; margin-top: 2px; font-size: 11px; color: var(--text-dim); }
+.dv-ask { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 .st-seg { margin: 2px 0 6px; }
 .st-step { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px; }
 .st-arrow { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--border);

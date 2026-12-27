@@ -1,4 +1,12 @@
-## 2026-12-27 — v313: Install buttons for Windows and Mac on the product page
+## 2026-12-27 — App time from every device, joined through Drive (in `main`, NOT deployed)
+
+- Kishore: app time on Mac and Windows too, Drive as "a kind of account" for several devices, the features funded products have, and an interface made for computers. Plan, facts and sources: `devices-plan.md`.
+- **Built:** `devices.js`. Each device writes its own small file in Drive (`Daylog app time (…).json`, property `dl=apps`), at most every 10 minutes, only after a yes on that device
+  (`dp.appsShare`). The others read it into `dp.devapps`. It is apart from the sync file, because minutes change all day.
+- **Screen time page:** chips "All devices / This phone / Mac …", a "By device" card with 24 hours per device, one Chrome for phone and Mac, categories follow you. A browser that counts nothing itself shows the others.
+- Tests: 17 unit checks and `tests/drive-flow.mjs ▸ apps` (19 checks: a phone, a Mac and a browser on one pretend Drive).
+
+## 2026-12-27 — v313 LIVE: Install buttons for Windows and Mac on the product page
 
 - Kishore asked for a product page with a Play Store button and buttons for Windows and Mac. Still no `.exe`/`.dmg` (his earlier decision: computers install from the browser).
 - `landing.html` ▸ "On your computer": "Install on Windows" and "Install on Mac" (Linux and ChromeOS also get "Install on this computer"). On a computer the first screen shows the button for that computer too; phones do not.

@@ -11666,7 +11666,7 @@ document.addEventListener('click', (ev) => {
    than pretend to match it. */
 const STORE_GROUPS = [
   { k: 'logs',   l: 'Daily logs',           c: '#fbbf24', keys: ['dp.entries'] },
-  { k: 'health', l: 'Health & screen time', c: '#f87171', keys: ['dp.health', 'dp.apps', 'dp.appmeta', 'dp.appcat', 'dp.appicons'] },
+  { k: 'health', l: 'Health & screen time', c: '#f87171', keys: ['dp.health', 'dp.apps', 'dp.appmeta', 'dp.appcat', 'dp.appicons', 'dp.devapps'] },
   { k: 'time',   l: 'Time tracking',        c: '#a78bfa', keys: ['dp.timelog', 'dp.timeacts', 'dp.timebox', 'dp.pomo'] },
   { k: 'money',  l: 'Money',                c: '#34d399', pre: 'dp.fin' },
   { k: 'notes',  l: 'Notes, tasks & plans', c: '#f472b6', keys: ['dp.notes', 'dp.tasks', 'dp.plans', 'dp.projects', 'dp.docs', 'dp.events', 'dp.reminders'] },
@@ -14812,6 +14812,7 @@ const BACKUP_EXCLUDED = [
   'lastBackup',                        // when this device last exported; restoring it misreports
   'quotaWarn',                         // storage-pressure warning state
   'sampleMeta',                        // marks which rows are seeded demo data on this install
+  'devapps', 'appsShare', 'appcatAt', // app time of your other devices (read again from your Drive), this device's yes to sharing its own, when a category last changed here
   'drive', 'driveTok', 'driveClient', 'labsDrive', 'driveWas', 'copies', 'sheetHas', 'linkWas',   // Google Drive sync: this device's connection and its one-hour pass (never in a file)
   'touched', 'pausedAct', 'pausedPid', 'timelogDel', 'listAt', 'listDel', 'gymAt', 'cfgAt',
   'tlDirty',                           // days whose time summary waits for a re-sum on this install
@@ -20217,9 +20218,25 @@ function stCatDef(k) { return ST_CATS.find(c => c.k === k) || ST_CATS[ST_CATS.le
 function stPkgMap() {
   if (_stPkgMap) return _stPkgMap;
   const m = {};
-  Object.keys(ST_PKGS).forEach(c => ST_PKGS[c].split(/\s+/).forEach(p => { if (p) m[p] = c; }));
+  [ST_PKGS, ST_DESK].forEach(L => Object.keys(L).forEach(c => L[c].split(/\s+/).forEach(p => { if (p) m[p] = c; })));
   return (_stPkgMap = m);
 }
+/* Programs on computers, as devices.js names them ("mac." + bundle id, "win." + file name in small letters). */
+var ST_DESK = {
+  prod: 'mac.com.microsoft.VSCode mac.com.todesktop.230313mzl4w4u92 mac.com.apple.dt.Xcode mac.com.googlecode.iterm2 mac.com.apple.Terminal mac.com.figma.Desktop mac.com.microsoft.Word mac.com.microsoft.Excel ' +
+    'mac.com.microsoft.Powerpoint mac.com.microsoft.Outlook mac.com.microsoft.onenote.mac mac.com.apple.mail mac.com.apple.iCal mac.com.apple.Notes mac.com.apple.reminders mac.notion.id mac.md.obsidian mac.com.tinyspeck.slackmacgap ' +
+    'mac.us.zoom.xos mac.com.microsoft.teams2 mac.com.apple.iWork.Pages mac.com.apple.iWork.Numbers mac.com.apple.iWork.Keynote mac.com.jetbrains.intellij mac.com.jetbrains.pycharm mac.com.google.android.studio ' +
+    'mac.com.anthropic.claudefordesktop mac.com.openai.chat mac.com.adobe.Photoshop mac.com.adobe.PremierePro mac.com.postmanlabs.mac mac.com.linear mac.com.apple.freeform mac.com.sublimetext.4 ' +
+    'win.code win.cursor win.devenv win.winword win.excel win.powerpnt win.outlook win.olk win.onenote win.notion win.obsidian win.slack win.zoom win.ms_teams win.teams win.figma win.idea64 win.pycharm64 win.studio64 ' +
+    'win.windowsterminal win.powershell win.cmd win.claude win.chatgpt win.photoshop win.postman win.sublime_text win.notepad',
+  msg: 'mac.net.whatsapp.WhatsApp mac.ru.keepcoder.Telegram mac.org.telegram.desktop mac.com.apple.MobileSMS mac.com.hnc.Discord mac.com.apple.FaceTime mac.org.whispersystems.signal_desktop mac.com.zoho.cliq ' +
+    'win.whatsapp win.whatsapp.root win.telegram win.discord win.signal win.cliq',
+  video: 'mac.com.spotify.client mac.com.apple.Music mac.com.apple.TV mac.com.apple.podcasts mac.org.videolan.vlc mac.com.colliderli.iina mac.com.apple.QuickTimePlayerX win.spotify win.vlc win.netflix win.microsoft.media.player win.applemusic win.wmplayer',
+  games: 'mac.com.valvesoftware.steam mac.com.apple.Chess win.steam win.steamwebhelper win.epicgameslauncher win.robloxplayerbeta win.minecraft win.valorant_win64_shipping win.cs2 win.riotclientux',
+  learn: 'mac.com.apple.iBooksX mac.com.apple.news mac.com.amazon.Lassen win.kindle win.anki mac.net.ankiweb.dtop',
+  util: 'mac.com.google.Chrome mac.com.apple.Safari mac.org.mozilla.firefox mac.com.microsoft.edgemac mac.com.brave.Browser mac.company.thebrowser.Browser mac.com.apple.finder mac.com.apple.systempreferences mac.com.apple.Preview ' +
+    'mac.com.apple.ActivityMonitor mac.com.apple.Photos mac.com.apple.calculator win.chrome win.msedge win.firefox win.brave win.opera win.arc win.explorer win.systemsettings win.taskmgr win.photos win.calculatorapp win.snippingtool',
+};
 /* The category of an app: your choice → the built-in list → what its maker told Android → a few
    safe words in the package name → Other. */
 function stCatOf(pkg, meta, over) {
@@ -20287,7 +20304,7 @@ function stDayCats(r, meta, over) {
   return out;
 }
 /* Minutes in 23:00–04:00 of the date (from the day's hour string). */
-function stLateMin(r) { if (!r || !r.h) return 0; const h = stHourDec(r.h); return ST_LATE_HOURS.reduce((s, i) => s + h[i], 0); }
+function stLateMin(r) { if (!r || !(r.h || r.hs)) return 0; const h = r.hs || stHourDec(r.h); return ST_LATE_HOURS.reduce((s, i) => s + h[i], 0); }
 /* Everything a range shows, summed over its days that have a record. */
 function stAgg(store, dates, meta, over) {
   const g = { n: 0, days: [], total: 0, apps: {}, cats: {}, hours: new Array(24).fill(0), unlocks: 0, uDays: 0, first: [], last: [], late: 0, lateDays: 0, opens: 0 };
@@ -20297,7 +20314,7 @@ function stAgg(store, dates, meta, over) {
     Object.keys(r.a).forEach(p => { const v = r.a[p], x = g.apps[p] || (g.apps[p] = { s: 0, o: 0, days: 0 }); x.s += +v[0] || 0; x.o += +v[1] || 0; if (+v[0] > 0 || +v[1] > 0) x.days++; g.opens += +v[1] || 0; });
     if (Array.isArray(r.o)) g.opens += +r.o[1] || 0;
     const dc = stDayCats(r, meta, over); Object.keys(dc).forEach(c => { g.cats[c] = (g.cats[c] || 0) + dc[c]; });
-    const h = stHourDec(r.h); for (let i = 0; i < 24; i++) g.hours[i] += h[i];
+    const h = r.hs || stHourDec(r.h); for (let i = 0; i < 24; i++) g.hours[i] += h[i];
     if (r.u != null) { g.unlocks += +r.u || 0; g.uDays++; }
     if (r.f != null) g.first.push(+r.f);
     if (r.l != null) g.last.push(+r.l);
@@ -20367,7 +20384,7 @@ function stInsights(store, today, meta, over, ents) {
       out.push({ k: 'share', ico: 'chart', head: `Social and video: ${pct}% of your screen time`,
         sub: `${fmtMin(Math.round(soc / A.n / 60))} a day of ${fmtMin(Math.round(A.total / A.n / 60))} in the last ${plural(A.n, 'day')}.` });
     }
-    if (A.lateDays >= 3) out.push({ k: 'late', ico: 'moon', head: `On your phone late on ${A.lateDays} of ${A.n} nights`,
+    if (A.lateDays >= 3) out.push({ k: 'late', ico: 'moon', head: `On ${window.Devices ? Devices.word() : 'your phone'} late on ${A.lateDays} of ${A.n} nights`,
       sub: `${fmtMin(A.late)} between 23:00 and 04:00 in the last ${plural(A.n, 'day')}, ${fmtMin(Math.round(A.late / A.lateDays))} on those nights.` });
   }
   // a category against mood, over every finished day that has both (today is only part of a day)
@@ -20428,30 +20445,32 @@ function stIcons() { return objOf(safeParse(localStorage.getItem('dp.appicons'),
 function stSetCat(pkg, cat) {
   const o = stOver();
   if (cat && ST_CATS.some(c => c.k === cat)) o[pkg] = cat; else delete o[pkg];
+  safeSet('dp.appcatAt', String(Date.now()));   // your devices take the newest set (devices.js)
   return safeSet('dp.appcat', JSON.stringify(o));
 }
 /* The day's total: from the apps record, else the daily total health sync stored (older builds). */
 function stDayTotalMin(d, store) {
   const r = (store || stStore())[d];
   if (stValidRec(r)) return r.t / 60;
+  if (store && store._other) return null;   // another device's days, or all of them added up: the health total is this phone's
   const h = healthFor(d); return h && h.screenMin != null ? +h.screenMin : null;
 }
 
 /* ---------- the phone ---------- */
-function stPlugin() { const p = hcPlugin(); return p && typeof p.screenTimeApps === 'function' ? p : null; }
+function stPlugin() { const d = window.Devices && Devices.plugin(); if (d) return d; const p = hcPlugin(); return p && typeof p.screenTimeApps === 'function' ? p : null; }
 /* native | update (a Play build older than 126) | web */
 function stMode() { return stPlugin() ? 'native' : hcPlugin() || nativeShell() ? 'update' : 'web'; }
 /* Reading WHICH apps is more than the total the Usage-access notice first described ("how long your
    phone was in use, nothing else"), so it starts only after a yes: the notice in build 126 says
    "which apps" and its Continue counts; anyone who said yes to the old notice is asked on the page. */
 function stConsented() { return localStorage.getItem('dp.usageApps') === '1'; }
-function stHasData() { const s = stStore(); if (Object.keys(s).length) return true; const h = healthStore(); return Object.keys(h).some(d => h[d] && h[d].screenMin != null); }
+function stHasData() { if (window.Devices && Devices.some()) return true; const s = stStore(); if (Object.keys(s).length) return true; const h = healthStore(); return Object.keys(h).some(d => h[d] && h[d].screenMin != null); }
 /* Read today and any of the last 7 days not yet read in full. Quiet: no toast, nothing waits on it.
    force: read today even if it was read a moment ago (the page opening). */
 async function stRefresh(opts) {
   opts = opts || {};
   const P = stPlugin(); if (!P || _stBusy || !stConsented()) return false;
-  const at = autoTrackCfg(); if (!at.on || !at.screentime) return false;
+  const at = autoTrackCfg(); if (!P.desk && (!at.on || !at.screentime)) return false;
   const today = todayStr(), now = Date.now();
   if (!opts.force && now - _stTodayAt < 90000) return false;
   _stBusy = true; _stTodayAt = now;
@@ -20459,7 +20478,7 @@ async function stRefresh(opts) {
   try {
     const store = stStore(), meta = stMeta();
     const want = [today];
-    for (let i = 1; i <= ST_BACK_DAYS; i++) {
+    for (let i = 1; i <= (P.backDays || ST_BACK_DAYS); i++) {
       const d = addDays(today, -i), r = store[d];
       // read in full = read after the night that follows it (its last use is read on to 04:00)
       if ((!stValidRec(r) || !(+r.at >= dayStartMs(addDays(d, 1)) + 4 * 3600000 + 5 * 60000)) && !_stEmpty[d]) want.push(d);
@@ -20585,14 +20604,15 @@ function renderScreen() {
   const sc = document.getElementById(inDash ? 'dash-st' : 's-screen'); if (!sc) return;
   const today = todayStr();
   if (!_stAnchor || _stAnchor > today) _stAnchor = today;
-  const store = stStore(), meta = stMeta(), over = stOver(), icons = stIcons();
+  const vw = window.Devices ? Devices.view() : { store: stStore(), meta: stMeta() }, store = vw.store, meta = vw.meta, over = stOver(), icons = stIcons();
+  if (vw.sel) Object.defineProperty(store, '_other', { value: true });
   const rg = stRange(_stView, _stAnchor, today);
   if (!inDash) {
     document.getElementById('screen-title').textContent = _stApp ? stName(_stApp, meta) : 'Screen time';
     document.getElementById('screen-sub').textContent = _stApp ? 'Last 30 days' : stLabel(_stView, rg);
   }
   const head = inDash && _stApp ? `<div class="hint dash-st-head">${escapeHtml(stName(_stApp, meta) + ' · last 30 days')}</div>` : '';
-  sc.innerHTML = head + (!_stApp ? deepInsightsHTML('phone') : '') + (_stApp ? stAppHTML(_stApp, store, meta, over, icons) : stPageHTML(store, meta, over, icons, rg));
+  sc.innerHTML = head + (!_stApp && !vw.sel ? deepInsightsHTML('phone') : '') + (_stApp ? stAppHTML(_stApp, store, meta, over, icons) : stPageHTML(store, meta, over, icons, rg));
 }
 function stSegHTML() {
   return `<div class="seg-row st-seg" role="tablist">${[['day', 'Day'], ['week', 'Week'], ['month', 'Month']].map(([k, l]) => `<button class="seg-btn${_stView === k ? ' on' : ''}" data-st-view="${k}" role="tab" aria-selected="${_stView === k}">${l}</button>`).join('')}</div>`;
@@ -20608,6 +20628,9 @@ function stGateHTML(mode) {
   const at = autoTrackCfg();
   if (mode === 'update') return `<div class="st-note"><b>Apps and categories need the next Daylog update.</b><span>Update Daylog from Google Play to see which apps you use, for how long and when. Until then this page shows your daily totals.</span></div>`;
   if (mode === 'web') return `<div class="st-note"><b>Screen time comes from the Daylog Android app.</b><span>A browser cannot see your phone's apps. Install Daylog from Google Play to see which apps you use, for how long and when.</span></div>`;
+  const D = window.Devices && Devices.desk();
+  if (D && !stConsented()) return `<div class="st-note st-consent"><b>See which apps you use</b><span>Daylog can count <b>which app is in front on this computer, for how long and when</b>, also while this window is closed. Never what is in a window, what you type or which page you read. It stays on this computer (and in backup files you make).</span><button class="btn btn-primary btn-sm" data-st-consent>Count my apps</button></div>`;
+  if (D) return _stErr === 'full' ? '<div class="st-note"><b>Storage is full.</b><span>The latest app data could not be saved.</span></div>' : '';
   if (!stConsented()) return `<div class="st-note st-consent"><b>See which apps you use</b><span>Daylog can read, from Android on this phone, <b>which apps you used, for how long and when</b>, and how often you unlocked it. Never what you do inside an app. It stays on this phone (and in backup files you make): nothing is uploaded, and it is not sent to your Google Sheet. You can stop it at the bottom of this page.</span><button class="btn btn-primary btn-sm" data-st-consent>Count my apps</button></div>`;
   if (!at.on || !at.screentime) return `<div class="st-note"><b>Screen time is switched off.</b><span>Turn it on to count which apps you use. It is read from Android on this phone and never leaves it.</span><button class="btn btn-primary btn-sm" data-st-turnon>Turn screen time on</button></div>`;
   if (_stErr === 'access') return `<div class="st-note"><b>Daylog needs Usage access to count your apps.</b><span>One switch in Android settings. It is used only for this page and your screen time, and stays on your phone.</span><button class="btn btn-primary btn-sm" data-st-access>Allow Usage access</button></div>`;
@@ -20615,7 +20638,7 @@ function stGateHTML(mode) {
   return '';
 }
 function stPageHTML(store, meta, over, icons, rg) {
-  const mode = stMode(), today = todayStr();
+  const DV = window.Devices, dv = DV ? DV.cur() : '', mode = stMode(), today = todayStr();   // dv: '' this device, 'all', or another device
   // a week or month averages its finished days: today is only part of a day (unless it is all there is)
   const done = rg.days.filter(d => d < today);
   const avgDays = _stView !== 'day' && done.length < rg.days.length && done.some(d => stDayTotalMin(d, store) != null) ? done : rg.days;
@@ -20624,10 +20647,10 @@ function stPageHTML(store, meta, over, icons, rg) {
   // totals: the apps record where there is one, else the daily totals of the health sync
   const dayTot = avgDays.map(d => stDayTotalMin(d, store)).filter(v => v != null);
   const totMin = dayTot.reduce((a, b) => a + b, 0), nTot = dayTot.length;
-  const head = stSegHTML() + stStepHTML(rg);
-  const gate = stGateHTML(mode);
+  const head = (DV ? DV.chips() : '') + stSegHTML() + stStepHTML(rg) + (DV && !dv ? DV.offer() : '');
+  const gate = dv ? '' : stGateHTML(mode);
   if (!nTot) {
-    const empty = mode === 'native' && !gate ? `<div class="st-empty"><b>Nothing counted for ${_stView === 'day' ? 'this day' : 'these days'}</b><span>${rg.to < addDays(today, -ST_BACK_DAYS) ? 'Android keeps app use for about a week, so days before Daylog started counting stay empty.' : 'Use your phone a little and come back: it is read when you open Daylog.'}</span></div>` : '';
+    const empty = dv ? `<div class="st-empty"><b>Nothing counted for ${_stView === 'day' ? 'this day' : 'these days'}</b><span>Each device sends its days when Daylog is open there.</span></div>` : mode === 'native' && !gate ? `<div class="st-empty"><b>Nothing counted for ${_stView === 'day' ? 'this day' : 'these days'}</b><span>${rg.to < addDays(today, -ST_BACK_DAYS) ? 'Android keeps app use for about a week, so days before Daylog started counting stay empty.' : 'Use your phone a little and come back: it is read when you open Daylog.'}</span></div>` : '';
     return head + (gate ? `<div class="card">${gate}</div>` : '') + empty + stFootHTML();
   }
   // ---- hero: the total against your usual ----
@@ -20651,7 +20674,8 @@ function stPageHTML(store, meta, over, icons, rg) {
   const tile = (v, l) => `<div class="st-t"><b>${v}</b><span>${l}</span></div>`;
   const avgOf = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
   const tiles = hasApps ? [
-    tile(g.uDays ? (_stView === 'day' ? String(g.unlocks) : String(Math.round(g.unlocks / g.uDays))) : '–', _stView === 'day' ? 'unlocks' : 'unlocks a day'),
+    g.uDays ? tile(_stView === 'day' ? String(g.unlocks) : String(Math.round(g.unlocks / g.uDays)), _stView === 'day' ? 'unlocks' : 'unlocks a day')
+      : tile(String(Math.round(g.opens / g.n)), _stView === 'day' ? 'app switches' : 'app switches a day'),
     tile(stClockHTML(_stView === 'day' ? g.first[0] : avgOf(g.first)), _stView === 'day' ? 'first use' : 'first use, avg'),
     tile(stClockHTML(_stView === 'day' ? g.last[0] : avgOf(g.last)), _stView === 'day' ? 'last use' : 'last use, avg'),
     tile(fmtMin(Math.round(_stView === 'day' ? g.late : g.late / g.n)) || '0m', _stView === 'day' ? 'late night' : 'late night, avg'),
@@ -20698,7 +20722,7 @@ function stPageHTML(store, meta, over, icons, rg) {
   const hrs = g.hours.map(v => _stView === 'day' ? v : v / g.n);
   const pk = stPeakHours(hrs);
   const hoursCard = `<div class="card"><h2 class="h2-icon">${hicon('clock')}<span>When you use it</span> <span class="hint">${_stView === 'day' ? 'minutes each hour' : 'avg minutes each hour'}</span></h2>
-    ${stHoursSVG(hrs, _stView === 'day' ? '' : 'a day, avg', 'Phone use')}${pk ? `<div class="st-fine">Busiest: ${stHourLbl(pk[0])}–${stHourLbl(pk[1])}. Late night (11 pm–4 am) is in purple.</div>` : ''}</div>`;
+    ${stHoursSVG(hrs, _stView === 'day' ? '' : 'a day, avg', dv === 'all' ? 'Use of all devices' : dv ? 'Use of this device' : 'Phone use')}${pk ? `<div class="st-fine">Busiest: ${stHourLbl(pk[0])}–${stHourLbl(pk[1])}. Late night (11 pm–4 am) is in purple.</div>` : ''}</div>`;
   const trendDays = _stView === 'day' ? (() => { const l = []; for (let i = 6; i >= 0; i--) l.push(addDays(rg.from, -i)); return l; })() : rg.days;
   const trendCard = `<div class="card"><h2 class="h2-icon">${hicon('chart')}<span>${_stView === 'day' ? 'This day and the 6 before' : 'Each day'}</span></h2>${stTrendSVG(store, trendDays, meta, over, _stView === 'day' ? rg.from : null)}
     <div class="st-keys">${ST_STACK.filter(k => trendDays.some(d => stValidRec(store[d]) && stDayCats(store[d], meta, over)[k] > 0)).map(k => `<span><i class="st-dot st-c-${k}"></i>${escapeHtml(stCatDef(k).l)}</span>`).join('')}</div></div>`;
@@ -20708,12 +20732,22 @@ function stPageHTML(store, meta, over, icons, rg) {
     ${ins.map(i => `<div class="st-in${i.wait ? ' wait' : ''}"><span class="st-in-i">${icon(i.ico, 18)}</span><span><b>${escapeHtml(i.head)}</b><span>${i.sub}</span></span></div>`).join('')}</div>` : '';
   // a browser or an older build showing days that came in a backup: the note goes to the end
   const late = gate && (mode === 'web' || mode === 'update');
-  return head + (gate && !late ? `<div class="card">${gate}</div>` : '') + hero + catCard + appsCard + hoursCard + trendCard + insCard + (late ? `<div class="card">${gate}</div>` : '') + stFootHTML();
+  return head + (gate && !late ? `<div class="card">${gate}</div>` : '') + hero + (dv === 'all' ? DV.card(avgDays, _stView === 'day') : '') + catCard + appsCard + hoursCard + trendCard + insCard + (late ? `<div class="card">${gate}</div>` : '') + stFootHTML();
 }
 function stFootHTML() {
+  const DV = window.Devices, dv = DV ? DV.cur() : '';
+  if (dv) return `<div class="st-foot">${dv === 'all' ? 'Each device counts its own apps. They meet' : 'Counted on ' + escapeHtml(DV.word()) + ' and read'} in your own Google Drive, and nobody else gets them.${DV.sharing() ? `<div class="st-foot-b">${DV.foot()}</div>` : ''}</div>`;
+  if (DV && DV.desk()) return stFootDeskHTML(DV);
   const on = stMode() === 'native' && stConsented(), has = Object.keys(stStore()).length > 0;
-  const btns = on || has ? `<div class="st-foot-b">${on ? '<button type="button" class="btn btn-ghost btn-sm" data-st-stop>Stop counting apps</button>' : ''}${has ? '<button type="button" class="btn btn-ghost btn-sm" data-st-wipe>Delete app data</button>' : ''}</div>` : '';
+  const btns = on || has ? `<div class="st-foot-b">${on ? '<button type="button" class="btn btn-ghost btn-sm" data-st-stop>Stop counting apps</button>' : ''}${has ? '<button type="button" class="btn btn-ghost btn-sm" data-st-wipe>Delete app data</button>' : ''}${DV ? DV.foot() : ''}</div>` : '';
+  if (DV && DV.sharing()) return `<div class="st-foot">Counted on this phone from Android's own usage records. The list of apps and their times is on this phone, in the backup files you make, and in your own Google Drive for your other devices. Nowhere else.${btns}</div>`;
   return `<div class="st-foot">Counted on this phone from Android's own usage records. The list of apps and their times stays on your phone: it is not sent to your Google Sheet or anywhere else, and is in the backup files you make.${btns}</div>`;
+}
+/* Daylog for Windows / Mac: the same page, the computer's words. */
+function stFootDeskHTML(DV) {
+  const on = stConsented(), has = Object.keys(stStore()).length > 0;
+  return `<div class="st-foot">Counted by Daylog on this computer: which app is in front, and for how long. Never what is in a window, what you type or which page you read. It ${DV.sharing() ? 'is on this computer and in your own Google Drive for your other devices, nowhere else' : 'stays on this computer, and is in the backup files you make'}.
+    <div class="st-foot-b">${on ? '<button type="button" class="btn btn-ghost btn-sm" data-st-stop>Stop counting apps</button>' : ''}${has ? '<button type="button" class="btn btn-ghost btn-sm" data-st-wipe>Delete app data</button>' : ''}${DV.foot()}</div></div>`;
 }
 /* Delete every day's app data, names, categories and icons (the daily totals in Health stay). Undo for a few seconds. */
 function stWipe() {
@@ -20828,10 +20862,11 @@ document.addEventListener('click', (ev) => {
   if ('stTurnon' in ds) { saveAutoTrack({ on: true, screentime: true }); syncHealth({}).then(() => stRefresh({ force: true })).then(() => { if (stLive()) renderScreen(); }); renderScreen(); return; }
   if ('stConsent' in ds) {
     if (!safeSet('dp.usageApps', '1')) { toast('Could not save: phone storage is full', true); return; }
+    { const P = stPlugin(); if (P && P.setCounting) P.setCounting(true); }
     renderScreen(); stRefresh({ force: true }).then(() => { if (stLive()) renderScreen(); });
     return;
   }
-  if ('stStop' in ds) { localStorage.removeItem('dp.usageApps'); renderScreen(); toast('Daylog no longer reads which apps you use. What it counted stays until you delete it.'); return; }
+  if ('stStop' in ds) { { const P = stPlugin(); if (P && P.setCounting) P.setCounting(false); } localStorage.removeItem('dp.usageApps'); renderScreen(); toast('Daylog no longer reads which apps you use. What it counted stays until you delete it.'); return; }
   if ('stWipe' in ds) { stWipe(); return; }
   if ('stAccess' in ds) { syncHealth({}).then(() => stRefresh({ force: true })).then(() => { if (stLive()) renderScreen(); }); return; }
 });
@@ -27909,6 +27944,7 @@ const ICONS = {
   scissors:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1 20 20"/><path d="M8.1 15.9 20 4"/>',
   droplet:'<path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11Z"/>',
   sparkle:'<path d="M12 3l1.9 5.6L19.5 10l-5.6 1.4L12 17l-1.9-5.6L4.5 10l5.6-1.4Z"/>',
+  monitor:'<rect x="3" y="4" width="18" height="12.5" rx="2.2"/><path d="M8.5 20h7M12 16.5V20"/>',
   layers:'<path d="M12 3 3 8l9 5 9-5Z"/><path d="M3 13l9 5 9-5"/>',
   moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/>',
   leaf:'<path d="M11 20A7 7 0 0 1 4 13C4 7 9 4 20 4c0 8-4 13-9 16Z"/><path d="M4 20c3-4 6.5-6 11-8"/>',

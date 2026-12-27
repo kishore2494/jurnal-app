@@ -275,6 +275,10 @@ in `0-9a-zA-Z` (per app only from 5 min, dropped after 120 days); `dp.appmeta` =
 `BACKUP_EXCLUDED`; **none is in the Sheet sync** (unit test checks `pushState`). Settings ▸ Storage counts them
 under Health. Size: the seed's 45 days × 24 apps = 57 KB; per-app hour strings are most of it, hence the 120-day cut.
 
+**App time of the other devices (`devices.js`, 2026-12-27):** `dp.devapps` = `{device: {t, n, k: phone|tablet|mac|win|pc, d: {date: record as in dp.apps}, m: {pkg: [name, category]}}}`,
+at most 8 devices, 92 days and 30 apps a day each; `dp.appsShare` = '1'/'0' (this device's answer), `dp.appcatAt` = when a category last changed. None is in a backup.
+A computer program answers through `window.DaylogDesktop = {kind: 'mac'|'win', version, apps(date), setCounting(on)}`; its app ids become `mac.<bundle id>` / `win.<file name>`.
+
 **Band data (build 127, 2026-12-10, NOT uploaded):** `androidx.health.connect:connect-client` 1.1.0-alpha07 →
 **1.1.0** (`variables.gradle`; needs compileSdk 36 + AGP 8.9.1+, both already true; record constructors now take a
 `Metadata`, `TemperatureDelta.inCelsius`). `HealthReader.kt` keeps the base six permissions (`PERMS`) and adds a

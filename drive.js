@@ -368,17 +368,43 @@
     patch({ root: f.id }); return f.id;
   }
   let sheetFile = null;   // the Sheet as the last list showed it
+  let appFiles = [];      // each device's app time (devices.js), as the last list showed it
+  /* Write one JSON file, over the one with this id or as a new one. Contents and properties go in one request, so the list can never name a version that is not there yet. */
+  async function upload(id, text, about, desc) {
+    const body = await gzip(text), gz = !!window.CompressionStream, meta = Object.assign({}, about, { name: `${about.name}.json${gz ? '.gz' : ''}` });
+    const send = async id => {
+      const m = id ? meta : Object.assign({ parents: [await root()], description: desc }, meta);
+      const b = 'daylog' + rid() + rid();
+      const f = await api(id ? 'PATCH' : 'POST', `${UP}/files${id ? '/' + id : ''}?uploadType=multipart&fields=id,trashed`, { headers: { 'Content-Type': 'multipart/related; boundary=' + b },
+        body: new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(m)}\r\n--${b}\r\nContent-Type: ${gz ? 'application/gzip' : 'application/json'}\r\n\r\n`, body, `\r\n--${b}--`]) });
+      if (f.trashed) throw bad('gone');   // written, but into the bin: nobody would ever read it
+      return f;
+    };
+    try { return await send(id); }
+    catch (e) { if (e.why !== 'gone') throw e; }
+    try { return await send(null); }   // the file was deleted by hand…
+    catch (e) { if (e.why !== 'gone') throw e; patch({ root: '' }); return send(null); }   // …and the folder with it
+  }
+  /* App time per device, after a full look (devices.js). Never the reason a sync fails. */
+  async function appTime() {
+    if (!window.Devices || !on() || !S().pulled) return;
+    try {
+      await Devices.sync({ dev: S().dev, name: S().name, files: appFiles, mem: S().apps, hash, keep: m => { if (on()) patch({ apps: m }); }, get: id => io.get({ id }), drop: ids => io.drop({ ids }),
+        put: (id, text, t) => upload(id, text, { name: `Daylog app time (${S().name})`, properties: { dl: 'apps', dev: S().dev, t: t.toString(36) } }, 'How long each app was used on one of your devices. Daylog shows it on the others. Deleting it is safe: the app makes it again.') });
+    } catch (e) { if (!e || !e.why) reportCrash('drive apps: ' + (e && e.message || e), 'appTime'); }
+  }
   const io = {
     async list() {
       const all = []; let page = '';
       do {
-        const j = await api('GET', API + '/files?' + q(Object.assign({ q: `trashed=false and (${kind('state')} or ${kind('sheet')} or ${kind('root')} or ${kind('dir')})`, spaces: 'drive', pageSize: '200',
+        const j = await api('GET', API + '/files?' + q(Object.assign({ q: `trashed=false and (${kind('state')} or ${kind('sheet')} or ${kind('root')} or ${kind('dir')} or ${kind('apps')})`, spaces: 'drive', pageSize: '200',
           fields: 'nextPageToken,files(id,name,createdTime,webViewLink,properties)' }, page ? { pageToken: page } : {})));
         all.push(...(j.files || [])); page = j.nextPageToken || '';
       } while (page);
       // two devices connecting in the same second can make two folders or two Sheets: everybody uses the oldest
       const first = k => all.filter(f => (f.properties || {}).dl === k).sort((a, b) => a.createdTime < b.createdTime ? -1 : 1)[0] || null;
       sheetFile = first('sheet');
+      appFiles = all.filter(f => (f.properties || {}).dl === 'apps').map(f => ({ id: f.id, dev: f.properties.dev, t: parseInt(f.properties.t, 36) || 0 }));
       const dirs = {}; all.filter(f => (f.properties || {}).dl === 'dir').sort((a, b) => a.createdTime < b.createdTime ? 1 : -1).forEach(f => { dirs[f.properties.k] = f.id; });
       patch({ root: (first('root') || {}).id || '', sheet: (sheetFile || {}).id || '', dirs });
       return all.filter(f => (f.properties || {}).dl === 'state').map(f => ({ id: f.id, dev: f.properties.dev, t: parseInt(f.properties.t, 36) || 0, saw: sawIn(f.properties) }));
@@ -387,23 +413,8 @@
       try { return await gunzip(await (await api('GET', `${API}/files/${o.id}?alt=media`, { raw: true })).arrayBuffer()); }
       catch (e) { if (e.why === 'gone') return null; throw e; }
     },
-    async put(o) {
-      const s = S(), body = await gzip(o.text), gz = !!window.CompressionStream;
-      const meta = { name: `Daylog sync (${s.name}).json${gz ? '.gz' : ''}`, properties: Object.assign({ dl: 'state', dev: s.dev, t: o.t.toString(36) }, sawOut(o.saw)) };
-      const send = async id => {
-        // contents and `t` go in one request, so the list can never name a version that is not there yet
-        const m = id ? meta : Object.assign({ parents: [await root()], description: 'Daylog reads this file to bring your devices together. Deleting it is safe: the app makes it again.' }, meta);
-        const b = 'daylog' + rid() + rid();
-        const f = await api(id ? 'PATCH' : 'POST', `${UP}/files${id ? '/' + id : ''}?uploadType=multipart&fields=id,trashed`, { headers: { 'Content-Type': 'multipart/related; boundary=' + b },
-          body: new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(m)}\r\n--${b}\r\nContent-Type: ${gz ? 'application/gzip' : 'application/json'}\r\n\r\n`, body, `\r\n--${b}--`]) });
-        if (f.trashed) throw bad('gone');   // written, but into the bin: nobody would ever read it
-        return f;
-      };
-      try { return await send(o.id); }
-      catch (e) { if (e.why !== 'gone') throw e; }
-      try { return await send(null); }   // the file was deleted by hand…
-      catch (e) { if (e.why !== 'gone') throw e; patch({ root: '' }); return send(null); }   // …and the folder with it
-    },
+    put: o => upload(o.id, o.text, { name: `Daylog sync (${S().name})`, properties: Object.assign({ dl: 'state', dev: S().dev, t: o.t.toString(36) }, sawOut(o.saw)) },
+      'Daylog reads this file to bring your devices together. Deleting it is safe: the app makes it again.'),
     media: () => DM().prepare().catch(e => { reportCrash('drive media: ' + (e && e.message || e), 'prepare'); return false; }),
     keep: o => DM().keep(o.list),
     mark: o => api('PATCH', `${API}/files/${o.id}?fields=id`, { json: { properties: sawOut(o.saw) } }),
@@ -532,6 +543,7 @@
       try {
         const r = await lock(() => play(round(o)));
         if (r !== 'off' && !o.push) { try { await writeSheet(!!o.now); } catch (e) { if (e.why !== 'gone' && e.why !== 'refused') throw e; patch({ sheet: '' }); } }
+        if (r !== 'off' && !o.push) await appTime();
         if (r !== 'off') patch({ ok: Date.now(), err: r === 'newer' ? 'newer' : '' });
         if (r !== 'off' && DM()) { if (o.now && DM().counts()) DM()._t.core().retry(); setTimeout(() => DM().kick(), 50); }   // the files go on their own, after this
         return r;
@@ -654,7 +666,7 @@
     return r;
   }
   /* Only this device forgets. The pass is not taken back at Google: that would sign out every other device too. */
-  function disconnect() { const s = S(); if (s.pulled && s.root && !_wiped && s.up === setupHash()) safeSet('dp.driveWas', JSON.stringify({ root: s.root, h: setupHash(), has: hasOf(s.has, s.dev), ed: edOf(s.ed) })); clearTimeout(timer); timer = null; localStorage.removeItem(KEY); dropToken(); sheetFile = null; if (DM()) DM().off(); paint(); }
+  function disconnect() { const s = S(); if (s.pulled && s.root && !_wiped && s.up === setupHash()) safeSet('dp.driveWas', JSON.stringify({ root: s.root, h: setupHash(), has: hasOf(s.has, s.dev), ed: edOf(s.ed) })); clearTimeout(timer); timer = null; localStorage.removeItem(KEY); if (window.Devices) Devices.forget(); dropToken(); sheetFile = null; if (DM()) DM().off(); paint(); }
   /* After a restore from a backup file the copy here is older than what was merged: read everything again. */
   function reread() { if (on()) { patch({ seen: {}, pulled: false }); changed(); } }
   async function erase() {
