@@ -29,7 +29,8 @@
 // would let a test pass on something that never happened.
 
 import { readFileSync, existsSync } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
+import { totalmem } from "node:os";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -50,11 +51,37 @@ const ZONES = ["UTC", "Asia/Kolkata", "America/Los_Angeles", "Pacific/Kiritimati
 
 if (!process.env.DAYLOG_TZ) {
   let failed = 0;
-  for (const tz of ZONES) {
-    const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url)], {
-      env: { ...process.env, TZ: tz, DAYLOG_TZ: tz },
-      encoding: "utf8",
-    });
+  const runZone = (tz) => new Promise((resolve) => {
+    const p = spawn(process.execPath, [fileURLToPath(import.meta.url)], { env: { ...process.env, TZ: tz, DAYLOG_TZ: tz } });
+    let stdout = "", stderr = "";
+    p.stdout.setEncoding("utf8").on("data", (d) => { stdout += d; });
+    p.stderr.setEncoding("utf8").on("data", (d) => { stderr += d; });
+    p.on("error", (e) => resolve({ status: 1, stdout, stderr: stderr + String(e) }));
+    p.on("close", (code) => resolve({ status: code === null ? 1 : code, stdout, stderr }));   // killed = failed
+  });
+  const check = async (tz) => {
+    // The suite reads "today" at its start, so a run that crosses midnight in its zone can fail with
+    // nothing wrong (2026-12-27: Los Angeles, on the second). Only that case is run again, once, and
+    // it says so; a failure within one day is always a failure.
+    const day = () => new Date().toLocaleDateString("en-CA", { timeZone: tz });
+    const before = day();
+    let r = await runZone(tz);
+    if (r.status !== 0 && day() !== before) {
+      console.log(`unit tests [${tz}]: midnight passed there during the run, running this zone again`);
+      r = await runZone(tz);
+    }
+    return r;
+  };
+  // The zones do not depend on each other: side by side where there is memory for it, one at a time on
+  // an 8 GB machine. DAYLOG_JOBS=n sets it by hand.
+  const jobs = Math.max(1, Math.min(ZONES.length, Number(process.env.DAYLOG_JOBS) || Math.floor(totalmem() / 7e9)));
+  const results = [];
+  let next = 0;
+  await Promise.all(Array.from({ length: jobs }, async () => {
+    while (next < ZONES.length) { const i = next++; results[i] = await check(ZONES[i]); }
+  }));
+  ZONES.forEach((tz, i) => {
+    const r = results[i];
     const line = (r.stdout || "").trim().split("\n").filter(Boolean).pop() || "";
     if (r.status === 0) {
       console.log(`unit tests [${tz}]${process.env.DAYLOG_LABS === "1" ? " [new version on]" : ""}: ${line.replace(/^unit tests: /, "")}`);
@@ -63,7 +90,7 @@ if (!process.env.DAYLOG_TZ) {
       console.error(`\n\x1b[31m✗ unit tests failed under TZ=${tz}\x1b[0m`);
       console.error((r.stdout || "") + (r.stderr || ""));
     }
-  }
+  });
   process.exit(failed > 0 ? 1 : 0);
 }
 const ORIGIN = "https://daylog.test/";
