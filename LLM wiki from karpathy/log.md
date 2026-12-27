@@ -1,3 +1,10 @@
+## 2026-12-27 — Research: Elseself and repeating thoughts (nothing built)
+
+- Kishore: find out what the reel's app really does, use the real phone, research the topic, see if we can do more. New page recurring-thoughts-plan.md.
+- Elseself: iPhone only, 0 ratings, all AI in the cloud, patterns from 2 moments. Its films are the strong part.
+- Proposal: what was around a thought + "Not me" + what helped last time, first; the small AI later, behind a Labs switch.
+- The small AI on the realme on inbook: 195 ms a sentence, 1,140 ms a 60-word entry (on-device-ai-plan.md).
+
 ## 2026-12-27 — v314 LIVE: My day for computers, app time from every device, Storage labels fixed
 
 - **Kishore:** an interface made for computers, not the phone's; and "in the settings there is a storage screen … all the text are overlapping", "make sure it doesn't happen in all the screens".

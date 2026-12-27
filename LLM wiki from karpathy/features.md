@@ -421,6 +421,7 @@ Words and phrases (1–4 words) that come back in the journal, with their days a
 - Links, #tags, "Heading:" lines, imported "Activities:" and "From my old sheets:" text do not count.
 - **Crisis words (`RT_HARD`) are never shown as a statistic.** The card offers the Lift page instead.
 - Known limit: a phrase made only of grammar words ("what she said") is not found.
+- What could come next: recurring-thoughts-plan.md.
 
 ## Trips — GPS walks, runs and rides (web side LIVE in v287, 2026-12-08; the Play app needs native build 125; share picture built 2026-12-08, NOT deployed)
 

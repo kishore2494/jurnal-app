@@ -62,7 +62,9 @@ Google measured 25 conversations with the int4 Gemma 3 270M at 0.75% battery on 
   gap will be smaller in real diaries. Two of six groups shown were still no theme: showing fewer, surer ones comes before any UI.
 - **Speed on the Mac:** 10 ms a sentence, 65 ms for a 60-word entry; slowed 4×: 40 and 236 ms; 6×: 59 and 360 ms. So work sentence by sentence in the background, not entry by entry.
 - **Download is about 40 MB, not 23:** model 23.0 MB, tokenizer 0.7, engine 14.3 (3.7 compressed), transformers.js 0.5.
-- **Real phone: not measured yet.** The test page runs on Kishore's phone over the home Wi-Fi.
+- **Real phone, a very cheap one (realme RMX3231, 2 GB RAM, Android 11, in Chrome):** 195 ms a sentence (slowest tenth 254), 1,140 ms for a 60-word entry (1,463), 16 s to start the first time with the files coming over USB.
+  This misses the limit written above (150 ms an entry), but that limit is for a mid-range phone, which is **not measured yet**. On this phone it is usable only in the background, once per entry: a year of daily entries would take about 7 minutes, one time.
+- Not measured: memory use, battery, and the WebView inside the Play app.
 
 ## Step 2 — a small writer, in the native app (needs a Play build)
 
