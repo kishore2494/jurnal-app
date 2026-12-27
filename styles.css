@@ -5870,6 +5870,19 @@ button.nv-day:active i { transform: scale(.82); }
 .mind-bar { display: block; height: 6px; margin: 6px 0; border-radius: 3px; background: var(--bg-card-2); overflow: hidden; }
 .mind-bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
 
+/* ---------- The first screen: one mood, one square of the year ---------- */
+.ob-two { min-height: 4.8em; } @media (min-width: 600px) { .ob-two { min-height: 3.2em; } }   /* both sentences take the same room: nothing moves under the finger */
+.ob-moods { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 6px 0 2px; }
+.ob-mood { display: grid; justify-items: center; gap: 7px; padding: 8px 2px; min-height: 84px; background: none; border: 0; border-radius: 16px; color: var(--text-dim); font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1.2; cursor: pointer; }
+.ob-mood i { width: min(100%, 52px); aspect-ratio: 1; border-radius: 15px; transition: transform .18s cubic-bezier(.3, 1.5, .5, 1), box-shadow .18s; }
+.ob-mood:active i { transform: scale(.92); }
+.ob-mood.on { color: var(--text); } .ob-mood.on i { transform: scale(1.1); box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--accent); }
+.ob-year { display: block; width: 100%; height: auto; margin: 2px 0; } .ob-year rect { fill: var(--text-faint); opacity: .22; } .ob-year .ob-now { fill: none; stroke: var(--accent); stroke-width: 1.8; opacity: 1; }
+.ob-year .ob-lit { opacity: 1; transform-box: fill-box; transform-origin: center; animation: ob-lit .7s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes ob-lit { from { transform: scale(5); opacity: 0; } 55% { opacity: 1; } }
+.ob-keep { font-size: 13.5px; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .ob-year .ob-lit { animation: none; } .ob-mood i { transition: none; } }
+
 /* ---------- iPhone and iPad (html.apple, set in app.js when addhome.js says so) ---------- */
 /* Voice typing works once there and then not until Daylog is closed: the keyboard's own microphone does it better. */
 html.apple [data-mic] { display: none !important; }

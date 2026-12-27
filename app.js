@@ -3033,7 +3033,7 @@ function todayRingHTML() {
     </svg></div>
     <div class="ring-side">
       <div class="ring-head">${head}</div>
-      <div class="ring-cap"><b>${c.done}</b> of ${c.total} logged${full && !past ? ' — nice.' : ''}</div>
+      <div class="ring-cap">${!full && !past && nvLogged(draft, logDate) ? `<b>Logged ✓</b> ${c.done} of ${c.total}` : `<b>${c.done}</b> of ${c.total} logged${full && !past ? ' — nice.' : ''}`}</div>
     </div>
   </div>`;
 }
@@ -28346,6 +28346,20 @@ function needsOnboard() {
     && !DB.tasks().length && !DB.docs().length;
 }
 const OB_LAST = 1;   // index of the last onboarding step (two steps: 0 and 1)
+/* The first tap of a new person is the app itself (28 Dec 2026): one mood, one square of the year. Before this the first screen
+   was a flame, a slogan and a warning, and the first log ended with "10%". The mood is only kept in memory until the last step
+   is done: an entry saved here would make the next open skip onboarding for good (needsOnboard). */
+let obMood = 0;
+const OB_MOODS = [[1, 'Rough'], [3, 'Low'], [5, 'Okay'], [7, 'Good'], [9, 'Great']];   // the values the widget's faces save
+function obYearSVG() {
+  const now = new Date(), y = now.getFullYear(), tm = now.getMonth(), td = now.getDate(), s = 9, g = 11; let out = '';
+  for (let m = 0; m < 12; m++) for (let d = 1, n = new Date(y, m + 1, 0).getDate(); d <= n; d++) {
+    const t = m === tm && d === td;
+    if (!(t && obMood)) out += `<rect x="${(d - 1) * g}" y="${m * g}" width="${s}" height="${s}" rx="2.4"${t ? ' class="ob-now"' : ''}/>`;
+  }
+  if (obMood) out += `<rect x="${(td - 1) * g - 1}" y="${tm * g - 1}" width="${s + 2}" height="${s + 2}" rx="3" class="ob-lit" style="fill:${moodColor(obMood)}"/>`;   // last: above its neighbours
+  return `<svg class="ob-year" viewBox="-6 -6 ${31 * g + 10} ${12 * g + 10}" role="img" aria-label="The year ${y}, one square per day${obMood ? '. Today has its colour' : ''}">${out}</svg>`;
+}
 function renderOnboard() {
   const el = document.getElementById('onboard');
   if (obStep > OB_LAST) obStep = OB_LAST;   // a step number from the four-step version lands on the last one
@@ -28360,14 +28374,13 @@ function renderOnboard() {
     <button class="ob-restore-link" data-ob-next>Just look around here first →</button>
     <p class="ob-note ob-note-tight">Fine for a look. Safari may erase what you write here after 7 days without a visit.</p>`;
   else if (obStep === 0) body = `
-    <div class="ob-emoji">🔥</div>
-    <h1>Daylog</h1>
-    <p class="ob-lead">Your whole life in one private tracker.</p>
-    <div class="ob-privacy">🔒 <b>No account. No sign-up. No Daylog server.</b><br>Mood, habits, your day hour by hour, journal and plans, all kept on this phone.</div>
-    <div class="ob-points">
-      <div>📦 <b>One thing to know</b> — because it lives only on this phone, ${window.Capacitor ? 'uninstalling the app' : APPLE ? 'removing its icon from your Home Screen' : 'clearing the browser’s data'} erases it. Export a backup now and then (Settings ▸ Backup).</div>
-    </div>
-    <button class="btn btn-primary" data-ob-next>Get started</button>
+    <img class="ob-icon" src="icons/icon-192.png" alt="" width="64" height="64">
+    <h1>${obMood ? 'Day 1 is yours.' : 'How is today?'}</h1>
+    <p class="ob-lead ob-two">${obMood ? 'One tap a day fills the year. Then see what changes it: sleep, phone time, habits.' : 'One square a day. Then see what changes it.'}</p>
+    <div class="ob-moods" role="radiogroup" aria-label="Mood">${OB_MOODS.map(([v, w]) => `<button type="button" class="ob-mood${obMood === v ? ' on' : ''}" data-ob-mood="${v}" role="radio" aria-checked="${obMood === v}"><i style="background:${moodColor(v)}"></i><span>${w}</span></button>`).join('')}</div>
+    ${obYearSVG()}
+    ${obMood ? '<button class="btn btn-primary" data-ob-next>Continue</button>' : '<button class="btn btn-ghost" data-ob-next>Answer later</button>'}
+    <p class="ob-note ob-keep">🔒 <b>No account, no Daylog server.</b> What you write lives only on this phone, so ${window.Capacitor ? 'uninstalling the app' : APPLE ? 'removing its icon from your Home Screen' : 'clearing the browser’s data'} erases it. Save a backup now and then (Settings ▸ Backup).</p>
     <button class="ob-restore-link" data-ob-restore>Already used Daylog? <b>Restore your data</b> →</button>`;
   /* The restore door. A local-first app's worst moment is a new phone: before this existed
      there was NO way in — not a backup file, not a sync link — and the first person stranded
@@ -28433,7 +28446,9 @@ document.addEventListener('click', (ev) => {
   }
   /* The add-your-own rows (habits, activities) left onboarding on 2026-11-21: the Log's checklist has
      its own add row and ideas, and Settings ▸ Customize covers both. */
-  if (ev.target.closest('[data-ob-restore]')) { obRestore = true; renderOnboard(); return; }
+  const om = ev.target.closest('[data-ob-mood]');
+  if (om) { obMood = +om.dataset.obMood; buzz(12); renderOnboard(); const f = el.querySelector('.ob-mood.on'); if (f) f.focus({ preventScroll: true }); return; }
+  if (ev.target.closest('[data-ob-restore]')) { obRestore = true; obMood = 0; renderOnboard(); return; }   // the old phone's today wins
   if (ev.target.closest('[data-ob-restore-back]')) { obRestore = false; renderOnboard(); return; }
   if (ev.target.id === 'ob-restore-file-btn') { const f = document.getElementById('ob-restore-file'); if (f) f.click(); return; }
   if (ev.target.id === 'ob-restore-pull') {
@@ -28469,6 +28484,11 @@ document.addEventListener('click', (ev) => {
       rs.push({ id: 'rem' + Date.now(), time: (remT && remT.value) || '21:00', label: 'Log my day', enabled: true, mode: 'notify' });
       DB.saveReminders(rs); setupReminders();
       if (!nativeShell() && 'Notification' in window && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (_) {} }
+    }
+    if (obMood) {   // the square tapped on the first screen becomes today's log
+      const d = todayStr(), cur = DB.entry(d), nd = cur ? JSON.parse(JSON.stringify(cur)) : { habits: {} };
+      if (nd.mood == null || nd.mood === '') { nd.mood = obMood; saveDraftNow(d, nd); }
+      obMood = 0;
     }
     localStorage.setItem('dp.onboarded', '1');
     localStorage.setItem('dp.whatsnew', WHATS_NEW.v);   // brand-new users: everything is new — skip the What's-new card
@@ -28512,6 +28532,7 @@ function tourEndMsg() {
 }
 function showTourStep() {
   let st = TOUR[tourIdx];
+  if (st && st.s === 'today') { const en = DB.entry(todayStr()); if (en && en.mood != null && en.mood !== '') st = Object.assign({}, st, { h: 'Today is logged ✓', b: 'Your mood is in. Add a word, a habit or a line if you like: it saves as you go.' }); }
   /* Health steps only in the Play app (the web build has no Health Connect), and a step whose
      only target is missing is skipped rather than spotlighting whatever card came first. */
   while (st && st.native && !window.Capacitor) st = TOUR[++tourIdx];
