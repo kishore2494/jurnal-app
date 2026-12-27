@@ -1,4 +1,4 @@
-PLAY CONSOLE > App content > Data safety
+PLAY CONSOLE > App content > Data safety          SENT 2026-12-27 (answers: data-safety-2026-12-27.csv)
 For native build 134: do this BEFORE 134 is released. The web app has its Google client id since v311 (2026-12-27),
 so the switch in Settings > Labs is visible in the Play app as soon as a phone has 134. In 133 and older it is not.
 =========================================================================================================
@@ -32,7 +32,10 @@ Keep what PASTE-6 already ticks (Name, Health info, Other personal info, Other a
   Health and fitness > Fitness info               the gym log
   App activity > Other user-generated content     journal, notes, plans
 
-Do NOT tick: Location (trips are never sent), Contacts, Messages, Device or other IDs, Web browsing.
+  Financial info > Purchase history               the Money log holds the person's transactions (added when it was sent)
+  Device or other IDs                             the random id of each device in the sync file (added when it was sent)
+
+Do NOT tick: Location (trips are never sent), Contacts, Messages, Web browsing.
 Email address: Daylog asks Google which account is connected and shows it on the same phone. It is not sent anywhere,
 so it is not collected.
 

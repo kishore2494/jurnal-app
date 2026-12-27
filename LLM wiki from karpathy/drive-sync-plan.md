@@ -1,8 +1,8 @@
 # Google Drive sync — plan and state
 
 **State 2026-12-27: switched on for the web in v311.** The client id is in `CLIENT` at the top of `drive.js`, so everybody has the switch Settings ▸ Labs ▸ "Google Drive sync (testing)", off until they turn it on.
-Steps 1, 2 and 3 are built (`drive.js`, `drive-media.js`, native `DriveAuthPlugin`), and the web part is tested on the real Google with sample data. The Play app shows nothing before build 134
-(built, not uploaded): it needs the native sign-in. **Before 134 goes to Play, the Data safety form** (`store/PASTE-9-data-safety-drive.txt`): from then on the switch is visible there. Step 4 is still plan.
+Steps 1, 2 and 3 are built (`drive.js`, `drive-media.js`, native `DriveAuthPlugin`), and the web part is tested on the real Google with sample data. The Play app shows nothing before build 134:
+it needs the native sign-in. **The Data safety form and 134 (production, full rollout) were sent to Google on 2026-12-27, in review.** Step 4 is still plan.
 **The Google Cloud side exists since 2026-12-26** (project, consent page in production, three clients: see "The Google Cloud project").
 **Joining safely** (a phone full of data connects to a Drive that already holds a Daylog) was made safe on 2026-12-26 and is live since v310
 (2026-12-27). v309 and before had the old way.
@@ -253,7 +253,17 @@ Rule: Daylog stays "private and offline"; Drive is "optional, to your own Google
 | Play short description | 100% offline. | Works offline. |
 | Play full description | completely offline, with no account and no cloud · No account, no cloud, no sync, no data collected · Works 100% offline | offline, with no account and no Daylog server · No account, no ads, optional sync to your own Google Drive · Works offline |
 
-The Play text needs Kishore's OK, and it restarts the listing measurement (next reading about 2027-01-26).
+The Play text needs Kishore's OK, and it restarts the listing measurement (next reading about 2027-01-26). Ready to send: `store/listing-new-2026-12-27.json` (the live text before it: `store/listing-live-before-2026-12-27.json`).
+It should not wait for step 4: since the Data safety form of 2026-12-27 the store shows "Data this app may collect" next to a text that says "no data collected".
+
+## Data safety form (sent 2026-12-27)
+
+Collected, not shared, optional, app functionality only, encrypted: name, other personal info, purchase history, other financial info, photos, videos, voice or sound recordings, health info,
+fitness info, calendar events, other user-generated content, other actions, device or other IDs. No accounts. Data deletion: yes, with the privacy page as its link.
+- Two types more than PASTE-9 first said: **purchase history** (the Money log holds the person's transactions) and **device or other IDs** (`dev`, the random id of each device in the sync file).
+- Not ticked: location (trips are never sent; the street map asks OpenStreetMap for map pictures, never sends the route), email address (stays on the phone), contacts, messages.
+- **How:** Play Console ▸ App content ▸ Data safety has Export and Import CSV. Files: `store/data-safety-before-2026-12-27.csv`, `store/data-safety-2026-12-27.csv`. Change the CSV, import, read all five pages, save,
+  then Publishing overview ▸ submit. A survey box can cover the Next button: a click then does nothing and says nothing.
 
 Biggest risk is data loss in the merge or a half-finished upload, so step 1 ships only when the fuzzer is clean with Drive's own
 failure cases (expired pass mid-write, two devices writing at once, a file deleted by hand in Drive).

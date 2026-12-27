@@ -1,3 +1,10 @@
+## 2026-12-27 — Native 134 and the Data safety form sent to Google (production, full rollout, in review)
+
+- Kishore: "yes and yes but push for full production". First the form (13 data types, all optional, nothing shared), then `play.mjs upload` of `Daylog-134.aab`. Both show under "Changes in review".
+- **Known gap, told to Kishore:** Google's sign-in was never tried in the Android app with a real account on a real phone. It sits behind the Labs switch, off by default.
+- **Open, needs his OK:** the Play text still says "no cloud, no sync, no data collected". New text ready: `store/listing-new-2026-12-27.json`. Details: drive-sync-plan.md ▸ Data safety form.
+- **Then:** Kishore updates Daylog on his phone, saves a backup file, turns on the switch and connects.
+
 ## 2026-12-27 — v311 LIVE: Google Drive sync can be switched on (Settings ▸ Labs), web only
 
 - **The client id is in `drive.js`.** On the web, Settings ▸ Labs has "Google Drive sync (testing)", off by default. Nothing of Google is loaded until it is on and the Drive page is opened.
