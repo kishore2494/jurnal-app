@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v309';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v310';   // shown in More ▸ About so you can confirm the build on each device
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
@@ -2399,8 +2399,10 @@ function renderDeepSections() {
    Testers get silent web updates; this makes improvements visible so they keep
    giving feedback. Bump WHATS_NEW.v to re-show with new items. */
 const WHATS_NEW = {
-  v: 'w56',
+  v: 'w57',
   items: [
+    '🛟 <b>Restored the wrong backup?</b> Daylog now keeps what was here before, for 30 days. Settings ▸ Backup & restore ▸ <b>Go back to it</b>.',
+    '📷 <b>iPhone and Safari</b> — a photo or recording now keeps its file when you change its caption or name.',
     '🎬 <b>Videos are counted</b> — the Log, History and the day page now show how many videos a day has, next to its photos and voice notes. A day with only a video now comes back in On this day too.',
     '💻 <b>Daylog on your computer</b> — on Windows, Mac and Linux it now has a sidebar, cards side by side and keyboard shortcuts (press ?). Open it in your browser and pick <b>Install app</b> for its own window. Big tablets get the same layout.',
     '💭 <b>Recurring thoughts</b> — Stats ▸ Lens now shows the words that keep coming back in your journal, on which days, and your mood on them. No #tags needed. Found on your phone, no AI, nothing sent.',
