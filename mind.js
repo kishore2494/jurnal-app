@@ -101,13 +101,13 @@
   const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
   let busy = false;
   async function check(tapped) {
-    const s = S(); if (!s.on || busy || !navigator.onLine) return; if (!tapped && (s.id || s.wait) && Date.now() - (s.seen || 0) < DAY) return;
+    const s = S(); if (!s.on || busy || !navigator.onLine) return; if (!tapped && (s.id || s.wait || s.bad) && Date.now() - (s.seen || 0) < DAY) return;
     busy = true;
     try {
       const r = await fetch(BASE + 'models.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('list ' + r.status);
       const j = await r.json(), w = j && j.words; put({ seen: Date.now(), off: j && j.off ? 1 : null }); if (!w || j.off) return;
       if (w.id === s.id) { if (s.next) { const n = s.next; put({ next: null }); await drop(n.id, n.parts); } return; }
-      if ((w.minApp || 0) > +APP_VERSION.slice(1)) return; if (s.next && s.next.id === w.id) return; if (s.bad === w.id && !tapped) return;
+      if ((w.minApp || 0) > +APP_VERSION.slice(1)) return; if (s.next && s.next.id === w.id) return; if (s.bad === w.id && s.tries > 2 && !tapped) return;
       if (!tapped && !wifi()) return;
       await get(w);
     } catch (e) { say(tapped || !S().id ? 'Could not fetch it. It tries again when you are online.' : ''); } finally { busy = false; }
@@ -121,19 +121,19 @@
       }
       got += w.parts[i][0]; say(`Fetching: ${Math.round(got / 1e6)} of ${Math.round(total / 1e6)} MB`);
     }
-    const m = { id: w.id, parts: urls }; let fine = false;
-    try { const t = (w.test || []).flat(), v = t.length ? await numbers(m, t) : []; fine = true; for (let i = 0; i < v.length; i += 3) if (near(v[i], v[i + 1]) <= near(v[i], v[i + 2])) fine = false; } catch (e) { fine = false; }
-    if (!fine) { put({ bad: w.id }); await drop(m.id, urls); say(S().id ? '' : 'It does not run on this phone. Nothing else changes.'); return; }
+    const m = { id: w.id, parts: urls }; let fine = false, tries = (S().bad === w.id ? S().tries || 0 : 0) + 1;
+    try { const t = (w.test || []).flat(), v = t.length ? await numbers(m, t) : []; fine = true; for (let i = 0; i < v.length; i += 3) if (near(v[i], v[i + 1]) <= near(v[i], v[i + 2])) fine = false; if (!fine) tries = 3; } catch (e) { fine = false; }   // a wrong answer is final, a hiccup gets three days
+    if (!fine) { put({ bad: w.id, tries }); await drop(m.id, urls); say(S().id ? '' : 'It does not run on this phone. Nothing else changes.'); return; }
     if (S().id) { put({ next: m }); read(); return; }
-    put({ id: m.id, parts: urls, bad: null, wait: null }); say(''); renderSettingsIfShown(); read();
+    put({ id: m.id, parts: urls, bad: null, tries: null, wait: null }); say(''); renderSettingsIfShown(); read();
   }
   async function swap(m) { const s = S(), old = { id: s.id, parts: s.parts || [] }; put({ id: m.id, parts: m.parts, next: null }); if (old.id && old.id !== m.id) await drop(old.id, old.parts); }
   async function drop(id, parts) { if (W[id]) W[id].end(); delete mem[id]; const keep = new Set([...(S().parts || []), ...((S().next || {}).parts || [])]); const c = await caches.open(CACHE); for (const u of parts || []) if (!keep.has(u)) await c.delete(u); await tx('readwrite', s => s.delete(range(id))); }
   // The browser cleared the file (Safari does after some weeks, any browser when the phone is full): fetch it again, but at most
   // once a day on its own. The numbers of your sentences may still be there, they are kept under the model's id.
   async function lost(id) {
-    const s = S(), parts = s.parts || []; if (s.next && s.next.id === id) return put({ next: null }); if (s.id !== id) return;
-    const again = Date.now() - (s.lost || 0) < DAY; put({ id: null, parts: null, next: null, lost: Date.now(), wait: again ? 1 : null }); renderSettingsIfShown(); try { const c = await caches.open(CACHE); for (const u of parts) await c.delete(u); } catch (e) {} if (!again) setTimeout(() => check(), 1000);
+    const s = S(); if (s.next && s.next.id === id) return put({ next: null }); if (s.id !== id) return;
+    const again = Date.now() - (s.lost || 0) < DAY; put({ id: null, parts: null, next: null, lost: Date.now(), wait: again ? 1 : null }); renderSettingsIfShown(); try { await caches.delete(CACHE); } catch (e) {} if (!again) setTimeout(() => check(), 1000);
   }
   async function forget() { note = ''; Object.values(W).forEach(w => w.end()); Object.keys(mem).forEach(k => delete mem[k]); try { (await db()).close(); } catch (e) {} dbP = null; try { indexedDB.deleteDatabase(DBN); } catch (e) {} try { await caches.delete(CACHE); } catch (e) {} }
   /* ---------- 1. search by meaning ---------- */
