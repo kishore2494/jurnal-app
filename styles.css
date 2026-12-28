@@ -5901,3 +5901,5 @@ html.apple [data-mic] { display: none !important; }
 
 /* a11y (2026-12-28): an opening pop-up takes the focus on its own box (app.js popFocusSync); no ring there, Tab goes on to its buttons */
 .pop-focus:focus { outline: none; }
+/* a11y: the Undo button of a toast that has faded out could still be reached with Tab, unseen */
+.toast:not(.show) .toast-undo { visibility: hidden; transition: visibility 0s .3s; }
