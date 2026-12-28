@@ -4850,6 +4850,7 @@ document.addEventListener('input', (ev) => {
    ============================================================ */
 let gymDate = todayStr();
 let gymDraft = { done: {}, log: {} };
+const _gymBase = new WeakMap();   // hunt3: the stored day each gym draft was opened from (see gymRebase)
 let gymDayId = 'day1';
 let gymView = 'home';
 let openExr = new Set();
@@ -4910,6 +4911,7 @@ function openGym() {
   flushGymSave();   // typing for the day being left, before its draft is replaced
   const d = DB.gymDay(gymDate);
   gymDraft = { done: Object.assign({}, d.done), log: Object.assign({}, d.log) };
+  _gymBase.set(gymDraft, JSON.parse(JSON.stringify(gymDraft)));
   gymView = 'home'; _gyPick = null; _bmSel = null; _bmFaced = null;   // the plan opens on the day up next, the body turned to it
   renderGym();
 }
@@ -5122,9 +5124,25 @@ document.addEventListener('click', async (ev) => {
 // Save the gym day to storage + mirror the count/detail into the log entry. Returns the entry.
 // date/draft default to the globals, but the debounced save passes captured values so a
 // day-switch mid-debounce can't persist the typed note to the wrong day (or lose it).
+/* hunt3: the stored gym day each draft was opened from. With Daylog open in two tabs, a tick in one wrote
+   its whole draft, and took away (stamped as an untick, so on every device) what the other had ticked or
+   written since. As draftRebase does for the Log: what this draft has not changed follows the stored day. */
+function gymRebase(date, draft) {
+  const base = _gymBase.get(draft); if (!base) return;
+  const cur = DB.gymDay(date);
+  GYM_PARTS.forEach(f => {
+    const b = objOf(base[f]), c = objOf(cur[f]), d = draft[f] = objOf(draft[f]);
+    new Set([...Object.keys(b), ...Object.keys(c), ...Object.keys(d)]).forEach(k => {
+      if (d[k] !== b[k]) return;   // changed here
+      if (k in c) d[k] = c[k]; else delete d[k];
+    });
+  });
+}
 function persistGym(silent, date, draft) {
   date = date || gymDate; draft = draft || gymDraft;
+  gymRebase(date, draft);
   DB.putGymDay(date, draft);
+  if (_gymBase.has(draft)) _gymBase.set(draft, JSON.parse(JSON.stringify({ done: draft.done, log: draft.log })));
   const entry = DB.entry(date) || { habits: {} };
   entryAutoSet(entry, gymEntryVals(draft));   // not updatedAt: see ENTRY_AUTO
   DB.putEntry(date, entry);

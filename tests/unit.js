@@ -5995,6 +5995,31 @@
     }
   })();
 
+  // ---- hunt3: two tabs on the Gym: a tick or a note in one does not take away what the other saved ----
+  (function () {
+    const gSnap = localStorage.getItem('dp.gym'), aSnap = localStorage.getItem('dp.gymAt'), eSnap = localStorage.getItem('dp.entries');
+    try {
+      localStorage.setItem('dp.gym', '{}'); localStorage.removeItem('dp.gymAt');
+      navigateTo('gym'); gymDayId = 'day1'; gymView = 'day'; renderGym();
+      const T = gymDate, btn = [...document.querySelectorAll('#s-gym [data-ex-toggle]')];
+      if (btn.length < 2) { ok('gym two tabs: the day has two exercises to tick', false, btn.length); return; }
+      const k0 = dkey('day1', btn[0].dataset.exToggle), k1 = dkey('day1', btn[1].dataset.exToggle);
+      // the other tab ticks the first exercise and writes a note on it (this tab's screen does not know)
+      const g = DB.gym(); g[T] = { done: { [k0]: true }, log: { [k0]: '3 x 10' } }; DB.saveGym(g);
+      btn[1].click();
+      const day = DB.gymDay(T);
+      ok('gym two tabs: a tick here keeps the tick and note made in the other tab', day.done[k0] === true && day.done[k1] === true && day.log[k0] === '3 x 10', day);
+      ok('gym two tabs: …and the day counts both', (DB.entry(T) || {}).workoutsDone === 2, DB.entry(T));
+      document.querySelector('#s-gym [data-ex-toggle="' + btn[1].dataset.exToggle + '"]').click();
+      ok('gym two tabs: unticking here still unticks', DB.gymDay(T).done[k1] === false && DB.gymDay(T).done[k0] === true, DB.gymDay(T));
+    } finally {
+      if (gSnap != null) localStorage.setItem('dp.gym', gSnap); else localStorage.removeItem('dp.gym');
+      if (aSnap != null) localStorage.setItem('dp.gymAt', aSnap); else localStorage.removeItem('dp.gymAt');
+      if (eSnap != null) localStorage.setItem('dp.entries', eSnap); else localStorage.removeItem('dp.entries');
+      gymView = 'home'; navigateTo('today');
+    }
+  })();
+
   // ---- v253: the Log's save path (independent review: lost typing, wrong day) ----
   (function () {
     const T0 = todayStr(), dA = addDays(T0, -2), dB = addDays(T0, -3);
