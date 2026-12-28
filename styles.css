@@ -37,7 +37,7 @@
   --good-ink: #34d399;
   --warn-ink: #fbbf24;
   --bad-ink: #f87171;
-  --accent-ink: #6d8cff;
+  --accent-ink: #7391ff;   /* was #6d8cff: 4.4:1 as the label of the open tab on its own tint (sidebar, menu); now 4.6 */
   --grad-accent: linear-gradient(135deg, #6d8cff 0%, #8f7bff 100%);
   --glow-accent: 0 6px 22px rgba(109, 140, 255, .32);
   --shadow: 0 10px 34px rgba(0, 0, 0, .45);
@@ -587,7 +587,7 @@ code { background: var(--bg-input); padding: 2px 6px; border-radius: 5px; font-s
 
 /* ---------- Time tracker (24h stopwatch) ---------- */
 .tt-now { display: flex; align-items: center; gap: 12px; }
-.tt-now.idle { opacity: .85; }
+.tt-now.idle .tt-now-emoji, .tt-now.idle .tt-now-name { opacity: .85; }   /* the whole card at .85 took its hint to 3.9:1 */
 .tt-now-emoji { font-size: 30px; line-height: 1; filter: drop-shadow(0 2px 8px rgba(0, 0, 0, .4)); }
 .tt-now-info { flex: 1; min-width: 0; }
 .tt-now-name { font-family: var(--font-display); font-size: 16px; font-weight: 700; letter-spacing: -.2px; }
@@ -2644,7 +2644,7 @@ input.intent-note { width: 100%; margin-top: 10px; }
   background: color-mix(in srgb, var(--hc) 16%, transparent); }
 .hd-hab.done .hd-hk { background: var(--hc); border-color: var(--hc); color: #fff; }
 .hd-hab.skip { border-style: dashed; }
-.hd-hab.miss { opacity: .6; }
+.hd-hab.miss { opacity: .87; }   /* was .6: a missed habit's name fell to 2.7:1 */
 .hd-hab b { font-weight: 700; }
 .hd-tlbar { position: relative; height: 26px; border-radius: 8px; background: var(--bg-input); overflow: hidden; border: 1px solid var(--border); }
 .hd-tlbar > i { position: absolute; top: 0; bottom: 0; }
@@ -5767,8 +5767,8 @@ button.nv-day:active i { transform: scale(.82); }
 .lens-all-l { font-size: 11.5px; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lens-all-v { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 6px; }
 .lens-chg { font-size: 10.5px; font-weight: 600; opacity: .75; }
-.lens-chg.up { color: #1fa58e; opacity: 1; }
-.lens-chg.down { color: #e2584e; opacity: 1; }
+.lens-chg.up { color: var(--good-ink); opacity: 1; }   /* was #1fa58e / #e2584e: 2.8 and 3.7:1 on the light card */
+.lens-chg.down { color: var(--bad-ink); opacity: 1; }
 .lens-spark { width: 100%; height: 26px; display: block; margin-top: 2px; fill: currentColor; opacity: .45; }
 
 /* "Have you tried…" (v303): one screen you never open, now and then */
