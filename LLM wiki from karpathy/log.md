@@ -1,3 +1,10 @@
+## 2026-12-28 — New-year check (branch extra-newyear, NOT deployed)
+
+- Ran the app with a fake clock over 31 Dec 2026 → first week of January 2027 (UTC, Kolkata, Los Angeles, Auckland), made-up entries only. Report: `REPORT-newyear.md` in that clone (not committed).
+- Fixed: Year in pixels and the 🎨 Year share card show last year until the new year has 10 moods (`ypDefault`); History rows of another year carry the year; Lens "Time tracked" splits a block at midnight; the Log's photo card says "this computer" in its text too on a computer (`.media-empty` in desk.js's list).
+- Open for Kishore: year-in-pixels.html opens on the year last viewed, so on 1 January a 2026 page shows 2026 with no today square.
+- Gotcha: Git Bash on inbook drops `TZ=…` for node; set `process.env.TZ` inside the script (the unit runner passes TZ to its children itself, so it is fine).
+
 ## 2026-12-28 — v316 LIVE, and the model page `daylog-models` is public
 
 - Kishore: "yes deploy v316 and create the daylog-models page". Commit `1d4f67f`, tag `web-v316`, checked in full on inbook and in CI before.
