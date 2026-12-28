@@ -7859,6 +7859,20 @@ function renderDash() {
   // so changing the Range (which re-renders) does not snap "More stats" shut under the reader.
   const more = document.getElementById('dash-more');
   if (more) more.addEventListener('toggle', () => { dashMore = more.open; const b = document.getElementById('dash-more-body'); if (more.open && b && !b.innerHTML && _dashMoreBody) b.innerHTML = _dashMoreBody(); });
+  document.getElementById('s-dash')._sig = dashSig();
+}
+/* Speed (28 Dec 2026): everything Stats is drawn from, so show() can skip the rebuild a frame after
+   switching to a page built from exactly the same (1.9 s of a slow phone with three years). Every
+   stored value, the day and hour, how many photos, and the picks on the page; any difference rebuilds.
+   Not _mediaReady: nothing in Stats reads it, and it turns true after the logo screen's build. */
+function dashSig() {
+  const a = [todayStr(), new Date().getHours(), dashRange, dashTab, dashMore, _media.size, labsNew()];
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k !== 'dp.scrSeen') a.push(k, localStorage.getItem(k)); }   // scrSeen: show() writes it; only "Have you tried…" reads it
+  return a;
+}
+function dashSigSame() {
+  const s = document.getElementById('s-dash')._sig; if (!s) return false;
+  const now = dashSig(); return now.length === s.length && now.every((v, i) => v === s[i]);
 }
 
 /* ============================================================
@@ -28199,8 +28213,8 @@ function show(name) {
   // Staggered entrance, only when a screen actually opens (not on re-renders inside it).
   const entering = !!sec && (leaving || !show._once);
   if (entering) show._once = true;
-  const finish = () => {
-    (RENDER[name] || (()=>{}))();
+  const finish = (same) => {
+    if (!same) (RENDER[name] || (()=>{}))();
     try { homeGreetSync(name); } catch (e) {}
     if (entering && !(name === 'today' && dialOn())) screenRise(sec);
     if (sec) decorateHeaders(sec);   // swap leading header/menu emoji → clean icons app-wide
@@ -28212,7 +28226,7 @@ function show(name) {
   const defer = entering && sec && sec.childElementCount && (name === 'dash' || name === 'history') && !/jsdom/i.test(navigator.userAgent || '');
   if (defer) {
     const tok = show._tok = (show._tok || 0) + 1;
-    requestAnimationFrame(() => setTimeout(() => { if (show._tok === tok && sec.classList.contains('on')) finish(); }, 0));
+    requestAnimationFrame(() => setTimeout(() => { if (show._tok === tok && sec.classList.contains('on')) finish(name === 'dash' && dashSigSame()); }, 0));
   } else finish();
   renderNav();   // recompute bottom-bar highlight (More lights up for overflow screens)
   try { nowPillRefresh(); } catch (e) {}

@@ -43,6 +43,18 @@ let n0 = await parses(); const same = await ev(() => { const d = addDays(todaySt
 ok('DB.entry reads one day without parsing all of them', same && await parses() === n0, await parses() - n0);
 ok('…and still gives a copy that can be changed freely', await ev(() => { const d = addDays(todayStr(), -3), a = DB.entry(d); a.mood = 99; a.habits.workout = 'x'; return DB.entry(d).mood !== 99 && DB.entriesRO()[d].mood !== 99 && DB.entry(d).habits.workout !== 'x'; }));
 
+// 1b. Stats: built behind the logo screen; opening it uses that page unless something it is drawn from changed
+const statsOpen = () => ev(() => new Promise(r => { let n = 0; const o = RENDER.dash; RENDER.dash = function () { n++; return o.apply(this, arguments); };
+  const first = document.querySelector('#s-dash .card'); navigateTo('dash');
+  requestAnimationFrame(() => setTimeout(() => setTimeout(() => { RENDER.dash = o; r({ n, kept: !!first && first === document.querySelector('#s-dash .card') }); }, 50), 0)); }));
+let so = await statsOpen(); ok('the first Stats after opening the app is not built a second time', so.n === 0 && so.kept, so);
+await ev(() => navigateTo('today')); await ev(() => { const s = DB.settings(); s.statsSpeedTest = 1; DB.saveSettings(s); });
+so = await statsOpen(); ok('…but it is built again after any change', so.n === 1 && !so.kept, so);
+await ev(() => { const s = DB.settings(); delete s.statsSpeedTest; DB.saveSettings(s); navigateTo('today'); });
+await ev(() => { navigateTo('dash'); const r = document.getElementById('dash-range'); if (r) { r.value = '30'; r.dispatchEvent(new Event('change', { bubbles: true })); } });
+ok('the range picker still redraws Stats', await ev(() => dashRange === 30 && /last 30 days/.test(document.getElementById('s-dash').textContent)));
+await ev(() => { const r = document.getElementById('dash-range'); r.value = '7'; r.dispatchEvent(new Event('change', { bubbles: true })); navigateTo('today'); });
+
 // 2. a habit tick and a mood tap: what they redraw and how often the save parses the days
 await ev(() => { window.__mut = 0; window.__mo = new MutationObserver(ms => ms.forEach(m => { window.__mut += m.addedNodes.length + m.removedNodes.length; })); window.__mo.observe(document.getElementById('s-today'), { childList: true, subtree: true }); });
 n0 = await parses(); await p.click('#s-today [data-habit] >> nth=0'); await p.waitForTimeout(1200);
