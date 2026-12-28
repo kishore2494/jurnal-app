@@ -1,3 +1,9 @@
+## 2026-12-28 — Accessibility pass (branch extra-a11y, NOT deployed)
+
+- axe-core on every main screen, the pop-ups and six pages (390/1366 px, light/dark), plus keyboard and screen-reader checks by script. Report: `REPORT-a11y.md` in that clone (not committed).
+- Fixed: pop-ups are named dialogs that take the focus, keep Tab inside and give it back (`popFocusSync`, next to `POP_SEL`); the toast is a polite live region; Log habit chips, choice chips and task ticks are `role=checkbox` with Space/Enter; the mood grid is one Tab stop with arrows and words in its names; Customize/Time fields named; contrast (dark `--accent-ink` #7391ff, Lens inks, picked chips, missed habits, idle Time card); text at 200% in Stats/Log tiles; `.app` is `role=main`.
+- Test: `tests/a11y-flow.mjs` (fails 28 of 30 on the base, 30 of 30 after). Open for Kishore: white on the primary-button gradient is about 3:1; the month film plays its motion even with reduced motion.
+
 ## 2026-12-28 — Year in pixels moves to the top of Stats (v317, NOT deployed)
 
 - Found while checking 1 January: the picture the store page and the first minute sell ("One square a day") was folded under More stats, and said "Log N more days" for the first ten days.
