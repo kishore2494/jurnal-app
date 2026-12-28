@@ -28740,6 +28740,10 @@ cleanNotifiedFlags();
 try { pomoMinFreeze(); } catch (_) {}   // the length that focus sessions with none are counted at, fixed once
 applyTheme();
 renderNav();
+/* Speed (28 Dec 2026): the Log hero needs the top bar's height. Read later, it forced a layout of
+   the whole freshly built Log (~1 s of the start on a slow phone); read here the screens are still
+   empty. The ResizeObserver in lhTopbarH corrects it if the bar changes height. */
+try { lhTopbarH(); } catch (e) {}
 document.getElementById('nav').classList.add('ready');   // reveal the bar now that the correct tabs are rendered (no flash)
 // Hairline under the header only once content is actually scrolling beneath it.
 const _topbar = document.querySelector('.topbar');
