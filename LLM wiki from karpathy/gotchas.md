@@ -722,3 +722,14 @@ reminder question and the tour. Keep answers in memory until the finish.
 - A new part of `tests/drive-flow.mjs` must also go into the list near its top (`row([...])`), or CI never runs it.
 - Two functions with one name in a file: the later one wins and nothing complains. A second `take()` in drive.js switched off the merge of the other devices' data
   (28 Dec 2026, caught by the join and apps parts of drive-flow). `tools/check-release.mjs` now refuses it.
+
+## Undo, two tabs and text: what bug hunt 3 taught (2026-12-28)
+
+- **Undo is an edit, not a copy put back.** Putting an old copy of a store back has no newer stamps: with sync on, the next pull brings the
+  undone thing back, and an edit made during the toast is lost. Take out what was added, and stamp the removal (`csviUndo`).
+- **"Empty day" is not "only `ENTRY_META` and `ENTRY_STAMPED` keys".** Those lists hold intentions, tasks, habit notes and workouts. Two versions of
+  the import Undo would have deleted such days. Only real stamps count as nothing (`CSVI_STAMPS`).
+- **`ENTRY_AUTO` fields carry `autoAt`, not `fieldAt`.** Code that writes or removes `workoutsDone`, `workoutDetail` or `timeSummary` must stamp `autoAt` itself.
+- **A screen that holds a draft must rebase it before saving** (`draftRebase` for the Log, `gymRebase` for the Gym): another tab may have saved since.
+- **Compare text in NFC.** Tamil ொ and Hindi क़ exist as one character and as two. In a test, write such a letter as `\u0958`, or the editor may store the split form and the test proves nothing.
+- A fix's own test must fail without the fix. The second reader found one that did not, and two real holes, only by reading what calls the changed functions.

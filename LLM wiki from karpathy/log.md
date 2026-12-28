@@ -1,6 +1,20 @@
-## 2026-12-28 — v319: gym streak with rest days, brain game scores (NOT deployed)
+## 2026-12-28 — v320: bug hunt 3 (in main, NOT deployed)
+
+- Extra's account hunted in the parts nobody had tested by using them: import and export, undo, two tabs, letters, app lock, storage, Trips, Recordings, long and non-Latin text. Ajay's account read the fixes a second time.
+- **Undo after a CSV import** (high): the import came back with the next sync. Now only what the import filled in is taken out, stamped.
+- **Daylog's own CSV** (high): habits and daily fields were not exported, and moods all at 5 or lower came back doubled.
+- **Two tabs in the Gym** (medium): a tick in one tab took away the other tab's ticks (`gymRebase`).
+- **Search** (medium): read 5 fields of a day, now every text field; Tamil and Hindi in either spelling (NFC).
+- **Letters** (low): an opened letter was sealed again when the date went back a day. **Long words** (low): ran over the × in Tasks and Plans. **History**: no half emoji at the cut.
+- Corrected in review: the Undo would have deleted days that held only an intention, tasks, a workout or a habit note; an imported workout count came back after an Undo with sync on; a habit called "Water" swallowed the glasses of water.
+- Tests: `tests/unit.js` (hunt3 blocks), `tests/longtext-flow.mjs` (in CI, three engines). Tried without finding a bug: Daylio and Excel files, the app lock, a timer in two tabs, made-up Trips routes, Recordings with a reload in the middle.
+- **Open for Kishore:** the PDF report cannot draw Tamil, Hindi or emoji (needs a font of a few hundred KB); CSV cells that start with = + - @ open as formulas in Excel; an open tab does not redraw when another tab saves.
+- Not checked: a real Sheet or Drive, real phones, the storage screen's numbers against the disk.
+
+## 2026-12-28 — v319 LIVE: gym streak with rest days, brain game scores
 
 - Kishore said yes to both open points of bug hunt 2.
+- Commit `06fc55c`, tag `web-v319`, live 20:59. All checks passed on inbook and in CI, ten live files equal the commit, the live site looked at in 360 px (light, dark) and 1366 px.
 - **Gym streak** (`gymStreak`): one rest day between two workouts keeps it, two rest days in a row end it, and today stays open. The number counts workouts, not calendar days, so the label is now "N-workout streak". Same number in Stats, the PDF and the report.
 - **Brain games:** a game left in the middle keeps its score (`brainKeep`, `brainLeave`), as Stop already did. This holds for another screen and for closing the app or putting it away. It counts as one game, also when you come back and finish it.
 - Tests: `tests/unit.js` (brain: left in the middle; gym streak).

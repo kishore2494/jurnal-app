@@ -823,7 +823,8 @@ Kishore 2026-11-26: "good about the video do it" (idea 3, "Your month as a film"
 
 - Settings ▸ Backup & restore ▸ "Import days from a CSV" (`csviCardHTML`, under the backup card). Pick a file →
   preview (days, date range, new vs already-logged, columns used, matched/unmatched activities, unknown moods,
-  skipped rows) → Import → toast with **Undo** (restores the entries JSON from before).
+  skipped rows) → Import → toast with **Undo** (`csviUndo`, v320: takes out only what the import filled in and nobody
+  changed since, as a stamped edit, so a sync cannot bring it back. A day goes only if the import made it and nothing but stamps is left).
 - **Fill-only merge** (`csviApply`): a day already logged keeps every non-empty field; habits already set that
   day (even `false`) are left alone. Each changed day gets `updatedAt`, `entryFieldStamp` field stamps and
   `habitsAt[k]` so the Sheet sync keeps the import. One save. Importing the same file twice changes nothing.
@@ -832,7 +833,9 @@ Kishore 2026-11-26: "good about the video do it" (idea 3, "Your month as a film"
   `<br>` → newline); an activity whose name matches a habit key/label ticks it; others go into the note as
   "Activities: …".
 - **Any sheet**: column names matched loosely (`date/day`, `mood`, `energy`, `sleep/sleepHours` (h:mm ok),
-  `deepWork`, `journal/note/notes/diary/entry`, `wentWell`, `improve`) — Daylog's own CSV export round-trips.
+  `deepWork`, `journal/note/notes/diary/entry`, `wentWell`, `improve`) — Daylog's own CSV export round-trips: since v320 it has a column per
+  ticked habit and per used daily field, and its moods are never read as a 1–5 scale. In that file a column named like a daily
+  field is the field, not a habit of the same name. Not read back: habit notes, the time summary, tick lists (use a backup).
   A column named like a habit ticks it on yes/1/x/✓/true/done. Numeric moods: if every number is ≤ 5 the file is
   a 1–5 scale → 1, 3, 6, 8, 10. Dates via `csvDate` (ISO, dd/mm/yyyy — US mm/dd with day > 12 is refused, not
   guessed); impossible dates are skipped and counted.

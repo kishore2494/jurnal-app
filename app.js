@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v319';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v320';   // shown in More ▸ About so you can confirm the build on each device
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
@@ -2406,8 +2406,11 @@ function renderDeepSections() {
    Testers get silent web updates; this makes improvements visible so they keep
    giving feedback. Bump WHATS_NEW.v to re-show with new items. */
 const WHATS_NEW = {
-  v: 'w62',
+  v: 'w63',
   items: [
+    '🔎 <b>Search finds more</b> — every text you write on a day is searched now, also "Grateful for", key insights, your morning intention and habit notes. Tamil and Hindi words are found whichever way your keyboard types them.',
+    '📥 <b>Export and import a CSV without losing days</b> — the export now carries your habits and daily numbers too, moods come back as you wrote them, and Undo after an import takes out only what the import added.',
+    '🧩 <b>Small repairs</b> — two open tabs no longer undo each other in the Gym, long words stay clear of the delete button, and an opened letter stays open when you travel across time zones.',
     '💪 <b>Rest days keep your gym streak</b> — one rest day between two workouts no longer sets it back to zero. It now counts your workouts, so training every other day builds a streak too.',
     '🧠 <b>Brain games keep your score</b> — leave a game in the middle, or close the app, and the score you had stays.',
     '👁️ <b>Easier to read and use</b> — stronger colours on chips and small text, nothing cut off when your phone uses large text, and screen readers and keyboards can now reach the habit ticks, the mood squares and every pop-up.',
@@ -8127,7 +8130,7 @@ function renderHistory() {
     const y = d.slice(0, 4), yh = y === ry ? '' : `<h2 class="hist-year">${y}</h2>`; ry = y;
     return yh + `<div class="hist-item" data-hday="${d}" role="button" tabindex="0">
       <div><div class="hist-date">${prettyDate(d)}</div>
-        <div class="hist-meta">${en.journal ? escapeHtml(en.journal.slice(0,46)) + (en.journal.length>46?'…':'') : '—'}</div></div>
+        <div class="hist-meta">${en.journal ? escapeHtml(en.journal.slice(0,46).replace(/[\uD800-\uDBFF]$/, '')) + (en.journal.length>46?'…':'') : '—'}</div></div>
       <div class="hist-moods"><span class="pill">${moodFace(en.mood) || '😶'} ${en.mood||'–'}</span><span class="pill">⚡ ${en.energy||'–'}</span><span class="pill">✅ ${hc}/${HABITS.length}</span>${(() => { const c = mediaDayCount(d); return c.p + c.v ? `<span class="pill">${c.p ? '📷 ' + c.p : ''}${c.p && c.v ? ' ' : ''}${c.v ? '🎙 ' + c.v : ''}</span>` : ''; })()}</div>
       <span class="hist-go" aria-hidden="true">›</span>
     </div>`;
