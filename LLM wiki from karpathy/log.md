@@ -1,4 +1,7 @@
-## 2026-12-28 — v321: Drive for everyone, articles open again, PDF in every script, open tabs refresh (in main, NOT deployed)
+## 2026-12-29 — v321 LIVE: Drive for everyone, articles open again, PDF in every script, open tabs refresh
+
+- Kishore: "yes deploy v321 once all the checks are green". Commit `f7ed4b3`, tag `web-v321`, live 00:16. Every online check green (they run the same steps as `deploy.sh --checks-only`, plus the browser flows in three engines), nine live files equal the commit, live site opened at 360 px with no script error.
+- Next version: branch `v322` (audit of the whole code, part 1: four fixes with tests).
 
 - **Google Drive** left Labs (Kishore: "there is no drive button in my settings"). `Drive.offered()` is now `on() || can()`; the switch, `labsRow()` and the word "testing" are gone from the app and from 7 web pages. Nothing of Google loads before the person opens that page. The Play app shows the row from build 134 on. `dp.labsDrive` has no use any more.
 - **Articles (high, live since 9 November, v256):** `(d.blocks).map(blockRow)` gave the block's number as its placeholder, and `escapeHtml(1)` threw. So an article with two or more blocks did not draw: adding a block saved it but showed nothing. Data was never harmed. Fixed at the call, and `escapeHtml` now takes any value. **Rule: never pass a function with a second, optional parameter straight to `.map()`.** The new two-tab test found it, no user had reported it.
