@@ -1504,6 +1504,12 @@
       DB.saveEntries(e); clock('2027-01-10T12:00:00');
       t = (() => { const h = document.createElement('div'); h.innerHTML = yearPixelsHTML(); return h.textContent; })();
       ok('new year: once 2027 has ten days, 2027 is shown again', /2027 in pixels/.test(t), t.slice(0, 120));
+      // History's list: a day of last year says its year, a day of this year does not need to
+      e['2027-01-01'].journal = 'first'; e['2026-01-01'] = { mood: 5, journal: 'a year back' }; DB.saveEntries(e);
+      histDay = null; renderHistory();
+      const row = d => ((document.querySelector(`#s-history [data-hday="${d}"] .hist-date`) || {}).textContent || '');
+      ok('new year: History rows of last year carry the year', /2026/.test(row('2026-12-31') + row('2026-12-25')) && /2026/.test(row('2026-01-01')), [row('2026-12-25'), row('2026-01-01')]);
+      ok('new year: …and rows of this year stay short', row('2027-01-01') !== '' && !/2027/.test(row('2027-01-01')), row('2027-01-01'));
     } finally { window.Date = RealDate; ypYear = null; if (eSnap == null) localStorage.removeItem('dp.entries'); else localStorage.setItem('dp.entries', eSnap); }
   }
 

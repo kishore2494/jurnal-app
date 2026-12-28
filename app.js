@@ -7997,11 +7997,12 @@ function renderHistory() {
   }
   document.getElementById('screen-sub').textContent = `${dates.length} entries`;
   if (!dates.length) { document.getElementById('s-history').innerHTML = tabs + '<div class="empty">No entries yet. Log your first day on the Log tab.</div>'; return; }
+  const thisY = todayStr().slice(0, 4);   // a day of another year says its year (from 1 January, last December read as this one)
   const items = dates.map(d => {
     const en = e[d];
     const hc = HABITS.filter(h => hVal(en, h.key, d, e) === H_DONE).length;   // v281: a counter below its goal or a removed habit is not done
     return `<div class="hist-item" data-hday="${d}" role="button" tabindex="0">
-      <div><div class="hist-date">${prettyDate(d)}</div>
+      <div><div class="hist-date">${d.slice(0, 4) === thisY ? prettyDate(d) : fmtDate(new Date(d + 'T00:00:00'), { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</div>
         <div class="hist-meta">${en.journal ? escapeHtml(en.journal.slice(0,46)) + (en.journal.length>46?'…':'') : '—'}</div></div>
       <div class="hist-moods"><span class="pill">${moodFace(en.mood) || '😶'} ${en.mood||'–'}</span><span class="pill">⚡ ${en.energy||'–'}</span><span class="pill">✅ ${hc}/${HABITS.length}</span>${(() => { const c = mediaDayCount(d); return c.p + c.v ? `<span class="pill">${c.p ? '📷 ' + c.p : ''}${c.p && c.v ? ' ' : ''}${c.v ? '🎙 ' + c.v : ''}</span>` : ''; })()}</div>
       <span class="hist-go" aria-hidden="true">›</span>
