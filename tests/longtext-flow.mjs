@@ -24,11 +24,14 @@ for (const W of [320, 360]) {
     const T = todayStr(), now = new Date().toISOString();
     localStorage.setItem('dp.entries', JSON.stringify({ [addDays(T, -1)]: { mood: 7, journal: LONG, updatedAt: now }, [addDays(T, -2)]: { mood: 4, energy: 6, journal: AR, updatedAt: now }, [addDays(T, -3)]: { mood: 8, journal: EMO, updatedAt: now } }));
     localStorage.setItem('dp.tasks', JSON.stringify([LONG, EMO, TA, AR].map((t, i) => ({ id: 't' + i, text: t, done: i === 3, doneDate: i === 3 ? T : null, created: T }))));
+    localStorage.setItem('dp.plans', JSON.stringify([{ id: 'p1', name: TA, items: [{ id: 'i1', text: LONG }] }, { id: 'p2', name: EMO, items: [] }]));
   }, [LONG, EMO, TA, AR]);
   await p.reload(); await p.waitForTimeout(1000);
   await p.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important }' });
   await ev(() => navigateTo('tasks')); await p.waitForTimeout(300);
   let bad = await ev(look, '#s-tasks .lrow-main'); ok(`${W} px Tasks: long words stay in their row, every × can be tapped`, !bad.length, bad);
+  await ev(() => navigateTo('plans')); await p.waitForTimeout(300);
+  bad = await ev(look, '#s-plans .lrow-main'); ok(`${W} px Plans: a long plan name stays in its row`, !bad.length, bad);
   await ev(() => { histDay = null; navigateTo('history'); }); await p.waitForTimeout(300);
   bad = await ev(look, '#s-history .hist-item'); ok(`${W} px History: a long first line stays inside the card`, !bad.length, bad);
   ok(`${W} px: nothing wider than the screen`, await ev(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1));
