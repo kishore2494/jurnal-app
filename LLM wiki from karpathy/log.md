@@ -1,3 +1,10 @@
+## 2026-12-28 — New-year check (in `main` as part of v317, NOT deployed)
+
+- Ran the app with a fake clock over 31 Dec 2026 → first week of January 2027 (UTC, Kolkata, Los Angeles, Auckland), made-up entries only. Report: `REPORT-newyear.md` in that clone (not committed).
+- Fixed: Year in pixels and the 🎨 Year share card show last year until the new year has 10 moods (`ypDefault`); History rows of another year carry the year; Lens "Time tracked" splits a block at midnight; the Log's photo card says "this computer" in its text too on a computer (`.media-empty` in desk.js's list).
+- Open for Kishore: year-in-pixels.html opens on the year last viewed, so on 1 January a 2026 page shows 2026 with no today square.
+- Gotcha: Git Bash on inbook drops `TZ=…` for node; set `process.env.TZ` inside the script (the unit runner passes TZ to its children itself, so it is fine).
+
 ## 2026-12-28 — After v316: six fixes from two spare accounts (in `main`, NOT deployed)
 
 - Kishore: use Ajay's and the Extra account more. Each got one job with its own branch; the main session checked, tested and merged.
@@ -9,6 +16,7 @@
 - **CSV imports (days and money):** files with `;` or tabs between the columns are read (`csvSep`: only when the first two lines have it and the first has no comma).
 - **Understand meaning, off:** with Daylog open in a second tab the kept numbers were not deleted until that tab closed. The other tab now lets go at once (`onversionchange` in `mind.js`). Test in `tests/mind-flow.mjs`.
 - **Open, needs Kishore:** the gym streak ends on a rest day (the app does not know planned rest days; suggestion: one free day between sessions never breaks it). CSV downloads of the Daylio viewer write notes as they are, so a note starting with `=` or `+` is read as a formula by a spreadsheet. A Daylio file in the old "Year" layout is read by the viewer page, not by the app's import.
+
 
 ## 2026-12-28 — v316 LIVE, and the model page `daylog-models` is public
 

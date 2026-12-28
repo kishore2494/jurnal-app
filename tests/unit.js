@@ -1502,6 +1502,39 @@
     } finally { if (eSnap == null) localStorage.removeItem('dp.entries'); else localStorage.setItem('dp.entries', eSnap); }
   }
 
+  // ---- New year: the first days of January show last year's picture, not an empty one ----
+  {
+    const eSnap = localStorage.getItem('dp.entries'), RealDate = window.Date;
+    const clock = iso => { const ms = new RealDate(iso).getTime(); window.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(ms); } static now() { return ms; } }; };   // the clock, set to that day
+    try {
+      const e = {}; for (let i = 1; i <= 25; i++) e['2026-12-' + String(i).padStart(2, '0')] = { mood: 6 };
+      DB.saveEntries(e); ypYear = null;
+      clock('2027-01-01T12:00:00');
+      let t = (() => { const h = document.createElement('div'); h.innerHTML = yearPixelsHTML(); return h.textContent.replace(/\s+/g, ' '); })();
+      ok('new year: on 1 January Stats shows 2026 in pixels, not an empty 2027', /2026 in pixels/.test(t) && /25 days/.test(t) && !/Log \d+ more day/.test(t), t.slice(0, 160));
+      const texts = [], g = new Proxy({}, { get: (o, k) => k === 'fillText' ? (s => texts.push(String(s))) : k === 'measureText' ? (s => ({ width: String(s).length * 10 })) : (k in o ? o[k] : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
+      drawPixels(g, 1350);
+      ok('new year: the 🎨 Year share card opened without a year draws 2026 too', texts.includes('My 2026 in pixels'), texts.filter(s => /My \d{4}/.test(s)));
+      for (let i = 1; i <= 10; i++) e['2027-01-' + String(i).padStart(2, '0')] = { mood: 7 };
+      DB.saveEntries(e); clock('2027-01-10T12:00:00');
+      t = (() => { const h = document.createElement('div'); h.innerHTML = yearPixelsHTML(); return h.textContent; })();
+      ok('new year: once 2027 has ten days, 2027 is shown again', /2027 in pixels/.test(t), t.slice(0, 120));
+      // History's list: a day of last year says its year, a day of this year does not need to
+      e['2027-01-01'].journal = 'first'; e['2026-01-01'] = { mood: 5, journal: 'a year back' }; DB.saveEntries(e);
+      histDay = null; renderHistory();
+      const row = d => ((document.querySelector(`#s-history [data-hday="${d}"] .hist-date`) || {}).textContent || '');
+      ok('new year: History rows of last year carry the year', /2026/.test(row('2026-12-31') + row('2026-12-25')) && /2026/.test(row('2026-01-01')), [row('2026-12-25'), row('2026-01-01')]);
+      ok('new year: …and rows of this year stay short', row('2027-01-01') !== '' && !/2027/.test(row('2027-01-01')), row('2027-01-01'));
+      // Lens "Time tracked": a block across midnight counts on both days, as on the Time tab and in the Sheet
+      const tlSnap = localStorage.getItem('dp.timelog');
+      try {
+        DB.saveTimelog([{ id: 'nyT', act: 'work', start: new RealDate('2026-12-31T23:30:00').getTime(), end: new RealDate('2027-01-01T00:45:00').getTime() }]);
+        const x = lensExtStores('2027-01-01', 30).time;
+        ok('new year: Lens time — 23:30 to 00:45 is 30 min on 31 Dec and 45 on 1 Jan', Math.round(x['2026-12-31']) === 30 && Math.round(x['2027-01-01']) === 45, x);
+      } finally { if (tlSnap == null) localStorage.removeItem('dp.timelog'); else localStorage.setItem('dp.timelog', tlSnap); }
+    } finally { window.Date = RealDate; ypYear = null; if (eSnap == null) localStorage.removeItem('dp.entries'); else localStorage.setItem('dp.entries', eSnap); }
+  }
+
   // ---- v281: Rediscover ----
   {
     const eSnap = localStorage.getItem('dp.entries'), ldSnap = logDate;

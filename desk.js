@@ -233,7 +233,7 @@
      Only in the app's own small print (never in a box, a journal or a name), and only on screen: nothing
      is stored. A phone, a tablet and the Play app keep the words as written. */
   const isComputer = ua => /Windows NT|Macintosh|X11|CrOS/.test(ua || '') && !/Android|Mobile|jsdom/i.test(ua || '');
-  const COPY = '.hint, .set-sub, .set-about, .wn-item, .fs-note, .st-foot, .lk-sub, .fresh-l, .ob-lead, .ob-inner li, .ob-privacy, .ob-points, .tour-b, .blk-nopic, .sg-peek, .toast, .confirm-box p';
+  const COPY = '.hint, .set-sub, .set-about, .wn-item, .fs-note, .st-foot, .lk-sub, .fresh-l, .ob-lead, .ob-inner li, .ob-privacy, .ob-points, .tour-b, .blk-nopic, .media-empty, .sg-peek, .toast, .confirm-box p';
   const device = t => t.replace(/\b([Tt])his phone\b/g, '$1his computer');
   function reword(node) {
     if (!node || node.nodeType !== 1) return;
