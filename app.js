@@ -2320,7 +2320,14 @@ function tabRedraw(sec) {
     if (n && cls(n) === atCls && n.focus) { n.focus({ preventScroll: true }); if (car) try { n.setSelectionRange(Math.min(car[0], n.value.length), Math.min(car[1], n.value.length)); } catch (e) {} }
   }
   window.scrollTo({ top: y, behavior: 'instant' });   // the page's own scrolling is smooth: it would ride down from the top
-  requestAnimationFrame(() => requestAnimationFrame(() => { sec.style.minHeight = ''; }));
+  /* The height is let go once the page is long enough by itself. Chrome needs two frames for that, Safari's engine longer:
+     until then the place is put back, unless the person has moved since. */
+  const h = sec.style.minHeight, at0 = Date.now(), free = () => {
+    if (sec.style.minHeight !== h) return;   // drawn again since: that one takes care of it
+    const at = _tabTouch > at0 ? window.scrollY : y; sec.style.minHeight = '';
+    if (Math.abs(window.scrollY - at) > 2 && Date.now() - at0 < 3000 && sec.classList.contains('on')) { sec.style.minHeight = h; window.scrollTo({ top: at, behavior: 'instant' }); setTimeout(free, 60); }
+  };
+  requestAnimationFrame(() => requestAnimationFrame(free));
 }
 
 /* ============================================================
