@@ -582,7 +582,9 @@ const DB = {
   // Returns false when the write failed (quota). Callers that tell the user "Saved" have to
   // know — a full phone used to show "Saved 🎉" over a write that never landed.
   saveEntries(e) { const ok = safeSet('dp.entries', JSON.stringify(e)); pushState(); return ok; },
-  entry(date) { return this.entries()[date] || null; },
+  /* Speed (28 Dec 2026): one day, copied out of the shared parse, instead of parsing every day
+     (20 parses of three years at each start). Still a fresh object the caller may change. */
+  entry(date) { const v = this.entriesRO()[date]; return v ? JSON.parse(JSON.stringify(v)) : null; },
   putEntry(date, data) { const e = this.entries(); entryFieldStamp(e[date], data); e[date] = data; return this.saveEntries(e); },
 
   tasks() { return safeParse(localStorage.getItem('dp.tasks'), []); },
@@ -2672,7 +2674,7 @@ function rediscoverDay(skip) {
 function throwbackHTML() {
   if (logDate !== todayStr()) return '';                       // only on today
   if (logSecHidden('onthisday')) return '';
-  const e = DB.entries();
+  const e = DB.entriesRO();   // read only (speed, 28 Dec 2026)
   const marks = [
     { d: addDays(logDate, -7),   label: 'A week ago' },
     { d: addDays(logDate, -30),  label: 'A month ago' },
@@ -8008,7 +8010,7 @@ function historyPhotosHTML() {
 function renderHistory() {
   if (histDay) { renderHistoryDay(histDay); return; }
   document.getElementById('screen-title').textContent = 'History';
-  const e = DB.entries();
+  const e = DB.entriesRO();   // read only (speed, 28 Dec 2026)
   const dates = histDays(e).reverse();
   const tabs = mediaSupported() ? `<div class="seg-row hist-tabs">
     <button class="seg-btn ${histTab === 'days' ? 'on' : ''}" data-hist-tab="days">Days</button>
