@@ -6725,7 +6725,7 @@ function polymath(e, day) {
   const learning = mean([hb('reading'), hb('english'), hb('consumed'), hb('projectAI'), hb('projectSpace'), s10(e.retention), topicsN, tgt(e.codeLines, 100)]);
   let discipline = null;
   if (e.habits && HABITS.length) {
-    const counted = HABITS.filter(h => hVal(e, h.key, day) !== H_SKIP);   // a skipped habit (or a rest day) is neither
+    const counted = HABITS.filter(h => !(day && h.added && day < h.added) && hVal(e, h.key, day) !== H_SKIP);   // a skipped habit (or a rest day) is neither; nor a habit not yet added on that day
     if (counted.length) discipline = cl(counted.filter(h => hVal(e, h.key, day) === H_DONE).length / counted.length * 100);
   }
 
@@ -6753,15 +6753,23 @@ function coachReview() {
   if (best) lines.push({ t: `Best day: <b>${prettyDate(best.d)}</b> (${best.s}/100)`, k: 'ok' });
   const sl = avgOf(thisW, 'sleepHours');
   if (sl != null) lines.push({ t: `😴 Sleep averaged <b>${sl.toFixed(1)}h</b>${sl < 7 ? ' — aim for 7h+' : ' — solid'}`, k: sl < 7 ? 'warn' : 'ok' });
-  const wo = thisW.filter(d => e[d] && e[d].workoutsDone > 0).length;
+  const woDay = d => !!e[d] && (e[d].workoutsDone > 0 || hVal(e[d], 'workout') === H_DONE);   // the Gym log or the Workout habit, as Month in review counts
+  const wo = thisW.filter(woDay).length;
   lines.push({ t: `💪 Worked out <b>${wo}/7</b> days`, k: wo >= 3 ? 'ok' : 'warn' });
+  /* Each habit against its own plan: done out of the days it was planned for (rest days, tapped
+     skips, days not logged, days before it was added and today while still open are left out). */
   let strong = null, weak = null;
-  HABITS.forEach(h => { const c = thisW.filter(d => hVal(e[d], h.key) === H_DONE).length;
-    if (!strong || c > strong.c) strong = { h, c }; if (!weak || c < weak.c) weak = { h, c }; });
-  if (strong && strong.c > 0) lines.push({ t: `Most consistent: <b>${strong.h.emoji} ${escapeHtml(strong.h.label)}</b> (${strong.c}/7)`, k: 'ok' });
-  if (weak && weak.c < logged) lines.push({ t: `Needs love: <b>${weak.h.emoji} ${escapeHtml(weak.h.label)}</b> (${weak.c}/7)`, k: 'warn' });
-  const mWo = avgOf(thisW.filter(d => e[d] && e[d].workoutsDone > 0), 'mood');
-  const mNo = avgOf(thisW.filter(d => e[d] && !(e[d].workoutsDone > 0)), 'mood');
+  HABITS.forEach(h => {
+    let c = 0, p = 0;
+    thisW.forEach(d => { if (h.added && d < h.added) return; const v = hVal(e[d], h.key, d, e);
+      if (v === H_DONE) { c++; p++; } else if (v === H_MISS && d !== todayStr() && entryHasContent(e[d])) p++; });
+    if (!p) return;
+    const r = c / p;
+    if (!strong || r > strong.r) strong = { h, c, p, r }; if (!weak || r < weak.r) weak = { h, c, p, r }; });
+  if (strong && strong.c > 0) lines.push({ t: `Most consistent: <b>${strong.h.emoji} ${escapeHtml(strong.h.label)}</b> (${strong.c}/${strong.p})`, k: 'ok' });
+  if (weak && weak.c < weak.p && weak.h !== strong.h) lines.push({ t: `Needs love: <b>${weak.h.emoji} ${escapeHtml(weak.h.label)}</b> (${weak.c}/${weak.p})`, k: 'warn' });
+  const mWo = avgOf(thisW.filter(woDay), 'mood');
+  const mNo = avgOf(thisW.filter(d => e[d] && !woDay(d)), 'mood');
   if (mWo != null && mNo != null && mWo - mNo >= 0.5) lines.push({ t: `💡 Your mood is <b>+${(mWo - mNo).toFixed(1)}</b> higher on workout days — keep moving.`, k: 'tip' });
   return lines;
 }

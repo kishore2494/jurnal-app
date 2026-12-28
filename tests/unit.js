@@ -9642,6 +9642,68 @@
     ok('mind: which model a phone has is never in a backup', !BACKUP_KEYS.includes('mind'));
   })();
 
+  /* ---------- Weekly review against each habit's own plan ---------- */
+  (() => {
+    const keys = ['dp.habitcfg', 'dp.entries', 'dp.settings', 'dp.logsec', 'dp.timelog', 'dp.health'];
+    const snap = {}; keys.forEach(k => { snap[k] = localStorage.getItem(k); });
+    const realToday = todayStr, snapLog = logDate, snapDraft = draft;
+    const T = '2026-11-26';                                   // a Thursday; the review's window is Fri 20 – Thu 26 Nov
+    window.todayStr = x => (x ? realToday(x) : T);
+    const setCfg = cfg => { localStorage.setItem('dp.habitcfg', JSON.stringify(cfg)); reloadCfg(); };
+    const rv = () => (coachReview() || []).map(l => l.t).join(' | ');
+    try {
+      localStorage.setItem('dp.timelog', '[]'); localStorage.setItem('dp.health', '{}');
+      const s0 = DB.settings(); delete s0.weekStart; DB.saveSettings(s0);
+      setCfg([{ key: 'run', emoji: '🏃', label: 'Run', sched: { days: [1, 3, 5] } },   // Mon, Wed, Fri
+              { key: 'read', emoji: '📖', label: 'Read' }]);
+      const E = {};
+      const day = (d, h) => { E[d] = { mood: 6, habits: h }; };
+      day('2026-11-20', { run: true, read: true }); day('2026-11-21', { read: true }); day('2026-11-22', { read: true });
+      day('2026-11-23', { run: true, read: true }); day('2026-11-24', {}); day('2026-11-25', { run: true, read: true });
+      localStorage.setItem('dp.entries', JSON.stringify(E));
+      let r = rv();
+      ok('weekly review: a Mon/Wed/Fri habit done on all three is judged out of 3, not 7', /Run<\/b> \(3\/3\)/.test(r) && !/Run<\/b> \(3\/7\)/.test(r), r);
+      ok('weekly review: …so it is the most consistent, and the daily habit missed twice needs love', /Most consistent: <b>🏃 Run<\/b>/.test(r) && /Needs love: <b>📖 Read<\/b> \(5\/6\)/.test(r), r);
+      ok('weekly review: today, not ticked yet, is not held against a habit', !/\(\d\/7\)/.test(r), r);
+      // N a week: 2 of 3 done this week, the week still open; last week done in full
+      setCfg([{ key: 'gym', emoji: '💪', label: 'Gym', sched: { week: 3 } }, { key: 'read', emoji: '📖', label: 'Read' }]);
+      const G = {};
+      ['2026-11-16', '2026-11-18', '2026-11-20'].forEach(d => { G[d] = { mood: 6, habits: { gym: true, read: true } }; });
+      ['2026-11-21', '2026-11-22', '2026-11-25'].forEach(d => { G[d] = { mood: 6, habits: { read: true } }; });
+      ['2026-11-23', '2026-11-24'].forEach(d => { G[d] = { mood: 6, habits: { gym: true, read: true } }; });
+      localStorage.setItem('dp.entries', JSON.stringify(G));
+      r = rv();
+      ok('weekly review: a 3-a-week habit on track is not "needs love" for its rest days', !/Needs love: <b>💪 Gym/.test(r) && /Gym<\/b> \(3\/3\)/.test(r), r);
+      // a habit added yesterday is judged from that day; a hidden one not at all
+      setCfg([{ key: 'read', emoji: '📖', label: 'Read' }, { key: 'new', emoji: '🌱', label: 'New', added: '2026-11-24' },
+              { key: 'old', emoji: '🗃', label: 'Old', hidden: true }]);
+      const N = {}; ['2026-11-20', '2026-11-21', '2026-11-22', '2026-11-23', '2026-11-24'].forEach(d => { N[d] = { mood: 6, habits: { read: true } }; });
+      N['2026-11-25'] = { mood: 6, habits: { read: true, new: true } };
+      localStorage.setItem('dp.entries', JSON.stringify(N));
+      r = rv();
+      ok('weekly review: a habit added mid-week counts from the day it was added', /Needs love: <b>🌱 New<\/b> \(1\/2\)/.test(r), r);
+      ok('weekly review: …and a hidden habit is never named', !/Old/.test(r), r);
+      ok('Polymath: a habit added later does not lower the days before it', polymath(N['2026-11-21'], '2026-11-21').discipline === 100 && polymath(N['2026-11-24'], '2026-11-24').discipline === 50, [polymath(N['2026-11-21'], '2026-11-21'), polymath(N['2026-11-24'], '2026-11-24')]);
+      setCfg([{ key: 'read', emoji: '📖', label: 'Read' }]);
+      localStorage.setItem('dp.entries', JSON.stringify({ '2026-11-24': { mood: 6, habits: { read: true } }, '2026-11-25': { mood: 6, habits: { read: true } } }));
+      r = rv();
+      ok('weekly review: days not logged are not held against a habit', !/Needs love/.test(r) && /Read<\/b> \(2\/2\)/.test(r), r);
+      ok('weekly review: one habit is not both most consistent and needs love', !(/Most consistent: <b>📖 Read/.test(r) && /Needs love: <b>📖 Read/.test(r)), r);
+
+      // a workout ticked as the Workout habit (no Gym log) is a workout day too, as Month in review counts it
+      setCfg([{ key: 'workout', emoji: '💪', label: 'Workout' }]);
+      localStorage.setItem('dp.entries', JSON.stringify({ '2026-11-23': { mood: 7, habits: { workout: true } }, '2026-11-24': { mood: 7, habits: { workout: true } },
+        '2026-11-25': { mood: 5, habits: { workout: false } }, '2026-11-22': { mood: 6, habits: {}, workoutsDone: 3 } }));
+      r = rv();
+      ok('weekly review: Worked out counts the Workout habit and the Gym log', /Worked out <b>3\/7<\/b>/.test(r), r);
+    } finally {
+      window.todayStr = realToday; logDate = snapLog; draft = snapDraft;
+      keys.forEach(k => { if (snap[k] != null) localStorage.setItem(k, snap[k]); else localStorage.removeItem(k); });
+      try { DB.saveSettings(DB.settings()); } catch (e) {}
+      reloadCfg();
+    }
+  })();
+
   if (snapshot != null) localStorage.setItem('dp.tasks', snapshot); else localStorage.removeItem('dp.tasks');
 
   const summary = { pass, fail, results: R };
