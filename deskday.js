@@ -8,7 +8,7 @@
    Point at an hour and the line under the day says what it held. ← and → change the day, T is today. */
 (function () {
   const $ = id => document.getElementById(id), full = () => !!window.Desk && Desk.on() && innerWidth >= 1180;
-  let day = null, saveT = null, allH = false, sig = '';
+  let day = null, saveT = null, allH = false, sig = '', drawn = null;   // drawn: the day on the screen (past midnight it is not today any more)
   const cur = () => day || todayStr();
   const mins = m => fmtMin(Math.round(m)) || '0m';
   const at = s => { const m = /^(\d{1,2}):(\d\d)/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : null; };
@@ -118,22 +118,22 @@
     if (cur() > todayStr()) day = null; $('screen-title').textContent = 'My day'; $('screen-sub').textContent = '';
     const h = html(cur()), y = scrollY; if (h === sig && s.childElementCount) return;
     const a = document.activeElement, c = a && a.id === 'dd-journal' ? [a.selectionStart, a.selectionEnd] : null;   // the cursor stays where it was
-    s.innerHTML = sig = h; if (c) { const j = $('dd-journal'); j.focus({ preventScroll: true }); j.setSelectionRange(c[0], c[1]); } if (y) scrollTo(0, y);
+    s.innerHTML = sig = h; drawn = cur(); if (c) { const j = $('dd-journal'); j.focus({ preventScroll: true }); j.setSelectionRange(c[0], c[1]); } if (y) scrollTo(0, y);
   }
   function go(d) { flush(); day = d >= todayStr() ? null : d; allH = false; render(); }
   function flush() { if (!saveT) return; clearTimeout(saveT[0]); const [, d, v] = saveT; saveT = null; edit(d, en => { if (v.trim() || en.journal) en.journal = v; }); const e = $('dd-saved'); if (e) e.textContent = 'Saved'; sig = ''; }
 
-  document.addEventListener('input', ev => { if (ev.target.id !== 'dd-journal') return; if (saveT) clearTimeout(saveT[0]); saveT = [setTimeout(flush, 700), cur(), ev.target.value]; const e = $('dd-saved'); if (e) e.textContent = ''; });
+  document.addEventListener('input', ev => { if (ev.target.id !== 'dd-journal') return; if (saveT) clearTimeout(saveT[0]); saveT = [setTimeout(flush, 700), drawn || cur(), ev.target.value]; const e = $('dd-saved'); if (e) e.textContent = ''; });
   document.addEventListener('focusout', ev => { if (ev.target.id === 'dd-journal') flush(); });
   window.addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
   document.addEventListener('click', ev => {
     const b = ev.target.closest && ev.target.closest('#s-day button'); if (!b) return; const x = b.dataset;
     if (x.ddDay) go(x.ddDay); else if (x.ddStep) go(addDays(cur(), +x.ddStep));
     else if ('ddAll' in x) { allH = !allH; render(); } else if (x.ddGo) navigateTo(x.ddGo);
-    else if ('ddLog' in x) { flush(); logDate = cur(); show('today'); }
+    else if ('ddLog' in x) { flush(); logDate = drawn || cur(); show('today'); }
     else if (x.ddTask) { const ts = DB.tasks(), t = ts.find(y => y.id === x.ddTask); if (t) { t.done = !t.done; t.doneDate = t.done ? todayStr() : null; DB.saveTasks(ts); syncTodayTasks(); } render(); }
-    else if (x.ddSet) { flush(); const n = +x.n; edit(cur(), en => { if (+en[x.ddSet] === n) delete en[x.ddSet]; else en[x.ddSet] = n; }); render(); }
-    else if (x.ddHabit) { flush(); const k = x.ddHabit, d = cur(); edit(d, en => { const was = hVal(en, k, d), g = goalFor(k); if (g) en.habits[k] = (typeof en.habits[k] === 'number' ? en.habits[k] : en.habits[k] === true ? g.n : 0) + 1; else if (was === H_DONE) delete en.habits[k]; else en.habits[k] = true; en.habitsAt = en.habitsAt || {}; en.habitsAt[k] = Date.now(); }); render(); const f = document.querySelector(`#s-day [data-dd-habit="${CSS.escape(k)}"]`); if (f) f.focus(); }
+    else if (x.ddSet) { flush(); const n = +x.n; edit(drawn || cur(), en => { if (+en[x.ddSet] === n) delete en[x.ddSet]; else en[x.ddSet] = n; }); render(); }
+    else if (x.ddHabit) { flush(); const k = x.ddHabit, d = drawn || cur(); edit(d, en => { const was = hVal(en, k, d), g = goalFor(k); if (g) en.habits[k] = (typeof en.habits[k] === 'number' ? en.habits[k] : en.habits[k] === true ? g.n : 0) + 1; else if (was === H_DONE) delete en.habits[k]; else en.habits[k] = true; en.habitsAt = en.habitsAt || {}; en.habitsAt[k] = Date.now(); }); render(); const f = document.querySelector(`#s-day [data-dd-habit="${CSS.escape(k)}"]`); if (f) f.focus(); }
   });
   let over = -1, OL = null;
   document.addEventListener('mousemove', ev => {

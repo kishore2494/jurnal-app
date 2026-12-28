@@ -298,7 +298,7 @@
     if (!quietP) {
       const dev = S().dev; let late; const wait = new Promise((_, rej) => { late = setTimeout(() => rej({ code: 'offline', message: 'no answer from Play services' }), SILENT); });
       quietP = Promise.race([plugin().token({ interactive: false, account: S().email || '' }), wait])
-        .then(r => { if (S().dev !== dev) throw bad('tap'); keepToken(r.token, r.expiresIn); }, e => { throw told(e, 'signin'); }).finally(() => { clearTimeout(late); quietP = null; });
+        .then(r => { if (S().dev !== dev) throw bad('tap'); return native() ? keepToken(r.token, r.expiresIn) : take(r.token, r.expiresIn); }, e => { throw told(e, 'signin'); }).finally(() => { clearTimeout(late); quietP = null; });
     }
     return quietP;
   }
@@ -317,20 +317,33 @@
   async function ask() {
     const p = plugin();
     if (p && !native()) toast('Your browser is open. Choose your Google account there, then come back here.');
-    if (p) { const r = await p.token({ interactive: true, account: on() ? S().email || '' : '' }).catch(e => { throw told(e, 'signin'); }); keepToken(r.token, r.expiresIn); return; }
+    if (p) { const r = await p.token({ interactive: true, account: on() ? S().email || '' : '' }).catch(e => { throw told(e, 'signin'); }); return take(r.token, r.expiresIn); }
     await gis();
-    await new Promise((res, rej) => {
+    const r = await new Promise((res, rej) => {
       const c = window.google.accounts.oauth2.initTokenClient({
         client_id: client(), scope: SCOPE, prompt: '', login_hint: S().email || undefined,
         callback: r => {
           if (!r || r.error) return rej(bad(r && r.error === 'access_denied' ? 'denied' : 'signin', r && r.error));
           if (!window.google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) return rej(bad('denied'));
-          keepToken(r.access_token, r.expires_in); res();
+          res(r);
         },
         error_callback: e => rej(bad(e && e.type === 'popup_closed' ? 'closed' : e && e.type === 'popup_failed_to_open' ? 'blocked' : 'signin', e && e.type)),
       });
       c.requestAccessToken();
     });
+    return take(r.access_token, r.expires_in);
+  }
+  /* Google's window lets the person pick any of their accounts. Another one's Drive must not get this diary, nor its Daylog come
+     in unasked. So a pass is looked at BEFORE it is kept: once it is stored, a sync that is waiting would use it at once. The
+     Windows and Mac programs also hold a long pass of that account and would renew it silently, so they forget it. */
+  async function take(a, secs) {
+    const was = on() ? String(S().email || '').toLowerCase() : '';
+    if (was) {
+      let r; try { r = await fetch(API + '/about?fields=user(emailAddress)', { headers: { Authorization: 'Bearer ' + a } }); } catch (e) { throw bad('offline'); }
+      if (!r.ok && r.status !== 401) throw bad('http', 'about ' + r.status);   // 401: Google takes this pass nowhere, api() deals with it
+      if (r.ok && String(((await r.json()).user || {}).emailAddress || '').toLowerCase() !== was) { if (desk() && desk().forget) Promise.resolve(desk().forget()).catch(() => {}); throw bad('other'); }
+    }
+    keepToken(a, secs);
   }
   const nap = ms => new Promise(r => setTimeout(r, ms));
   async function api(method, url, o) {
@@ -688,6 +701,7 @@
       denied: 'Daylog did not get permission, so nothing was connected.', refused: 'Google refused the request. Disconnect, then connect again.', signin: 'Google could not sign you in. Try again in a minute.',
       account: 'That Google account is not on this phone any more. Add it again in the phone’s settings, or disconnect here and choose another one.', setup: 'Google does not know this version of Daylog yet. Update Daylog, then try again.',
       noplay: 'This needs Google Play services, which this phone does not have or has switched off.',
+      other: 'That is another Google account, so nothing was synced. To use it, disconnect first, then connect it.',
       newer: 'Another device has a newer Daylog. Reload this one to update it.', old: 'This browser is too old to read the synced copy. Update it.', no: 'Nothing changed.' })[why] || 'The sync did not work this time. Daylog will try again.';
   }
   function ago(t) { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.floor(m / 60) + ' h ago' : Math.floor(m / 1440) + ' days ago'; }

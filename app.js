@@ -1638,11 +1638,13 @@ function syncOn() { return !!DB.settings().syncUrl || !!(window.Drive && Drive.o
 const PULL_FIRST = 'dp.pullFirst';
 function pullFirstSet(url) { if (url) { joinStampHere(); safeSet(PULL_FIRST, url); } else localStorage.removeItem(PULL_FIRST); }
 /* Everything that syncs, as one object: what goes to the Sheet's _State tab and into this device's file in Drive. */
+/* The sample preview stays on the device that made it: elsewhere nothing marks it as a preview, and "Clear sample" there cannot remove it. */
+const noSample = o => { const out = {}; Object.keys(o).forEach(d => { if (!(o[d] && o[d].sample)) out[d] = o[d]; }); return out; };
 function syncState(touched) {
   return { type: 'state', touched,
-    entries: DB.entries(), tasks: DB.tasks(), notes: DB.notes(), plans: DB.plans(), projects: DB.projects(),
+    entries: noSample(DB.entries()), tasks: DB.tasks(), notes: DB.notes(), plans: DB.plans(), projects: DB.projects(),
     reminders: DB.reminders(), gym: DB.gym(), exercises: DB.exercises(),
-    timelog: DB.timelog(), timeacts: DB.timeacts(), events: DB.events(),
+    timelog: DB.timelog().filter(s => !(s && s.sample)), timeacts: DB.timeacts(), events: DB.events(),
     docs: DB.docs(), habitcfg: habitCfg(), actcfg: actCfg(), deepcfg: deepCfg(), gymcfg: gymCfg(),
     corecfg: coreCfg(), daycfg: gymDays(), gymgroups: gymGroups(), navcfg: navCfg(),
     pomo: DB.pomo(), timebox: DB.timebox(), goals: DBgoals(), chapters: chList(),
@@ -2038,7 +2040,8 @@ function applyRemoteState(remote) {
       // or backup) is dropped, and the clean copy pushed back. A null over a day held here threw and
       // failed every pull; a string was spread into the day as "0", "1", …; junk keys broke Stats.
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !r || typeof r !== 'object' || Array.isArray(r)) { remoteBehind = true; return; }
-      if (!l) { local[d] = r; changed = true; return; }
+      if (r.sample) return;   // a preview sent by an older Daylog: never taken in, nor mixed into a real day here (that day would be marked as a preview too)
+      if (!l || l.sample) { local[d] = r; changed = true; return; }   // a real day takes the place of the preview
       const rNewer = (r.updatedAt || '') >= (l.updatedAt || '');
       const older = rNewer ? l : r, newer = rNewer ? r : l;
       const merged = Object.assign({}, older, newer);          // newer wins shared keys; older fills any gaps
@@ -2052,7 +2055,7 @@ function applyRemoteState(remote) {
       if (ms !== JSON.stringify(l)) { local[d] = merged; changed = true; }
       if (ms !== JSON.stringify(r) && canonJSON(merged) !== canonJSON(r)) remoteBehind = true;
     });
-    if (Object.keys(local).some(d => !(d in remote.entries))) remoteBehind = true;
+    if (Object.keys(local).some(d => !(d in remote.entries) && !(local[d] && local[d].sample))) remoteBehind = true;
     safeSet('dp.entries', JSON.stringify(local));
   }
   // Gym: per date, per exercise, newest change first (see gymMerge).
@@ -2081,6 +2084,7 @@ function applyRemoteState(remote) {
     remote.timelog.forEach(r => {
       if (!r || !r.id) return;
       remoteIds.add(r.id);
+      if (r.sample && !byId[r.id]) return;   // a preview block sent by an older Daylog
       const l = byId[r.id];
       if (!l || (r.upd || 0) > (l.upd || 0)) { byId[r.id] = r; changed = true; }
     });
@@ -2107,7 +2111,7 @@ function applyRemoteState(remote) {
       changed = true;
     }
     const rById = {}; remote.timelog.forEach(r => { if (r && r.id) rById[r.id] = r; });
-    if (merged.some(s => !rById[s.id] || (rById[s.id].upd || 0) !== (s.upd || 0)) ||
+    if (merged.some(s => !s.sample && (!rById[s.id] || (rById[s.id].upd || 0) !== (s.upd || 0))) ||
         Object.keys(dels).some(id => dels[id] !== +(rdels || {})[id])) remoteBehind = true;
     safeSet('dp.timelog', JSON.stringify(merged));
     tlDays = timelogChangedDays(tlBefore, merged);
@@ -2405,6 +2409,8 @@ const WHATS_NEW = {
   v: 'w61',
   items: [
     '👁️ <b>Easier to read and use</b> — stronger colours on chips and small text, nothing cut off when your phone uses large text, and screen readers and keyboards can now reach the habit ticks, the mood squares and every pop-up.',
+    '⚡ <b>Opens faster</b> — with a lot of entries the Log shows sooner, and Stats and History open faster.',
+    '☁️ <b>Safer Google Drive</b> — if you sign in again and pick another Google account by mistake, nothing is synced there. And the sample preview in Stats now stays on this device.',
     '🟩 <b>Your year, one square a day</b> — Year in pixels now stands near the top of Stats, from your very first square. It was hidden under More stats.',
     '📅 <b>A fairer weekly review</b> — each habit is now counted against its own plan: a three-days-a-week habit done three times reads 3/3, not 3/7. The review also opens with the focus you wrote last week.',
     '🟩 <b>Your year as a picture</b> — Year in pixels and the streak pop-up now have a <b>Share</b> button: twelve small calendars in your mood colours, nothing you wrote on it. The month film ends with the Daylog logo.',

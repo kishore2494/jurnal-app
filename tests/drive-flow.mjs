@@ -1,8 +1,9 @@
 // Google Drive sync in real browsers: two or three devices on one pretend Google Drive, through the real screens.
-//   node tests/drive-flow.mjs [chromium|firefox|webkit] [state|files|phone|join]      needs: npm i --no-save playwright
+//   node tests/drive-flow.mjs [chromium|firefox|webkit] [state|files|phone|join|apps|account]      needs: npm i --no-save playwright
 //   state = days, tasks, the Sheet · files = photos, videos, voice notes, recordings ·
 //   phone = the Play app: Google's Android sign-in, its own recorder's files ·
 //   apps = app time of a phone, a computer and a browser, each its own file ·
+//   account = signing in again with another Google account: nothing may go there ·
 //   join = a phone that already has a Daylog connects to a Drive that holds another one: nothing of either may go · none named = all, side by side
 // CI runs it on Linux in all three engines (.github/workflows/drive.yml). Sample data only. SHOTS=dir keeps pictures.
 import http from 'node:http';
@@ -18,7 +19,7 @@ const ME = fileURLToPath(import.meta.url), ROOT = path.join(path.dirname(ME), '.
 if (!part) {
   const run = p => new Promise(f => { const c = spawn(process.execPath, [ME, eng, p], { env: process.env }); let o = ''; c.stdout.on('data', d => o += d); c.stderr.on('data', d => o += d); c.on('close', n => { console.log(`--- ${p}\n${o}`); f(n); }); });
   const row = async l => { let bad = 0; for (const p of l) bad |= await run(p) ? 1 : 0; return bad; };   // two at a time: four browsers at once are too much for a CI machine
-  process.exit((await Promise.all([row(['files']), row(['state', 'phone', 'join', 'apps'])])).some(Boolean) ? 1 : 0);
+  process.exit((await Promise.all([row(['files']), row(['state', 'phone', 'join', 'apps', 'account'])])).some(Boolean) ? 1 : 0);
 }
 const pw = await import(process.env.PLAYWRIGHT || 'playwright'), engine = (pw.default || pw)[eng];
 const SEED = readFileSync(path.join(ROOT, 'tools/seed-store-data.js'), 'utf8');
@@ -336,9 +337,31 @@ async function appsFlow() {
   await B.evaluate(() => Drive.disconnect()); ok('Disconnect: the other devices’ app time is gone from this browser', await B.evaluate(() => localStorage.getItem('dp.devapps') === null));
   return [P, M, B];
 }
+/* The pass runs out in a browser, and in Google's window the person picks another of their Google accounts (a work one, say).
+   That account's Drive must not get this diary, and its Daylog must not come into this one without the question a join asks. */
+async function accountFlow() {
+  const [A] = await Promise.all([dev('A', 1366, 768, true)]); await drivePage(A); await link(A); await A.evaluate(() => Drive.run({ now: true }));
+  ok('connected to the first account', states().length === 1 && await A.evaluate(() => JSON.parse(localStorage.getItem('dp.drive')).email) === 'test@example.com');
+  const first = G.files; G.files = new Map(); G.email = 'work@example.com'; G.valid.clear();
+  await A.evaluate(() => { const t = DB.tasks(); t.push({ id: 'w1', text: 'private', done: false, created: todayStr(), color: '' }); DB.saveTasks(t); return Drive.run(); });
+  await drivePage(A); await A.evaluate(() => { window._kept = 0; const f = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'dp.driveTok') window._kept++; return f.call(this, k, v); }; });
+  await A.click('#drv-sync'); await A.waitForTimeout(1500); await settle(A);
+  ok('the pass of another account is never stored, not even for a moment (a waiting sync would use it)', await A.evaluate(() => window._kept) === 0, await A.evaluate(() => window._kept));
+  ok('another account chosen: nothing of this diary goes into its Drive', G.files.size === 0, [...G.files.values()].map(f => f.name));
+  ok('…it says so, and stays with the first account', /another Google account/.test(await text(A, '#toast')) && await A.evaluate(() => Drive.on() && JSON.parse(localStorage.getItem('dp.drive')).email === 'test@example.com' && Drive.state() === 'tap'), [await text(A, '#toast'), await A.evaluate(() => Drive.state())]);
+  G.files = first; G.email = 'test@example.com'; await A.click('#drv-sync'); await A.waitForTimeout(800); await settle(A);
+  ok('the first account again: synced, the new task went up', await A.evaluate(() => Drive.state()) === 'ok' && states()[0].body.state.tasks.some(t => t.id === 'w1'), await A.evaluate(() => Drive.state()));
+  // the Windows and Mac programs renew a pass silently: one of another account must not be used either, and the program forgets it
+  G.files = new Map(); G.email = 'work@example.com'; G.valid.clear(); G.valid.add('desk1');
+  await A.evaluate(() => { localStorage.removeItem('dp.driveTok'); window._kept = 0; window._forgot = 0; window.DaylogDesktop = { kind: 'mac', signIn: true, token: async () => ({ token: 'desk1', expiresIn: 3600 }), clear: async () => {}, forget: async () => { window._forgot++; }, apps: async () => null }; });
+  const why = await A.evaluate(() => Drive.run());
+  ok('a silent renewal for another account: nothing is synced, the program forgets that account', why === 'other' && G.files.size === 0 && await A.evaluate(() => window._kept === 0 && window._forgot >= 1), [why, G.files.size, await A.evaluate(() => [window._kept, window._forgot])]);
+  G.files = first; G.email = 'test@example.com'; const back = await A.evaluate(() => Drive.run()); ok('…and with the right account it syncs again', back === 'sent' || back === 'same', back);
+  return [A];
+}
 const dbs = p => p.evaluate(async () => indexedDB.databases ? (await indexedDB.databases()).map(d => d.name) : []);
 
 let ps = [];
-try { ps = await ({ state: stateFlow, phone: phoneFlow, join: joinFlow, apps: appsFlow }[part] || filesFlow)(); } catch (e) { ok('the run finished', false, String(e && e.stack || e)); }
+try { ps = await ({ state: stateFlow, phone: phoneFlow, join: joinFlow, apps: appsFlow, account: accountFlow }[part] || filesFlow)(); } catch (e) { ok('the run finished', false, String(e && e.stack || e)); }
 ok('Google refused no request', !G.bad.length, G.bad); ok('no page errors', !ps.some(p => p.errs.length), ps.map(p => p.errs));
 console.log(R.filter(Boolean).length + ' of ' + R.length + ' passed'); if (b) await b.close(); for (const [c, dir] of open) { await c.close(); rmSync(dir, { recursive: true, force: true }); } srv.close(); gs.close(); process.exit(R.every(Boolean) ? 0 : 1);

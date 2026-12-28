@@ -5914,6 +5914,31 @@
     }
   })();
 
+  // ---- hunt2: the sample preview must not travel to another device, or "Clear sample" cannot clear it ----
+  (function () {
+    const snap = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('dp.')) o[k] = localStorage.getItem(k); } return o; };
+    const load = o => { Object.keys(snap()).forEach(k => localStorage.removeItem(k)); Object.keys(o).forEach(k => localStorage.setItem(k, o[k])); _roCache.clear(); };
+    const was = snap(), smp = () => Object.values(DB.entries()).filter(x => x && x.sample).length;
+    try {
+      load({}); DB.saveEntries({ [todayStr()]: { mood: 7, journal: 'real', updatedAt: new Date().toISOString() } }); seedSampleData();
+      const stA = JSON.parse(JSON.stringify(syncState(Date.now()))), A = snap();
+      ok('sample days are not in what a sync sends', !Object.values(stA.entries).some(x => x.sample) && !stA.timelog.some(s => s.sample) && !!stA.entries[todayStr()], Object.keys(stA.entries).length);
+      load({}); applyRemoteState(stA); const onB = smp();
+      const stB = JSON.parse(JSON.stringify(syncState(Date.now() + 5)));
+      load(A); clearSampleData(); applyRemoteState(stB);
+      ok('…so the other device has none, and after "Clear sample" none come back', onB === 0 && smp() === 0 && DB.entries()[todayStr()].journal === 'real', [onB, smp()]);
+      load({}); applyRemoteState(Object.assign({}, stA, { entries: Object.assign({ [addDays(todayStr(), -4)]: { mood: 3, sample: true } }, stA.entries) }));
+      ok('…and a sample day sent by an older Daylog is not taken in', smp() === 0 && !!DB.entries()[todayStr()], Object.keys(DB.entries()));
+      const d4 = addDays(todayStr(), -4), real = { mood: 9, journal: 'mine', updatedAt: '2020-01-01T00:00:00.000Z' }, prev = { mood: 3, journal: 'made up', sample: true, updatedAt: new Date().toISOString() };
+      load({}); DB.saveEntries({ [d4]: real }); applyRemoteState(Object.assign({}, stA, { entries: { [d4]: prev } }));
+      ok('…nor mixed into a real day here, which would then count as a preview', JSON.stringify(DB.entries()[d4]) === JSON.stringify(real), DB.entries()[d4]);
+      load({}); DB.saveEntries({ [d4]: prev }); applyRemoteState(Object.assign({}, stA, { entries: { [d4]: real } }));
+      ok('…and a real day from another device takes the place of a preview here', JSON.stringify(DB.entries()[d4]) === JSON.stringify(real), DB.entries()[d4]);
+      load({}); applyRemoteState(Object.assign({}, stA, { timelog: [{ id: 'smpx', act: 'work', start: 1, end: 2, upd: 3, sample: true }, { id: 'realx', act: 'work', start: 1, end: 2, upd: 3 }] }));
+      ok('…and of the time blocks only the real one is taken in', DB.timelog().map(x => x.id).join() === 'realx', DB.timelog().map(x => x.id));
+    } finally { load(was); }
+  })();
+
   // ---- v253: the Log's save path (independent review: lost typing, wrong day) ----
   (function () {
     const T0 = todayStr(), dA = addDays(T0, -2), dB = addDays(T0, -3);

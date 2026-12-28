@@ -715,3 +715,8 @@ reminder question and the tour. Keep answers in memory until the finish.
 - **What is left is layout, not script:** 1,100 History rows and 420 done tasks are laid out and painted in full on first open (several seconds at 6x).
   Per-row `content-visibility: auto` would fix it but guesses row heights (66, 83, 113 px), so the scroll position back from a day moves: Kishore's call.
 - `tests/speed-flow.mjs` checks counts (parses, nodes, rebuilds), never milliseconds.
+
+## Google passes: check the account before keeping one (2026-12-28)
+
+- `keepToken()` writes to localStorage and a sync that waits uses it at once. Go through `take()`, which asks Google whose pass it is first.
+- A new part of `tests/drive-flow.mjs` must also go into the list near its top (`row([...])`), or CI never runs it.
