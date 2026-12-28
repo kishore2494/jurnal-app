@@ -8033,7 +8033,12 @@ function renderHistory() {
       <span class="hist-go" aria-hidden="true">›</span>
     </div>`;
   }).join('');
-  document.getElementById('s-history').innerHTML = tabs + sampleBannerHTML('these days') + `<div class="card">${items}</div>`;
+  /* Speed (28 Dec 2026): show() rebuilds History a frame after switching to the page the logo
+     screen built. With three years that threw away 1,100 identical rows and laid them out again
+     (~4 s on a slow phone). The same text over the same rows is left alone. */
+  const s = document.getElementById('s-history'), html = tabs + sampleBannerHTML('these days') + `<div class="card">${items}</div>`;
+  if (s._hHtml === html && s._hCard && s._hCard.isConnected && s.lastElementChild === s._hCard) return;
+  s.innerHTML = html; s._hHtml = html; s._hCard = s.lastElementChild;
 }
 document.addEventListener('click', (ev) => {
   const ht = ev.target.closest && ev.target.closest('[data-hist-tab]');
