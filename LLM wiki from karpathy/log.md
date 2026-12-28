@@ -1,3 +1,10 @@
+## 2026-12-29 — v322 (branch `v322`, NOT in main, version not bumped)
+
+- **Audit part 1** (Ajay's account read app.js lines 1 to 2958): a synced day with a broken `habits` value stopped the Log from opening that day; the deep-work picker opened on "1 h 0 m" for tracked 1 h 36 m and a change of the hour dropped the 36; dates one day out after a flight with the app open; a tick option named "constructor" was always ticked.
+- **Bug hunt 4** (Extra's account): Stats hung when a restored backup held time blocks with times as text; My day and the History day page ran out of the window with long names.
+- New test `tests/smoke-flow.mjs`: every store full, every screen, look, Settings page and safe button, at 360 and 1366 px. In CI (`screens`).
+- **Open:** restore writes a backup's numbers as they are, text included.
+
 ## 2026-12-29 — v321 LIVE: Drive for everyone, articles open again, PDF in every script, open tabs refresh
 
 - Kishore: "yes deploy v321 once all the checks are green". Commit `f7ed4b3`, tag `web-v321`, live 00:16. Every online check green (they run the same steps as `deploy.sh --checks-only`, plus the browser flows in three engines), nine live files equal the commit, live site opened at 360 px with no script error.
