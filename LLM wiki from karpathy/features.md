@@ -487,6 +487,9 @@ from a page. So Daylog shows the exact taps for the phone in hand, with a pictur
 | offline, badge on the icon | GPS trips with the screen off, vibration |
 | Understand meaning (the small AI) | live voice typing is not dependable, so its button is hidden (`html.apple [data-mic]`) |
 
+- **Opening picture:** without one, iOS shows plain white until the page has painted. `startPicture()` in addhome.js draws one in the size of
+  this screen (logo on the app's dark colour) and offers it as `apple-touch-startup-image`. iOS takes it at the moment of "Add", so an icon
+  added before v316 keeps the white. Seen working in the simulator (iOS 18): dark logo at once, the app after it.
 - iPhone recorders start only directly inside a tap (WebKit bug 325916): after the permission question the app asks for one more tap
   (`recTap`, `voiceBegin`, `recWebBegin`).
 - Google Drive sign-in uses a pop-up window. In the icon it will probably fail; not tested on a phone.

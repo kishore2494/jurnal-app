@@ -677,6 +677,11 @@ internal track.
 - The Home Screen icon starts with empty storage, whatever was in the Safari tab. Never let somebody write for days in the tab.
 - `navigator.storage.persist()` answers true in the icon and false in the tab.
 - `MediaRecorder.start()` must run inside the tap itself. After `await getUserMedia()` the tap is over and it fails silently.
+- The first page of the icon app starts shorter than the screen (793 of 852 points for the first 3 seconds, then full height; WebKit bug 313800).
+  Whatever covers the whole screen at start must reach below its own box, as `#splash` does with a shadow.
+- iOS makes a letter tile ("D") when the icon has not loaded by the moment of "Add". addhome.js loads it early.
+- Simulator: a white picture some seconds after opening proves nothing, a GitHub Mac needs about 5 s for the first paint. Let the page log its own
+  frames and take a series of pictures. Elements with `role=radio` are not `buttons` in XCUITest, look in `otherElements`.
 - **Seeing it without an iPhone:** a macOS runner on GitHub has Apple's simulator. A small XCUITest app (kept in `daylog/ai-lab/` ▸ `iphone-lab`,
   not a repo) serves the site on localhost, taps through Safari's real menu and takes pictures. Free machines can take an hour to start.
   Playwright's WebKit shows the drawing, not the menus or the separate storage.
