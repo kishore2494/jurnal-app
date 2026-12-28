@@ -6986,9 +6986,9 @@ function entriesFromCSV(text, opts) {
     CSVI_TEXT.forEach(f => {
       if (col[f] == null) return;
       const t = csviNote(r[col[f]], daylio);
+      if (f === 'journal') { const tt = titleI >= 0 ? csviNote(r[titleI], daylio) : ''; if (t || tt) a.notes.push(tt && t ? tt + '\n' + t : tt || t); return; }   // a title with no note is kept too
       if (!t) return;
-      if (f === 'journal') { const tt = titleI >= 0 ? csviNote(r[titleI], daylio) : ''; a.notes.push(tt ? tt + '\n' + t : t); }
-      else a[f] = a[f] ? a[f] + '\n' + t : t;
+      a[f] = a[f] ? a[f] + '\n' + t : t;
     });
     if (col.journal == null && titleI >= 0) { const tt = csviNote(r[titleI], daylio); if (tt) a.notes.push(tt); }
     Object.keys(habitCols).forEach(i => { if (csviYes(r[i])) a.habits[habitCols[i]] = true; });

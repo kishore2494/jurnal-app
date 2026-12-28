@@ -1290,6 +1290,8 @@
       const DAMB = entriesFromCSV('full_date,date,weekday,time,mood,activities,note_title,note\n3/9/2026,March 9,Monday,20:00,bad,,,x\n');
       const DAMB2 = entriesFromCSV('full_date,date,weekday,time,mood,activities,note_title,note\n3/9/2026,March 9,Monday,20:00,bad,,,x\n', { order: 'mdy' });
       ok('csv: …an unclear Daylio date asks, and the switch stays after use', DAMB.dateAsk && DAMB2.dateAsk && DAMB2.days['2026-03-09'], [DAMB.dateAsk, DAMB2.dateAsk, Object.keys(DAMB2.days)]);
+      const DT = entriesFromCSV('full_date,date,weekday,time,mood,activities,note_title,note\n2026-07-04,Jul 4,Saturday,21:10,good,,Trip to the sea 🌊,\n2026-07-05,Jul 5,Sunday,20:00,meh,,"நல்ல நாள், வீடு",""\n');
+      ok('csv: a Daylio entry with a title and no note keeps the title', DT.days['2026-07-04'] && DT.days['2026-07-04'].journal === 'Trip to the sea 🌊' && DT.days['2026-07-05'] && DT.days['2026-07-05'].journal === 'நல்ல நாள், வீடு', DT.days);
       const LOW = entriesFromCSV('date,mood\n2026-07-01,3\n2026-07-02,5\n');
       ok('v281 csv: an all-1-to-5 mood column is spread, and says so', LOW.canSpread && LOW.fiveScale && LOW.days['2026-07-02'].mood === 10, LOW);
       const LOW2 = entriesFromCSV('date,mood\n2026-07-01,3\n2026-07-02,5\n', { noSpread: true });
