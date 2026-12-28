@@ -1,3 +1,10 @@
+## 2026-12-28 — v316 LIVE, and the model page `daylog-models` is public
+
+- Kishore: "yes deploy v316 and create the daylog-models page". Commit `1d4f67f`, tag `web-v316`, checked in full on inbook and in CI before.
+- `https://kishore2494.github.io/daylog-models/` (public repo `kishore2494/daylog-models`): model `daylog-words-1`, all six pieces compared by fingerprint after upload. Made with `daylog/ai-lab/publish-models.sh`.
+- Tried on the live site with made-up entries: Settings ▸ Labs ▸ Understand meaning fetched the model in 12 s, passed its own test, and put one sleep worry in English and Tamil into one group. No page errors on the new pages, old addresses redirect.
+- The entries below that say "NOT deployed" for v316 are live with this. Still waiting for his yes: the new store page.
+
 ## 2026-12-28 — Night work for v316: iPhone, first minute, free tools (built, NOT deployed)
 
 - Kishore (28 Dec, 03:10): build the distribution, look at SEO and AI answers, find what winners and losers do, and find a way for iPhones.
