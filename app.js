@@ -18360,7 +18360,7 @@ function letterPatch(id, patch) {
   all[i] = Object.assign({}, all[i], patch);
   return lettersSave(all);
 }
-function letterLocked(l, t) { return !!(l && l.sealed && l.openOn > (t || todayStr())); }
+function letterLocked(l, t) { return !!(l && l.sealed && !l.openedAt && l.openOn > (t || todayStr())); }   // hunt3: once opened, a flight west (the date back a day) does not seal it again
 function letterReady(l, t) { return !!(l && l.sealed && !l.openedAt && l.openOn <= (t || todayStr())); }
 function letterEmpty(l) {
   if (!l) return true;

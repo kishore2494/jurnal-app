@@ -6040,6 +6040,29 @@
     }
   })();
 
+  // ---- hunt3: a letter already opened stays readable when a flight west puts the date back a day ----
+  (function () {
+    const lSnap = localStorage.getItem('dp.letters'), tsSnap = window.todayStr, ltSnap = _lt;
+    const T = todayStr(), Y = addDays(T, -1);
+    try {
+      localStorage.setItem('dp.letters', JSON.stringify([{ id: 'Lh3', created: addDays(T, -40), at: 1, openOn: T, text: 'Dear me, தமிழ்', sealed: true, sealedAt: 1, openedAt: Date.now() - 3600000 }]));
+      window.todayStr = x => (x ? tsSnap(x) : Y);   // the same moment, in a zone where it is still yesterday
+      navigateTo('letters'); _lt = { mode: 'read', id: 'Lh3' }; renderLetters();
+      const html = document.getElementById('s-letters').innerHTML;
+      ok('letters: an opened letter is still readable after the date goes back', /Dear me, தமிழ்/.test(html) && !!_lt, html.slice(0, 200));
+      _lt = null; renderLetters();
+      const list = document.getElementById('s-letters').innerHTML;
+      ok('letters: …and is listed once, under Opened, not again as sealed', !/Opens tomorrow/.test(list) && /data-lt-read="Lh3"/.test(list), list.length);
+      localStorage.setItem('dp.letters', JSON.stringify([{ id: 'Lh4', created: addDays(T, -40), at: 1, openOn: T, text: 'not yet', sealed: true, sealedAt: 1, openedAt: null }]));
+      _lt = { mode: 'read', id: 'Lh4' }; renderLetters();
+      ok('letters: one not opened yet stays sealed on that earlier date', !/not yet/.test(document.getElementById('s-letters').innerHTML) && !_lt);
+    } finally {
+      window.todayStr = tsSnap; _lt = ltSnap;
+      if (lSnap != null) localStorage.setItem('dp.letters', lSnap); else localStorage.removeItem('dp.letters');
+      navigateTo('today');
+    }
+  })();
+
   // ---- v253: the Log's save path (independent review: lost typing, wrong day) ----
   (function () {
     const T0 = todayStr(), dA = addDays(T0, -2), dB = addDays(T0, -3);
