@@ -1487,6 +1487,26 @@
     } finally { if (eSnap == null) localStorage.removeItem('dp.entries'); else localStorage.setItem('dp.entries', eSnap); }
   }
 
+  // ---- New year: the first days of January show last year's picture, not an empty one ----
+  {
+    const eSnap = localStorage.getItem('dp.entries'), RealDate = window.Date;
+    const clock = iso => { const ms = new RealDate(iso).getTime(); window.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(ms); } static now() { return ms; } }; };   // the clock, set to that day
+    try {
+      const e = {}; for (let i = 1; i <= 25; i++) e['2026-12-' + String(i).padStart(2, '0')] = { mood: 6 };
+      DB.saveEntries(e); ypYear = null;
+      clock('2027-01-01T12:00:00');
+      let t = (() => { const h = document.createElement('div'); h.innerHTML = yearPixelsHTML(); return h.textContent.replace(/\s+/g, ' '); })();
+      ok('new year: on 1 January Stats shows 2026 in pixels, not an empty 2027', /2026 in pixels/.test(t) && /25 days/.test(t) && !/Log \d+ more day/.test(t), t.slice(0, 160));
+      const texts = [], g = new Proxy({}, { get: (o, k) => k === 'fillText' ? (s => texts.push(String(s))) : k === 'measureText' ? (s => ({ width: String(s).length * 10 })) : (k in o ? o[k] : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
+      drawPixels(g, 1350);
+      ok('new year: the 🎨 Year share card opened without a year draws 2026 too', texts.includes('My 2026 in pixels'), texts.filter(s => /My \d{4}/.test(s)));
+      for (let i = 1; i <= 10; i++) e['2027-01-' + String(i).padStart(2, '0')] = { mood: 7 };
+      DB.saveEntries(e); clock('2027-01-10T12:00:00');
+      t = (() => { const h = document.createElement('div'); h.innerHTML = yearPixelsHTML(); return h.textContent; })();
+      ok('new year: once 2027 has ten days, 2027 is shown again', /2027 in pixels/.test(t), t.slice(0, 120));
+    } finally { window.Date = RealDate; ypYear = null; if (eSnap == null) localStorage.removeItem('dp.entries'); else localStorage.setItem('dp.entries', eSnap); }
+  }
+
   // ---- v281: Rediscover ----
   {
     const eSnap = localStorage.getItem('dp.entries'), ldSnap = logDate;
