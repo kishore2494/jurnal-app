@@ -1,3 +1,13 @@
+## 2026-12-28 — After v316: six fixes from two spare accounts (in `main`, NOT deployed)
+
+- Kishore: use Ajay's and the Extra account more. Each got one job with its own branch; the main session checked, tested and merged.
+- **Weekly review (Stats):** "Most consistent" and "Needs love" judge a habit against its own plan (planned days, not 7; no rest days, unlogged days, days before it was added, or today while open). One good day does not beat six. "Worked out" counts the Gym log or the Workout habit. Polymath no longer drops on old days when a habit is added.
+- **Weekly review (Log):** opens with "Last week's focus: …" (`lastWeekFocus`).
+- **First minute:** a mood tapped before midnight stays on that day (`obDay`).
+- **screen-time-and-mood.html:** two open tabs no longer overwrite each other.
+- **Daylio import:** a file a US spreadsheet saved again (month/day) keeps its days, with the same switch as other sheets; an entry with a title and no note keeps the title.
+- **Open, needs Kishore:** the gym streak ends on a rest day (the app does not know planned rest days; suggestion: one free day between sessions never breaks it). CSV downloads of the Daylio viewer write notes as they are, so a note starting with `=` or `+` is read as a formula by a spreadsheet. A Daylio file saved with `;` or in the old "Year" layout is read by the viewer page, not by the app's import.
+
 ## 2026-12-28 — v316 LIVE, and the model page `daylog-models` is public
 
 - Kishore: "yes deploy v316 and create the daylog-models page". Commit `1d4f67f`, tag `web-v316`, checked in full on inbook and in CI before.
