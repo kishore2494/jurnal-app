@@ -2,7 +2,7 @@
    in every look, and a tap on every safe button; after each step no script error, no "undefined"/"NaN"/"[object Object]"/"Invalid Date",
    no empty screen, nothing wider than the window (hunt 4: an article with two blocks did not open for seven weeks and no test saw it).
    node tests/smoke-flow.mjs [chromium|firefox|webkit] · PLAYWRIGHT=<path to playwright> · MUTATE=<n> puts one fixed bug back (the test must then fail)
-   ONLY=<part of a config name> runs only those · DEEP=0 skips the button walk. */
+   ONLY=<part of a config name> runs only those · DEEP=0 skips the button walk · TZID=<zone> sets the browser's time zone. */
 import http from 'node:http'; import { readFileSync } from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), KIND = process.argv[2] || 'chromium', MUT = +process.env.MUTATE || 0, T0 = Date.now();
 const pw = await import(process.env.PLAYWRIGHT || 'playwright'), engine = (pw.default || pw)[KIND] || pw[KIND];
@@ -37,6 +37,7 @@ const SEED = () => {
   for (let i = 0; i < 70; i++) {
     const k = i % 7, d = D(-i);
     if (k === 3) { e[d] = { habits: {} }; continue; }
+    if (k === 6 && i % 14 === 13) { e[d] = { mood: 4, journal: 'Old day without habits ' + i }; continue; }
     if (k === 6) { e[d] = { mood: String(1 + i % 10), energy: '6', sleepHours: '7.5', deepWorkHours: '2', tasksDone: '3', tasksPlanned: '4', journal: 'Old shape day ' + i, habits: { workout: 'true', ch1: '5' } }; continue; }
     e[d] = { mood: 1 + i % 10, energy: 1 + (i * 3) % 10, sleepHours: 5 + (i % 5) * 0.75, bedTime: '23:30', wakeTime: '07:00', deepWorkHours: (i % 6) * 0.5, tasksDone: i % 4, tasksPlanned: 4,
       wentWell: tx(k, 'A walk in the park'), improve: tx(k, 'Sleep earlier'), journal: tx(k, 'Made-up day ' + i + ' #work with a friend'), focus: 1 + i % 10, stress: 1 + (i * 7) % 10, happiness: 1 + (i * 5) % 10, sleepQuality: 6,
@@ -223,7 +224,7 @@ const fail = (where, what) => { const k = where + ' · ' + what; if (fails.has(k
 const STY = { midnight: ['light', 'navy', 'black'], paper: ['light', 'navy'], luxe: ['navy'], aurora: ['black'], bloom: ['light'], clay: ['light'], dot: ['black'], glass: ['light', 'black'] };
 const LOOKS = Object.entries(STY).flatMap(([s, ms]) => ms.map(m => [s, m])), ONLY = process.env.ONLY || '';
 async function width([w, h], walkLook) {
-  const c = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block' });
+  const c = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', timezoneId: process.env.TZID || undefined });
   await c.addInitScript(() => {   // before any app code: errors are kept with the step they happened in; nothing may leave the page
     window.__errs = []; window.__step = '';
     addEventListener('error', e => { if (e.message) window.__errs.push(window.__step + ' :: ' + e.message + (e.filename ? ' @' + e.filename.split('/').pop() + ':' + e.lineno : '')); });
