@@ -1,10 +1,11 @@
 ## 2026-12-28 — Speed pass (NOT deployed)
 
 - Measured at 360x800 with the CPU 6x slower and made-up data (0, 60, 1,100 days), median of 5, then a CPU profile and traces. Report: `REPORT-speed.md` in that clone (not committed).
-- Fixed, each measured side by side: the top bar read before the Log is built (Log drawn about 2 s sooner); History keeps identical rows on its rebuild; Stats skips its rebuild when opened within a minute of the last build, Overview only; `DB.entry` stops parsing all days.
+- Fixed, each measured side by side: the top bar read before the Log is built (Log drawn about 2 s sooner on the inbook laptop, 0.35 s on the Mac); History keeps identical rows on its rebuild; Stats skips its rebuild when opened within a minute of the last build, Overview only; `DB.entry` stops parsing all days.
 - Test: `tests/speed-flow.mjs` (counts only). Traps: gotchas.md ▸ Speed on a weak phone.
 - For Kishore: per-row content-visibility for History and Tasks; the AudioContext made on the first tap (0.2 s at 6x); a smaller app.js (a first visit on slow 3G about 7 s sooner, no clear gain when opened from the cache).
 - Changed in review: the skip first held for every tab and as long as storage was the same. With a timer running the Time tab then showed 97h instead of 98h after 45 minutes. Now Overview only, one minute, and the stored copy is dropped after it.
+- Measured again on the Mac (6x slower, three years, fresh starts, median of 4): Log usable 2.55 s → 2.2 s, opening Stats 0.52 s → 0.26 s, opening History 1.1 s → 0.7 s. A reload in the same tab skips the logo screen, so it is not a start: use a new page each time.
 
 ## 2026-12-28 — v318: accessibility pass (in main, NOT deployed)
 
@@ -12,7 +13,7 @@
 - Fixed: pop-ups are named dialogs that take the focus, keep Tab inside and give it back (`popFocusSync`, next to `POP_SEL`); the toast is a polite live region; Log habit chips, choice chips and task ticks are `role=checkbox` with Space/Enter; the mood grid is one Tab stop with arrows and words in its names; Customize/Time fields named; contrast (dark `--accent-ink` #7391ff, Lens inks, picked chips, missed habits, idle Time card); text at 200% in Stats/Log tiles; `.app` is `role=main`.
 - Test: `tests/a11y-flow.mjs` (fails 28 of 30 on the base, 30 of 30 after). Open for Kishore: white on the primary-button gradient is about 3:1; the month film plays its motion even with reduced motion.
 - Two changes in review: the darker picked chips stand in `@supports` (an old WebView would drop the colour and leave white text on nothing), and closing a pop-up never puts the focus back into a text field the person had already left (`isTypingField`: the phone's keyboard would jump up).
-- Checked: all release checks on inbook for `2ab52bc`, CI green, mind-flow, pixels-flow, and a11y-flow in Chromium and Firefox. `tests/a11y-flow.mjs` now runs in CI (website pages) in three engines, with axe-core. It waits until the cards have faded in: before that WebKit measured half-faded colours and reported false contrast failures.
+- Checked: all release checks on inbook for `2ab52bc`, CI green, mind-flow, pixels-flow, and a11y-flow in Chromium and Firefox. `tests/a11y-flow.mjs` now runs in CI (website pages) in three engines, with axe-core. It waits until the cards have faded in, and when it finds something it looks again 0.6 s later: before that WebKit measured half-faded colours and reported false contrast failures.
 
 ## 2026-12-28 — v317 LIVE, new Google Play page sent
 

@@ -97,8 +97,11 @@ const focused = p => p.evaluate(() => { const e = document.activeElement; return
 if (!AXE) console.log('skip axe: axe-core is not installed here (npm i --no-save axe-core to run this part)');
 else {
   const still = () => !document.getAnimations().some(a => a.playState === 'running' && a.effect && a.effect.getComputedTiming().iterations !== Infinity);
-  const run = async (p, where) => { await p.waitForFunction(still, null, { timeout: 8000 }).catch(() => {});   // a card that is still fading in has a weak colour for a moment (seen in WebKit on CI)
-    await p.addScriptTag({ content: AXE }); return (await p.evaluate(async () => (await axe.run({ include: [document], exclude: [['.screen:not(.on)']] }, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })).violations.filter(v => v.impact === 'serious' || v.impact === 'critical').map(v => v.id + ': ' + v.nodes.slice(0, 2).map(n => n.target.join(' ') + ((n.any[0] || {}).data && n.any[0].data.contrastRatio ? ' ' + n.any[0].data.contrastRatio + ':1' : '')).join(', ')))).map(x => where + ' ' + x); };
+  const look = p => p.evaluate(async () => (await axe.run({ include: [document], exclude: [['.screen:not(.on)']] }, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })).violations.filter(v => v.impact === 'serious' || v.impact === 'critical').map(v => v.id + ': ' + v.nodes.slice(0, 2).map(n => n.target.join(' ') + ((n.any[0] || {}).data && n.any[0].data.contrastRatio ? ' ' + n.any[0].data.contrastRatio + ':1' : '')).join(', ')));
+  // something found: look again 0.6 s later, and that second look counts: a card or pop-up that is fading in has a weak colour for a moment (seen in WebKit on CI)
+  const run = async (p, where) => { await p.waitForFunction(still, null, { timeout: 8000 }).catch(() => {}); await p.addScriptTag({ content: AXE });
+    let l = await look(p); if (l.length) { await w(p, 600); l = await look(p); }
+    return l.map(x => where + ' ' + x); };
   for (const [wd, ht, scheme] of [[390, 844, 'light'], [1366, 800, 'dark']]) {
     const bad = [];
     { const c = await b.newContext({ viewport: { width: wd, height: ht }, serviceWorkers: 'block', colorScheme: scheme }), p = await c.newPage(); p.on('pageerror', e => errs.push(e.message));
