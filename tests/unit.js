@@ -9409,8 +9409,8 @@
     try {
       KEYS.forEach(k => localStorage.removeItem(k));
       ok('drive: everybody has its row in Settings, and it is off until they connect', !Drive.on() && Drive.offered() && Drive.rowHTML(row) === 'ROW' && Drive.state() === 'off');
-      { const sp = settingsPage, G = () => [...document.querySelectorAll('script[src*="google"]')].map(x => x.src), had = G().join(); settingsPage = null; renderSettings(); const el = document.getElementById('s-settings');   // the Sheet tests above leave their own script tag behind
-        const got = [!!el.querySelector('[data-set-page="drive"]'), !el.querySelector('#set-labs-drive'), G().join() === had, !G().some(x => x.includes('accounts.google.com'))];
+      { const sp = settingsPage, G = () => [...document.querySelectorAll('script[src*="google"]')].map(x => x.src), had = G().join(); settingsPage = null; renderSettings(); const el = document.getElementById('s-settings');   // tests above leave script tags behind (the Sheet, the sign-in): only what drawing Settings adds counts
+        const got = [!!el.querySelector('[data-set-page="drive"]'), !el.querySelector('#set-labs-drive'), G().join() === had];
         ok('drive: the row is under Your data on the first Settings screen, with no switch before it, and nothing of Google is loaded', got.every(Boolean), got); settingsPage = sp; }
       localStorage.setItem('dp.driveClient', 'test');
       window.Capacitor = Object.assign({}, window.Capacitor, { isNativePlatform: () => true }); const plug = window.Capacitor.Plugins; window.Capacitor.Plugins = {};
