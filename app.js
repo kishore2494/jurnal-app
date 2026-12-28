@@ -6644,7 +6644,8 @@ function computePatterns() {
 
   // 5 — peak focus window (which 2 hours hold the most tracked work)
   const hourMs = Array(24).fill(0);
-  DB.timelog().forEach(s => { if (s.act !== 'work') return; const end = s.end == null ? Date.now() : s.end; let t = s.start;
+  DB.timelog().forEach(s => { if (s.act !== 'work') return; const end = s.end == null ? Date.now() : +s.end; let t = +s.start;   // a backup can hold times as text: "1766…" + chunk never ended
+    if (!(t > 0)) return;
     while (t < end) { const d = new Date(t); const hEnd = new Date(d); hEnd.setMinutes(59, 59, 999); const chunk = Math.min(end, hEnd.getTime() + 1) - t; hourMs[d.getHours()] += chunk; t += chunk; } });
   if (hourMs.reduce((a, b) => a + b, 0) >= 5 * 3.6e6) {
     let best = 0; for (let i = 0; i < 23; i++) if (hourMs[i] + hourMs[i + 1] > hourMs[best] + (hourMs[best + 1] || 0)) best = i;
