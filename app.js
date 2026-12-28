@@ -5850,7 +5850,7 @@ function renderTime() {
     <div class="card">
       <h2>📊 Your day on a 24h scale
         <span class="hint">tap a block to fix or delete it</span></h2>
-      <div class="field"><label>Date</label><input type="date" id="tt-date" value="${ttDate}" max="${todayStr()}"></div>
+      <div class="field"><label for="tt-date">Date</label><input type="date" id="tt-date" value="${ttDate}" max="${todayStr()}"></div>
       ${timelineHTML(ttDate)}
       <div class="tl-legend">${[...new Set(segsForDay(ttDate).map(x => x.seg.act))].map(id => { const a = actById(id); return `<span><span class="dot" style="background:${a.color}"></span>${a.emoji} ${escapeHtml(a.name)}</span>`; }).join('') || '<span class="hint">empty day</span>'}</div>
       ${segListHTML(ttDate)}
@@ -9160,15 +9160,15 @@ function cueInputHTML(h) {
 }
 function cfgRow(kind, item, deletable) {
   const id = item.key || item.id;
-  const color = item.color || '';
+  const color = item.color || '', nm = escapeHtml(item.label || item.name || '');   // nm: what a screen reader calls this row's fields and buttons
   return `<div class="cfg-row ${item.hidden ? 'hid' : ''}" data-id="${id}">
-    <span class="drag-handle" data-drag>⠿</span>
-    <input class="cfg-emoji" maxlength="4" data-cfg-emoji="${kind}:${id}" value="${escapeHtml(item.emoji || '')}">
-    <input class="cfg-name" data-cfg-name="${kind}:${id}" value="${escapeHtml(item.label || item.name || '')}">
-    <button class="cfg-color" data-cfg-color="${kind}:${id}" title="tap to change color" style="${color ? `background:${color};border-color:${color}` : ''}"></button>
-    ${kind === 'h' ? `<button class="cfg-goal ${item.goal ? 'on' : ''}" data-cfg-goal="${id}" title="daily count goal">${item.goal ? `${item.goal.cmp === 'atmost' ? '≤' : ''}${item.goal.n}` : '🎯'}</button>` : ''}
-    <button class="cfg-hide" data-cfg-hide="${kind}:${id}" title="show / hide">${item.hidden ? '🙈' : '👁'}</button>
-    ${deletable ? `<button class="del" data-cfg-del="${kind}:${id}">×</button>` : '<span style="width:23px"></span>'}
+    <span class="drag-handle" data-drag aria-hidden="true">⠿</span>
+    <input class="cfg-emoji" maxlength="4" data-cfg-emoji="${kind}:${id}" value="${escapeHtml(item.emoji || '')}" aria-label="Emoji for ${nm}">
+    <input class="cfg-name" data-cfg-name="${kind}:${id}" value="${nm}" aria-label="Name">
+    <button class="cfg-color" data-cfg-color="${kind}:${id}" title="tap to change color" aria-label="Colour for ${nm}" style="${color ? `background:${color};border-color:${color}` : ''}"></button>
+    ${kind === 'h' ? `<button class="cfg-goal ${item.goal ? 'on' : ''}" data-cfg-goal="${id}" title="daily count goal"${item.goal ? '' : ` aria-label="Daily count goal for ${nm}"`}>${item.goal ? `${item.goal.cmp === 'atmost' ? '≤' : ''}${item.goal.n}` : '🎯'}</button>` : ''}
+    <button class="cfg-hide" data-cfg-hide="${kind}:${id}" title="show / hide" aria-label="${item.hidden ? 'Show' : 'Hide'} ${nm}">${item.hidden ? '🙈' : '👁'}</button>
+    ${deletable ? `<button class="del" data-cfg-del="${kind}:${id}" aria-label="Delete ${nm}">×</button>` : '<span style="width:23px"></span>'}
   </div>`;
 }
 /* Customize is a HUB of cards; each opens its own sub-page (customPage). */
