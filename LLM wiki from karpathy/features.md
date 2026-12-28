@@ -470,6 +470,9 @@ There is no App Store app (99 USD a year and a review; not decided). What an iPh
 
 **No website can add itself.** Apple gives no iPhone browser a way to do it, not even after a "yes", and the menu cannot be opened
 from a page. So Daylog shows the exact taps for the phone in hand, with a picture of each button and an arrow to the real one.
+- **The arrow** (`point` in addhome.js) names the first button and the rest of the way in one bubble, because Safari's menu then covers the page.
+  On iphone.html it comes once by itself; it goes as soon as the page is scrolled, because Safari then hides the button. Its places come
+  from the simulator (iOS 26: three dots at 85.6% of the width; iOS 18: Share in the middle).
 - `addhome.js`: which phone and browser this is (`info`), which guide fits (`planId`), the steps, the arrow, and the way out of
   another app's browser (Instagram, WhatsApp and so on cannot add icons). Used by `iphone.html` (public page, QR code on a computer)
   and by the app. `site/get.js` turns every "Get it on Google Play" button marked `data-get` into "Get it on your iPhone".

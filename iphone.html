@@ -82,9 +82,9 @@
     <div class="panel" id="steps">
       <h2 id="steps-h">Add it to your Home Screen</h2>
       <p class="hint" id="steps-s">Apple lets only you do this, not a website. These are the taps:</p>
+      <p style="margin:0 0 18px" id="show" hidden><button type="button" class="btn btn-sun" data-ah-point>Show me where to tap</button></p>
       <div class="pick" id="pick" role="group" aria-label="Your iPhone and browser" hidden></div>
       <div id="guide"><p class="ah-lead">In Safari on your iPhone: tap <b>Share</b>, then <b>Add to Home Screen</b>, then <b>Add</b>. On iOS 26 and newer the Share button is inside the menu next to the address, and “Add to Home Screen” is under <b>View More</b>.</p></div>
-      <p style="margin-top:18px" id="show" hidden><button type="button" class="btn btn-sun" data-ah-point>Show me where to tap</button></p>
       <p class="ah-note" id="other" hidden><button type="button" class="btn btn-ghost" id="other-b">My phone looks different</button></p>
     </div>
     <div class="side">
@@ -156,7 +156,7 @@
   if (i.ios) {
     if (i.pad) $('dev').textContent = 'iPad';
     if (id === 'app' || id === 'out') { $('steps-s').hidden = true; $('steps-h').textContent = 'One step before'; $('guide').innerHTML = A.guideHTML(i, url); }
-    else { pick(id); $('show').hidden = false; $('other').hidden = false; }
+    else { pick(id); $('show').hidden = false; $('other').hidden = false; setTimeout(function () { if (window.scrollY < 40 && !document.querySelector('.ah-point')) A.point(); }, 1600); }   // once by itself: the button in Safari's bar is on screen now, after scrolling it is not
   } else {   // a computer or an Android phone: show the way to the iPhone, and every version of the steps
     $('scan').hidden = /Android/.test(navigator.userAgent); $('droid').hidden = false; $('pick').hidden = false; pick('s26');
     var s = document.createElement('script'); s.src = 'libs/qrcode.js'; s.onload = function () { try { var q = window.qrcode(0, 'M'); q.addData(url); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 14, scalable: true }); var v = $('qr').querySelector('svg'); if (v) { v.setAttribute('role', 'img'); v.setAttribute('aria-label', 'QR code that opens this page'); } } catch (e) { $('scan').hidden = true; } }; s.onerror = function () { $('scan').hidden = true; }; document.head.appendChild(s);

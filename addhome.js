@@ -99,16 +99,21 @@
     return id === 'app' || id === 'out' ? outHTML(i, url || APP_URL) : stepsHTML(id);
   }
 
-  /* An arrow on the glass, next to the real button. It cannot know Safari's tab layout, so it says what it points at. */
-  const POINT = { s27: ['b', '27%', 'The page button is here'], s26: ['b', '90%', 'The three dots are here'], s18: ['b', '50%', 'The Share button is here'], pad: ['t', '86%', 'The Share button is here'], chrome: ['t', '78%', 'The Share button is here'] };
-  let ptT = 0;
+  /* An arrow on the glass, next to the real button (places measured in Apple's simulator; iOS 27 and iPad are read from
+     pictures). It cannot know Safari's tab layout, so the words name the button too. The rest of the way is in the same
+     bubble, because Safari's menu covers the steps. Scrolling down makes Safari hide the button, so the arrow goes too. */
+  const REST = 'then Add to Home Screen', REST26 = 'then Share, View More, Add to Home Screen';
+  const POINT = { s27: ['b', '28.4%', 'Tap the page button', REST26], s26: ['b', '85.6%', 'Tap the three dots', REST26], s18: ['b', '50%', 'Tap the Share button', REST], pad: ['t', '86%', 'Tap the Share button', REST], chrome: ['t', '78%', 'Tap the Share button', REST] };
+  let ptT = 0, ptTop = false;   // ptTop: the page has been at its top since the arrow came (the way up may be animated)
+  const ptScroll = () => { if (window.scrollY <= 90) ptTop = true; else if (ptTop) unpoint(); };
   function point(i) {
     const p = POINT[planId(i || now())]; unpoint(); if (!p) return;
+    ptTop = window.scrollY <= 90; if (window.scrollY > 0) window.scrollTo(0, 0);
     const el = document.createElement('div'); el.className = 'ah-point ah-' + p[0]; el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = `<span>${p[2]}</span><i style="left:${p[1]}"></i>`; document.body.appendChild(el);
-    ptT = setTimeout(unpoint, 14000);
+    el.innerHTML = `<span><b>${p[2]}</b>${p[3]}</span><i style="left:${p[1]}"></i>`; document.body.appendChild(el);
+    ptT = setTimeout(unpoint, 14000); window.addEventListener('scroll', ptScroll, { passive: true });
   }
-  function unpoint() { clearTimeout(ptT); const o = document.querySelector('.ah-point'); if (o) o.remove(); }
+  function unpoint() { clearTimeout(ptT); window.removeEventListener('scroll', ptScroll); const o = document.querySelector('.ah-point'); if (o) o.remove(); }
 
   const CSS = `.ah-steps{list-style:none;margin:0;padding:0;display:grid;gap:18px;counter-reset:ah;text-align:left}
 .ah-steps li{counter-increment:ah;position:relative;padding-left:44px}
@@ -120,10 +125,11 @@
 .ah-lead{font-size:17px;line-height:1.45;margin:0 0 14px}
 .ah-btns{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 6px}
 .ah-help{margin-top:18px;font-size:15px;text-align:left}.ah-help summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;text-decoration:underline;text-underline-offset:3px}.ah-help p{margin:0;opacity:.85}
-.ah-point{position:fixed;left:0;right:0;z-index:2147483000;pointer-events:none;height:84px}
+.ah-point{position:fixed;left:0;right:0;z-index:2147483000;pointer-events:none;height:96px}
 .ah-point.ah-b{bottom:calc(6px + env(safe-area-inset-bottom,0px))}.ah-point.ah-t{top:calc(6px + env(safe-area-inset-top,0px))}
-.ah-point span{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;background:#ff6a3d;color:#1b0f0a;font:700 15px/1 system-ui,sans-serif;padding:11px 16px;border-radius:999px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
-.ah-point.ah-b span{top:0}.ah-point.ah-t span{bottom:0}
+.ah-point span{position:absolute;left:50%;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:calc(100% - 24px);text-align:center;background:#ff6a3d;color:#1b0f0a;font:500 14px/1.3 system-ui,sans-serif;padding:10px 18px 11px;border-radius:20px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.ah-point b{display:block;font-size:17px;font-weight:800}
+.ah-point.ah-b span{bottom:29px}.ah-point.ah-t span{top:29px}
 .ah-point i{position:absolute;width:0;height:0;margin-left:-13px;border:13px solid transparent;animation:ah-b .8s ease-in-out infinite alternate}
 .ah-point.ah-b i{bottom:4px;border-top:20px solid #ff6a3d;border-bottom:0}.ah-point.ah-t i{top:4px;border-bottom:20px solid #ff6a3d;border-top:0}
 @keyframes ah-p{50%{stroke-opacity:.25}}@keyframes ah-b{to{transform:translateY(-8px)}}

@@ -28377,8 +28377,8 @@ function renderOnboard() {
     <img class="ob-icon" src="icons/icon-192.png" alt="" width="72" height="72">
     <h1>First, add Daylog to your Home Screen</h1>
     <p class="ob-lead">Free, no App Store, no account. Then write there, not here: Safari and the Home Screen app keep separate diaries.</p>
-    <div class="card ob-guide">${AddHome.guideHTML(AddHome.now())}</div>
     ${['app', 'out'].includes(AddHome.planId(AddHome.now())) ? '' : '<button class="btn btn-primary" data-ah-point>Show me where to tap</button>'}
+    <div class="card ob-guide">${AddHome.guideHTML(AddHome.now())}</div>
     <button class="ob-restore-link" data-ob-next>Just look around here first →</button>
     <p class="ob-note ob-note-tight">Fine for a look. Safari may erase what you write here after 7 days without a visit.</p>`;
   else if (obStep === 0) body = `
