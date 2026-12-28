@@ -485,14 +485,15 @@ from a page. So Daylog shows the exact taps for the phone in hand, with a pictur
 
 | Works in the icon | Does not work |
 |---|---|
-| all logging, Stats, patterns, tasks, plans, trackers, lock | own reminders and alarms (iPhone gives web apps no timer). Instead **Add to my calendar** (first setup and Settings ▸ Reminders): a downloaded `.ics` opens Apple's "Add To Calendar" sheet with the time, "Repeats daily" and the alert filled in (seen in the simulator, iOS 26). Or a sentence for Siri |
+| all logging, Stats, patterns, tasks, plans, trackers, lock | own reminders and alarms (iPhone gives web apps no timer). Instead **Add to my calendar** (first setup and Settings ▸ Reminders): a downloaded `.ics` opens Apple's "Add To Calendar" sheet with the time, "Repeats daily" and the alert filled in (seen in the simulator, also from inside the icon app). Or a sentence for Siri |
 | photos, voice notes, recordings (kept in the app), backup by the share sheet | app time, screen time, Health data, widget: Apple gives none of it to a web app |
 | offline, badge on the icon | GPS trips with the screen off, vibration |
 | Understand meaning (the small AI) | live voice typing is not dependable, so its button is hidden (`html.apple [data-mic]`) |
 
 - **Opening picture:** without one, iOS shows plain white until the page has painted. `startPicture()` in addhome.js draws one in the size of
   this screen (logo on the app's dark colour) and offers it as `apple-touch-startup-image`. iOS takes it at the moment of "Add", so an icon
-  added before v316 keeps the white. Seen working in the simulator (iOS 18): dark logo at once, the app after it.
+  added before v316 keeps the white. Seen working in the simulator (iOS 18): dark logo at once, the app after it. Between the two a short white
+  can still show; that is Apple's open bug 311569.
 - iPhone recorders start only directly inside a tap (WebKit bug 325916): after the permission question the app asks for one more tap
   (`recTap`, `voiceBegin`, `recWebBegin`).
 - Google Drive sign-in uses a pop-up window. In the icon it will probably fail; not tested on a phone.

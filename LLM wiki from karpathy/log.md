@@ -10,6 +10,9 @@
 - **Honest sentences:** patterns say what goes together, never what causes it. "Your mood runs 1.3 higher on Workout days" instead of
   "Workout lifts your mood", "16 min less sleep after active days" instead of "buy you", no more "can't be explained by mood causing the
   habit" (a good week explains both). App, site, store text and pictures together. distribution.md ▸ Quote insights.
+- **iPhone, checked in Apple's simulator (iOS 18):** arrow on Safari's real button, install, first mood, reminder into the calendar from inside the
+  icon app, day still there after reopening. Opening picture and early icon loading added.
+- `privacy.html` names the optional model download (effective 28 December).
 - **Small model:** round 2 won, final file chosen (small-ai-training.md). Not published.
 - The strategy and the research behind it are private and not in this repo: `daylog/docs/distribution/`.
 
