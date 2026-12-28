@@ -6772,10 +6772,10 @@ function coachReview() {
     thisW.forEach(d => { if (h.added && d < h.added) return; const v = hVal(e[d], h.key, d, e);
       if (v === H_DONE) { c++; p++; } else if (v === H_MISS && d !== todayStr() && entryHasContent(e[d])) p++; });
     if (!p) return;
-    const r = c / p;
-    if (!strong || r > strong.r) strong = { h, c, p, r }; if (!weak || r < weak.r) weak = { h, c, p, r }; });
+    const r = (c + 1) / (p + 2);   // the share, held back while there are few days: 1 of 1 is less sure than 6 of 7
+    if (!strong || r > strong.r) strong = { h, c, p, r }; if (c < p && (!weak || r < weak.r)) weak = { h, c, p, r }; });
   if (strong && strong.c > 0) lines.push({ t: `Most consistent: <b>${strong.h.emoji} ${escapeHtml(strong.h.label)}</b> (${strong.c}/${strong.p})`, k: 'ok' });
-  if (weak && weak.c < weak.p && weak.h !== strong.h) lines.push({ t: `Needs love: <b>${weak.h.emoji} ${escapeHtml(weak.h.label)}</b> (${weak.c}/${weak.p})`, k: 'warn' });
+  if (weak && weak.h !== strong.h) lines.push({ t: `Needs love: <b>${weak.h.emoji} ${escapeHtml(weak.h.label)}</b> (${weak.c}/${weak.p})`, k: 'warn' });
   const mWo = avgOf(thisW.filter(woDay), 'mood');
   const mNo = avgOf(thisW.filter(d => e[d] && !woDay(d)), 'mood');
   if (mWo != null && mNo != null && mWo - mNo >= 0.5) lines.push({ t: `💡 Your mood is <b>+${(mWo - mNo).toFixed(1)}</b> higher on workout days — keep moving.`, k: 'tip' });

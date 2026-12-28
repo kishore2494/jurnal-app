@@ -9673,7 +9673,7 @@
       ['2026-11-23', '2026-11-24'].forEach(d => { G[d] = { mood: 6, habits: { gym: true, read: true } }; });
       localStorage.setItem('dp.entries', JSON.stringify(G));
       r = rv();
-      ok('weekly review: a 3-a-week habit on track is not "needs love" for its rest days', !/Needs love: <b>💪 Gym/.test(r) && /Gym<\/b> \(3\/3\)/.test(r), r);
+      ok('weekly review: a 3-a-week habit on track is not "needs love" for its rest days', !/Needs love/.test(r) && /Most consistent: <b>📖 Read<\/b> \(6\/6\)/.test(r), r);
       // a habit added yesterday is judged from that day; a hidden one not at all
       setCfg([{ key: 'read', emoji: '📖', label: 'Read' }, { key: 'new', emoji: '🌱', label: 'New', added: '2026-11-24' },
               { key: 'old', emoji: '🗃', label: 'Old', hidden: true }]);
@@ -9684,6 +9684,12 @@
       ok('weekly review: a habit added mid-week counts from the day it was added', /Needs love: <b>🌱 New<\/b> \(1\/2\)/.test(r), r);
       ok('weekly review: …and a hidden habit is never named', !/Old/.test(r), r);
       ok('Polymath: a habit added later does not lower the days before it', polymath(N['2026-11-21'], '2026-11-21').discipline === 100 && polymath(N['2026-11-24'], '2026-11-24').discipline === 50, [polymath(N['2026-11-21'], '2026-11-21'), polymath(N['2026-11-24'], '2026-11-24')]);
+      // one good day is not yet "most consistent", and a habit done every planned day never hides one that was missed
+      setCfg([{ key: 'new', emoji: '🌱', label: 'New', added: '2026-11-25' }, { key: 'read', emoji: '📖', label: 'Read' }, { key: 'walk', emoji: '🚶', label: 'Walk' }]);
+      const O = {}; ['2026-11-20', '2026-11-21', '2026-11-22', '2026-11-23', '2026-11-24', '2026-11-25'].forEach((d, i) => { O[d] = { mood: 6, habits: { read: true, walk: i > 1, new: d === '2026-11-25' } }; });
+      localStorage.setItem('dp.entries', JSON.stringify(O));
+      r = rv();
+      ok('weekly review: a habit done on its only day does not beat one done six times', /Most consistent: <b>📖 Read<\/b> \(6\/6\)/.test(r) && /Needs love: <b>🚶 Walk<\/b> \(4\/6\)/.test(r), r);
       setCfg([{ key: 'read', emoji: '📖', label: 'Read' }]);
       localStorage.setItem('dp.entries', JSON.stringify({ '2026-11-24': { mood: 6, habits: { read: true } }, '2026-11-25': { mood: 6, habits: { read: true } } }));
       r = rv();
