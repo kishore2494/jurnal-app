@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v316';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v317';   // shown in More ▸ About so you can confirm the build on each device
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
@@ -2400,8 +2400,9 @@ function renderDeepSections() {
    Testers get silent web updates; this makes improvements visible so they keep
    giving feedback. Bump WHATS_NEW.v to re-show with new items. */
 const WHATS_NEW = {
-  v: 'w59',
+  v: 'w60',
   items: [
+    '📅 <b>A fairer weekly review</b> — each habit is now counted against its own plan: a three-days-a-week habit done three times reads 3/3, not 3/7. The review also opens with the focus you wrote last week.',
     '🟩 <b>Your year as a picture</b> — Year in pixels and the streak pop-up now have a <b>Share</b> button: twelve small calendars in your mood colours, nothing you wrote on it. The month film ends with the Daylog logo.',
     '📱 <b>Friends with an iPhone</b> — Daylog now shows them the exact taps to put it on their Home Screen: kishore2494.github.io/daily-pulse/iphone.html',
     '💭 <b>Thoughts that come back</b> — tap one in Stats ▸ Lens to see what was around it: apps, habits, people, the weekday. Mark it <b>Not me</b> if it does not fit, and write what helped: Daylog shows you your own words the next time it comes up.',
