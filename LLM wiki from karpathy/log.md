@@ -1,7 +1,13 @@
+## 2026-12-28 — Year in pixels moves to the top of Stats (v317, NOT deployed)
+
+- Found while checking 1 January: the picture the store page and the first minute sell ("One square a day") was folded under More stats, and said "Log N more days" for the first ten days.
+- Now it stands right under the streak on Stats ▸ Overview, from the first square, with today marked (`.yp-now`). No average and no Share button before 10 days. `ypDefault(min)`: Stats shows last year until the new year has its first mood, a share card until it has 10.
+- "Your patterns" no longer tells somebody with 160 moods to "log about a week": with moods only, it says that sleep, a habit or phone time is needed next to them (`nvPatternsEmpty`, now for everybody).
+
 ## 2026-12-28 — New-year check (in `main` as part of v317, NOT deployed)
 
 - Ran the app with a fake clock over 31 Dec 2026 → first week of January 2027 (UTC, Kolkata, Los Angeles, Auckland), made-up entries only. Report: `REPORT-newyear.md` in that clone (not committed).
-- Fixed: Year in pixels and the 🎨 Year share card show last year until the new year has 10 moods (`ypDefault`); History rows of another year carry the year; Lens "Time tracked" splits a block at midnight; the Log's photo card says "this computer" in its text too on a computer (`.media-empty` in desk.js's list).
+- Fixed: Year in pixels and the 🎨 Year share card show last year at first (`ypDefault`, see above); History has a heading where an earlier year begins (`.hist-year`); Lens "Time tracked" splits a block at midnight; the Log's photo card says "this computer" in its text too on a computer (`.media-empty` in desk.js's list).
 - Open for Kishore: year-in-pixels.html opens on the year last viewed, so on 1 January a 2026 page shows 2026 with no today square.
 - Gotcha: Git Bash on inbook drops `TZ=…` for node; set `process.env.TZ` inside the script (the unit runner passes TZ to its children itself, so it is fine).
 

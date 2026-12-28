@@ -2402,6 +2402,7 @@ function renderDeepSections() {
 const WHATS_NEW = {
   v: 'w60',
   items: [
+    '🟩 <b>Your year, one square a day</b> — Year in pixels now stands near the top of Stats, from your very first square. It was hidden under More stats.',
     '📅 <b>A fairer weekly review</b> — each habit is now counted against its own plan: a three-days-a-week habit done three times reads 3/3, not 3/7. The review also opens with the focus you wrote last week.',
     '🟩 <b>Your year as a picture</b> — Year in pixels and the streak pop-up now have a <b>Share</b> button: twelve small calendars in your mood colours, nothing you wrote on it. The month film ends with the Daylog logo.',
     '📱 <b>Friends with an iPhone</b> — Daylog now shows them the exact taps to put it on their Home Screen: kishore2494.github.io/daily-pulse/iphone.html',
@@ -3105,13 +3106,13 @@ function ypYears() {
   ys.add(new Date().getFullYear());
   return [...ys].sort((a, b) => a - b);
 }
-/* The year shown when none is picked: the running one, except in its first days. With fewer than 10 moods
-   in it (an empty card that says "Log 10 more days") and 10 or more last year, last year's picture stays
-   until the new one has something to show; › still goes to the new year. */
-function ypDefault() {
+/* The year shown when none is picked: the running one, but last year's picture stays until the new one has something to show
+   (last year needs 10 moods to count as a picture). Stats asks for one mood, so the first square of January shows at once;
+   a share card asks for 10, nobody shares an almost empty year. › always goes to the new year. */
+function ypDefault(min = 1) {
   const y = +todayStr().slice(0, 4), e = DB.entriesRO(), n = { [y]: 0, [y - 1]: 0 };
   for (const d in e) { const k = +d.slice(0, 4), en = e[d]; if (k in n && en && en.mood != null && en.mood !== '') n[k]++; }
-  return n[y] < 10 && n[y - 1] >= 10 ? y - 1 : y;
+  return n[y] < min && n[y - 1] >= 10 ? y - 1 : y;
 }
 function ypNavHTML(y) {
   const ys = ypYears(), i = ys.indexOf(y), prev = i > 0 ? ys[i - 1] : null, next = i >= 0 && i < ys.length - 1 ? ys[i + 1] : null;
@@ -3123,7 +3124,7 @@ function yearPixelsHTML(year) {
   if (!year && ypYear && !ypYears().includes(ypYear)) ypYear = null;   // audit 4: its moods went (a restore, a wipe): back to this year, not a card with both arrows off
   const y = year || ypYear || ypDefault();
   const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  let logged = 0, sum = 0, rows = '';
+  let logged = 0, sum = 0, rows = ''; const now = todayStr();
   // 31 columns (days) x 12 rows (months) — reads like a calendar and stays compact.
   // The other way round (12 x 31) is 700px tall on a phone, which swamps the screen.
   for (let mon = 0; mon < 12; mon++) {
@@ -3136,17 +3137,19 @@ function yearPixelsHTML(year) {
       const m = en && en.mood != null && en.mood !== '' ? +en.mood : null;
       if (m != null) { logged++; sum += m; }
       const col = moodColor(m);
-      cells += `<i class="yp${m != null ? ' yp-on' : ''}" data-yp="${ds}"
+      cells += `<i class="yp${m != null ? ' yp-on' : ''}${ds === now ? ' yp-now' : ''}" data-yp="${ds}"
         style="${col ? `background:${col}` : ''}" title="${ds}${m != null ? ' · mood ' + m : ''}"></i>`;
     }
     rows += `<div class="yp-row"><span class="yp-mon">${MON[mon]}</span><div class="yp-days">${cells}</div></div>`;
   }
   const avgM = logged ? (sum / logged).toFixed(1) : '–';
-  // a mostly-empty mosaic is a bad first impression; wait until it has something to show
+  // One square a day is what the store page and the first minute promise, so the picture is there from the first square
+  // (until 28 Dec 2026 it said "Log 9 more days"). No average and no Share button before 10 days.
   if (logged < 10) {
     return `<div class="card yp-card">
       <h2 class="h2-icon">${hicon('calendar')}<span>${y} in pixels</span>${ypNavHTML(y)}</h2>
-      <div class="hint">Log ${10 - logged} more day${10 - logged === 1 ? '' : 's'} and your whole year appears here as one picture — every day a colour, from your mood.</div>
+      <div class="hint yp-sub">${logged ? `${logged} square${logged === 1 ? '' : 's'} so far. One a day, in the colour of your mood.` : 'Give today a mood on the Log, and its square gets a colour.'}</div>
+      <div class="yp-grid">${rows}</div>
     </div>`;
   }
   return `<div class="card yp-card">
@@ -7586,7 +7589,7 @@ function renderDash() {
         ${patterns.map(p => `<div class="pat-row"><span class="pat-ico">${icon(p.ico, 18)}</span><div class="pat-txt"><div class="pat-head">${p.head}</div>${p.sub ? `<div class="pat-sub">${p.sub}</div>` : ''}</div></div>`).join('')}
       </div>`
     : `<div class="card" id="patterns-card"><h2 class="h2-icon">${hicon('lightbulb')}<span>Your patterns</span></h2>
-        <div class="hint">${labsNew() ? nvPatternsEmpty() : 'Log about a week of days and your personal patterns appear here — your sleep sweet spot, which habits go with your better days, your peak focus hours. Computed on your phone, never uploaded.'}</div></div>`;   // NEW VERSION: honest after a week
+        <div class="hint">${nvPatternsEmpty()}</div></div>`;   // honest after a week, for everybody since v317
 
   const overviewHTML = `
     ${(() => {
@@ -7628,6 +7631,8 @@ function renderDash() {
         <div class="hint st-note">Averages for the last 14 days · the arrow compares this week with the one before · Polymath is your day scored out of 100, explained below.</div>
       </div>`;
     })()}
+
+    ${yearPixelsHTML()}
 
     ${patternsCard}
 
@@ -7684,19 +7689,18 @@ function renderDash() {
 
     ${(() => {
       /* Overview ran to ~5,700px on a phone. These four are the reference end of it — the
-         Insights card repeats what Your patterns says better, and the graph, records and year
-         mosaic are things you visit, not read daily — so they fold behind one toggle instead
+         Insights card repeats what Your patterns says better, and the graph and the records
+         are things you visit, not read daily — so they fold behind one toggle instead
          of being cut. The summary names what is inside, so nothing is hidden by surprise. */
       const moreItems = () => [
         ['quick insights', insights.length ? `<div class="card"><h2>💡 Insights <span class="hint">all time</span></h2>
       ${insights.map(t=>`<div style="font-size:13.5px;color:var(--text-dim);padding:7px 0;border-bottom:1px solid var(--border);line-height:1.5">${t}</div>`).join('')}</div>` : ''],
         ['journal graph', `<div class="card"><h2>🕸️ Connections <span class="hint">your journal graph</span></h2><div id="graph-wrap">${graphSVG()}</div></div>`],
         ['best ever', bestEfforts()],
-        ['year in pixels', yearPixelsHTML()],
       ].filter(([, h]) => h);
-      // Speed (12 Dec): the fold's four cards (graph layout, 365 pixels) are built only when it is open.
+      // Speed (12 Dec): the fold's cards (graph layout) are built only when it is open.
       _dashMoreBody = () => moreItems().map(m => m[1]).join('');
-      const names = (insights.length ? ['quick insights'] : []).concat(['journal graph', 'best ever', 'year in pixels']);
+      const names = (insights.length ? ['quick insights'] : []).concat(['journal graph', 'best ever']);
       return `<details class="dash-more" id="dash-more"${dashMore ? ' open' : ''}>
         <summary><span class="dash-more-t">More stats</span><span class="hint">${names.join(' · ')}</span></summary>
         <div id="dash-more-body">${dashMore ? _dashMoreBody() : ''}</div>
@@ -7998,12 +8002,13 @@ function renderHistory() {
   }
   document.getElementById('screen-sub').textContent = `${dates.length} entries`;
   if (!dates.length) { document.getElementById('s-history').innerHTML = tabs + '<div class="empty">No entries yet. Log your first day on the Log tab.</div>'; return; }
-  const thisY = todayStr().slice(0, 4);   // a day of another year says its year (from 1 January, last December read as this one)
+  let ry = todayStr().slice(0, 4);   // a heading where another year begins: from 1 January last December read as this one (the year in every row broke it into two lines)
   const items = dates.map(d => {
     const en = e[d];
     const hc = HABITS.filter(h => hVal(en, h.key, d, e) === H_DONE).length;   // v281: a counter below its goal or a removed habit is not done
-    return `<div class="hist-item" data-hday="${d}" role="button" tabindex="0">
-      <div><div class="hist-date">${d.slice(0, 4) === thisY ? prettyDate(d) : fmtDate(new Date(d + 'T00:00:00'), { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</div>
+    const y = d.slice(0, 4), yh = y === ry ? '' : `<h2 class="hist-year">${y}</h2>`; ry = y;
+    return yh + `<div class="hist-item" data-hday="${d}" role="button" tabindex="0">
+      <div><div class="hist-date">${prettyDate(d)}</div>
         <div class="hist-meta">${en.journal ? escapeHtml(en.journal.slice(0,46)) + (en.journal.length>46?'…':'') : '—'}</div></div>
       <div class="hist-moods"><span class="pill">${moodFace(en.mood) || '😶'} ${en.mood||'–'}</span><span class="pill">⚡ ${en.energy||'–'}</span><span class="pill">✅ ${hc}/${HABITS.length}</span>${(() => { const c = mediaDayCount(d); return c.p + c.v ? `<span class="pill">${c.p ? '📷 ' + c.p : ''}${c.p && c.v ? ' ' : ''}${c.v ? '🎙 ' + c.v : ''}</span>` : ''; })()}</div>
       <span class="hist-go" aria-hidden="true">›</span>
@@ -17953,8 +17958,11 @@ function nvBeatsNoise(effect, se) { return se != null && isFinite(se) && isFinit
 /* With the noise check a week-old log often has no pattern yet, and the empty card's "Log about a
    week of days" would then be wrong (persona 3 had logged 7). */
 function nvPatternsEmpty() {
-  const n = contentDates(DB.entriesRO()).length;
+  const E = DB.entriesRO(), D = contentDates(E), n = D.length, H = safeParse(localStorage.getItem('dp.health'), {}) || {};
+  // one mood a day is a whole log, but a pattern needs something to hold next to it
+  const more = D.filter(d => { const x = E[d] || {}, h = H[d] || {}; return x.sleepHours || x.deepWorkHours || h.sleepMin || h.steps || h.screenMin || HABITS.some(k => hVal(x, k.key) === H_DONE); }).length;
   return n < 7 ? 'Log about a week of days and your personal patterns appear here — your sleep sweet spot, which habits go with a better mood, your peak focus hours. Computed on your phone, never uploaded.'
+    : more < 7 ? `${n} days logged. To show what goes with your better days, Daylog needs one more thing next to the mood, on about a week of days: your sleep, a habit or your phone time. Computed on your phone, never uploaded.`
     : `${n} days logged, and nothing stands out from the everyday ups and downs yet. A pattern shows here once a difference is bigger than chance alone would make it, often after two or three weeks. Computed on your phone, never uploaded.`;
 }
 /* Settings ▸ Labs */
@@ -22995,7 +23003,7 @@ function drawStreak(g, H) {
    your Stats page. A tall card has room for twelve small calendars, the way people draw it on paper; the
    shorter post keeps the grid of the app: one row a month, 31 days across. */
 function drawPixels(g, H, arg) {
-  const now = new Date().getFullYear(), yr = /^\d{4}$/.test(String(arg)) ? +arg : ypDefault();   // the year on the card it was opened from, else the one Stats shows
+  const now = new Date().getFullYear(), yr = /^\d{4}$/.test(String(arg)) ? +arg : ypDefault(10);   // the year on the card it was opened from, else the one Stats shows
   const e = DB.entries(), tall = H - CARD_BODY >= 500;
   const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   let logged = 0, sum = 0, moodDays = 0;

@@ -273,6 +273,7 @@
     const ovT = dashOf('overview', 1);
     ok('a one-day range reads "today", not "last 1 days"', /Mood <span class="hint">today</.test(ovT) && !/last 1 days/.test(ovT));
     ok('"More stats" folds the reference cards, closed by default', /<details class="dash-more" id="dash-more">/.test(ovT) && /id="dash-more-body"><\/div>/.test(ovT) && !/id="graph-wrap"/.test(ovT) && /journal graph/.test(ovT));
+    { const ho = ovT.indexOf('ov-hero-card'), yp = ovT.indexOf('yp-card'), pa = ovT.indexOf('patterns-card'); ok('Year in pixels stands between the streak and the patterns, not in the fold', ho >= 0 && yp > ho && pa > yp && !/yp-card/.test(_dashMoreBody()), [ho, yp, pa]); }
     ok('"More stats" builds its cards only when opened', typeof _dashMoreBody === 'function' && /id="graph-wrap"/.test(_dashMoreBody()));
     dashMore = true;
     ok('…and stays open across a re-render once opened', /id="dash-more" open/.test(dashOf('overview', 7)));
@@ -1511,7 +1512,10 @@
       DB.saveEntries(e); ypYear = null;
       clock('2027-01-01T12:00:00');
       let t = (() => { const h = document.createElement('div'); h.innerHTML = yearPixelsHTML(); return h.textContent.replace(/\s+/g, ' '); })();
-      ok('new year: on 1 January Stats shows 2026 in pixels, not an empty 2027', /2026 in pixels/.test(t) && /25 days/.test(t) && !/Log \d+ more day/.test(t), t.slice(0, 160));
+      ok('new year: on 1 January Stats shows 2026 in pixels, not an empty 2027', /2026 in pixels/.test(t) && /25 days/.test(t), t.slice(0, 160));
+      e['2027-01-01'] = { mood: 8 }; DB.saveEntries(e);
+      const y1 = document.createElement('div'); y1.innerHTML = yearPixelsHTML();
+      ok('new year: the first mood of January brings up 2027 with its one square, and today is marked', /2027 in pixels/.test(y1.textContent) && /1 square so far/.test(y1.textContent) && y1.querySelectorAll('.yp-on').length === 1 && y1.querySelector('.yp-on.yp-now').dataset.yp === '2027-01-01' && !y1.querySelector('.yp-share'), y1.textContent.slice(0, 160));
       const texts = [], g = new Proxy({}, { get: (o, k) => k === 'fillText' ? (s => texts.push(String(s))) : k === 'measureText' ? (s => ({ width: String(s).length * 10 })) : (k in o ? o[k] : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
       drawPixels(g, 1350);
       ok('new year: the 🎨 Year share card opened without a year draws 2026 too', texts.includes('My 2026 in pixels'), texts.filter(s => /My \d{4}/.test(s)));
@@ -1519,12 +1523,12 @@
       DB.saveEntries(e); clock('2027-01-10T12:00:00');
       t = (() => { const h = document.createElement('div'); h.innerHTML = yearPixelsHTML(); return h.textContent; })();
       ok('new year: once 2027 has ten days, 2027 is shown again', /2027 in pixels/.test(t), t.slice(0, 120));
-      // History's list: a day of last year says its year, a day of this year does not need to
-      e['2027-01-01'].journal = 'first'; e['2026-01-01'] = { mood: 5, journal: 'a year back' }; DB.saveEntries(e);
+      // History's list: a heading where last year begins, and none over this year's days
+      e['2027-01-01'].journal = 'first'; e['2026-01-01'] = { mood: 5, journal: 'a year back' }; e['2025-12-31'] = { mood: 5 }; DB.saveEntries(e);
       histDay = null; renderHistory();
-      const row = d => ((document.querySelector(`#s-history [data-hday="${d}"] .hist-date`) || {}).textContent || '');
-      ok('new year: History rows of last year carry the year', /2026/.test(row('2026-12-31') + row('2026-12-25')) && /2026/.test(row('2026-01-01')), [row('2026-12-25'), row('2026-01-01')]);
-      ok('new year: …and rows of this year stay short', row('2027-01-01') !== '' && !/2027/.test(row('2027-01-01')), row('2027-01-01'));
+      const order = [...document.querySelectorAll('#s-history .hist-year, #s-history .hist-item')].map(x => x.dataset.hday || x.textContent), hy = order.filter(x => x.length === 4);
+      ok('new year: History has a heading for each earlier year, none for the running one', hy.join() === '2026,2025', hy);
+      ok('new year: …each stands above the first day of its year', order[order.indexOf('2026') + 1] === '2026-12-25' && order[order.indexOf('2025') + 1] === '2025-12-31' && order[0] === '2027-01-10', order.slice(0, 13));
       // Lens "Time tracked": a block across midnight counts on both days, as on the Time tab and in the Sheet
       const tlSnap = localStorage.getItem('dp.timelog');
       try {
@@ -8602,6 +8606,8 @@
       ok('nv: …but a clear one (+5 on 4 days against 4) still shows', /mood runs 5\.0 higher on Workout/.test(h2), h2);
       const W7 = {}; for (let i = 1; i <= 7; i++) W7[ago(i)] = { mood: 6, habits: {} };
       localStorage.setItem('dp.entries', JSON.stringify(W7));
+      ok('patterns: a week of moods and nothing else: the card says what is missing, and does not ask for a week again', /^7 days logged\. To show what goes with/.test(nvPatternsEmpty()) && !/Log about a week/.test(nvPatternsEmpty()), nvPatternsEmpty());
+      Object.keys(W7).forEach(d => { W7[d].sleepHours = 7; }); localStorage.setItem('dp.entries', JSON.stringify(W7));
       ok('nv: a week logged and no pattern: the empty card says why, not "log about a week"', /^7 days logged, and nothing stands out/.test(nvPatternsEmpty()) && !/Log about a week/.test(nvPatternsEmpty()));
       delete W7[ago(1)]; delete W7[ago(2)]; localStorage.setItem('dp.entries', JSON.stringify(W7));
       ok('nv: …under a week it still asks for about a week', /^Log about a week/.test(nvPatternsEmpty()));

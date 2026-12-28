@@ -1112,7 +1112,7 @@ Kishore asked for "things to do" when the mood is low. All offline; JS in one bl
   backfill buttons, no streak change (streaks stay as they are, Kishore 2026-11-26). Dismissed per day
   (`dp.backSeen`, per device).
 
-## Year in pixels ‹ › (v281, NOT deployed)
+## Year in pixels ‹ › (v281; since v317 right under the streak on Stats ▸ Overview, from the first square)
 - Arrows step between the years that have a mood (`ypYears`, `ypYear`); the count moves under the title
   when the arrows show.
 
