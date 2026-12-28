@@ -3563,6 +3563,13 @@ function logRollover() {
   if (sc && sc.classList.contains('on')) openToday(); else _logTodayAt = null;
 }
 setInterval(logRollover, 60000);
+/* The "Focus for next week" written in the week before the one `day` is in (the latest, if more
+   than one day has one), or ''. The weekly review shows it again so the week can be held to it. */
+function lastWeekFocus(day) {
+  const e = DB.entriesRO(), ws = weekStart(day);
+  for (let i = 1; i <= 7; i++) { const en = e[addDays(ws, -i)], f = en && typeof en.weekFocus === 'string' ? en.weekFocus.trim() : ''; if (f) return f; }
+  return '';
+}
 function renderToday() {
   // The recording bar belongs to the day it started on; switching day would hide its Save
   // button while the mic kept running.
@@ -3663,6 +3670,7 @@ function renderToday() {
     deep: () => `<h2 style="margin:22px 4px 10px;font-size:13px;color:var(--text-dim);font-weight:600;letter-spacing:.3px;text-transform:uppercase">Deep log <span class="hint" style="text-transform:none">optional · the polymath metrics</span></h2>
       ${renderDeepSections()}`,
     weekly: () => (isWeekEnd(logDate) ? `<div class="card"><h2>📅 ${weekFirst() ? 'Sunday' : 'Saturday'} weekly review</h2>
+      ${(() => { const f = lastWeekFocus(logDate); return f ? `<p class="hint" style="margin:0 0 10px">Last week’s focus: ${escapeHtml(f)}</p>` : ''; })()}
       <div class="field"><label>Wins this week</label><textarea data-txt="weekWins" placeholder="Write a line or two…">${escapeHtml(draft.weekWins||'')}</textarea></div>
       <div class="field"><label>Focus for next week</label><textarea data-txt="weekFocus" placeholder="Write a line or two…">${escapeHtml(draft.weekFocus||'')}</textarea></div></div>` : ''),
   };

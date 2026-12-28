@@ -9642,7 +9642,7 @@
     ok('mind: which model a phone has is never in a backup', !BACKUP_KEYS.includes('mind'));
   })();
 
-  /* ---------- Weekly review against each habit's own plan ---------- */
+  /* ---------- Weekly review against each habit's own plan, and last week's focus ---------- */
   (() => {
     const keys = ['dp.habitcfg', 'dp.entries', 'dp.settings', 'dp.logsec', 'dp.timelog', 'dp.health'];
     const snap = {}; keys.forEach(k => { snap[k] = localStorage.getItem(k); });
@@ -9696,6 +9696,28 @@
         '2026-11-25': { mood: 5, habits: { workout: false } }, '2026-11-22': { mood: 6, habits: {}, workoutsDone: 3 } }));
       r = rv();
       ok('weekly review: Worked out counts the Workout habit and the Gym log', /Worked out <b>3\/7<\/b>/.test(r), r);
+      // ---- last week's focus, at the top of this week's review ----
+      localStorage.setItem('dp.logsec', JSON.stringify(LOG_SECTIONS_DEF.map(d => ({ id: d.id, hidden: d.id !== 'weekly' && d.id !== 'core' }))));
+      const F = { '2026-11-22': { mood: 6, habits: {}, weekWins: 'a long walk', weekFocus: 'Sleep by 11 <b>' } };
+      localStorage.setItem('dp.entries', JSON.stringify(F));
+      window.todayStr = x => (x ? realToday(x) : '2026-11-29');
+      logDate = '2026-11-29'; loadDraft(); renderToday();
+      let txt = (document.getElementById('s-today') || {}).innerHTML || '';
+      ok('focus: Sunday\'s review shows the focus picked last Sunday', /Last week’s focus/.test(txt) && txt.includes('Sleep by 11 &lt;b&gt;'), (txt.match(/Last week[\s\S]{0,120}/) || [''])[0]);
+      window.todayStr = x => (x ? realToday(x) : '2026-11-28');
+      logDate = '2026-11-28'; loadDraft(); renderToday();
+      txt = (document.getElementById('s-today') || {}).innerHTML || '';
+      ok('focus: …not on other days', !/Last week’s focus/.test(txt));
+      window.todayStr = x => (x ? realToday(x) : '2026-12-06');
+      logDate = '2026-12-06'; loadDraft(); renderToday();
+      txt = (document.getElementById('s-today') || {}).innerHTML || '';
+      ok('focus: …and not a focus from two weeks back', !/Last week’s focus/.test(txt));
+      const s1 = DB.settings(); s1.weekStart = 0; DB.saveSettings(s1);   // weeks Sunday to Saturday: the review is on Saturday
+      window.todayStr = x => (x ? realToday(x) : '2026-11-28');
+      localStorage.setItem('dp.entries', JSON.stringify({ '2026-11-21': { mood: 6, habits: {}, weekFocus: 'Call mum' } }));
+      logDate = '2026-11-28'; loadDraft(); renderToday();
+      txt = (document.getElementById('s-today') || {}).innerHTML || '';
+      ok('focus: weeks from Sunday, Saturday\'s review shows last Saturday\'s focus', /Last week’s focus/.test(txt) && txt.includes('Call mum'));
     } finally {
       window.todayStr = realToday; logDate = snapLog; draft = snapDraft;
       keys.forEach(k => { if (snap[k] != null) localStorage.setItem(k, snap[k]); else localStorage.removeItem(k); });
