@@ -5903,3 +5903,7 @@ html.apple [data-mic] { display: none !important; }
 .pop-focus:focus { outline: none; }
 /* a11y: the Undo button of a toast that has faded out could still be reached with Tab, unseen */
 .toast:not(.show) .toast-undo { visibility: hidden; transition: visibility 0s .3s; }
+/* a11y: text at 200% (the largest phone font): a value and its change, a tile number and a long weekday wrap inside their box instead of running over the next one. Nothing moves at normal sizes. */
+.st-top { flex-wrap: wrap; column-gap: 3px; }   /* 3px, not 4: at 320 px the tile was 0.6 px short and the change would drop a line */
+.ts-n, .ts-l, .hd-wd { overflow-wrap: anywhere; }
+.ts-n { white-space: normal; }
