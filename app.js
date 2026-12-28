@@ -16287,7 +16287,8 @@ function lensExtraDefs() {
 /* Per-day totals from the app's other stores, keyed by day. Read-only. */
 function lensExtStores(today, n) {
   const from = addDays(today, -(n || 365)), x = { time: {}, focus: {}, tasks: {}, gym: {}, trip: {}, spend: {}, bmath: {}, brecall: {}, bclash: {} }, add = (m, d, v) => { if (d && d >= from && d <= today && isFinite(v)) m[d] = (m[d] || 0) + v; };
-  try { DB.timelog().forEach(s => { if (s && s.end != null && s.start) add(x.time, todayStr(new Date(s.start)), Math.max(0, (s.end - s.start) / 60000)); }); } catch (e) {}
+  // a block across midnight counts on each day it covers, as on the Time tab (it all went on the day it started)
+  try { DB.timelog().forEach(s => { if (s && s.end != null && s.start) for (let a = s.start, k = 0; a < s.end && k < 400; k++) { const d = todayStr(new Date(a)), b = Math.min(s.end, dayEndMs(d)); add(x.time, d, (b - a) / 60000); a = b; } }); } catch (e) {}
   try { const ph = safeParse(localStorage.getItem('dp.pomohist'), {}) || {}; Object.keys(ph).forEach(d => add(x.focus, d, +ph[d] || 0)); } catch (e) {}
   try { (DB.tasks() || []).forEach(t => { if (t && t.done && t.doneDate) add(x.tasks, t.doneDate, 1); }); } catch (e) {}
   try { const g = DB.gym() || {}; Object.keys(g).forEach(d => { const dn = g[d] && g[d].done; if (dn && typeof dn === 'object') add(x.gym, d, Object.keys(dn).filter(k => dn[k]).length); }); } catch (e) {}

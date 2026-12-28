@@ -1510,6 +1510,13 @@
       const row = d => ((document.querySelector(`#s-history [data-hday="${d}"] .hist-date`) || {}).textContent || '');
       ok('new year: History rows of last year carry the year', /2026/.test(row('2026-12-31') + row('2026-12-25')) && /2026/.test(row('2026-01-01')), [row('2026-12-25'), row('2026-01-01')]);
       ok('new year: …and rows of this year stay short', row('2027-01-01') !== '' && !/2027/.test(row('2027-01-01')), row('2027-01-01'));
+      // Lens "Time tracked": a block across midnight counts on both days, as on the Time tab and in the Sheet
+      const tlSnap = localStorage.getItem('dp.timelog');
+      try {
+        DB.saveTimelog([{ id: 'nyT', act: 'work', start: new RealDate('2026-12-31T23:30:00').getTime(), end: new RealDate('2027-01-01T00:45:00').getTime() }]);
+        const x = lensExtStores('2027-01-01', 30).time;
+        ok('new year: Lens time — 23:30 to 00:45 is 30 min on 31 Dec and 45 on 1 Jan', Math.round(x['2026-12-31']) === 30 && Math.round(x['2027-01-01']) === 45, x);
+      } finally { if (tlSnap == null) localStorage.removeItem('dp.timelog'); else localStorage.setItem('dp.timelog', tlSnap); }
     } finally { window.Date = RealDate; ypYear = null; if (eSnap == null) localStorage.removeItem('dp.entries'); else localStorage.setItem('dp.entries', eSnap); }
   }
 
