@@ -111,7 +111,7 @@
     ptTop = window.scrollY <= 90; if (window.scrollY > 0) window.scrollTo(0, 0);
     const el = document.createElement('div'); el.className = 'ah-point ah-' + p[0]; el.setAttribute('aria-hidden', 'true');
     el.innerHTML = `<span><b>${p[2]}</b>${p[3]}</span><i style="left:${p[1]}"></i>`; document.body.appendChild(el);
-    ptT = setTimeout(unpoint, 14000); window.addEventListener('scroll', ptScroll, { passive: true });
+    ptT = setTimeout(unpoint, 30000); window.addEventListener('scroll', ptScroll, { passive: true });
   }
   function unpoint() { clearTimeout(ptT); window.removeEventListener('scroll', ptScroll); const o = document.querySelector('.ah-point'); if (o) o.remove(); }
 
