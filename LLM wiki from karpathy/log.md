@@ -2,7 +2,7 @@
 
 v318 now holds the accessibility pass, the speed pass and these, so that Kishore decides once.
 
-- **Drive, another Google account (high):** signing in again and picking a different account wrote the whole diary into that account's Drive. Now a pass is looked at before it is kept (`take()` in drive.js); not the connected account → nothing is stored or synced, and the message says so. The Windows and Mac programs also renewed a wrong account's long pass silently: it is checked and forgotten. Android names the account itself.
+- **Drive, another Google account (high):** signing in again and picking a different account wrote the whole diary into that account's Drive. Now a pass is looked at before it is kept (`passFor()` in drive.js); not the connected account → nothing is stored or synced, and the message says so. The Windows and Mac programs also renewed a wrong account's long pass silently: it is checked and forgotten. Android names the account itself.
 - **Sample preview (medium):** the 14 made-up days synced to the other devices and came back after "Clear sample". `syncState` leaves them out; a preview from an older Daylog is ignored, and a real day replaces a preview.
 - **My day on the computer (medium):** typing past midnight copied the whole text into the new day. Typing and taps now go to the day that is drawn (`drawn` in deskday.js).
 - Tests: `tests/drive-flow.mjs account` (new part, in CI), `tests/unit.js` (hunt2), `tests/day-flow.mjs`.

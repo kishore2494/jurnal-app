@@ -298,7 +298,7 @@
     if (!quietP) {
       const dev = S().dev; let late; const wait = new Promise((_, rej) => { late = setTimeout(() => rej({ code: 'offline', message: 'no answer from Play services' }), SILENT); });
       quietP = Promise.race([plugin().token({ interactive: false, account: S().email || '' }), wait])
-        .then(r => { if (S().dev !== dev) throw bad('tap'); return native() ? keepToken(r.token, r.expiresIn) : take(r.token, r.expiresIn); }, e => { throw told(e, 'signin'); }).finally(() => { clearTimeout(late); quietP = null; });
+        .then(r => { if (S().dev !== dev) throw bad('tap'); return native() ? keepToken(r.token, r.expiresIn) : passFor(r.token, r.expiresIn); }, e => { throw told(e, 'signin'); }).finally(() => { clearTimeout(late); quietP = null; });
     }
     return quietP;
   }
@@ -317,7 +317,7 @@
   async function ask() {
     const p = plugin();
     if (p && !native()) toast('Your browser is open. Choose your Google account there, then come back here.');
-    if (p) { const r = await p.token({ interactive: true, account: on() ? S().email || '' : '' }).catch(e => { throw told(e, 'signin'); }); return take(r.token, r.expiresIn); }
+    if (p) { const r = await p.token({ interactive: true, account: on() ? S().email || '' : '' }).catch(e => { throw told(e, 'signin'); }); return passFor(r.token, r.expiresIn); }
     await gis();
     const r = await new Promise((res, rej) => {
       const c = window.google.accounts.oauth2.initTokenClient({
@@ -331,12 +331,12 @@
       });
       c.requestAccessToken();
     });
-    return take(r.access_token, r.expires_in);
+    return passFor(r.access_token, r.expires_in);
   }
   /* Google's window lets the person pick any of their accounts. Another one's Drive must not get this diary, nor its Daylog come
      in unasked. So a pass is looked at BEFORE it is kept: once it is stored, a sync that is waiting would use it at once. The
      Windows and Mac programs also hold a long pass of that account and would renew it silently, so they forget it. */
-  async function take(a, secs) {
+  async function passFor(a, secs) {
     const was = on() ? String(S().email || '').toLowerCase() : '';
     if (was) {
       let r; try { r = await fetch(API + '/about?fields=user(emailAddress)', { headers: { Authorization: 'Bearer ' + a } }); } catch (e) { throw bad('offline'); }

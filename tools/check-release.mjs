@@ -273,6 +273,20 @@ if (feedbackUrl === undefined) {
   }
 }
 
+// Two functions with one name in the same scope: the later one wins and nothing complains. On 28 Dec 2026 a second take() in
+// drive.js silently switched off the merge of the other devices' data. Column 0 is a file's own scope; in the files that are one
+// wrapped block (drive.js, mind.js, ...) it is two spaces in.
+for (const f of readdirSync(".").filter(x => x.endsWith(".js"))) {
+  const src = readFileSync(f, "utf8"), wrapped = f !== "app.js" && /^\(\s*(?:async )?(?:function|\(\) ?=>)/m.test(src);
+  for (const ind of wrapped ? ["", "  "] : [""]) {
+    const seen = new Set();
+    for (const m of src.matchAll(new RegExp(`^${ind}(?:async )?function\\*? ?([\\w$]+)`, "gm"))) {
+      if (seen.has(m[1])) fail.push(`${f}: two functions are called ${m[1]}(); the later one silently replaces the first`);
+      seen.add(m[1]);
+    }
+  }
+}
+
 if (fail.length) {
   console.error("release check FAILED:");
   for (const f of fail) console.error(`  - ${f}`);

@@ -718,5 +718,7 @@ reminder question and the tour. Keep answers in memory until the finish.
 
 ## Google passes: check the account before keeping one (2026-12-28)
 
-- `keepToken()` writes to localStorage and a sync that waits uses it at once. Go through `take()`, which asks Google whose pass it is first.
+- `keepToken()` writes to localStorage and a sync that waits uses it at once. Go through `passFor()`, which asks Google whose pass it is first.
 - A new part of `tests/drive-flow.mjs` must also go into the list near its top (`row([...])`), or CI never runs it.
+- Two functions with one name in a file: the later one wins and nothing complains. A second `take()` in drive.js switched off the merge of the other devices' data
+  (28 Dec 2026, caught by the join and apps parts of drive-flow). `tools/check-release.mjs` now refuses it.
