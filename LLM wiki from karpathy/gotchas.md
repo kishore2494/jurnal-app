@@ -690,3 +690,13 @@ internal track.
 
 `needsOnboard()` is "no data and no `dp.onboarded`". Anything that saves an entry before the last step makes the next start skip the
 reminder question and the tour. Keep answers in memory until the finish.
+
+## Pop-ups and the focus (a11y pass, 2026-12-28)
+
+- `POP_SEL` counts any `[aria-modal="true"]` as an OPEN pop-up, shown or not. Putting `aria-modal` on a pop-up that stays in the page when closed (the drawer) made
+  `popOpenEl()` say "open" forever, and `popBlocks` would then swallow every tap. `popFocusSync` sets `role=dialog` only.
+- Opening the menu redraws the bottom bar (`renderNav`), so the button that opened it is gone by the time the focus should return. The opener is kept from the last
+  `focusin` and found again by id or its first `data-*` attribute.
+- Elements in a hidden `.screen` are `content-visibility: hidden` with `overflow: hidden`: axe reports them as "scrollable region without keyboard access".
+  Run axe with `exclude: [['.screen:not(.on)']]`.
+- A text-overlap check must measure the words (a Range), not the element: with `white-space: nowrap` and `min-width: 0` the box stays put and the text spills over.

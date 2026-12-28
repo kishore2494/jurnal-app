@@ -1,3 +1,10 @@
+## 2026-12-28 — Accessibility pass (in main, NOT deployed)
+
+- axe-core on every main screen, the pop-ups and six pages (390/1366 px, light/dark), plus keyboard and screen-reader checks by script. Report: `REPORT-a11y.md` in that clone (not committed).
+- Fixed: pop-ups are named dialogs that take the focus, keep Tab inside and give it back (`popFocusSync`, next to `POP_SEL`); the toast is a polite live region; Log habit chips, choice chips and task ticks are `role=checkbox` with Space/Enter; the mood grid is one Tab stop with arrows and words in its names; Customize/Time fields named; contrast (dark `--accent-ink` #7391ff, Lens inks, picked chips, missed habits, idle Time card); text at 200% in Stats/Log tiles; `.app` is `role=main`.
+- Test: `tests/a11y-flow.mjs` (fails 28 of 30 on the base, 30 of 30 after). Open for Kishore: white on the primary-button gradient is about 3:1; the month film plays its motion even with reduced motion.
+- Two changes in review: the darker picked chips stand in `@supports` (an old WebView would drop the colour and leave white text on nothing), and closing a pop-up never puts the focus back into a text field the person had already left (`isTypingField`: the phone's keyboard would jump up).
+
 ## 2026-12-28 — v317 LIVE, new Google Play page sent
 
 - Kishore: "yes deploy v317 and update the Google Play page". Commit `863fc81`, tag `web-v317`, checked in full on inbook and in CI, live files equal the commit, Stats tried on the live site at 360 px (light, dark) and 1366 px.
