@@ -7174,7 +7174,7 @@ function csviUndo(filled) {
     next.updatedAt = now;
     entryFieldStamp(cur, next);
     // a day the import made, now empty, goes; with sync on it stays empty, so its stamps take it off the other devices
-    if (!sync && Object.keys(next).every(k => ENTRY_STAMPED.includes(k) || ENTRY_META.includes(k) || (k === 'habits' && !Object.keys(next.habits).length))) delete ents[d];
+    if (!sync && Object.keys(next).every(k => k === 'habits' ? !Object.keys(objOf(next.habits)).length : ENTRY_STAMPED.includes(k))) delete ents[d];
     else ents[d] = next;
     n++;
   });
