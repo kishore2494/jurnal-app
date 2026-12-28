@@ -1284,6 +1284,12 @@
       ok('v281 csv: an ambiguous file reads day/month and asks', AMB.dateAsk && AMB.days['2026-11-05'], AMB);
       const AMB2 = entriesFromCSV('date,mood\n05/11/2026,7\n', { order: 'mdy' });
       ok('v281 csv: …and month/day when switched', AMB2.days['2026-05-11'] && AMB2.dateOrder === 'mdy' && AMB2.dateAsk, Object.keys(AMB2.days));
+      // A Daylio export opened and saved again in a US spreadsheet: full_date becomes month/day/year.
+      const DUS = entriesFromCSV('full_date,date,weekday,time,mood,activities,note_title,note\n3/25/2026,March 25,Wednesday,21:10,good,,,late\n3/9/2026,March 9,Monday,20:00,bad,,,early\n');
+      ok('csv: a Daylio file saved again as month/day keeps its days (9 March stays 9 March)', DUS.dateOrder === 'mdy' && DUS.days['2026-03-25'] && DUS.days['2026-03-09'] && !DUS.days['2026-09-03'] && DUS.bad === 0, Object.keys(DUS.days));
+      const DAMB = entriesFromCSV('full_date,date,weekday,time,mood,activities,note_title,note\n3/9/2026,March 9,Monday,20:00,bad,,,x\n');
+      const DAMB2 = entriesFromCSV('full_date,date,weekday,time,mood,activities,note_title,note\n3/9/2026,March 9,Monday,20:00,bad,,,x\n', { order: 'mdy' });
+      ok('csv: …an unclear Daylio date asks, and the switch stays after use', DAMB.dateAsk && DAMB2.dateAsk && DAMB2.days['2026-03-09'], [DAMB.dateAsk, DAMB2.dateAsk, Object.keys(DAMB2.days)]);
       const LOW = entriesFromCSV('date,mood\n2026-07-01,3\n2026-07-02,5\n');
       ok('v281 csv: an all-1-to-5 mood column is spread, and says so', LOW.canSpread && LOW.fiveScale && LOW.days['2026-07-02'].mood === 10, LOW);
       const LOW2 = entriesFromCSV('date,mood\n2026-07-01,3\n2026-07-02,5\n', { noSpread: true });

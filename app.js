@@ -6955,7 +6955,7 @@ function entriesFromCSV(text, opts) {
   // 11 May in the US: a first part above 12 anywhere means day/month, a second part above 12 means
   // month/day. With neither, day/month (as before) and the preview says so, with a switch.
   let order = opts.order || 'dmy', dateAsk = false;
-  if (!daylio && !opts.order) {
+  if (!opts.order) {   // a Daylio file a spreadsheet saved again can carry 3/9/2026 too
     const o = csvDateOrder(rows.slice(1).map(r => r[col.date]));
     order = o.order; dateAsk = o.ask;
   }
@@ -7023,7 +7023,7 @@ function entriesFromCSV(text, opts) {
   if (!Object.keys(days).length) return { error: future && !Object.keys(acc).length ? 'Every date in the file is after today, and Daylog only logs days that have happened'
     : bad && !Object.keys(acc).length ? 'No row had a date Daylog could read' : 'The file has dates but nothing Daylog can use next to them' };
   return { kind: daylio ? 'daylio' : 'table', days, rows: rows.length - 1, bad, future, moodsUnknown: [...moodsUnknown], matched, unmatched: [...unmatched], cols, labels,
-    canSpread, fiveScale, dateOrder: order, dateAsk: dateAsk || !!opts.order && !daylio };
+    canSpread, fiveScale, dateOrder: order, dateAsk: dateAsk || !!opts.order };
 }
 /* What importing would do to the days already here: new days, days that gain something, days that
    gain nothing (everything in the file is already filled in). */
