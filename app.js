@@ -28357,7 +28357,7 @@ const OB_LAST = 1;   // index of the last onboarding step (two steps: 0 and 1)
 /* The first tap of a new person is the app itself (28 Dec 2026): one mood, one square of the year. Before this the first screen
    was a flame, a slogan and a warning, and the first log ended with "10%". The mood is only kept in memory until the last step
    is done: an entry saved here would make the next open skip onboarding for good (needsOnboard). */
-let obMood = 0;
+let obMood = 0, obDay = '';   // obDay: the day the mood was tapped, so a setup finished after midnight keeps it on that day
 const OB_MOODS = [[1, 'Rough'], [3, 'Low'], [5, 'Okay'], [7, 'Good'], [9, 'Great']];   // the values the widget's faces save
 function obYearSVG() {
   const now = new Date(), y = now.getFullYear(), tm = now.getMonth(), td = now.getDate(), s = 9, g = 11; let out = '';
@@ -28462,7 +28462,7 @@ document.addEventListener('click', (ev) => {
   /* The add-your-own rows (habits, activities) left onboarding on 2026-11-21: the Log's checklist has
      its own add row and ideas, and Settings ▸ Customize covers both. */
   const om = ev.target.closest('[data-ob-mood]');
-  if (om) { obMood = +om.dataset.obMood; buzz(12); renderOnboard(); const f = el.querySelector('.ob-mood.on'); if (f) f.focus({ preventScroll: true }); return; }
+  if (om) { obMood = +om.dataset.obMood; obDay = todayStr(); buzz(12); renderOnboard(); const f = el.querySelector('.ob-mood.on'); if (f) f.focus({ preventScroll: true }); return; }
   if (ev.target.closest('[data-ob-restore]')) { obRestore = true; obMood = 0; renderOnboard(); return; }   // the old phone's today wins
   if (ev.target.closest('[data-ob-restore-back]')) { obRestore = false; renderOnboard(); return; }
   if (ev.target.id === 'ob-restore-file-btn') { const f = document.getElementById('ob-restore-file'); if (f) f.click(); return; }
@@ -28501,7 +28501,7 @@ document.addEventListener('click', (ev) => {
       if (!nativeShell() && 'Notification' in window && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (_) {} }
     }
     if (obMood) {   // the square tapped on the first screen becomes today's log
-      const d = todayStr(), cur = DB.entry(d), nd = cur ? JSON.parse(JSON.stringify(cur)) : { habits: {} };
+      const d = obDay || todayStr(), cur = DB.entry(d), nd = cur ? JSON.parse(JSON.stringify(cur)) : { habits: {} };
       if (nd.mood == null || nd.mood === '') { nd.mood = obMood; saveDraftNow(d, nd); }
       obMood = 0;
     }

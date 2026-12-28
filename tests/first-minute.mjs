@@ -33,6 +33,12 @@ const today = p => p.evaluate(() => (DB.entry(todayStr()) || {}).mood ?? null), 
 { const { p, c } = await open(360, 740); ok('without an answer the way on is “Answer later”', /Answer later/.test(await p.textContent('[data-ob-next]'))); await p.click('[data-ob-next]'); await p.waitForTimeout(150); await p.click('#onboard [data-ob-next]'); await p.waitForTimeout(900);
   ok('…and nothing is made up', await today(p) === null); await c.close(); }
 { const { p, c } = await open(360, 740); await p.click('[data-ob-mood="3"]'); await p.click('[data-ob-restore]'); await p.waitForTimeout(200); ok('restoring from an old phone drops the tap: the old day wins', await p.evaluate(() => obMood === 0)); await c.close(); }
+{ // the answer belongs to the day it was given: tapped at 23:59 on 31 December, setup finished after midnight
+  const c = await b.newContext({ viewport: { width: 360, height: 740 }, serviceWorkers: 'block' }); await c.clock.install({ time: new Date(2026, 11, 31, 23, 59, 30) }); const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message));
+  await p.goto(U); await p.waitForSelector('#onboard.on [data-ob-mood]'); await p.click('[data-ob-mood="7"]'); await c.clock.fastForward('01:00');
+  await p.click('[data-ob-next]'); await p.waitForTimeout(150); await p.click('#onboard [data-ob-next]'); await p.waitForTimeout(900);
+  const m = await p.evaluate(() => [(DB.entry('2026-12-31') || {}).mood ?? null, (DB.entry('2027-01-01') || {}).mood ?? null]);
+  ok('a mood tapped on 31 December just before midnight is kept on 31 December, not on 1 January', m[0] === 7 && m[1] === null, m); await c.close(); }
 for (const [w, h, s] of [[320, 568, 'light'], [360, 640, 'dark'], [390, 844, 'light'], [820, 1100, 'light'], [1280, 800, 'dark']]) {
   const { p, c, shot } = await open(w, h, s); await p.click('[data-ob-mood="9"]'); await p.waitForTimeout(800); await shot(`w-${w}-${s}`);
   const g = await p.evaluate(() => { const o = document.getElementById('onboard'), r = document.querySelector('[data-ob-next]').getBoundingClientRect(), m = [...document.querySelectorAll('.ob-mood')].map(e => e.getBoundingClientRect()); return { wide: o.scrollWidth <= innerWidth, next: r.bottom, small: Math.min(...m.map(x => Math.min(x.width, x.height))) }; });
