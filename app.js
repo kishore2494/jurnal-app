@@ -289,6 +289,7 @@ document.addEventListener('click', (ev) => {
    of silently losing the save. */
 let _setFails = 0;   // writes that did not fit (drive.js: a merge that was not stored in full must not count as read)
 function safeSet(key, value) {
+  if (_wiped) return true;   // everything was just erased, here or in another tab: nothing old is written back before the reload
   try { localStorage.setItem(key, value); return true; }
   catch (e) {
     _setFails++;
@@ -2244,6 +2245,83 @@ function applyRemoteState(remote) {
     // so nothing else would ever send it.
     pushState(true);
   }
+}
+
+/* ---------- Another tab or window of Daylog saved something (v321) ----------
+   Saves were already safe (draftRebase, gymRebase, the stamps of the lists), but an open tab kept showing
+   what it had drawn, and a timer started elsewhere was stopped by the tap meant to see it. Now the tab reads
+   the stores again and draws the screen it shows anew, in place. Only stores the person fills in count
+   (TAB_KEYS): a screen being drawn notes things for itself (dp.scrSeen …), and two open tabs would wake each
+   other for ever. It waits while a redraw would cut something off here (tabBusy). On a phone there is one page,
+   so nothing of this ever runs. */
+const TAB_KEYS = new Set([...LIST_SYNC.map(k => 'dp.' + k), ...CFG_SYNC.map(x => x[1]), 'dp.entries', 'dp.gym', 'dp.timelog', 'dp.pomo', 'dp.letters', 'dp.brain', 'dp.trips', 'dp.settings', 'dp.logsec']);
+const _tabKeys = new Set();
+let _tabT = 0, _tabTouch = 0, _tabIme = false;
+['pointerdown', 'pointerup', 'touchmove', 'wheel', 'keydown', 'input'].forEach(t => document.addEventListener(t, () => { _tabTouch = Date.now(); }, { capture: true, passive: true }));
+document.addEventListener('compositionstart', () => { _tabIme = true; }, true);
+document.addEventListener('compositionend', () => { _tabIme = false; }, true);
+window.addEventListener('storage', ev => {
+  if (ev.storageArea && ev.storageArea !== localStorage) return;
+  if (ev.key === 'dp.mediaWipe' && ev.newValue === '1') { tabWiped(); return; }
+  if (_wiped || (ev.key !== null && !TAB_KEYS.has(ev.key))) return;
+  _tabKeys.add(ev.key || 'dp.entries'); _lsRev++;   // _lsRev: the Log would keep its drawn page (openToday)
+  clearTimeout(_tabT); _tabT = setTimeout(tabCatchUp, 200);
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && _tabKeys.size) { clearTimeout(_tabT); _tabT = setTimeout(tabCatchUp, 0); } });
+window.addEventListener('pageshow', ev => { if (ev.persisted) { _tabKeys.add('dp.entries'); _lsRev++; tabCatchUp(); } });   // a page the browser had put to sleep heard nothing
+/* "Delete everything" ran in another tab. What this one still holds must not be written back. */
+function tabWiped() {
+  if (_wiped) return;
+  _wiped = true; clearTimeout(pushTimer); _pushPending = null; _pendingSave = null; _gymPending = null; _tabKeys.clear();
+  setTimeout(() => location.reload(), 300);
+}
+/* A field whose text is stored nowhere yet: half a new task, a search, a form being filled in. */
+function tabUnsaved(sec) {
+  let raws = null;
+  return [...sec.querySelectorAll('input, textarea')].some(f => {
+    if (!isTypingField(f) || f.value === f.defaultValue || f.matches('[data-num], [data-txt], [data-numtime], [data-ex-log]')) return false;   // those are saved by the flush below
+    if (f.value.length < 3) return true;
+    raws = raws || [...TAB_KEYS].map(k => localStorage.getItem(k) || '');
+    const q = JSON.stringify(f.value).slice(1, -1); return !raws.some(r => r.includes(q));
+  });
+}
+function tabBusy(sec) {
+  if (Date.now() - _tabTouch < 1200 || _tabIme) return true;
+  if (popOpenEl() || _lk || _mediaBusy || _film || (_br && _br.phase === 'play') || (_lr && sec.id === 's-recordings') || (_trip && sec.id === 's-trips')) return true;
+  const a = document.activeElement;
+  if (a && a.isContentEditable) return true;
+  return tabUnsaved(sec);
+}
+function tabCatchUp() {
+  clearTimeout(_tabT);
+  if (!_tabKeys.size || _wiped || document.hidden) return;   // hidden: when it comes back to the front
+  const sec = document.querySelector('.screen.on'); if (!sec) return;
+  if (tabBusy(sec)) { _tabT = setTimeout(tabCatchUp, 1500); return; }
+  const keys = new Set(_tabKeys); _tabKeys.clear();
+  reloadCfg(); loadDraft(); flushGymSave();   // loadDraft saves what is still waiting here first
+  renderNav(); applyTheme(); refreshStreak();
+  if (keys.has('dp.reminders') || keys.has('dp.events')) setupReminders();
+  tabRedraw(sec);
+}
+/* The same screen, drawn again where it is: scroll positions, open folds, the focus and the caret stay. */
+function tabRedraw(sec) {
+  const name = sec.id.slice(2); if (name === 'focus') return;   // the Focus page reads its state as it ticks
+  const y = window.scrollY, all = () => [...sec.getElementsByTagName('*')], cls = e => e.getAttribute('class') || '';
+  const kept = []; all().forEach((e, i) => { if (e.scrollLeft || e.scrollTop) kept.push([i, cls(e), e.scrollLeft, e.scrollTop]); });
+  const a = document.activeElement, inside = a && a !== document.body && sec.contains(a), id = inside && a.id, typing = inside && isTypingField(a);
+  const car = typing && typeof a.selectionStart === 'number' ? [a.selectionStart, a.selectionEnd] : null, at = inside && !id ? all().indexOf(a) : -1, atCls = inside ? cls(a) : '';
+  if (name === 'today') renderToday();
+  else if (name === 'time') renderTime();   // openTime would go back to today
+  else if (name === 'gym') { const v = [gymView, _gyPick, _bmSel, _bmFaced]; openGym(); [gymView, _gyPick, _bmSel, _bmFaced] = v; if (gymView !== 'home') renderGym(); }
+  else (RENDER[name] || (() => {}))();
+  decorateHeaders(sec); if (dialOn()) Dial.enter(name, sec, false);
+  try { homeGreetSync(name); nowPillRefresh(); } catch (e) {}
+  if (kept.length) { const now = all(); kept.forEach(([i, c, l, t]) => { const e = now[i]; if (e && cls(e) === c) { e.scrollLeft = l; e.scrollTop = t; } }); }
+  if (inside && !document.contains(a)) {
+    const n = id ? document.getElementById(id) : all()[at];
+    if (n && cls(n) === atCls && n.focus) { n.focus({ preventScroll: true }); if (car) try { n.setSelectionRange(Math.min(car[0], n.value.length), Math.min(car[1], n.value.length)); } catch (e) {} }
+  }
+  window.scrollTo(0, y);
 }
 
 /* ============================================================
