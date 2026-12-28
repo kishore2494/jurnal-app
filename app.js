@@ -582,7 +582,9 @@ const DB = {
   // Returns false when the write failed (quota). Callers that tell the user "Saved" have to
   // know — a full phone used to show "Saved 🎉" over a write that never landed.
   saveEntries(e) { const ok = safeSet('dp.entries', JSON.stringify(e)); pushState(); return ok; },
-  entry(date) { return this.entries()[date] || null; },
+  /* Speed (28 Dec 2026): one day, copied out of the shared parse, instead of parsing every day
+     (20 parses of three years at each start). Still a fresh object the caller may change. */
+  entry(date) { const v = this.entriesRO()[date]; return v ? JSON.parse(JSON.stringify(v)) : null; },
   putEntry(date, data) { const e = this.entries(); entryFieldStamp(e[date], data); e[date] = data; return this.saveEntries(e); },
 
   tasks() { return safeParse(localStorage.getItem('dp.tasks'), []); },
@@ -2672,7 +2674,7 @@ function rediscoverDay(skip) {
 function throwbackHTML() {
   if (logDate !== todayStr()) return '';                       // only on today
   if (logSecHidden('onthisday')) return '';
-  const e = DB.entries();
+  const e = DB.entriesRO();   // read only (speed, 28 Dec 2026)
   const marks = [
     { d: addDays(logDate, -7),   label: 'A week ago' },
     { d: addDays(logDate, -30),  label: 'A month ago' },
@@ -7857,6 +7859,23 @@ function renderDash() {
   // so changing the Range (which re-renders) does not snap "More stats" shut under the reader.
   const more = document.getElementById('dash-more');
   if (more) more.addEventListener('toggle', () => { dashMore = more.open; const b = document.getElementById('dash-more-body'); if (more.open && b && !b.innerHTML && _dashMoreBody) b.innerHTML = _dashMoreBody(); });
+  const el = document.getElementById('s-dash'), sig = dashTab === 'overview' ? dashSig() : null;
+  el._sig = sig; el._sigAt = Date.now();
+  if (sig) setTimeout(() => { if (el._sig === sig) el._sig = null; }, 60000);   // it holds a copy of every stored value: not longer than it is of use
+}
+/* Speed (28 Dec 2026): everything the Overview is drawn from, so show() can skip the rebuild a frame
+   after switching to a page built from exactly the same (1.9 s of a slow phone with three years).
+   Only the Overview, and only for a minute: that is Stats opened right after the app. The Time tab
+   counts a running timer up to now, Lens and Phone wait for things that live in memory only. */
+function dashSig() {
+  const a = [todayStr(), new Date().getHours(), dashRange, dashTab, dashMore, _media.size, labsNew()];
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k !== 'dp.scrSeen') a.push(k, localStorage.getItem(k)); }   // scrSeen: show() writes it; only "Have you tried…" reads it
+  return a;
+}
+function dashSigSame() {
+  const el = document.getElementById('s-dash'), s = el._sig;
+  if (!s || dashTab !== 'overview' || Math.abs(Date.now() - el._sigAt) > 60000) return false;
+  const now = dashSig(); return now.length === s.length && now.every((v, i) => v === s[i]);
 }
 
 /* ============================================================
@@ -8008,7 +8027,7 @@ function historyPhotosHTML() {
 function renderHistory() {
   if (histDay) { renderHistoryDay(histDay); return; }
   document.getElementById('screen-title').textContent = 'History';
-  const e = DB.entries();
+  const e = DB.entriesRO();   // read only (speed, 28 Dec 2026)
   const dates = histDays(e).reverse();
   const tabs = mediaSupported() ? `<div class="seg-row hist-tabs">
     <button class="seg-btn ${histTab === 'days' ? 'on' : ''}" data-hist-tab="days">Days</button>
@@ -8033,7 +8052,12 @@ function renderHistory() {
       <span class="hist-go" aria-hidden="true">›</span>
     </div>`;
   }).join('');
-  document.getElementById('s-history').innerHTML = tabs + sampleBannerHTML('these days') + `<div class="card">${items}</div>`;
+  /* Speed (28 Dec 2026): show() rebuilds History a frame after switching to the page the logo
+     screen built. With three years that threw away 1,100 identical rows and laid them out again
+     (~4 s on a slow phone). The same text over the same rows is left alone. */
+  const s = document.getElementById('s-history'), html = tabs + sampleBannerHTML('these days') + `<div class="card">${items}</div>`;
+  if (s._hHtml === html && s._hCard && s._hCard.isConnected && s.lastElementChild === s._hCard) return;
+  s.innerHTML = html; s._hHtml = html; s._hCard = s.lastElementChild;
 }
 document.addEventListener('click', (ev) => {
   const ht = ev.target.closest && ev.target.closest('[data-hist-tab]');
@@ -28192,8 +28216,8 @@ function show(name) {
   // Staggered entrance, only when a screen actually opens (not on re-renders inside it).
   const entering = !!sec && (leaving || !show._once);
   if (entering) show._once = true;
-  const finish = () => {
-    (RENDER[name] || (()=>{}))();
+  const finish = (same) => {
+    if (!same) (RENDER[name] || (()=>{}))();
     try { homeGreetSync(name); } catch (e) {}
     if (entering && !(name === 'today' && dialOn())) screenRise(sec);
     if (sec) decorateHeaders(sec);   // swap leading header/menu emoji → clean icons app-wide
@@ -28205,7 +28229,7 @@ function show(name) {
   const defer = entering && sec && sec.childElementCount && (name === 'dash' || name === 'history') && !/jsdom/i.test(navigator.userAgent || '');
   if (defer) {
     const tok = show._tok = (show._tok || 0) + 1;
-    requestAnimationFrame(() => setTimeout(() => { if (show._tok === tok && sec.classList.contains('on')) finish(); }, 0));
+    requestAnimationFrame(() => setTimeout(() => { if (show._tok === tok && sec.classList.contains('on')) finish(name === 'dash' && dashSigSame()); }, 0));
   } else finish();
   renderNav();   // recompute bottom-bar highlight (More lights up for overflow screens)
   try { nowPillRefresh(); } catch (e) {}
@@ -28740,6 +28764,10 @@ cleanNotifiedFlags();
 try { pomoMinFreeze(); } catch (_) {}   // the length that focus sessions with none are counted at, fixed once
 applyTheme();
 renderNav();
+/* Speed (28 Dec 2026): the Log hero needs the top bar's height. Read later, it forced a layout of
+   the whole freshly built Log (~1 s of the start on a slow phone); read here the screens are still
+   empty. The ResizeObserver in lhTopbarH corrects it if the bar changes height. */
+try { lhTopbarH(); } catch (e) {}
 document.getElementById('nav').classList.add('ready');   // reveal the bar now that the correct tabs are rendered (no flash)
 // Hairline under the header only once content is actually scrolling beneath it.
 const _topbar = document.querySelector('.topbar');
