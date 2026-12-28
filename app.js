@@ -12894,6 +12894,37 @@ const FEEDBACK_EMAIL = 'akishorekumar2494@gmail.com';   // fallback: opens the u
    "Save as PDF"; on desktop the browser print dialog does. Fully offline. */
 // Real PDF via jsPDF (works in the WebView, unlike window.print). Saves via share sheet /
 // download, toast + a native notification. (#menu-8)
+/* The PDF's built-in letters are Western European only: a habit named in Tamil or Hindi, or with an emoji, came out as
+   wrong signs. Such a line is drawn by the phone, which has the letters and knows how they join, and goes in as a small
+   picture. Long text wraps at `max` instead of running into the number on the right. Returns how many lines it took. */
+const PDF_OWN = /^[\x20-\x7e\xa0-\xff\u20ac\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2026]*$/;
+function pdfWrap(text, max, wide) {
+  const out = []; let line = '';
+  const parts = w => { try { return [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(w)].map(x => x.segment); } catch (e) { return Array.from(w); } };
+  String(text).split(/\s+/).filter(Boolean).forEach(w => {
+    if (line && wide(line + ' ' + w) <= max) { line += ' ' + w; return; }
+    if (line) { out.push(line); line = ''; }
+    if (wide(w) <= max) { line = w; return; }
+    parts(w).forEach(c => { if (line && wide(line + c) > max) { out.push(line); line = ''; } line += c; });   // one word wider than the line: cut between letters, never inside one
+  });
+  if (line) out.push(line);
+  return out.length ? out : [''];
+}
+function pdfText(doc, text, x, y, max, step) {
+  const s = String(text), size = doc.getFontSize();
+  let ctx = null; const own = PDF_OWN.test(s), cv = own ? null : document.createElement('canvas');
+  if (cv) { try { ctx = cv.getContext('2d'); } catch (e) {} }
+  if (own || !ctx) { const lines = pdfWrap(own ? s : s.replace(/[^\x20-\x7e\xa0-\xff]/g, '?'), max, t => doc.getTextWidth(t)); lines.forEach((l, i) => doc.text(l, x, y + i * step)); return lines.length; }
+  const Z = 4, font = `${size * Z}px system-ui, sans-serif`; ctx.font = font;
+  const lines = pdfWrap(s, max * Z, t => ctx.measureText(t).width);
+  lines.forEach((l, i) => {
+    ctx.font = font; const w = Math.min(Math.ceil(ctx.measureText(l).width) + 2 * Z, Math.ceil(max * Z) + 2 * Z), up = Math.ceil(size * Z * 1.15), h = Math.ceil(size * Z * 1.6);
+    cv.width = Math.max(w, 1); cv.height = h; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, h);
+    ctx.font = font; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = doc.getTextColor(); ctx.fillText(l, 0, up);
+    doc.addImage(cv.toDataURL('image/png'), 'PNG', x, y + i * step - up / Z, cv.width / Z, h / Z, undefined, 'FAST');
+  });
+  return lines.length;
+}
 async function generatePdfReport() {
   if (!(window.jspdf && window.jspdf.jsPDF)) { toast('PDF engine still loading — try once more', true); return; }
   const e = DB.entries(); const dates = Object.keys(e).sort();
@@ -12905,7 +12936,8 @@ async function generatePdfReport() {
   const num = k => { const v = dates.map(d => e[d][k]).filter(x => x != null && x !== '' && !isNaN(+x)); return v.length ? v.reduce((a, b) => a + +b, 0) / v.length : null; };
   const fmt = (v, d = 1) => v == null ? '–' : (+v).toFixed(d);
   const heading = t => { ensure(34); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor(70, 90, 210); doc.text(t, M, y); y += 6; doc.setDrawColor(222, 226, 238); doc.line(M, y, W - M, y); y += 15; };
-  const row = (l, r) => { ensure(18); doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(45, 45, 60); doc.text(String(l), M, y); doc.text(String(r), W - M, y, { align: 'right' }); y += 18; };
+  const row = (l, r) => { ensure(48); doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(45, 45, 60);
+    const n = pdfText(doc, l, M, y, W - 2 * M - doc.getTextWidth(String(r)) - 16, 14); doc.text(String(r), W - M, y, { align: 'right' }); y += 18 + (n - 1) * 14; };
   doc.setFont('helvetica', 'bold'); doc.setFontSize(22); doc.setTextColor(22, 22, 34); doc.text('Daylog — Report', M, y); y += 22;
   // A report built while the sample preview is active is computed over seeded Math.random()
   // days, because nothing filters `sample: true` out of the analytics. Saying so on the page
@@ -12918,7 +12950,7 @@ async function generatePdfReport() {
   }
   doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(120, 120, 142);
   const name = (DB.settings().name || '').trim();
-  doc.text((name ? name + ' · ' : '') + prettyDate(todayStr()) + ' · ' + dates.length + ' days logged', M, y); y += 26;
+  y += 26 + 13 * (pdfText(doc, (name ? name + ' · ' : '') + prettyDate(todayStr()) + ' · ' + dates.length + ' days logged', M, y, W - 2 * M, 13) - 1);
   const last30 = []; for (let i = 29; i >= 0; i--) last30.push(addDays(todayStr(), -i));
   const pm30 = last30.map(d => e[d] ? polymath(e[d], d) : null).filter(Boolean);
   const pmAvg = pm30.length ? Math.round(pm30.reduce((a, p) => a + p.total, 0) / pm30.length) : null;
