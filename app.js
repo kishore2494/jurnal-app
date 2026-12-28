@@ -6926,8 +6926,14 @@ function exportCSV() {
   // A lone \r is a row break to Excel, so it is quoted too. Seeded sample days are not the
   // person's data and stay out, as they do of a backup.
   const esc = v => { v = String(v == null ? '' : v).replace(/"/g, '""'); return /[",\n\r]/.test(v) ? `"${v}"` : v; };
-  let csv = cols.join(',') + '\n';
-  dates.filter(d => !(e[d] && e[d].sample)).forEach(d => csv += cols.map(c => esc(c === 'date' ? d : c === 'habitNotes' ? hnoteLine(e[d]) : e[d][c])).join(',') + '\n');
+  // hunt3: habits and the other daily fields (stress, weight…) go out too, a column each, named so the import
+  // reads them back; without them a file exported and imported again lost every habit tick.
+  const used = new Set(cols.concat(...Object.values(CSVI_COLS)).map(csviKey)), hx = csviHabitIndex(), fx = csviFieldIndex(), more = [];
+  const name = (label, key) => { const k = csviKey(label); const n = k && !used.has(k) && (hx[k] === key || !(k in hx)) && !(k in fx) ? label : key; used.add(csviKey(n)); return n; };
+  habitCfg().forEach(h => { if (dates.some(d => e[d] && e[d].habits && e[d].habits[h.key] === true)) more.push([name(h.label, h.key), d => e[d].habits && e[d].habits[h.key] === true ? 'yes' : '']); });
+  [...new Set(Object.values(fx).map(f => f.key))].forEach(k => { if (!used.has(csviKey(k)) && dates.some(d => e[d] && e[d][k] != null && e[d][k] !== '')) { used.add(csviKey(k)); more.push([k, d => e[d][k]]); } });
+  let csv = cols.concat(more.map(m => m[0])).map(esc).join(',') + '\n';
+  dates.filter(d => !(e[d] && e[d].sample)).forEach(d => csv += cols.map(c => esc(c === 'date' ? d : c === 'habitNotes' ? hnoteLine(e[d]) : e[d][c])).concat(more.map(m => esc(m[1](d)))).join(',') + '\n');
   saveFile('daylog-' + todayStr() + '.csv', csv, 'text/csv');
 }
 /* ---------- v274: import days from a CSV — Daylio's export, or any sheet with a date column ----------
@@ -6997,6 +7003,7 @@ function entriesFromCSV(text, opts) {
   const head = rows[0].map(csviKey), col = {};
   Object.keys(CSVI_COLS).forEach(f => { const i = head.findIndex(h => CSVI_COLS[f].includes(h)); if (i >= 0) col[f] = i; });
   const daylio = head.includes('fulldate') && head.includes('activities');
+  const own = head.includes('tasksplanned') && head.includes('timesummary');   // Daylog's own export: its moods are out of 10, never a 1–5 scale
   if (daylio) col.date = head.indexOf('fulldate');
   else {
     // audit 4: a sheet with "Day" (Monday, Tuesday…) before "Date" took the weekday column and read
@@ -7063,7 +7070,7 @@ function entriesFromCSV(text, opts) {
     });
   });
   // A 1–5 number scale (every number in the file ≤ 5) is spread over Daylog's 1–10: 1, 3, 6, 8, 10.
-  const canSpread = nums.length > 0 && nums.every(n => n <= 5), fiveScale = canSpread && !opts.noSpread;   // v281: said in the preview, with a switch
+  const canSpread = !own && nums.length > 0 && nums.every(n => n <= 5), fiveScale = canSpread && !opts.noSpread;   // v281: said in the preview, with a switch
   const days = {};
   Object.keys(acc).sort().forEach(d => {
     const a = acc[d], o = {};

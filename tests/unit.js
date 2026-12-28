@@ -5971,6 +5971,30 @@
     } finally { load(was); }
   })();
 
+  // ---- hunt3: Daylog's own CSV, exported and imported again, comes back whole ----
+  (function () {
+    const eSnap = localStorage.getItem('dp.entries'), hSnap = localStorage.getItem('dp.habitcfg'), sf = window.saveFile;
+    const T = todayStr(), D1 = addDays(T, -2), D2 = addDays(T, -3), U = '2026-01-01T00:00:00.000Z';
+    try {
+      localStorage.setItem('dp.habitcfg', JSON.stringify(habitCfg().concat([{ key: 'h_ta1', emoji: '🧘', label: 'தியானம்' }, { key: 'h_sl', emoji: '😴', label: 'Sleep' }])));
+      localStorage.setItem('dp.entries', JSON.stringify({
+        [D1]: { mood: 3, journal: 'He said "hi", then\nleft, தமிழ் 😀', habits: { workout: true, h_ta1: true, h_sl: true }, stress: 6, updatedAt: U },
+        [D2]: { mood: 5, wentWell: 'a, b', habits: { reading: true }, updatedAt: U } }));
+      let out = ''; window.saveFile = (n, c) => { out = c; };
+      exportCSV(); window.saveFile = sf;
+      localStorage.setItem('dp.entries', '{}');
+      const p = entriesFromCSV(out); csviApply(p.days);
+      const e = DB.entries(), a = e[D1] || {}, b = e[D2] || {};
+      ok('csv round trip: moods out of 10 stay as they were (3 stays 3, not 6)', a.mood === 3 && b.mood === 5 && !p.canSpread, [a.mood, b.mood]);
+      ok('csv round trip: every habit tick comes back, a Tamil name and a habit called Sleep too', JSON.stringify(a.habits) === JSON.stringify({ workout: true, h_ta1: true, h_sl: true }) && JSON.stringify(b.habits) === JSON.stringify({ reading: true }), [a.habits, b.habits]);
+      ok('csv round trip: text with quotes, commas, line breaks and Tamil, and a daily field', a.journal === 'He said "hi", then\nleft, தமிழ் 😀' && b.wentWell === 'a, b' && a.stress === 6 && a.sleepHours == null, a);
+    } finally {
+      window.saveFile = sf;
+      if (eSnap != null) localStorage.setItem('dp.entries', eSnap); else localStorage.removeItem('dp.entries');
+      if (hSnap != null) localStorage.setItem('dp.habitcfg', hSnap); else localStorage.removeItem('dp.habitcfg');
+    }
+  })();
+
   // ---- v253: the Log's save path (independent review: lost typing, wrong day) ----
   (function () {
     const T0 = todayStr(), dA = addDays(T0, -2), dB = addDays(T0, -3);
