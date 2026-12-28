@@ -4211,8 +4211,8 @@ function showMilestone(n) {
               n >= 21 ? 'Three weeks in — officially unstoppable.' :
               n >= 14 ? 'Two weeks strong — this is a habit now.' : n >= 7 ? 'A whole week, every single day!' : 'Momentum! Keep the chain alive.';
   m.innerHTML = `<div class="mf-wrap">${confetti}</div>
-    <div class="ms-inner">
-      <div class="ms-fire">🔥</div>
+    <div class="ms-inner" role="dialog" aria-label="${n} day streak">
+      <div class="ms-fire" aria-hidden="true">🔥</div>
       <div class="ms-num">${n}</div>
       <div class="ms-title">day streak!</div>
       <div class="ms-msg">${msg}</div>
@@ -28123,6 +28123,46 @@ function show(name) {
   if (name !== 'focus') try { fsClose(); } catch (e) {}   // the Focus space is the Focus tab's page: away go its canvas, sounds and wake lock
   mediaViewClose();
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
+/* Keyboard and screen readers (2026-12-28): a pop-up that opens is a dialog, takes the focus, keeps Tab inside it, and gives the
+   focus back where it was when it closes. One watcher for every pop-up popOpenEl() knows. The focus goes to the dialog box itself
+   (no ring drawn), so nothing changes on screen for a finger; Tab then reaches its first button. The welcome and the lock keep their own. */
+let _popWas = null, _popFrom = null, _popKey = '', _popT = 0, _popLastF = null;
+document.addEventListener('focusin', ev => { _popLastF = ev.target; }, true);   // the opener, even when opening the pop-up redrew it
+const POP_TAB = 'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+function popTabbables(root) { return [...root.querySelectorAll(POP_TAB)].filter(e => e.getClientRects().length && !e.closest('[hidden], [aria-hidden="true"]') && getComputedStyle(e).visibility !== 'hidden'); }
+function popHere() { try { const p = lockIsOpen() ? null : popOpenEl(); return p && !p.matches('.onboard') ? p : null; } catch (e) { return null; } }
+function popFocusSync() {
+  _popT = 0;
+  const cur = popHere(), a = document.activeElement, lost = !a || a === document.body;
+  if (cur === _popWas && !(cur && lost)) return;   // the same pop-up, unless it was drawn again under the focus
+  if (cur) {
+    if (!_popWas) { const o = lost ? _popLastF : a; _popFrom = o && o !== document.body && !cur.contains(o) ? o : null; const at = _popFrom && [..._popFrom.attributes].find(x => /^data-/.test(x.name));
+      _popKey = !_popFrom ? '' : _popFrom.id ? '#' + CSS.escape(_popFrom.id) : at ? `${_popFrom.tagName.toLowerCase()}[${at.name}="${CSS.escape(at.value)}"]` : ''; }
+    let box = cur.matches('[role="dialog"], [role="alertdialog"]') ? cur : cur.querySelector('[role="dialog"], [role="alertdialog"]');
+    if (!box) {
+      box = cur.querySelector(':scope > .copy-box, :scope > .ss-inner, :scope > .ms-inner') || cur;
+      box.setAttribute('role', 'dialog');   // no aria-modal here: POP_SEL counts [aria-modal="true"] as open, closed or not
+      const h = box.querySelector('h1, h2, h3, .ss-head > span');
+      if (!box.hasAttribute('aria-label') && !box.hasAttribute('aria-labelledby') && h) box.setAttribute('aria-label', h.textContent.trim().slice(0, 80));
+    }
+    if (!cur.contains(document.activeElement)) { if (!box.hasAttribute('tabindex')) box.setAttribute('tabindex', '-1'); box.classList.add('pop-focus'); try { box.focus({ preventScroll: true }); } catch (e) {} }
+  } else {
+    let f = _popFrom; _popFrom = null;
+    if (f && !f.isConnected && _popKey) f = [...document.querySelectorAll(_popKey)].find(e => e.getClientRects().length);   // the opener was drawn again
+    if (f && f.isConnected && f.getClientRects().length && (lost || !a.getClientRects().length || (_popWas && _popWas.contains(a)))) { try { f.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  _popWas = cur;
+}
+new MutationObserver(() => { if (!_popT) _popT = setTimeout(popFocusSync, 30); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+document.addEventListener('keydown', (ev) => {
+  if (ev.key !== 'Tab' || ev.defaultPrevented) return;
+  const cur = popHere(); if (!cur) return;
+  const l = popTabbables(cur); if (!l.length) return;
+  const a = document.activeElement, i = l.indexOf(a);
+  if (i < 0) { if (!cur.contains(a) || ev.shiftKey) { ev.preventDefault(); l[ev.shiftKey ? l.length - 1 : 0].focus(); } return; }
+  if (ev.shiftKey && a === l[0]) { ev.preventDefault(); l[l.length - 1].focus(); }
+  else if (!ev.shiftKey && a === l[l.length - 1]) { ev.preventDefault(); l[0].focus(); }
+}, true);
   const sec = document.getElementById('s-' + name);
   if (sec) sec.classList.add('on');
   scrSeenMark(name);   // "Have you tried…" never suggests a screen you use

@@ -5898,3 +5898,6 @@ html.apple [data-mic] { display: none !important; }
 .rec-tap { align-items: center; text-align: center; width: min(88vw, 340px); padding: 26px 20px 20px; }
 .rec-tap .rec-tap-go { display: grid; place-content: center; justify-items: center; gap: 8px; width: 168px; height: 168px; border-radius: 50%; font-size: 17px; }
 .rec-tap .btn-ghost { min-height: 44px; }
+
+/* a11y (2026-12-28): an opening pop-up takes the focus on its own box (app.js popFocusSync); no ring there, Tab goes on to its buttons */
+.pop-focus:focus { outline: none; }
