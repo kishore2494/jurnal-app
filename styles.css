@@ -5753,7 +5753,7 @@ button.nv-day:active i { transform: scale(.82); }
 .lens-intro { margin: 2px 4px 10px; }
 .lens-svg { width: 100%; height: auto; display: block; overflow: visible; color: inherit; }
 .lens-svg text { fill: currentColor; font-size: 10.5px; }
-.lens-svg .lens-ax { opacity: .55; font-size: 9.5px; }
+.lens-svg .lens-ax { opacity: .62; font-size: 9.5px; }   /* .55 was 4:1 on white, .62 is 5:1 */
 .lens-svg .lens-lab { font-weight: 600; font-size: 11px; opacity: .85; }
 .lens-svg .lens-v { font-size: 10px; font-variant-numeric: tabular-nums; }
 .lens-track { stroke: currentColor; stroke-opacity: .12; stroke-width: 6; stroke-linecap: round; }
