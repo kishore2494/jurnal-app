@@ -2686,8 +2686,11 @@
     if (typeof captured === 'string') {
       const sent = JSON.parse(captured);
       ok('Health Connect data is NOT in the sync payload', !('health' in sent));
-      ok('and no health reading leaks into it', !/9999|"hr"\s*:\s*61/.test(captured));
-      ok('band data (build 127) stays out of it too', !/83\.5|96\.4|"rhr"|"hrv"|"spo2"|"slDeep"/.test(captured));
+      /* The value 9999, not the digits: a time stamp such as 1798465999912 holds them by chance (failed one CI zone on 28 Dec 2026). */
+      const leakRe = /(?<![\d.])9999(?![\d.])|"hr"\s*:\s*61(?!\d)/, leakAt = captured.search(leakRe);
+      ok('the leak check knows a reading from a time stamp', leakRe.test('{"steps":9999}') && leakRe.test('{"note":"9999 steps"}') && leakRe.test('{"hr": 61}') && !leakRe.test('{"upd":1798465999912}'));
+      ok('and no health reading leaks into it' + (leakAt < 0 ? '' : ': …' + captured.slice(Math.max(0, leakAt - 60), leakAt + 20)), leakAt < 0);
+      ok('band data (build 127) stays out of it too', !/(?<![\d.])(83\.5|96\.4)(?!\d)|"rhr"|"hrv"|"spo2"|"slDeep"/.test(captured));
       ok('the per-device card shape is not synced', !('cardratio' in sent));
       ok('projects are synced', 'projects' in sent);
       ok('project name tombstones are synced', 'projectnames' in sent);
