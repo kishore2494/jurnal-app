@@ -293,7 +293,8 @@ textarea { resize: vertical; min-height: 64px; }
 .card h2.hist-year:first-child { margin-top: 4px; }
 .hist-item:active { background: rgba(255, 255, 255, .03); }
 .hist-date { font-weight: 600; font-size: 14px; }
-.hist-meta { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+.hist-meta { font-size: 12px; color: var(--text-dim); margin-top: 2px; overflow-wrap: anywhere; }
+.hist-item > div:first-child { min-width: 0; }   /* hunt3: a long first line pushed the › out of the card */
 .hist-moods { margin-left: auto; display: flex; gap: 6px; font-size: 12px; color: var(--text-dim); }
 .pill { background: var(--bg-input); border: 1px solid var(--border); padding: 3px 8px; border-radius: 8px; }
 
@@ -338,7 +339,7 @@ textarea { resize: vertical; min-height: 64px; }
 .lrow:last-child { border-bottom: none; }
 .lrow-main { display: flex; align-items: center; gap: 9px; padding: 11px 2px; }
 .lrow.done .txt { text-decoration: line-through; color: var(--text-faint); }
-.lrow .txt { flex: 1; font-size: 14.5px; min-width: 0; }
+.lrow .txt { flex: 1; font-size: 14.5px; min-width: 0; overflow-wrap: anywhere; }   /* hunt3: one long word, a URL or a row of emoji ran over × */
 .lrow .check { width: 22px; height: 22px; border-radius: 7px; border: 2px solid var(--text-faint); flex: 0 0 auto; display: grid; place-items: center; cursor: pointer; color: transparent; transition: all .15s; }
 .lrow.done .check { background: var(--good); border-color: var(--good); color: #06291d; }
 .lrow .del { background: none; border: none; cursor: pointer; flex: 0 0 auto; padding: 2px 3px; color: var(--text-faint); font-size: 18px; }
