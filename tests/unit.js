@@ -5965,6 +5965,13 @@
       e = DB.entries();
       ok('import undo with sync on: the next pull does not bring the note back', e[D1].mood === 7 && !e[D1].journal && !(e[D1].habits && e[D1].habits.workout), e[D1]);
       ok('import undo with sync on: …nor the day it made', !entryHasContent(e[D2]), e[D2]);
+      // the workout count and its list carry other stamps than the rest: the cloud copy must not put them back either
+      load({ 'dp.entries': JSON.stringify({ [D1]: { mood: 7, updatedAt: '2026-01-01T00:00:00.000Z' } }) });
+      { const st = DB.settings(); st.syncUrl = 'https://example.invalid/exec'; DB.saveSettings(st); }
+      { const f = csviApply(entriesFromCSV('date,workoutsDone,workoutDetail\n' + D1 + ',2,Squat; Bench\n' + D2 + ',1,Run\n').days).filled;
+        const cloud = JSON.parse(JSON.stringify(syncState(Date.now() + 5))); const had = DB.entry(D1).workoutsDone;
+        csviUndo(f); applyRemoteState(cloud); e = DB.entries();
+        ok('import undo with sync on: a workout count and its list stay out as well', had === 2 && e[D1].mood === 7 && !e[D1].workoutsDone && !e[D1].workoutDetail && !entryHasContent(e[D2]), [had, e[D1], e[D2]]); }
       run(false, () => { const x = DB.entries(); x[D2].journal = 'typed after the import'; DB.putEntry(D2, x[D2]); });
       e = DB.entries();
       ok('import undo: a note changed in those seconds stays', e[D2] && e[D2].journal === 'typed after the import' && e[D2].mood == null, e[D2]);
@@ -5993,6 +6000,24 @@
       ok('csv round trip: moods out of 10 stay as they were (3 stays 3, not 6)', a.mood === 3 && b.mood === 5 && !p.canSpread, [a.mood, b.mood]);
       ok('csv round trip: every habit tick comes back, a Tamil name and a habit called Sleep too', JSON.stringify(a.habits) === JSON.stringify({ workout: true, h_ta1: true, h_sl: true }) && JSON.stringify(b.habits) === JSON.stringify({ reading: true }), [a.habits, b.habits]);
       ok('csv round trip: text with quotes, commas, line breaks and Tamil, and a daily field', a.journal === 'He said "hi", then\nleft, தமிழ் 😀' && b.wentWell === 'a, b' && a.stress === 6 && a.sleepHours == null, a);
+    } finally {
+      window.saveFile = sf;
+      if (eSnap != null) localStorage.setItem('dp.entries', eSnap); else localStorage.removeItem('dp.entries');
+      if (hSnap != null) localStorage.setItem('dp.habitcfg', hSnap); else localStorage.removeItem('dp.habitcfg');
+    }
+  })();
+
+  // ---- hunt3: a habit named like a daily field keeps out of that field's column in Daylog's own CSV ----
+  (function () {
+    const eSnap = localStorage.getItem('dp.entries'), hSnap = localStorage.getItem('dp.habitcfg'), sf = window.saveFile;
+    const D1 = addDays(todayStr(), -2), D2 = addDays(todayStr(), -3), U = '2026-01-01T00:00:00.000Z';
+    try {
+      localStorage.setItem('dp.habitcfg', JSON.stringify(habitCfg().concat([{ key: 'ch1700000000000', emoji: '💧', label: 'Water' }])));
+      localStorage.setItem('dp.entries', JSON.stringify({ [D1]: { mood: 6, water: 8, habits: { ch1700000000000: true }, updatedAt: U }, [D2]: { mood: 6, water: 1, habits: { workout: true }, updatedAt: U } }));
+      let out = ''; window.saveFile = (n, c) => { out = c; }; exportCSV(); window.saveFile = sf;
+      const d = entriesFromCSV(out).days, a = d[D1] || {}, b = d[D2] || {};
+      ok('own CSV: 8 glasses of water and the habit "Water" both come back', a.water === 8 && objOf(a.habits).ch1700000000000 === true, a);
+      ok('own CSV: …and 1 glass is not a tick of that habit', b.water === 1 && !objOf(b.habits).ch1700000000000 && objOf(b.habits).workout === true, b);
     } finally {
       window.saveFile = sf;
       if (eSnap != null) localStorage.setItem('dp.entries', eSnap); else localStorage.removeItem('dp.entries');
@@ -6030,7 +6055,7 @@
     const eSnap = localStorage.getItem('dp.entries'), qSnap = searchQ;
     const T = todayStr(), D = addDays(T, -5);
     try {
-      localStorage.setItem('dp.entries', JSON.stringify({ [D]: { mood: 6, journal: 'நான் கொஞ்சம் படித்தேன்', gratitude: 'grateful for mangoes', keyInsight: 'मुझे क़लम मिली', intent: 'call grandmother', hnotes: { workout: 'knee felt sore' }, habits: { workout: true }, updatedAt: new Date().toISOString() } }));
+      localStorage.setItem('dp.entries', JSON.stringify({ [D]: { mood: 6, journal: 'நான் கொஞ்சம் படித்தேன்', gratitude: 'grateful for mangoes', keyInsight: 'मुझे \u0958लम मिली', intent: 'call grandmother', hnotes: { workout: 'knee felt sore' }, habits: { workout: true }, updatedAt: new Date().toISOString() } }));
       const found = q => (runSearch(q).match(/data-sr="log"/g) || []).length;
       ok('search: a daily field like "Grateful for" is found', found('mangoes') === 1, found('mangoes'));
       ok('search: …a key insight in Hindi, and a habit note', found('मुझे') === 1 && found('knee sore') === 1, [found('मुझे'), found('knee sore')]);

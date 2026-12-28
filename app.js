@@ -7043,9 +7043,10 @@ function entriesFromCSV(text, opts) {
     const o = csvDateOrder(rows.slice(1).map(r => r[col.date]));
     order = o.order; dateAsk = o.ask;
   }
-  const hx = csviHabitIndex(), habitCols = {};
-  if (!daylio) head.forEach((h, i) => { if (h in hx && !Object.values(col).includes(i)) habitCols[i] = hx[h]; });
-  const fx = csviFieldIndex(), fieldCols = {}, fieldTaken = new Set();
+  const hx = csviHabitIndex(), fx = csviFieldIndex(), habitCols = {}, fieldCols = {}, fieldTaken = new Set();
+  // In Daylog's own file a column named like a daily field is that field (exportCSV names such a habit by its key):
+  // with a habit called "Water", water = 8 was lost and water = 1 became a tick.
+  if (!daylio) head.forEach((h, i) => { if (h in hx && !Object.values(col).includes(i) && !(own && h in fx && csviKey(hx[h]) !== h)) habitCols[i] = hx[h]; });
   if (!daylio) head.forEach((h, i) => { const f = fx[h]; if (f && !fieldTaken.has(f.key) && !Object.values(col).includes(i) && !(i in habitCols)) { fieldCols[i] = f; fieldTaken.add(f.key); } });
   const titleI = head.indexOf('notetitle'), actI = head.indexOf('activities');
   const acc = {}, moodsUnknown = new Set(), matched = {}, unmatched = new Set();
@@ -7138,7 +7139,7 @@ function csviApply(days) {
           if (k in next.habits) return;
           next.habits[k] = n.habits[k]; next.habitsAt = next.habitsAt || {}; next.habitsAt[k] = fd.h[k] = Math.max(t, (+next.habitsAt[k] || 0) + 1); did = true;
         });
-      } else if (next[f] == null || next[f] === '') { next[f] = fd.f[f] = n[f]; did = true; }
+      } else if (next[f] == null || next[f] === '') { next[f] = fd.f[f] = n[f]; csviAutoStamp(next, f, t); did = true; }
     });
     if (!did) return;
     filled[d] = fd;
@@ -7156,6 +7157,8 @@ function csviApply(days) {
    import had already gone to the Sheet or Drive, and the next pull brought every imported day back;
    and an edit made in those seconds was lost. Now what the import filled is taken out as an edit, so
    the removal is stamped and travels; a field changed since, here or on another device, stays. */
+/* The workout count and its list have their own stamps (ENTRY_AUTO): without one, the copy in the cloud put them back after an Undo. */
+function csviAutoStamp(en, k, t) { if (ENTRY_AUTO.includes(k)) en.autoAt = Object.assign({}, objOf(en.autoAt), { [k]: Math.max(t, (+objOf(en.autoAt)[k] || 0) + 1) }); }
 const CSVI_STAMPS = ['updatedAt', 'habitsAt', 'autoAt', 'fieldAt', 'hnotesAt'];
 function csviUndo(filled) {
   try { flushAutosave(); } catch (e) {}
@@ -7165,7 +7168,7 @@ function csviUndo(filled) {
     const cur = ents[d]; if (!cur) return;
     const fd = filled[d], next = JSON.parse(JSON.stringify(cur));
     let did = false;
-    Object.keys(fd.f).forEach(k => { if (canonJSON(next[k]) === canonJSON(fd.f[k])) { delete next[k]; did = true; } });
+    Object.keys(fd.f).forEach(k => { if (canonJSON(next[k]) === canonJSON(fd.f[k])) { delete next[k]; csviAutoStamp(next, k, t); did = true; } });
     Object.keys(fd.h).forEach(k => {
       const at = objOf(next.habitsAt);
       if (!next.habits || !(k in next.habits) || +at[k] !== fd.h[k]) return;   // ticked or unticked since: that stays
