@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v318';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v319';   // shown in More ▸ About so you can confirm the build on each device
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
@@ -2406,8 +2406,10 @@ function renderDeepSections() {
    Testers get silent web updates; this makes improvements visible so they keep
    giving feedback. Bump WHATS_NEW.v to re-show with new items. */
 const WHATS_NEW = {
-  v: 'w61',
+  v: 'w62',
   items: [
+    '💪 <b>Rest days keep your gym streak</b> — one rest day between two workouts no longer sets it back to zero. It now counts your workouts, so training every other day builds a streak too.',
+    '🧠 <b>Brain games keep your score</b> — leave a game in the middle, or close the app, and the score you had stays.',
     '👁️ <b>Easier to read and use</b> — stronger colours on chips and small text, nothing cut off when your phone uses large text, and screen readers and keyboards can now reach the habit ticks, the mood squares and every pop-up.',
     '⚡ <b>Opens faster</b> — with a lot of entries the Log shows sooner, and Stats and History open faster.',
     '☁️ <b>Safer Google Drive</b> — if you sign in again and pick another Google account by mistake, nothing is synced there. And the sample preview in Stats now stays on this device.',
@@ -4163,8 +4165,8 @@ function celebSpend() {
 let _awTimer = null, _awDate = null;
 // Backgrounding or closing the app must not eat a pending scan — Android can kill the
 // WebView at any point after onPause, and a dropped timer would lose the award silently.
-document.addEventListener('visibilitychange', () => { if (document.hidden) { try { flushAutosave(); } catch (e) {} try { awardsFlush(); } catch (e) {} try { flushPush(); } catch (e) {} } });
-window.addEventListener('pagehide', () => { try { flushAutosave(); } catch (e) {} try { flushGymSave(); } catch (e) {} try { awardsFlush(); } catch (e) {} try { flushPush(); } catch (e) {} });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { try { flushAutosave(); } catch (e) {} try { brainKeep(); } catch (e) {} try { awardsFlush(); } catch (e) {} try { flushPush(); } catch (e) {} } });
+window.addEventListener('pagehide', () => { try { flushAutosave(); } catch (e) {} try { flushGymSave(); } catch (e) {} try { brainKeep(); } catch (e) {} try { awardsFlush(); } catch (e) {} try { flushPush(); } catch (e) {} });
 function checkNewAwardsSoon(savedDate) {
   _awDate = savedDate || _awDate;
   if (_awTimer) clearTimeout(_awTimer);
@@ -4895,11 +4897,13 @@ function exName(id) {
   return id;
 }
 
+/* Workouts in a row. One rest day between two workouts is part of training and keeps the streak; two rest
+   days in a row end it. A rest day is not counted, and today is open until it is over. */
 function gymStreak() {
-  const g = DB.gym(); let n = 0; let cur = todayStr();
+  const g = DB.gym(); let n = 0, rest = 0, cur = todayStr();
   const has = d => g[d] && g[d].done && Object.values(g[d].done).some(Boolean);
   if (!has(cur)) cur = addDays(cur, -1);
-  while (has(cur)) { n++; cur = addDays(cur, -1); }
+  while (rest < 2) { if (has(cur)) { n++; rest = 0; } else rest++; cur = addDays(cur, -1); }
   return n;
 }
 function openGym() {
@@ -4998,7 +5002,7 @@ function gyHeroHTML(days, up, picked, day, st, m) {
   const face = f => `<button class="seg-btn${_bmFace === f ? ' on' : ''}" data-bm-view="${f}" aria-pressed="${_bmFace === f}">${f === 'front' ? 'Front' : 'Back'}</button>`;
   const names = st.all.map(k => m.muscles[k].name).join(', ');
   return `<div class="card bm-card gy-hero" id="bm-card">
-    <div class="gy-top"><span class="gy-label">${label}${streak ? ` <span class="gy-streak">· 🔥 ${streak}-day streak</span>` : ''}</span>
+    <div class="gy-top"><span class="gy-label">${label}${streak ? ` <span class="gy-streak">· 🔥 ${streak}-workout streak</span>` : ''}</span>
       <label class="gy-date">${isToday ? 'Today' : escapeHtml(prettyDate(gymDate))} ▾<input type="date" id="gym-date" value="${gymDate}" max="${todayStr()}" aria-label="Workout date"></label></div>
     <div class="gy-title">${dn(day)}</div>
     <div class="gy-sub">+ ${ab.emoji} ${escapeHtml(ab.name)} · 🏃 Cardio · ${plural(ex.length, 'exercise')}</div>
@@ -5084,7 +5088,7 @@ function gymDayHTML() {
       <div class="gy-now-t">
         <div class="big">${done}/${ex.length}</div>
         <div class="gy-now-n">${escapeHtml(day.name)} · ${escapeHtml(main.name)}</div>
-        <div class="hint">🔥 ${gymStreak()} day streak · ${prettyDate(gymDate)}</div>
+        <div class="hint">🔥 ${gymStreak()}-workout streak · ${prettyDate(gymDate)}</div>
         ${chips ? `<div class="gy-chips">${chips}</div>` : ''}
         ${line ? `<div class="gy-now-l${!done && st.rec.length ? ' gy-wait' : ''}">${escapeHtml(line)}</div>` : ''}
       </div>
@@ -17313,9 +17317,9 @@ const BRAIN_COLS = [['Red', '#ef4444'], ['Blue', '#3b82f6'], ['Green', '#22c55e'
 var BRAIN_MATH_S = 60, BRAIN_CLASH_S = 45;
 let _br = null, _brTick = null;
 function brainStore() { const v = safeParse(localStorage.getItem('dp.brain'), {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
-function brainSave(g, score) {
+function brainSave(g, score, again) {   // again: this game was already counted once today, only its score can still rise
   const s = brainStore(), d = todayStr(), day = s[d] = s[d] || {};
-  day[g] = Math.max(+day[g] || 0, score); day.n = (+day.n || 0) + 1;
+  day[g] = Math.max(+day[g] || 0, score); if (!again || !day.n) day.n = (+day.n || 0) + 1;
   const keys = Object.keys(s).sort(); while (keys.length > 800) delete s[keys.shift()];
   safeSet('dp.brain', JSON.stringify(s)); try { pushState(); } catch (e) {}
 }
@@ -17395,7 +17399,11 @@ function brainArm() {
   }, 100);
 }
 function brainStop() { if (_brTick) { clearInterval(_brTick); _brTick = null; } }
-function brainEnd() { brainStop(); if (!_br) return; _br.phase = 'done'; brainSave(_br.g, _br.score); buzz(20); renderBrain(); }
+/* A game left in the middle keeps the score it had: Stop, another screen, or the app closed or put away. It
+   counts as one game, also when you come back and finish it. */
+function brainKeep() { const b = _br; if (b && b.phase === 'play' && b.score > (b.kept || 0)) { brainSave(b.g, b.score, b.kept > 0); b.kept = b.score; } }
+function brainLeave() { brainStop(); brainKeep(); _br = null; }
+function brainEnd() { brainStop(); if (!_br) return; _br.phase = 'done'; brainSave(_br.g, _br.score, _br.kept > 0); buzz(20); renderBrain(); }
 function brainFlash(cls) { _br.msg = cls; const el = document.querySelector('.brain-in'); if (el) { el.classList.remove('good', 'bad'); el.classList.add(cls); } }
 function brainKey(k) {
   const b = _br; if (!b || b.phase !== 'play') return;
@@ -17423,7 +17431,7 @@ document.addEventListener('click', (ev) => {
   const t = ev.target.closest && ev.target.closest('[data-brain-go], [data-brain-back], [data-brain-quit], [data-brk], [data-brain-yn]');
   if (!t || !t.closest('#s-brain')) return;
   if (t.dataset.brainGo) { brainStart(t.dataset.brainGo); return; }
-  if (t.hasAttribute('data-brain-back') || t.hasAttribute('data-brain-quit')) { brainStop(); if (_br && _br.phase === 'play' && _br.score > 0) brainSave(_br.g, _br.score); _br = null; renderBrain(); window.scrollTo(0, 0); return; }
+  if (t.hasAttribute('data-brain-back') || t.hasAttribute('data-brain-quit')) { brainLeave(); renderBrain(); window.scrollTo(0, 0); return; }
   if (t.dataset.brk) { brainKey(t.dataset.brk); return; }
   if (t.dataset.brainYn && _br && _br.g === 'clash' && _br.phase === 'play') {
     const right = (t.dataset.brainYn === '1') === _br.item.match;
@@ -28205,8 +28213,8 @@ function show(name) {
   if (name !== 'today' && name !== 'history') _dayFrom = null;
   if (name !== 'memories') _memFromDay = null;      // "back to the day" only from the memory it opened
   if (name !== 'recordings') _recFor = null;          // "save it on that day" only from the Log that opened Recordings
-  if (name !== 'letters' && (_lt || _ltDelArm)) letterLeave();
-  if (name !== 'brain' && _br) { brainStop(); _br = null; }   // a game in progress ends when you leave   // a draft is saved, an empty one dropped
+  if (name !== 'letters' && (_lt || _ltDelArm)) letterLeave();   // a draft is saved, an empty one dropped
+  if (name !== 'brain' && _br) brainLeave();   // a game in progress ends when you leave, its score stays
   const leaving = (document.querySelector('.screen.on') || {}).id !== 's-' + name;
   if (leaving) { const was = (document.querySelector('.screen.on') || {}).id;
     try { if (was === 's-memories' && curMem) docDiscardIfEmpty(curMem); if (was === 's-write' && curDoc) docDiscardIfEmpty(curDoc); } catch (e) {} }

@@ -711,7 +711,7 @@ Kishore 2026-11-26: "good about the video do it" (idea 3, "Your month as a film"
   get confused"). One vocabulary: *plan day*, *muscles*, *recovery*. No separate map card any more. Gym home,
   top to bottom:
   1. **Top card** (`gyHeroHTML`, id `bm-card`): label *Up next* / *In progress* / *Done* / *Your pick*, a 🔥 gym
-     streak, a date chip (the `gym-date` input itself, opacity 0, `showPicker()` on click), the plan day's name,
+     streak (`gymStreak`: workouts in a row, one rest day between two keeps it, two end it), a date chip (the `gym-date` input itself, opacity 0, `showPicker()` on click), the plan day's name,
      "+ ab group · Cardio · N exercises". Below: the 3D figure (47% wide, Front/Back) and, beside it, **Trains**:
      the day's muscles as tappable rows with a colour dot (`data-bm-muscle`), then one status line: *All ready* /
      "Abs still recovering · about 6 h" / *All worked today* / "Worked today: …" / first-use "Tick exercises as you

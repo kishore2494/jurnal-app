@@ -8989,6 +8989,42 @@
         const T = '2026-06-30', st = { [T]: { n: 1, math: 12 }, [addDays(T, -1)]: { n: 2 }, [addDays(T, -2)]: { n: 1 }, [addDays(T, -4)]: { n: 1, math: 30 } };
         ok('brain: streak counts days in a row with a game, best is the highest ever', brainStreak(st, T) === 3 && brainStreak(st, addDays(T, 1)) === 3 && brainBest(st, 'math') === 30);
       }
+      /* A brain game left in the middle keeps its score, and is one game however it was left. */
+      { const bSnap = localStorage.getItem('dp.brain'), pushSnap = window.pushState; window.pushState = () => {};
+        const day = () => brainStore()[todayStr()] || {}, play = n => { brainStart('clash'); _br.score = n; };
+        try {
+          localStorage.removeItem('dp.brain'); show('brain');
+          play(7); show('today');
+          ok('brain: another screen in the middle of a game keeps the score', day().clash === 7 && day().n === 1 && _br === null, day());
+          show('brain'); play(0); show('today');
+          ok('brain: …a game without a point leaves nothing', day().clash === 7 && day().n === 1, day());
+          show('brain'); play(9); window.dispatchEvent(new Event('pagehide'));
+          ok('brain: closing the app keeps it too, and the game goes on', day().clash === 9 && day().n === 2 && !!_br && _br.phase === 'play', day());
+          window.dispatchEvent(new Event('pagehide')); _br.score = 12; brainEnd();
+          ok('brain: …finished after that, it is still one game, with the last score', day().clash === 12 && day().n === 2 && _br.phase === 'done', day());
+          show('today');
+          ok('brain: a finished game is not saved a second time on leaving', day().clash === 12 && day().n === 2 && _br === null, day());
+          show('brain'); play(3); document.querySelector('#s-brain [data-brain-quit]').click();
+          ok('brain: Stop still keeps the score, and a lower one never replaces the best', day().clash === 12 && day().n === 3 && _br === null, day());
+          brainStart('math'); brainEnd();
+          ok('brain: a finished game counts even with 0 points', day().math === 0 && day().n === 4, day());
+        } finally { brainStop(); _br = null; window.pushState = pushSnap; if (bSnap == null) localStorage.removeItem('dp.brain'); else localStorage.setItem('dp.brain', bSnap); show('today'); }
+      }
+      /* Gym streak: one rest day between workouts keeps it, two end it. */
+      { const gSnap = localStorage.getItem('dp.gym');
+        const at = (...ago) => { const g = {}; ago.forEach(a => { g[addDays(todayStr(), -a)] = { done: { x: true }, log: {} }; }); localStorage.setItem('dp.gym', JSON.stringify(g)); return gymStreak(); };
+        try {
+          ok('gym streak: every day', at(0, 1, 2) === 3, at(0, 1, 2));
+          ok('gym streak: every other day counts the workouts, not the rest days', at(0, 2, 4, 6) === 4, at(0, 2, 4, 6));
+          ok('gym streak: two rest days in a row end it', at(0, 1, 4, 5) === 2, at(0, 1, 4, 5));
+          ok('gym streak: today is open: yesterday trained, or yesterday the one rest day', at(1, 2) === 2 && at(2, 3) === 2, [at(1, 2), at(2, 3)]);
+          ok('gym streak: …two rest days before today and it is over', at(3, 4) === 0, at(3, 4));
+          localStorage.setItem('dp.gym', JSON.stringify({ [todayStr()]: { done: { x: true } }, [addDays(todayStr(), -1)]: { done: { x: false }, log: { x: '3x10' } }, [addDays(todayStr(), -2)]: { done: { x: true } } }));
+          ok('gym streak: a day with nothing ticked is a rest day', gymStreak() === 2, gymStreak());
+          localStorage.setItem('dp.gym', '{}');
+          ok('gym streak: no workouts, no streak', gymStreak() === 0);
+        } finally { if (gSnap == null) localStorage.removeItem('dp.gym'); else localStorage.setItem('dp.gym', gSnap); }
+      }
       /* "Have you tried…" (discPick): never too soon, never a screen you use, never nags. */
       { const T = '2026-06-30', st0 = { last: '', shown: {}, off: false }, all = () => true;
         const used = { today: T, time: T, tasks: T, plans: T };

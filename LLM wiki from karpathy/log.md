@@ -1,3 +1,10 @@
+## 2026-12-28 — v319: gym streak with rest days, brain game scores (NOT deployed)
+
+- Kishore said yes to both open points of bug hunt 2.
+- **Gym streak** (`gymStreak`): one rest day between two workouts keeps it, two rest days in a row end it, and today stays open. The number counts workouts, not calendar days, so the label is now "N-workout streak". Same number in Stats, the PDF and the report.
+- **Brain games:** a game left in the middle keeps its score (`brainKeep`, `brainLeave`), as Stop already did. This holds for another screen and for closing the app or putting it away. It counts as one game, also when you come back and finish it.
+- Tests: `tests/unit.js` (brain: left in the middle; gym streak).
+
 ## 2026-12-28 — v318 grows: bug hunt 2, three fixes (in main, NOT deployed)
 
 v318 now holds the accessibility pass, the speed pass and these, so that Kishore decides once.
