@@ -2665,7 +2665,7 @@ input.intent-note { width: 100%; margin-top: 10px; }
 .hd-li:last-child { border-bottom: 0; }
 .hd-li > svg { flex: none; color: var(--good-ink); position: relative; top: 2px; }
 .hd-li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.hd-li small { color: var(--text-dim); font-size: 12.5px; flex: none; }
+.hd-li small { color: var(--text-dim); font-size: 12.5px; flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .hd-evt { flex: none !important; min-width: 52px; color: var(--warn-ink); font-weight: 600; font-variant-numeric: tabular-nums; font-size: 13.5px; }
 .hd-txi { flex: none !important; width: 22px; text-align: center; }
 .hd-tx b { font-variant-numeric: tabular-nums; }
