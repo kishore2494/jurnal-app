@@ -700,3 +700,18 @@ reminder question and the tour. Keep answers in memory until the finish.
 - Elements in a hidden `.screen` are `content-visibility: hidden` with `overflow: hidden`: axe reports them as "scrollable region without keyboard access".
   Run axe with `exclude: [['.screen:not(.on)']]`.
 - A text-overlap check must measure the words (a Range), not the element: with `white-space: nowrap` and `min-width: 0` the box stays put and the text spills over.
+
+## Speed on a weak phone: traps (speed pass, 2026-12-28)
+
+- **Measure as a phone, not as this PC.** Headless Chrome reports a Windows user agent, and `desk.js` then turns on its whole-page MutationObserver
+  (`reword`). Give Playwright an Android user agent with `isMobile`/`hasTouch`, or the numbers include desktop-only work.
+- **This machine is noisy.** The same build differed by 25% between runs. Compare base and change side by side, run by run (two servers, A then B), median of 5.
+- **One `offsetHeight` can cost a second.** The first read of the top bar's height ran after the Log was built and laid out the whole Log (`lhTopbarH`);
+  read before `navigateTo` the screens are empty. Look for forced layouts with the trace category `disabled-by-default-devtools.timeline.stack`.
+- **`show()` rebuilds Stats and History a frame after switching** to the page the logo screen built. History leaves the same HTML over the same rows alone;
+  Stats skips the rebuild while `dashSig()` (every stored value except `dp.scrSeen`, day, hour, photo count, range, tab, fold) is unchanged. A new input to
+  Stats that lives only in memory must go into `dashSig()`, or Stats can show it stale until the next change.
+- **`DB.entry(date)` copies one day out of `entriesRO()`.** Still a fresh object. Read-only code should use `entriesRO()`; `DB.entries()` is for code that edits.
+- **What is left is layout, not script:** 1,100 History rows and 420 done tasks are laid out and painted in full on first open (several seconds at 6x).
+  Per-row `content-visibility: auto` would fix it but guesses row heights (66, 83, 113 px), so the scroll position back from a day moves: Kishore's call.
+- `tests/speed-flow.mjs` checks counts (parses, nodes, rebuilds), never milliseconds.

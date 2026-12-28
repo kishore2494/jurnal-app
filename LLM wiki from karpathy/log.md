@@ -1,3 +1,10 @@
+## 2026-12-28 — Speed pass on branch extra-speed (NOT merged, NOT deployed)
+
+- Measured at 360x800 with the CPU 6x slower and made-up data (0, 60, 1,100 days), median of 5, then a CPU profile and traces. Report: `REPORT-speed.md` in that clone (not committed).
+- Fixed, each measured side by side: the top bar read before the Log is built (Log drawn about 2 s sooner); History keeps identical rows on its rebuild; Stats skips its rebuild while nothing changed; `DB.entry` stops parsing all days.
+- Test: `tests/speed-flow.mjs` (counts only). Traps: gotchas.md ▸ Speed on a weak phone.
+- For Kishore: per-row content-visibility for History and Tasks; the AudioContext made on the first tap (0.2 s at 6x); a smaller app.js (a first visit on slow 3G about 7 s sooner, no clear gain when opened from the cache).
+
 ## 2026-12-28 — Accessibility pass (in main, NOT deployed)
 
 - axe-core on every main screen, the pop-ups and six pages (390/1366 px, light/dark), plus keyboard and screen-reader checks by script. Report: `REPORT-a11y.md` in that clone (not committed).
