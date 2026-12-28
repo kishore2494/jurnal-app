@@ -2376,8 +2376,8 @@ function txtField(f) {
 }
 function checksField(f) {
   const sel = draft[f.key] || {};
-  const chips = f.options.map(o => `<div class="habit ${sel[o]?'on':''}" data-check="${f.key}" data-opt="${escapeHtml(o)}">
-    <span class="check">✓</span><span>${escapeHtml(o)}</span></div>`).join('');
+  const chips = f.options.map(o => `<div class="habit ${sel[o]?'on':''}" data-check="${f.key}" data-opt="${escapeHtml(o)}" role="checkbox" tabindex="0" aria-checked="${!!sel[o]}">
+    <span class="check" aria-hidden="true">✓</span><span>${escapeHtml(o)}</span></div>`).join('');
   return `<div class="field"><label>${escapeHtml(f.label)}</label><div class="habits">${chips}</div></div>`;
 }
 
@@ -2775,9 +2775,9 @@ function moodMeterHTML() {
   const m = draft.mood, en = draft.energy;
   const cells = MM_ROWS.map(ry => MM_COLS.map(cx => {
     const q = MM_QUAD[mmQuad(cx, ry)];
-    const on = m === cx && en === ry;
-    return `<button type="button" class="mm-cell${on ? ' on' : ''}" data-mm="${cx},${ry}"
-      style="background:${q.c}${on ? '' : '4d'}" aria-label="mood ${cx}, energy ${ry}"></button>`;
+    const on = m === cx && en === ry, tab = on || (!MM_COLS.includes(m) || !MM_ROWS.includes(en)) && cx === 5 && ry === 5;   // one Tab stop; the arrows move inside
+    return `<button type="button" class="mm-cell${on ? ' on' : ''}" data-mm="${cx},${ry}"${tab ? '' : ' tabindex="-1"'}
+      style="background:${q.c}${on ? '' : '4d'}" aria-label="${q.label}: mood ${cx}, energy ${ry}" aria-pressed="${on}"></button>`;
   }).join('')).join('');
   let words = '', head = 'Tap the square that fits how you feel';
   if (m != null && en != null) {
@@ -2788,7 +2788,7 @@ function moodMeterHTML() {
     head = `<b class="mmq-${key}">${q.label}</b> · mood ${m}, energy ${en}`;
     const jl = (draft.journal || '').toLowerCase();
     words = `<div class="mm-words">${q.words.map(w => { const sel = hasTag(jl, '#' + w.toLowerCase());
-      return `<button type="button" class="mm-word ${sel ? 'on' : ''}" data-mmword="${w}"
+      return `<button type="button" class="mm-word ${sel ? 'on' : ''}" data-mmword="${w}" aria-pressed="${sel}"
         style="${sel ? `background:${q.c};border-color:${q.c};color:#fff` : `border-color:${q.c}66`}">${w}</button>`; }).join('')}</div>
       <div class="hint mm-hint">Tap a word to tag today's entry — tap again to remove</div>`;
   } else if (m != null && m !== '') {
@@ -2800,7 +2800,7 @@ function moodMeterHTML() {
       <span class="hint" style="margin-left:auto"><a href="#" id="mm-hide">hide</a></span></h2>
     <div class="mm-wrap">
       <div class="mm-yaxis"><span>high<br>energy</span><span>low<br>energy</span></div>
-      <div class="mm-grid">${cells}</div>
+      <div class="mm-grid" role="group" aria-label="Mood and energy">${cells}</div>
     </div>
     <div class="mm-xaxis"><span>unpleasant</span><span>pleasant</span></div>
     <div class="mm-head">${head}</div>
@@ -2819,9 +2819,10 @@ document.addEventListener('click', (ev) => {
     // keep the 1-10 rows in sync without a full re-render losing scroll position
     document.querySelectorAll('[data-scale="mood"]').forEach(b => b.classList.toggle('on', +b.dataset.val === mv));
     document.querySelectorAll('[data-scale="energy"]').forEach(b => b.classList.toggle('on', +b.dataset.val === evv));
-    const card = cell.closest('.mm-card');
+    const card = cell.closest('.mm-card'), had = document.activeElement === cell;
     if (card) { const tmp = document.createElement('div'); tmp.innerHTML = moodMeterHTML();
       if (tmp.firstElementChild) card.replaceWith(tmp.firstElementChild); }
+    if (had) { const n = document.querySelector(`.mm-card [data-mm="${mv},${evv}"]`); if (n) n.focus({ preventScroll: true }); }   // a keyboard stays on its square
     return;
   }
   const wd = ev.target.closest && ev.target.closest('[data-mmword]');
@@ -2846,9 +2847,18 @@ document.addEventListener('click', (ev) => {
     if (card) { const tmp = document.createElement('div'); tmp.innerHTML = moodMeterHTML();
       const nc = tmp.firstElementChild;
       if (nc) { nc.classList.add('mm-still'); card.replaceWith(nc);    // only the tapped word animates
-        const w = nc.querySelector(`[data-mmword="${wd.dataset.mmword}"]`); if (w) w.classList.add('pop'); } }
+        const w = nc.querySelector(`[data-mmword="${wd.dataset.mmword}"]`); if (w) { w.classList.add('pop'); if (document.activeElement === document.body) w.focus({ preventScroll: true }); } } }
     return;
   }
+});
+
+/* The mood grid with the keyboard: one Tab stop, the arrows move between the 25 squares, Enter or Space picks one. */
+document.addEventListener('keydown', (ev) => {
+  const c = ev.target && ev.target.closest && ev.target.closest('.mm-grid [data-mm]'); if (!c) return;
+  const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -5, ArrowDown: 5 }[ev.key]; if (!d) return;
+  const l = [...c.parentElement.querySelectorAll('[data-mm]')], i = l.indexOf(c), j = i + d;
+  if (j < 0 || j >= l.length || (Math.abs(d) === 1 && Math.floor(j / 5) !== Math.floor(i / 5))) return;
+  ev.preventDefault(); c.setAttribute('tabindex', '-1'); l[j].removeAttribute('tabindex'); l[j].focus();
 });
 
 /* ---------- Log screen sections: order + visibility ----------
@@ -3445,9 +3455,9 @@ function habitChipHTML(h) {
   if (sc && sc.rest) badge = '<span class="hrest">rest</span>';
   const tip = sk ? 'Skipped — your streak is safe. Tap to clear' : sc && sc.rest ? 'Rest day for this habit. Tap to tick it anyway'
     : sc && sc.week ? `${sc.n} of ${sc.week} this week. Tap to tick` : 'Tap to tick, tap again to untick';
-  return `<div class="habit ${on?'on':''}${sk?' skip':''}${sc && sc.rest ? ' rest' : ''}${hnoteGet(draft, h.key) ? ' has-note' : ''}" data-habit="${h.key}" style="${style}" title="${tip} · hold for a note">
-    <span class="check">${sk?'⤳':'✓'}</span><span class="emoji">${hi ? icon(hi, 17) : escapeHtml(h.emoji)}</span>
-    ${chipTextHTML(h)}${badge}</div>`;
+  return `<div class="habit ${on?'on':''}${sk?' skip':''}${sc && sc.rest ? ' rest' : ''}${hnoteGet(draft, h.key) ? ' has-note' : ''}" data-habit="${h.key}" style="${style}" title="${tip} · hold for a note" role="checkbox" tabindex="0" aria-checked="${on}">
+    <span class="check" aria-hidden="true">${sk?'⤳':'✓'}</span><span class="emoji" aria-hidden="true">${hi ? icon(hi, 17) : escapeHtml(h.emoji)}</span>
+    ${chipTextHTML(h)}${sk ? '<span class="sr-only">, skipped</span>' : ''}${badge}</div>`;
 }
 /* What a scheduled habit's chip shows for the Log's day: "rest" on a day off, or this week's
    count for an N-a-week habit (the unsaved draft stands in for the Log's own day). */
@@ -3855,7 +3865,7 @@ document.addEventListener('click', (ev) => {
     autosaveDraft(); return; }
   const ck = ev.target.closest('[data-check]');
   if (ck) { const k = ck.dataset.check, o = ck.dataset.opt; draft[k] = draft[k] || {}; draft[k][o] = !draft[k][o];
-    ck.classList.toggle('on', !!draft[k][o]); autosaveDraft(); return; }
+    ck.classList.toggle('on', !!draft[k][o]); ck.setAttribute('aria-checked', !!draft[k][o]); autosaveDraft(); return; }
   const hdec = ev.target.closest('[data-habit-dec]');
   if (hdec && document.getElementById('s-today').classList.contains('on')) {
     const k = hdec.dataset.habitDec, g = goalFor(k);
@@ -3894,7 +3904,7 @@ document.addEventListener('click', (ev) => {
     else { draft.habits[k] = true; buzz(18); }
     habitTouch(k);
     const now = hVal(draft, k), on = now === H_DONE, sk = now === H_SKIP;
-    hb.classList.toggle('on', on); hb.classList.toggle('skip', sk); hb.classList.toggle('tick', on);
+    hb.classList.toggle('on', on); hb.classList.toggle('skip', sk); hb.classList.toggle('tick', on); hb.setAttribute('aria-checked', on);
     const ckEl = hb.querySelector('.check'); if (ckEl) ckEl.textContent = sk ? '⤳' : '✓';
     const h = HABITS.find(x => x.key === k);
     if (h && h.color) hb.setAttribute('style', `box-shadow: inset 4px 0 0 ${h.color}${on ? `; background:${h.color}1f; border-color:${h.color}` : ''}`);
@@ -4478,12 +4488,20 @@ document.addEventListener('keydown', (ev) => {
     ev.preventDefault(); ev.target.click(); }
 });
 const EDIT_ATTRS = 'role="button" tabindex="0" title="Tap to edit"';
+/* Ticks drawn as a <div role="checkbox">: Space and Enter tick them, and the focus stays on the same tick after the row is drawn again. */
+document.addEventListener('keydown', (ev) => {
+  if ((ev.key !== 'Enter' && ev.key !== ' ') || ev.repeat || ev.isComposing || !ev.target.matches || !ev.target.matches('div[role="checkbox"][tabindex]')) return;
+  ev.preventDefault();
+  const t = ev.target, a = ['data-habit', 'data-check', 'data-toggle'].find(x => t.hasAttribute(x)), v = a && t.getAttribute(a), o = t.getAttribute('data-opt');
+  t.click();
+  if (!t.isConnected && a) { const n = [...document.querySelectorAll(`[${a}]`)].find(e => e.getAttribute(a) === v && e.getAttribute('data-opt') === o && e.getClientRects().length); if (n) n.focus({ preventScroll: true }); }
+});
 
 function taskRow(t, drag) {
   return `<div class="lrow ${t.done?'done':''}" data-id="${t.id}" style="${t.color?`border-left:3px solid ${colorHex(t.color)}`:''}">
     <div class="lrow-main">
       ${drag ? '<span class="drag-handle" data-drag>⠿</span>' : '<span class="drag-handle ghost"></span>'}
-      <div class="check" data-toggle="${t.id}">✓</div>
+      <div class="check" data-toggle="${t.id}" role="checkbox" tabindex="0" aria-checked="${!!t.done}" aria-label="Done: ${escapeHtml(t.text)}">✓</div>
       <div class="txt" data-task-edit="${t.id}" ${EDIT_ATTRS}><span class="ie-t">${escapeHtml(t.text)}</span> ${(!t.done && t.created && t.created!==todayStr())?'<span class="carry">carried</span>':''}</div>
       <button class="pal" data-palette="${t.id}" title="highlight color"${t.color?` style="background:${colorHex(t.color)};border-color:${colorHex(t.color)}"`:''}></button>
       <button class="del" data-del="${t.id}">×</button>
@@ -28105,24 +28123,6 @@ document.addEventListener('click', (ev) => {   // real taps only: the app's own 
   if (!ev.isTrusted || !popBlocks(ev.target)) return;
   ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
 }, true);
-function show(name) {
-  // Leaving Settings abandons a half-finished delete. An in-progress irreversible action
-  // must never survive navigating away and come back still armed.
-  if (name !== 'settings') { try { wipeReset(); } catch (e) {} settingsPage = null; }
-  if (name !== 'today') _editFromHist = null;          // "back to the day" only from the Log it opened
-  if (name !== 'custom') _customFrom = null;          // "back to Habits" only from the Customize page Habits opened
-  if (name !== 'today' && name !== 'history') _dayFrom = null;
-  if (name !== 'memories') _memFromDay = null;      // "back to the day" only from the memory it opened
-  if (name !== 'recordings') _recFor = null;          // "save it on that day" only from the Log that opened Recordings
-  if (name !== 'letters' && (_lt || _ltDelArm)) letterLeave();
-  if (name !== 'brain' && _br) { brainStop(); _br = null; }   // a game in progress ends when you leave   // a draft is saved, an empty one dropped
-  const leaving = (document.querySelector('.screen.on') || {}).id !== 's-' + name;
-  if (leaving) { const was = (document.querySelector('.screen.on') || {}).id;
-    try { if (was === 's-memories' && curMem) docDiscardIfEmpty(curMem); if (was === 's-write' && curDoc) docDiscardIfEmpty(curDoc); } catch (e) {} }
-  if (leaving) { voiceSaveIfRecording(); voiceHalt(); recPlayHalt(); }   // a long recording itself keeps going
-  if (name !== 'focus') try { fsClose(); } catch (e) {}   // the Focus space is the Focus tab's page: away go its canvas, sounds and wake lock
-  mediaViewClose();
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
 /* Keyboard and screen readers (2026-12-28): a pop-up that opens is a dialog, takes the focus, keeps Tab inside it, and gives the
    focus back where it was when it closes. One watcher for every pop-up popOpenEl() knows. The focus goes to the dialog box itself
    (no ring drawn), so nothing changes on screen for a finger; Tab then reaches its first button. The welcome and the lock keep their own. */
@@ -28163,6 +28163,24 @@ document.addEventListener('keydown', (ev) => {
   if (ev.shiftKey && a === l[0]) { ev.preventDefault(); l[l.length - 1].focus(); }
   else if (!ev.shiftKey && a === l[l.length - 1]) { ev.preventDefault(); l[0].focus(); }
 }, true);
+function show(name) {
+  // Leaving Settings abandons a half-finished delete. An in-progress irreversible action
+  // must never survive navigating away and come back still armed.
+  if (name !== 'settings') { try { wipeReset(); } catch (e) {} settingsPage = null; }
+  if (name !== 'today') _editFromHist = null;          // "back to the day" only from the Log it opened
+  if (name !== 'custom') _customFrom = null;          // "back to Habits" only from the Customize page Habits opened
+  if (name !== 'today' && name !== 'history') _dayFrom = null;
+  if (name !== 'memories') _memFromDay = null;      // "back to the day" only from the memory it opened
+  if (name !== 'recordings') _recFor = null;          // "save it on that day" only from the Log that opened Recordings
+  if (name !== 'letters' && (_lt || _ltDelArm)) letterLeave();
+  if (name !== 'brain' && _br) { brainStop(); _br = null; }   // a game in progress ends when you leave   // a draft is saved, an empty one dropped
+  const leaving = (document.querySelector('.screen.on') || {}).id !== 's-' + name;
+  if (leaving) { const was = (document.querySelector('.screen.on') || {}).id;
+    try { if (was === 's-memories' && curMem) docDiscardIfEmpty(curMem); if (was === 's-write' && curDoc) docDiscardIfEmpty(curDoc); } catch (e) {} }
+  if (leaving) { voiceSaveIfRecording(); voiceHalt(); recPlayHalt(); }   // a long recording itself keeps going
+  if (name !== 'focus') try { fsClose(); } catch (e) {}   // the Focus space is the Focus tab's page: away go its canvas, sounds and wake lock
+  mediaViewClose();
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
   const sec = document.getElementById('s-' + name);
   if (sec) sec.classList.add('on');
   scrSeenMark(name);   // "Have you tried…" never suggests a screen you use
