@@ -42,12 +42,12 @@ const SEED = () => {
       wentWell: tx(k, 'A walk in the park'), improve: tx(k, 'Sleep earlier'), journal: tx(k, 'Made-up day ' + i + ' #work with a friend'), focus: 1 + i % 10, stress: 1 + (i * 7) % 10, happiness: 1 + (i * 5) % 10, sleepQuality: 6,
       meditationMin: 10, water: 6, caffeine: 2, weight: 70 + (i % 3) * 0.4, gratitude: tx(k, 'Family'), keyInsight: tx(k, 'Small steps'), topics: { 'AI/ML': true, Math: i % 2 === 0 }, hairRoutine: { 'Morning tablet': true },
       habits: { workout: i % 2 === 0, reading: i % 3 ? true : 0, ch1: i % 9, ch2: i % 3, ch6: true }, habitsAt: { workout: ms(i) }, hnotes: { workout: tx(k, 'legs, 45 min') }, hnotesAt: { workout: ms(i) },
-      tasks: 'Buy milk, Call a friend ✓done', workoutsDone: 2, workoutDetail: 'Push-ups (3 × 15); Squats', timeSummary: '💼 Work 3h 10m', autoAt: { workoutsDone: ms(i), workoutDetail: ms(i), timeSummary: ms(i) },
+      tasks: 'Get milk, Call a friend ✓done', workoutsDone: 2, workoutDetail: 'Push-ups (3 × 15); Squats', timeSummary: '💼 Work 3h 10m', autoAt: { workoutsDone: ms(i), workoutDetail: ms(i), timeSummary: ms(i) },
       intent: tx(k, 'Finish the draft'), intentDone: ['yes', 'partly', 'no'][i % 3], intentNote: tx(k, 'half done').slice(0, 140), lift: i === 1 ? { did: ['walk'] } : undefined,
       updatedAt: iso(i), fieldAt: { mood: ms(i) } };
   }
   DB.saveEntries(e);
-  J('tasks', K.map(k => k === 6 ? { id: 't6', text: 'Old task' } : { id: 't' + k, text: tx(k, 'Buy milk ' + k), done: k === 1, created: D(-k), color: ['', 'red', 'green', 'blue', 'purple', 'yellow'][k], doneDate: k === 1 ? D(0) : null }));
+  J('tasks', K.map(k => k === 6 ? { id: 't6', text: 'Old task' } : { id: 't' + k, text: tx(k, 'Get milk ' + k), done: k === 1, created: D(-k), color: ['', 'red', 'green', 'blue', 'purple', 'yellow'][k], doneDate: k === 1 ? D(0) : null }));
   J('notes', K.map(k => k === 6 ? { id: 'n6', text: 'Old note' } : { id: 'n' + k, text: tx(k, 'A note about ' + k), color: k === 2 ? 'blue' : '', created: D(-k) }));
   J('plans', K.map(k => k === 6 ? { id: 'pl6', name: 'Old plan' } : { id: 'pl' + k, name: tx(k, 'Plan ' + k, 300), color: '', created: D(-k), items: k === 3 ? [] : [0, 1, 2].map(j => ({ id: 'pi' + k + j, text: tx(k, 'Step ' + j), done: j === 0, color: '', created: D(-k) })) }));
   J('projects', K.map(k => k === 6 ? { id: 'pj6', name: 'Old project', prio: '3' } : { id: 'pj' + k, name: tx(k, 'Project ' + k, 80), outcome: tx(k, 'Ship it'), status: ['planning', 'active', 'paused', 'done', 'active', 'active'][k], prio: 1 + k % 3, color: '#5570dd', created: D(-30), due: k === 4 ? '' : D(20 + k), act: '',
@@ -137,6 +137,11 @@ const WALK = () => {
   window.smokeCheck = check;
   window.smokeLook = ({ st, mode }) => { const s = DB.settings(); s.style = st; s.mode = mode; DB.saveSettings(s); applyTheme(); return { steps: 0, probs: check('look ' + st + ' ' + mode, { wide: false }) }; };
   window.smokeScreens = () => Object.keys(RENDER).filter(s => !window.__only || window.__only.includes(s)).filter(s => s !== 'day' || (innerWidth >= 1180 && window.DeskDay));
+  const CUST = () => (typeof CUSTOM_PAGES !== 'undefined' ? CUSTOM_PAGES : []).map(p => p.id);
+  /* a place: a screen, or a Settings or Customize page ('settings:lock', 'custom:habits') */
+  const openPlace = s => { const [base, pg] = s.split(':'); navigateTo(base); if (base === 'settings' && pg) { settingsPage = pg; renderSettings(); } if (base === 'custom' && pg) { customPage = pg; renderCustom(); } };
+  const atPlace = s => { const [base, pg] = s.split(':'); return cur() === 's-' + base && (!pg || (base === 'settings' ? settingsPage : customPage) === pg); };
+  window.smokePlaces = () => [...smokeScreens(), ...SET_PAGES.map(p => 'settings:' + p), ...CUST().map(p => 'custom:' + p)];
   const SET_PAGES = ['widgets', 'reminders', 'tracking', 'data', 'drive', 'storage', 'lock', 'wipe', 'feedback'];
   /* tabs, segments and folds: things that only change the view */
   const TABISH = '[role=tab],[aria-selected],summary,.seg button,.seg-row button,.tabs button,[data-tab],[data-seg],[data-range],[data-view],[data-period],[data-dtab],[data-htab],[data-mtab],[data-sub]';
@@ -179,11 +184,11 @@ const WALK = () => {
       if (cur() !== s0) return;
     }
   };
-  window.smokePass = async all => {   // all: every item; otherwise the first of each kind
+  window.smokePass = async ({ tabs, every }) => {   // tabs: every tab and fold too; every: every item, otherwise the first of each kind
     P.length = 0; let n = 0;
-    for (const s of smokeScreens()) { await step(s, () => navigateTo(s)); n++; if (all) await tabsIn(s); }
-    for (const pg of SET_PAGES) { await step('settings ▸ ' + pg, () => { navigateTo('settings'); settingsPage = pg; renderSettings(); }); n++; }
-    const kinds = new Set(); for (const [name, open] of items()) { const kd = name.split(' ')[0]; if (!all && kinds.has(kd)) continue; kinds.add(kd); await step(name, open); n++; }
+    for (const s of smokeScreens()) { await step(s, () => navigateTo(s)); n++; if (tabs) await tabsIn(s); }
+    for (const pl of smokePlaces().filter(p => p.includes(':'))) { await step(pl, () => openPlace(pl)); n++; }
+    const kinds = new Set(); for (const [name, open] of items()) { const kd = name.split(' ')[0]; if (!every && kinds.has(kd)) continue; kinds.add(kd); await step(name, open); n++; }
     navigateTo('today'); await tick();
     return { steps: n, probs: P.splice(0) };
   };
@@ -195,11 +200,12 @@ const WALK = () => {
   /* every safe button on a screen, in its pop-ups and in what they open */
   window.smokeTapAll = async s => {
     P.length = 0; const done = new Set(); let n = 0; const t0 = Date.now();
-    await step(s, () => navigateTo(s));
-    while (n < 80 && Date.now() - t0 < 3000) {
-      if (cur() !== 's-' + s) await step(s + ' (back)', () => navigateTo(s), { wide: false });
+    await step(s, () => openPlace(s));
+    while (n < 80 && Date.now() - t0 < 2200) {
+      if (!atPlace(s)) await step(s + ' (back)', () => openPlace(s), { wide: false });
       const p = pop(), root = p || document.querySelector('.fspace.on') || document.querySelector('.screen.on');
-      const el = [...root.querySelectorAll('button,[role=button],summary,.chip,[tabindex="0"]')].find(e => !done.has(sig(e)) && safe(e));
+      const el = [...root.querySelectorAll('button,[role=button],summary,.chip,[tabindex="0"]')].find(e => !done.has(sig(e)) && safe(e))
+        || [...root.querySelectorAll('*')].find(e => e.attributes.length && Object.keys(e.dataset).length && !e.matches('input,textarea,select,section') && !done.has(sig(e)) && getComputedStyle(e).cursor === 'pointer' && safe(e));   // rows that open something
       if (!el) { if (p) { await closePop(p); continue; } break; }
       done.add(sig(el)); n++;
       await step(s + ' ▸ ' + label(el), () => { if (el.tagName === 'SUMMARY') el.parentElement.open = !el.parentElement.open; else el.click(); }, { wide: n % 4 === 0 });
@@ -251,13 +257,13 @@ async function width([w, h], walkLook) {
   if (w === 360) console.log(`seeded ${await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('dp.')).length)} stores`);
   for (const [st, mode] of LOOKS) {   // every look: every screen, Settings page and kind of item; Midnight also every tab and fold, and every item
     const cfg = `${w}px ${st} ${mode}`; if (ONLY && !cfg.includes(ONLY)) continue; if (process.env.DEBUG) console.log(cfg, Math.round((Date.now() - T0) / 1000) + ' s');
-    if (dead) break; await rearm(); report(cfg, await run(a => smokeLook(a), { st, mode })); report(cfg, await run(a => smokePass(a), st === 'midnight'));
+    if (dead) break; await rearm(); report(cfg, await run(a => smokeLook(a), { st, mode })); report(cfg, await run(a => smokePass(a), { tabs: st === 'midnight', every: st === 'midnight' && mode === 'light' }));
   }
   const cfg = `${w}px midnight ${walkLook} walk`;   // the button walk: narrow in light, wide in dark
   if (!dead && process.env.DEEP !== '0' && (!ONLY || cfg.includes(ONLY))) {
     await boot(); report(cfg, await run(a => smokeLook(a), { st: 'midnight', mode: walkLook }));
-    const screens = await run(() => smokeScreens());
-    for (const s of Array.isArray(screens) ? screens : []) { if (dead) break; await rearm(); report(cfg, await run(s => smokeTapAll(s), s)); }
+    const screens = await run(() => smokePlaces());
+    for (const s of Array.isArray(screens) ? screens : []) { if (dead) break; await rearm(); const t1 = Date.now(), res = await run(s => smokeTapAll(s), s); report(cfg, res); if (process.env.DEBUG) console.log('walk', w, s, res && res.steps, Date.now() - t1 + ' ms'); }
   }
   await c.close();
 }
