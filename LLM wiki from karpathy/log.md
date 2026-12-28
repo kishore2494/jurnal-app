@@ -5,7 +5,14 @@
 - **Brain games:** a game left in the middle keeps its score (`brainKeep`, `brainLeave`), as Stop already did. This holds for another screen and for closing the app or putting it away. It counts as one game, also when you come back and finish it.
 - Tests: `tests/unit.js` (brain: left in the middle; gym streak).
 
-## 2026-12-28 — v318 grows: bug hunt 2, three fixes (in main, NOT deployed)
+## 2026-12-28 — v318 LIVE
+
+- Kishore: "deploy v318 once all the checks are green". Commit `d86d558`, tag `web-v318`. All checks passed on inbook and in CI, nine live files equal the commit, and the live site was looked at in 360 px (light, dark) and 1366 px without an error.
+- It holds the accessibility pass, the speed pass and bug hunt 2 (the three entries below).
+- A deploy can now wait for the checks by itself: one background command waits for "all checks passed for <commit>" and "CHECKS-EXIT 0", then runs `tools/deploy.sh --tag` in a worktree of exactly that commit. Push nothing to `origin/main` until it has finished, or its push is refused.
+- Two of a kind cannot happen again: `check-release.mjs` refuses two functions with one name in one file.
+
+## 2026-12-28 — v318 grows: bug hunt 2, three fixes (live with v318)
 
 v318 now holds the accessibility pass, the speed pass and these, so that Kishore decides once.
 
@@ -16,7 +23,7 @@ v318 now holds the accessibility pass, the speed pass and these, so that Kishore
 - **Open for Kishore:** a device whose clock is hours fast wins over later edits elsewhere (by design); leaving a brain game in the middle drops the score, while Stop keeps it.
 - Not reproduced: on the two clock-change days My day's hour labels may be one hour off.
 
-## 2026-12-28 — Speed pass (NOT deployed)
+## 2026-12-28 — Speed pass (live with v318)
 
 - Measured at 360x800 with the CPU 6x slower and made-up data (0, 60, 1,100 days), median of 5, then a CPU profile and traces. Report: `REPORT-speed.md` in that clone (not committed).
 - Fixed, each measured side by side: the top bar read before the Log is built (Log drawn about 2 s sooner on the inbook laptop, 0.35 s on the Mac); History keeps identical rows on its rebuild; Stats skips its rebuild when opened within a minute of the last build, Overview only; `DB.entry` stops parsing all days.
@@ -25,7 +32,7 @@ v318 now holds the accessibility pass, the speed pass and these, so that Kishore
 - Changed in review: the skip first held for every tab and as long as storage was the same. With a timer running the Time tab then showed 97h instead of 98h after 45 minutes. Now Overview only, one minute, and the stored copy is dropped after it.
 - Measured again on the Mac (6x slower, three years, fresh starts, median of 4): Log usable 2.55 s → 2.2 s, opening Stats 0.52 s → 0.26 s, opening History 1.1 s → 0.7 s. A reload in the same tab skips the logo screen, so it is not a start: use a new page each time.
 
-## 2026-12-28 — v318: accessibility pass (in main, NOT deployed)
+## 2026-12-28 — v318: accessibility pass (live with v318)
 
 - axe-core on every main screen, the pop-ups and six pages (390/1366 px, light/dark), plus keyboard and screen-reader checks by script. Report: `REPORT-a11y.md` in that clone (not committed).
 - Fixed: pop-ups are named dialogs that take the focus, keep Tab inside and give it back (`popFocusSync`, next to `POP_SEL`); the toast is a polite live region; Log habit chips, choice chips and task ticks are `role=checkbox` with Space/Enter; the mood grid is one Tab stop with arrows and words in its names; Customize/Time fields named; contrast (dark `--accent-ink` #7391ff, Lens inks, picked chips, missed habits, idle Time card); text at 200% in Stats/Log tiles; `.app` is `role=main`.
@@ -39,7 +46,7 @@ v318 now holds the accessibility pass, the speed pass and these, so that Kishore
 - **Play listing:** title "Daylog: Mood & Year in Pixels", new short and long text (`store/listing-proposal-2026-12-28.json`), eight new phone pictures and a banner (`store/proposal-2026-12-28/`). Read back from Play after sending; Google reviews it before people see it. Tablet pictures and icon unchanged. The way back is a copy outside the repo: `daylog/docs/distribution/listing-live-2026-12-28/`.
 - This ends the store text test that ran since 26 December. Judge the new page 28 days after it shows, against 32% of visitors installing.
 - The unit suite no longer runs on the Mac (2.3 GB of memory): only on inbook with one worker, or in CI.
-- Still open: the gym streak and rest days (Kishore has not answered).
+- The gym streak and rest days: built in v319.
 
 ## 2026-12-28 — Year in pixels moves to the top of Stats (v317)
 
