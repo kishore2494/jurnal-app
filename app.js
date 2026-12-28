@@ -8119,7 +8119,7 @@ function historyDayHTML(d) {
   const hl = healthFor(d) || {};
   if (+hl.steps > 0) tile('trending', Math.round(hl.steps).toLocaleString(), 'steps', +hl.distanceKm > 0 ? (+hl.distanceKm).toFixed(1) + ' km' : '');
   if (+hl.screenMin > 0) { tile('phone', fmtHours(hl.screenMin / 60), 'screen time', 'by app ›');   // opens Screen time on this day
-    tiles[tiles.length - 1] = tiles[tiles.length - 1].replace('<div class="hd-tile">', `<button type="button" class="hd-tile st-tile" data-st-open data-st-date="${d}" aria-label="Screen time by app on this day">`).replace(/<\/div>$/, '</button>'); }
+    tiles[tiles.length - 1] = tiles[tiles.length - 1].replace('<div class="hd-tile">', `<button type="button" class="hd-tile st-tile" data-st-open data-st-date="${d}">`).replace(/<\/div>$/, '<span class="sr-only">, by app</span></button>'); }   // its name is what it shows, then where it goes
   const gd = DB.gym()[d];
   const exDone = gd && gd.done ? Object.keys(gd.done).filter(k => gd.done[k]) : [];
   if (exDone.length) tile('dumbbell', exDone.length, exDone.length === 1 ? 'exercise' : 'exercises');
@@ -16811,7 +16811,7 @@ function healthCardHTML() {
     at.calories ? cell(h.calories, 'kcal', 'calories') : '',
     at.sleep ? cell(fmtMin(h.sleepMin), '', h.sleepEst ? 'sleep · phone idle' : 'sleep') : '',
     at.workouts ? cell(fmtMin(h.exerciseMin), '', 'active') : '',
-    at.screentime ? cell(fmtMin(h.screenMin), '', 'screen time').replace('<div class="ts-cell">', '<button type="button" class="ts-cell st-cell" data-st-open aria-label="Screen time by app">').replace(/<\/div>$/, '</button>') : '',
+    at.screentime ? cell(fmtMin(h.screenMin), '', 'screen time').replace('<div class="ts-cell">', '<button type="button" class="ts-cell st-cell" data-st-open>').replace(/<\/div>$/, '<span class="sr-only">, by app</span></button>') : '',
   ].join('') : '';
   const grid = h ? `<div class="health-grid">${cells}</div>${at.band ? bandReadyLineHTML(todayStr()) : ''}`   // build 127: one recovery line, resting HR + HRV
     : `<div class="hint" style="padding:4px 0 8px">${hasPlugin ? 'Not synced yet today — tap Sync.' : 'A browser cannot read these. <b>Daylog from Google Play</b> fills in sleep, steps, calories and screen time from your Android phone by itself.'}</div>`;
