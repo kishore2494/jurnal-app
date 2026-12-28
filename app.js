@@ -25654,9 +25654,15 @@ function mnImportHTML() {
 }
 
 /* ---- CSV: a real parser, because bank statements contain commas inside quotes ---- */
+/* Which sign stands between the columns. Spreadsheets in countries that write 7,5 save with ";", some programs with a tab.
+   Only when the first two lines both have it and the first has no comma outside quotes; else it is a comma, as before. */
+function csvSep(s) {
+  const L = s.split('\n').filter(x => x.trim()).slice(0, 2).map(x => x.replace(/"(?:[^"]|"")*"/g, ''));
+  return L.length < 2 || L[0].includes(',') ? ',' : [';', '\t'].find(c => L.every(x => x.includes(c))) || ',';
+}
 function csvParse(text) {
   const rows = []; let row = [], cell = '', q = false, fresh = true;
-  const s = String(text).replace(/\r\n?/g, '\n');
+  const s = String(text).replace(/\r\n?/g, '\n'), sep = csvSep(s);
   for (let i = 0; i < s.length; i++) {
     const c = s[i];
     if (q) {
@@ -25664,7 +25670,7 @@ function csvParse(text) {
       else cell += c;
     } else if (c === '"' && fresh) { q = true; fresh = false; }   // only a cell's FIRST character opens quotes (audit 4):
     // a lone " mid-cell (`my 5" screen`) used to open a quoted cell that swallowed the rest of the file
-    else if (c === ',') { row.push(cell); cell = ''; fresh = true; }
+    else if (c === sep) { row.push(cell); cell = ''; fresh = true; }
     else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; fresh = true; }
     else { cell += c; fresh = false; }
   }

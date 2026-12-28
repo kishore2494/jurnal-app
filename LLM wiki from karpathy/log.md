@@ -6,8 +6,9 @@
 - **First minute:** a mood tapped before midnight stays on that day (`obDay`).
 - **screen-time-and-mood.html:** two open tabs no longer overwrite each other.
 - **Daylio import:** a file a US spreadsheet saved again (month/day) keeps its days, with the same switch as other sheets; an entry with a title and no note keeps the title.
+- **CSV imports (days and money):** files with `;` or tabs between the columns are read (`csvSep`: only when the first two lines have it and the first has no comma).
 - **Understand meaning, off:** with Daylog open in a second tab the kept numbers were not deleted until that tab closed. The other tab now lets go at once (`onversionchange` in `mind.js`). Test in `tests/mind-flow.mjs`.
-- **Open, needs Kishore:** the gym streak ends on a rest day (the app does not know planned rest days; suggestion: one free day between sessions never breaks it). CSV downloads of the Daylio viewer write notes as they are, so a note starting with `=` or `+` is read as a formula by a spreadsheet. A Daylio file saved with `;` or in the old "Year" layout is read by the viewer page, not by the app's import.
+- **Open, needs Kishore:** the gym streak ends on a rest day (the app does not know planned rest days; suggestion: one free day between sessions never breaks it). CSV downloads of the Daylio viewer write notes as they are, so a note starting with `=` or `+` is read as a formula by a spreadsheet. A Daylio file in the old "Year" layout is read by the viewer page, not by the app's import.
 
 ## 2026-12-28 — v316 LIVE, and the model page `daylog-models` is public
 

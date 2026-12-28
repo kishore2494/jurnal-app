@@ -1292,6 +1292,13 @@
       ok('csv: …an unclear Daylio date asks, and the switch stays after use', DAMB.dateAsk && DAMB2.dateAsk && DAMB2.days['2026-03-09'], [DAMB.dateAsk, DAMB2.dateAsk, Object.keys(DAMB2.days)]);
       const DT = entriesFromCSV('full_date,date,weekday,time,mood,activities,note_title,note\n2026-07-04,Jul 4,Saturday,21:10,good,,Trip to the sea 🌊,\n2026-07-05,Jul 5,Sunday,20:00,meh,,"நல்ல நாள், வீடு",""\n');
       ok('csv: a Daylio entry with a title and no note keeps the title', DT.days['2026-07-04'] && DT.days['2026-07-04'].journal === 'Trip to the sea 🌊' && DT.days['2026-07-05'] && DT.days['2026-07-05'].journal === 'நல்ல நாள், வீடு', DT.days);
+      const SEMI = entriesFromCSV('date;mood;sleep;notes\r\n01.07.2026;7;7,5;"hello; world, again"\r\n14.07.2026;6;8;"line one\nline two"\r\n');
+      ok('csv: a file with ; between the columns and 7,5 as a number is read', SEMI.days && SEMI.days['2026-07-01'] && SEMI.days['2026-07-01'].sleepHours === 7.5 && SEMI.days['2026-07-01'].journal === 'hello; world, again' && SEMI.days['2026-07-14'].journal === 'line one\nline two', SEMI);
+      const DSEMI = entriesFromCSV('full_date;date;weekday;time;mood;activities;note_title;note\n2026-07-04;Jul 4;Saturday;21:10;good;family | walking;;"a, b"\n');
+      ok('csv: …a Daylio file saved that way too', DSEMI.kind === 'daylio' && DSEMI.days['2026-07-04'].mood === 7 && /^a, b/.test(DSEMI.days['2026-07-04'].journal), DSEMI);
+      const TAB = entriesFromCSV('date\tmood\n2026-07-04\t8\n2026-07-05\t6\n');
+      ok('csv: …and one with tabs', TAB.days && TAB.days['2026-07-04'].mood === 8, TAB);
+      ok('csv: a comma file with ; in its text stays a comma file', csvParse('date,notes\n2026-07-04,a; b; c\n')[1].join('|') === '2026-07-04|a; b; c' && csvParse('notes; more\nplain line, with comma\n')[1].length === 2, [csvParse('notes; more\nplain line, with comma\n')]);
       const LOW = entriesFromCSV('date,mood\n2026-07-01,3\n2026-07-02,5\n');
       ok('v281 csv: an all-1-to-5 mood column is spread, and says so', LOW.canSpread && LOW.fiveScale && LOW.days['2026-07-02'].mood === 10, LOW);
       const LOW2 = entriesFromCSV('date,mood\n2026-07-01,3\n2026-07-02,5\n', { noSpread: true });
