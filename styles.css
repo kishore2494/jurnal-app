@@ -1561,7 +1561,8 @@ input[type="range"] { height: 30px; }
 .ss-chip { flex: 0 0 auto; min-height: 44px; padding: 10px 14px; border-radius: 99px; cursor: pointer;
   border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.07);
   color: #e6ebff; font-size: 13px; font-weight: 600; font-family: inherit; }
-.ss-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+/* a picked chip: white on --accent was 3.1:1; the accent with a fifth of black gives 4.6 (same hue) */
+.ss-chip.on { background: color-mix(in srgb, var(--accent) 80%, #000); border-color: color-mix(in srgb, var(--accent) 80%, #000); color: #fff; }
 .ss-acts { margin-top: 14px; }
 .ss-acts .btn { width: 100%; }
 .ss-note { margin-top: 9px; text-align: center; color: #9aa6c8; }
@@ -2351,7 +2352,7 @@ input.intent-note { width: 100%; margin-top: 10px; }
 
 /* ---------- v245: the "More features" reveal ---------- */
 .drawer-more { border-top: 1px solid var(--border); margin-top: 6px; padding-top: 4px; }
-.drawer-more-h .drawer-pin { background: var(--accent); color: #fff; }
+.drawer-more-h .drawer-pin { background: color-mix(in srgb, var(--accent) 80%, #000); color: #fff; }   /* 3.1 -> 4.6:1, as .ss-chip.on */
 .drawer-more-list { padding: 2px 0 6px; }
 .drawer-add { display: flex; align-items: center; gap: 11px; width: 100%; text-align: left;
   background: none; border: none; border-radius: 12px; padding: 10px 12px; min-height: 56px;
@@ -4932,7 +4933,7 @@ button.lt-env { cursor: pointer; }
 .lt-when-t { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
 .lt-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .lt-chips .ss-chip { min-height: 40px; padding: 8px 13px; color: var(--text); background: var(--bg-input); border-color: var(--border-hi); }
-.lt-chips .ss-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.lt-chips .ss-chip.on { background: color-mix(in srgb, var(--accent) 80%, #000); border-color: color-mix(in srgb, var(--accent) 80%, #000); color: #fff; }
 .lt-wrap .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .lt-date { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0 8px; font-size: 13.5px; color: var(--text-dim); }
 .lt-date input { width: auto; flex: 0 1 180px; }
@@ -5020,7 +5021,7 @@ button.lt-env { cursor: pointer; }
 .cfg-cue .sched-pill { min-height: 34px; max-width: 42%; }
 .sched-modes { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
 .sched-modes .ss-chip { min-height: 40px; padding: 8px 13px; color: var(--text); background: var(--bg-input); border-color: var(--border-hi); }
-.sched-modes .ss-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.sched-modes .ss-chip.on { background: color-mix(in srgb, var(--accent) 80%, #000); border-color: color-mix(in srgb, var(--accent) 80%, #000); color: #fff; }
 .sched-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .sched-day { min-height: 44px; border-radius: 10px; border: 1px solid var(--border-hi); background: var(--bg-input);
   color: var(--text); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; padding: 0; }
@@ -5080,7 +5081,7 @@ html.locked #alarm { z-index: 400; }
 .lock .btn { min-width: 200px; min-height: 46px; }
 .lk-after { display: flex; flex-wrap: wrap; gap: 8px; }
 .lk-after .ss-chip { min-height: 44px; padding: 8px 14px; color: var(--text); background: var(--bg-input); border-color: var(--border-hi); }
-.lk-after .ss-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.lk-after .ss-chip.on { background: color-mix(in srgb, var(--accent) 80%, #000); border-color: color-mix(in srgb, var(--accent) 80%, #000); color: #fff; }
 .lk-note { margin-top: 10px; }
 .lk-off { color: var(--bad-ink); }
 
