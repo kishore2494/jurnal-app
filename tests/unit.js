@@ -5914,6 +5914,24 @@
     }
   })();
 
+  // ---- hunt2: the sample preview must not travel to another device, or "Clear sample" cannot clear it ----
+  (function () {
+    const snap = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('dp.')) o[k] = localStorage.getItem(k); } return o; };
+    const load = o => { Object.keys(snap()).forEach(k => localStorage.removeItem(k)); Object.keys(o).forEach(k => localStorage.setItem(k, o[k])); _roCache.clear(); };
+    const was = snap(), smp = () => Object.values(DB.entries()).filter(x => x && x.sample).length;
+    try {
+      load({}); DB.saveEntries({ [todayStr()]: { mood: 7, journal: 'real', updatedAt: new Date().toISOString() } }); seedSampleData();
+      const stA = JSON.parse(JSON.stringify(syncState(Date.now()))), A = snap();
+      ok('sample days are not in what a sync sends', !Object.values(stA.entries).some(x => x.sample) && !stA.timelog.some(s => s.sample) && !!stA.entries[todayStr()], Object.keys(stA.entries).length);
+      load({}); applyRemoteState(stA); const onB = smp();
+      const stB = JSON.parse(JSON.stringify(syncState(Date.now() + 5)));
+      load(A); clearSampleData(); applyRemoteState(stB);
+      ok('…so the other device has none, and after "Clear sample" none come back', onB === 0 && smp() === 0 && DB.entries()[todayStr()].journal === 'real', [onB, smp()]);
+      load({}); applyRemoteState(Object.assign({}, stA, { entries: Object.assign({ [addDays(todayStr(), -4)]: { mood: 3, sample: true } }, stA.entries) }));
+      ok('…and a sample day sent by an older Daylog is not taken in', smp() === 0 && !!DB.entries()[todayStr()], Object.keys(DB.entries()));
+    } finally { load(was); }
+  })();
+
   // ---- v253: the Log's save path (independent review: lost typing, wrong day) ----
   (function () {
     const T0 = todayStr(), dA = addDays(T0, -2), dB = addDays(T0, -3);
