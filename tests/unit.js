@@ -5968,6 +5968,11 @@
       run(false, () => { const x = DB.entries(); x[D2].journal = 'typed after the import'; DB.putEntry(D2, x[D2]); });
       e = DB.entries();
       ok('import undo: a note changed in those seconds stays', e[D2] && e[D2].journal === 'typed after the import' && e[D2].mood == null, e[D2]);
+      // a day that held only an intention, a habit note, a workout or tasks is not an empty day: Undo must not take it away
+      load({ 'dp.entries': JSON.stringify({ [D1]: { intent: 'Call mum', updatedAt: '2026-01-01T00:00:00.000Z' }, [D2]: { habits: {}, hnotes: { workout: 'knee hurts' }, workoutDetail: 'Push day', tasks: 'a, b', updatedAt: '2026-01-01T00:00:00.000Z' } }) });
+      csviUndo(csviApply(entriesFromCSV(csv).days).filled); e = DB.entries();
+      ok('import undo: a day that held only an intention stays', e[D1] && e[D1].intent === 'Call mum' && e[D1].mood == null, e[D1]);
+      ok('import undo: …so does one with only a habit note, a workout and tasks', e[D2] && objOf(e[D2].hnotes).workout === 'knee hurts' && e[D2].workoutDetail === 'Push day' && e[D2].tasks === 'a, b' && e[D2].mood == null, e[D2]);
     } finally { load(was); }
   })();
 

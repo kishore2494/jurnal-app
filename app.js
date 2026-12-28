@@ -7130,7 +7130,7 @@ function csviApply(days) {
   Object.keys(days).forEach(d => {
     const prev = ents[d] ? JSON.parse(JSON.stringify(ents[d])) : null, next = prev ? JSON.parse(JSON.stringify(prev)) : {}, n = days[d];
     let did = false;
-    const fd = { f: {}, h: {} };   // what this import put in, for its Undo (csviUndo)
+    const fd = { f: {}, h: {}, made: !prev };   // what this import put in, for its Undo (csviUndo)
     Object.keys(n).forEach(f => {
       if (f === 'habits') {
         next.habits = next.habits || {};
@@ -7156,6 +7156,7 @@ function csviApply(days) {
    import had already gone to the Sheet or Drive, and the next pull brought every imported day back;
    and an edit made in those seconds was lost. Now what the import filled is taken out as an edit, so
    the removal is stamped and travels; a field changed since, here or on another device, stays. */
+const CSVI_STAMPS = ['updatedAt', 'habitsAt', 'autoAt', 'fieldAt', 'hnotesAt'];
 function csviUndo(filled) {
   try { flushAutosave(); } catch (e) {}
   const ents = DB.entries(), now = new Date().toISOString(), t = Date.now(), sync = syncOn();
@@ -7173,8 +7174,9 @@ function csviUndo(filled) {
     if (!did) return;
     next.updatedAt = now;
     entryFieldStamp(cur, next);
-    // a day the import made, now empty, goes; with sync on it stays empty, so its stamps take it off the other devices
-    if (!sync && Object.keys(next).every(k => ENTRY_STAMPED.includes(k) || ENTRY_META.includes(k) || (k === 'habits' && !Object.keys(next.habits).length))) delete ents[d];
+    // a day the import made, now empty, goes; with sync on it stays empty, so its stamps take it off the other devices.
+    // Only stamps may be left on it: a day that holds an intention, tasks, a workout or a habit note is not empty.
+    if (!sync && fd.made && Object.keys(next).every(k => CSVI_STAMPS.includes(k) || (k === 'habits' && !Object.keys(next.habits).length))) delete ents[d];
     else ents[d] = next;
     n++;
   });
