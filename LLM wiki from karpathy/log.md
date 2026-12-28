@@ -6,7 +6,8 @@
 - **Open tabs** (`TAB_KEYS`, `tabCatchUp`, `tabRedraw`, `tabBusy`): a save in one tab redraws the others in place, with scroll, focus and caret kept. It waits while something is half-typed, a pop-up is open, or a game, recording or trip runs. "Delete everything" in one tab also stops the others from writing old data back.
   - Only stores a person fills in count. A screen being drawn writes notes for itself, and two tabs would wake each other for ever.
   - A long list gets its real height a frame after it is drawn (`content-visibility`), so the screen keeps its old height for two frames. Without that the page fell to the top.
-- Tests: `tests/report-flow.mjs`, `tests/tabs-flow.mjs` (30 screens in both tabs; `MUTATE=1..5` breaks a rule on purpose), both in CI in three engines; unit tests for the article and the Drive row.
+- Corrected in review (Ajay's account read it a second time): half a new task named like an old one was wiped by a save in another tab, because its words were found in the stores. Now every changed field counts as unsaved, except the ones in `TAB_SAVES`. **Rule: a field goes on that list only when its `input` handler saves it.** And a PDF name of many lines starts a new page when it does not fit (`place` in `pdfText`).
+- Tests: `tests/report-flow.mjs`, `tests/tabs-flow.mjs` (30 screens in both tabs; `MUTATE=1..7` breaks a rule on purpose), both in CI in three engines; unit tests for the article and the Drive row.
 - Not checked: the Google sign-in inside the Play app on a real phone.
 
 ## 2026-12-28 — v320 LIVE: bug hunt 3

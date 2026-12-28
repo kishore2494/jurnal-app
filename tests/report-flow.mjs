@@ -42,5 +42,7 @@ ok('nothing leaves the page', r.calls.every(x => x.x >= 40 && x.x + x.w <= r.W -
 ok('the file stays small', r.bytes.length < 400000, r.bytes.length); console.log('     ' + Math.round(r.bytes.length / 1024) + ' KB, ' + pics.length + ' pictures');
 r = await make(Array.from({ length: 70 }, (_, i) => i % 2 ? 'பழக்கம் ' + i : 'Habit ' + i));
 ok('70 habits: more pages, every habit once, nothing past the bottom margin', Math.max(...r.calls.map(x => x.pg)) >= 2 && r.calls.filter(x => /%  \(/.test(x.s || '')).length === 70 && r.calls.filter(x => !/^Generated/.test(x.s || '')).every(x => x.y <= 842 - 40), r.calls.filter(x => x.y > 802).map(x => [x.s, x.y]));
+r = await make(Array.from({ length: 24 }, (_, i) => i % 3 === 2 ? 'நீண்ட பெயர் '.repeat(30) + i : ONE.repeat(1 + i % 3) + i));
+ok('names of many lines: each starts a new page when it does not fit', Math.max(...r.calls.map(x => x.pg)) >= 3 && r.calls.filter(x => !/^Generated/.test(x.s || '')).every(x => x.y <= 842 - 40), r.calls.filter(x => x.y > 802).map(x => [(x.s || 'picture').slice(0, 20), x.y]));
 ok('no script errors', !errs.length, errs);
 console.log(bad ? `\n${bad} FAILED` : '\nall passed'); await b.close(); srv.close(); process.exit(bad ? 1 : 0);

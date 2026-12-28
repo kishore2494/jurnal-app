@@ -4,7 +4,7 @@ import http from 'node:http'; import { readFileSync } from 'node:fs'; import pat
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), KIND = process.argv[2] || 'chromium', MUT = +process.env.MUTATE || 0;
 const pw = await import(process.env.PLAYWRIGHT || 'playwright'), engine = (pw.default || pw)[KIND] || pw[KIND];
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
-const CUT = { 1: ["window.addEventListener('storage', ev => {", "window.addEventListener('storage-off', ev => {"], 2: ['  if (tabBusy(sec)) {', '  if (false) {'], 3: ["!TAB_KEYS.has(ev.key)", 'false'], 4: ["{ tabWiped(); return; }", '{ return; }'], 5: ["sec.style.minHeight = sec.offsetHeight + 'px';", ''] };
+const CUT = { 1: ["window.addEventListener('storage', ev => {", "window.addEventListener('storage-off', ev => {"], 2: ['  if (tabBusy(sec)) {', '  if (false) {'], 3: ["!TAB_KEYS.has(ev.key)", 'false'], 4: ["{ tabWiped(); return; }", '{ return; }'], 5: ["sec.style.minHeight = sec.offsetHeight + 'px';", ''], 6: ['f.value !== f.defaultValue && !f.matches(TAB_SAVES)', 'f.value !== f.defaultValue && !f.matches(TAB_SAVES) && !JSON.stringify(localStorage).includes(f.value)'], 7: ['&& !f.matches(TAB_SAVES)', ''] };
 const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); try { let b = readFileSync(f); if (MUT && f.endsWith('/app.js')) { const s = b.toString(), [x, y] = CUT[MUT]; if (!s.includes(x)) throw Error('mutation ' + MUT); b = Buffer.from(s.replace(x, () => y)); } r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); r.end(b); } catch (e) { r.writeHead(404); r.end(); } });
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 let bad = 0; const ok = (n, v, x) => { console.log((v ? 'ok   ' : 'FAIL ') + n + (v ? '' : '  ' + JSON.stringify(x === undefined ? '' : x).slice(0, 500))); if (!v) bad++; };
@@ -43,6 +43,10 @@ ok('Tasks: half a task stays in its box', await A.inputValue('#task-input') === 
 await A.keyboard.press('Enter');
 ok('Tasks: when it is added, all three are there', await wait(A, () => ['half a tas', 'second one', 'milk from the other tab'].every(t => document.getElementById('s-tasks').textContent.includes(t))), await A.evaluate(() => DB.tasks().map(t => t.text)));
 
+await A.focus('#task-input'); await A.keyboard.type('second one'); await addTask(B, 'third one'); await A.waitForTimeout(2600);
+ok('Tasks: half a task named like an old one stays too', await A.inputValue('#task-input') === 'second one', await A.inputValue('#task-input'));
+await A.fill('#task-input', ''); ok('Tasks: once the box is empty the list catches up', await wait(A, () => document.getElementById('s-tasks').textContent.includes('third one')));
+
 // a timer started in B is running in A, and a tap on it there stops it
 await go(A, 'time'); await A.waitForTimeout(300); const act = await B.evaluate(() => { const id = actCfg().find(a => !a.hidden && a.id !== 'sleep').id; startAct(id); return id; });
 ok('Time: a timer started in the other tab runs here', await wait(A, id => DB.timelog().some(s => s.act === id && s.end == null) && !!document.querySelector('#s-time .act-tile.on, #s-time .act.on, #s-time [data-act].on, #s-time .running, #s-time .tl-now'), act), await A.evaluate(() => [...document.querySelectorAll('#s-time [class]')].slice(0, 60).map(e => e.className).join('|')));
@@ -55,6 +59,13 @@ await B.fill('[data-blk="k1"]', 'first line, longer');
 ok('Article: the other tab’s words arrive', await wait(A, () => (document.querySelector('[data-blk="k1"]') || {}).value === 'first line, longer'), await A.evaluate(() => curDoc));
 await A.fill('[data-blk="k2"]', 'second line, mine'); await A.waitForTimeout(400);
 ok('Article: both edits are stored', await A.evaluate(() => { const d = DB.docs().find(x => x.id === 'dx'); return d.blocks[0].text === 'first line, longer' && d.blocks[1].text === 'second line, mine'; }), await A.evaluate(() => DB.docs()));
+
+await B.fill('[data-blk="k1"]', 'and once more'); ok('Article: the other tab’s words still arrive after typing here', await wait(A, () => (document.querySelector('[data-blk="k1"]') || {}).value === 'and once more'), await A.evaluate(() => (document.querySelector('[data-blk="k1"]') || {}).value));
+ok('Article: and mine stay', await A.inputValue('[data-blk="k2"]') === 'second line, mine');
+
+// every field said to save with each letter has a handler that does
+const miss = await A.evaluate(async () => { const src = await (await fetch('app.js')).text() + await (await fetch('deskday.js')).text(); return TAB_SAVES.split(',').map(x => x.trim()).filter(x => !src.includes(x[0] === '#' ? x.slice(1) + "'" : `closest('${x}')`)); });
+ok('the list of fields that save by themselves names real ones', !miss.length, miss);
 
 // History keeps its place
 await go(A, 'history'); await A.waitForTimeout(500); await A.evaluate(() => window.scrollTo({ top: 900, behavior: 'instant' })); await A.waitForTimeout(200); await count(A); const y0 = await A.evaluate(() => window.scrollY); ok('History: long enough to scroll', y0 > 300, [y0, await A.evaluate(() => document.documentElement.scrollHeight)]);

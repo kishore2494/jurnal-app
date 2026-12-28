@@ -2275,16 +2275,13 @@ function tabWiped() {
   _wiped = true; clearTimeout(pushTimer); _pushPending = null; _pendingSave = null; _gymPending = null; _tabKeys.clear();
   setTimeout(() => location.reload(), 300);
 }
-/* A field whose text is stored nowhere yet: half a new task, a search, a form being filled in. */
-function tabUnsaved(sec) {
-  let raws = null;
-  return [...sec.querySelectorAll('input, textarea')].some(f => {
-    if (!isTypingField(f) || f.value === f.defaultValue || f.matches('[data-num], [data-txt], [data-numtime], [data-ex-log]')) return false;   // those are saved by the flush below
-    if (f.value.length < 3) return true;
-    raws = raws || [...TAB_KEYS].map(k => localStorage.getItem(k) || '');
-    const q = JSON.stringify(f.value).slice(1, -1); return !raws.some(r => r.includes(q));
-  });
-}
+/* A field whose text is stored nowhere yet: half a new task, a search, a form being filled in. Every changed field
+   counts, except those that save with each letter (the first four are saved by the flush in tabCatchUp). Looking the
+   text up in the stores instead lost a new task that was named like an old one. A field added to this list must have
+   an 'input' handler that saves it. */
+const TAB_SAVES = ['num', 'txt', 'numtime', 'ex-log', 'note', 'planname', 'blk', 'doctitle', 'memprop', 'cfg-emoji', 'cfg-name', 'cfg-cue', 'dsec-title', 'dfield-label', 'dchecks-opts',
+  'gx-name', 'gx-sets', 'core-label', 'nav-label', 'day-name', 'rem-time', 'rem-label'].map(k => `[data-${k}]`).join() + ', #ntfy-topic, #dd-journal';
+function tabUnsaved(sec) { return [...sec.querySelectorAll('input, textarea')].some(f => isTypingField(f) && f.value !== f.defaultValue && !f.matches(TAB_SAVES)); }
 function tabBusy(sec) {
   if (Date.now() - _tabTouch < 1200 || _tabIme) return true;
   if (popOpenEl() || _lk || _mediaBusy || _film || (_br && _br.phase === 'play') || (_lr && sec.id === 's-recordings') || (_trip && sec.id === 's-trips')) return true;
@@ -12902,7 +12899,8 @@ const FEEDBACK_EMAIL = 'akishorekumar2494@gmail.com';   // fallback: opens the u
 // download, toast + a native notification. (#menu-8)
 /* The PDF's built-in letters are Western European only: a habit named in Tamil or Hindi, or with an emoji, came out as
    wrong signs. Such a line is drawn by the phone, which has the letters and knows how they join, and goes in as a small
-   picture. Long text wraps at `max` instead of running into the number on the right. Returns how many lines it took. */
+   picture. Long text wraps at `max` instead of running into the number on the right. Returns how many lines it took.
+   `place(lines)` may start a new page first; it returns the height to write at. */
 const PDF_OWN = /^[\x20-\x7e\xa0-\xff\u20ac\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2026]*$/;
 function pdfWrap(text, max, wide) {
   const out = []; let line = '';
@@ -12916,13 +12914,13 @@ function pdfWrap(text, max, wide) {
   if (line) out.push(line);
   return out.length ? out : [''];
 }
-function pdfText(doc, text, x, y, max, step) {
+function pdfText(doc, text, x, y, max, step, place) {
   const s = String(text), size = doc.getFontSize();
   let ctx = null; const own = PDF_OWN.test(s), cv = own ? null : document.createElement('canvas');
   if (cv) { try { ctx = cv.getContext('2d'); } catch (e) {} }
-  if (own || !ctx) { const lines = pdfWrap(own ? s : s.replace(/[^\x20-\x7e\xa0-\xff]/g, '?'), max, t => doc.getTextWidth(t)); lines.forEach((l, i) => doc.text(l, x, y + i * step)); return lines.length; }
+  if (own || !ctx) { const lines = pdfWrap(own ? s : s.replace(/[^\x20-\x7e\xa0-\xff]/g, '?'), max, t => doc.getTextWidth(t)); if (place) y = place(lines.length); lines.forEach((l, i) => doc.text(l, x, y + i * step)); return lines.length; }
   const Z = 4, font = `${size * Z}px system-ui, sans-serif`; ctx.font = font;
-  const lines = pdfWrap(s, max * Z, t => ctx.measureText(t).width);
+  const lines = pdfWrap(s, max * Z, t => ctx.measureText(t).width); if (place) y = place(lines.length);
   lines.forEach((l, i) => {
     ctx.font = font; const w = Math.min(Math.ceil(ctx.measureText(l).width) + 2 * Z, Math.ceil(max * Z) + 2 * Z), up = Math.ceil(size * Z * 1.15), h = Math.ceil(size * Z * 1.6);
     cv.width = Math.max(w, 1); cv.height = h; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, h);
@@ -12942,8 +12940,8 @@ async function generatePdfReport() {
   const num = k => { const v = dates.map(d => e[d][k]).filter(x => x != null && x !== '' && !isNaN(+x)); return v.length ? v.reduce((a, b) => a + +b, 0) / v.length : null; };
   const fmt = (v, d = 1) => v == null ? '–' : (+v).toFixed(d);
   const heading = t => { ensure(34); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor(70, 90, 210); doc.text(t, M, y); y += 6; doc.setDrawColor(222, 226, 238); doc.line(M, y, W - M, y); y += 15; };
-  const row = (l, r) => { ensure(48); doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(45, 45, 60);
-    const n = pdfText(doc, l, M, y, W - 2 * M - doc.getTextWidth(String(r)) - 16, 14); doc.text(String(r), W - M, y, { align: 'right' }); y += 18 + (n - 1) * 14; };
+  const row = (l, r) => { doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(45, 45, 60);
+    const n = pdfText(doc, l, M, y, W - 2 * M - doc.getTextWidth(String(r)) - 16, 14, k => { ensure(18 + (k - 1) * 14); return y; }); doc.text(String(r), W - M, y, { align: 'right' }); y += 18 + (n - 1) * 14; };
   doc.setFont('helvetica', 'bold'); doc.setFontSize(22); doc.setTextColor(22, 22, 34); doc.text('Daylog — Report', M, y); y += 22;
   // A report built while the sample preview is active is computed over seeded Math.random()
   // days, because nothing filters `sample: true` out of the analytics. Saying so on the page
