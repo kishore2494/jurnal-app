@@ -1,17 +1,25 @@
-## 2026-12-28 — Year in pixels moves to the top of Stats (v317, NOT deployed)
+## 2026-12-28 — v317 LIVE, new Google Play page sent
+
+- Kishore: "yes deploy v317 and update the Google Play page". Commit `863fc81`, tag `web-v317`, checked in full on inbook and in CI, live files equal the commit, Stats tried on the live site at 360 px (light, dark) and 1366 px.
+- **Play listing:** title "Daylog: Mood & Year in Pixels", new short and long text (`store/listing-proposal-2026-12-28.json`), eight new phone pictures and a banner (`store/proposal-2026-12-28/`). Read back from Play after sending; Google reviews it before people see it. Tablet pictures and icon unchanged. The way back is a copy outside the repo: `daylog/docs/distribution/listing-live-2026-12-28/`.
+- This ends the store text test that ran since 26 December. Judge the new page 28 days after it shows, against 32% of visitors installing.
+- The unit suite no longer runs on the Mac (2.3 GB of memory): only on inbook with one worker, or in CI.
+- Still open: the gym streak and rest days (Kishore has not answered).
+
+## 2026-12-28 — Year in pixels moves to the top of Stats (v317)
 
 - Found while checking 1 January: the picture the store page and the first minute sell ("One square a day") was folded under More stats, and said "Log N more days" for the first ten days.
 - Now it stands right under the streak on Stats ▸ Overview, from the first square, with today marked (`.yp-now`). No average and no Share button before 10 days. `ypDefault(min)`: Stats shows last year until the new year has its first mood, a share card until it has 10.
 - "Your patterns" no longer tells somebody with 160 moods to "log about a week": with moods only, it says that sleep, a habit or phone time is needed next to them (`nvPatternsEmpty`, now for everybody).
 
-## 2026-12-28 — New-year check (in `main` as part of v317, NOT deployed)
+## 2026-12-28 — New-year check (v317)
 
 - Ran the app with a fake clock over 31 Dec 2026 → first week of January 2027 (UTC, Kolkata, Los Angeles, Auckland), made-up entries only. Report: `REPORT-newyear.md` in that clone (not committed).
 - Fixed: Year in pixels and the 🎨 Year share card show last year at first (`ypDefault`, see above); History has a heading where an earlier year begins (`.hist-year`); Lens "Time tracked" splits a block at midnight; the Log's photo card says "this computer" in its text too on a computer (`.media-empty` in desk.js's list).
 - Open for Kishore: year-in-pixels.html opens on the year last viewed, so on 1 January a 2026 page shows 2026 with no today square.
 - Gotcha: Git Bash on inbook drops `TZ=…` for node; set `process.env.TZ` inside the script (the unit runner passes TZ to its children itself, so it is fine).
 
-## 2026-12-28 — After v316: six fixes from two spare accounts (in `main`, NOT deployed)
+## 2026-12-28 — After v316: six fixes from two spare accounts (v317)
 
 - Kishore: use Ajay's and the Extra account more. Each got one job with its own branch; the main session checked, tested and merged.
 - **Weekly review (Stats):** "Most consistent" and "Needs love" judge a habit against its own plan (planned days, not 7; no rest days, unlogged days, days before it was added, or today while open). One good day does not beat six. "Worked out" counts the Gym log or the Workout habit. Polymath no longer drops on old days when a habit is added.
