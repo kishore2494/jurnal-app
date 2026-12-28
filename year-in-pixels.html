@@ -265,7 +265,7 @@
         <button type="button" data-view-set="rows" aria-pressed="false" aria-label="One row for each month" title="One row for each month"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5h18v3H3zM3 10.5h18v3H3zM3 16h18v3H3z"/></svg></button>
       </div>
       <button type="button" class="ib" id="undo" aria-label="Undo" title="Undo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5L3.5 9.5 8 14M4 9.5h10a6 6 0 0 1 0 12h-3"/></svg></button>
-      <a class="ib wide" id="to-print" href="#keep" aria-label="Print an empty sheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3h10v5M7 17H3V8h18v9h-4M7 13.5h10V21H7z"/></svg><span class="plab">Empty sheet to print</span></a>
+      <a class="ib wide" id="to-print" href="#keep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3h10v5M7 17H3V8h18v9h-4M7 13.5h10V21H7z"/></svg><span class="plab">Empty sheet to print</span></a>
     </div>
 
     <div class="cols" id="cols" data-view="cols">
@@ -531,7 +531,7 @@
     function head(cls, txt, role) { var h = el('span', cls, txt); h.setAttribute('role', role); return h; }
     var m, d, row;
     if (S.view === 'cols') {
-      row = el('div', 'row'); row.setAttribute('role', 'row'); row.appendChild(head('hd mh', '', 'columnheader'));
+      row = el('div', 'row'); row.setAttribute('role', 'row'); row.appendChild(head('hd mh', '', 'columnheader')); row.lastChild.setAttribute('aria-label', 'Day');
       for (m = 0; m < 12; m++) { var h = head('hd mh', null, 'columnheader'), b = el('b', '', MON[m][0]); b.appendChild(el('span', 'rest', MON[m].slice(1, 3))); b.setAttribute('aria-label', MON[m]); h.appendChild(b); row.appendChild(h); }
       frag.appendChild(row);
       for (d = 1; d <= 31; d++) { row = el('div', 'row'); row.setAttribute('role', 'row'); row.appendChild(head('hd', d, 'rowheader')); for (m = 0; m < 12; m++) row.appendChild(cell(m, d)); frag.appendChild(row); }
