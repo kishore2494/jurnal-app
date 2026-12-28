@@ -1,4 +1,17 @@
-## 2026-12-28 — v320: bug hunt 3 (in main, NOT deployed)
+## 2026-12-28 — v321: Drive for everyone, articles open again, PDF in every script, open tabs refresh (in main, NOT deployed)
+
+- **Google Drive** left Labs (Kishore: "there is no drive button in my settings"). `Drive.offered()` is now `on() || can()`; the switch, `labsRow()` and the word "testing" are gone from the app and from 7 web pages. Nothing of Google loads before the person opens that page. The Play app shows the row from build 134 on. `dp.labsDrive` has no use any more.
+- **Articles (high, live since 9 November, v256):** `(d.blocks).map(blockRow)` gave the block's number as its placeholder, and `escapeHtml(1)` threw. So an article with two or more blocks did not draw: adding a block saved it but showed nothing. Data was never harmed. Fixed at the call, and `escapeHtml` now takes any value. **Rule: never pass a function with a second, optional parameter straight to `.map()`.** The new two-tab test found it, no user had reported it.
+- **PDF report** (`pdfText`, `pdfWrap`): the PDF's own letters are Western European. Any other line is drawn on a canvas by the phone's own fonts and goes in as a small picture. Long names wrap. No font file needed.
+- **Open tabs** (`TAB_KEYS`, `tabCatchUp`, `tabRedraw`, `tabBusy`): a save in one tab redraws the others in place, with scroll, focus and caret kept. It waits while something is half-typed, a pop-up is open, or a game, recording or trip runs. "Delete everything" in one tab also stops the others from writing old data back.
+  - Only stores a person fills in count. A screen being drawn writes notes for itself, and two tabs would wake each other for ever.
+  - A long list gets its real height a frame after it is drawn (`content-visibility`), so the screen keeps its old height for two frames. Without that the page fell to the top.
+- Tests: `tests/report-flow.mjs`, `tests/tabs-flow.mjs` (30 screens in both tabs; `MUTATE=1..5` breaks a rule on purpose), both in CI in three engines; unit tests for the article and the Drive row.
+- Not checked: the Google sign-in inside the Play app on a real phone.
+
+## 2026-12-28 — v320 LIVE: bug hunt 3
+
+- Kishore: "and deploye". Commit `71ba588`, tag `web-v320`, live 21:38. All checks passed on inbook and in CI, nine live files equal the commit.
 
 - Extra's account hunted in the parts nobody had tested by using them: import and export, undo, two tabs, letters, app lock, storage, Trips, Recordings, long and non-Latin text. Ajay's account read the fixes a second time.
 - **Undo after a CSV import** (high): the import came back with the next sync. Now only what the import filled in is taken out, stamped.
@@ -8,7 +21,7 @@
 - **Letters** (low): an opened letter was sealed again when the date went back a day. **Long words** (low): ran over the × in Tasks and Plans. **History**: no half emoji at the cut.
 - Corrected in review: the Undo would have deleted days that held only an intention, tasks, a workout or a habit note; an imported workout count came back after an Undo with sync on; a habit called "Water" swallowed the glasses of water.
 - Tests: `tests/unit.js` (hunt3 blocks), `tests/longtext-flow.mjs` (in CI, three engines). Tried without finding a bug: Daylio and Excel files, the app lock, a timer in two tabs, made-up Trips routes, Recordings with a reload in the middle.
-- **Open for Kishore:** the PDF report cannot draw Tamil, Hindi or emoji (needs a font of a few hundred KB); CSV cells that start with = + - @ open as formulas in Excel; an open tab does not redraw when another tab saves.
+- **Open:** CSV cells that start with = + - @ open as formulas in Excel. (The PDF letters and the open tab: v321.)
 - Not checked: a real Sheet or Drive, real phones, the storage screen's numbers against the disk.
 
 ## 2026-12-28 — v319 LIVE: gym streak with rest days, brain game scores

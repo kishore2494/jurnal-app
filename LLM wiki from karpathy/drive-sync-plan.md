@@ -64,7 +64,7 @@ Sheet carries no photos, and backup files carry no videos or recordings.
 
 - **`drive.js` (`window.Drive`)**: connect, disconnect, sync, the Sheet, the Settings page and the Labs row. On a computer a "Tap to sync" button shows
   in the sidebar when Google's one-hour pass has run out.
-- **Who sees it:** nobody while `CLIENT` is empty (until v310). With an id (since v311): Settings ▸ Labs ▸ "Google Drive sync (testing)", then Your data ▸ Google Drive. The Play
+- **Since v321 (28 Dec 2026) everybody sees the row Settings ▸ Your data ▸ Google Drive; the Labs switch is gone.** Before that, who saw it: nobody while `CLIENT` is empty (until v310). With an id (since v311): Settings ▸ Labs ▸ "Google Drive sync (testing)", then Your data ▸ Google Drive. The Play
   app shows nothing until a build has the native `DriveAuth` plugin (`token({interactive})` returns `{token, expiresIn}`).
 - **For a test id without a code change:** `localStorage['dp.driveClient']`.
 - **Files are found by public `properties`**, not by name: `dl` = `root` / `sheet` / `state`, `dev` (device), `t` (counter, base 36), `s_<dev>` (what that
@@ -234,7 +234,7 @@ Certificate fingerprints are public (anyone can read them from an installed app)
 2. **Built 2026-12-26 as native build 134.** Privacy page updated. Still to do: the upload (Kishore's OK), the real Google, and the Data safety form
    (`store/PASTE-9-data-safety-drive.txt`).
 3. **Built 2026-12-26 for the web.** Photos, voice notes, videos and recordings. Tested on the real Google 2026-12-26. Still to do: the Play app after step 2.
-4. Out of Labs, with the new wording below in the same deploy.
+4. **Done in v321:** out of Labs, with the new wording below in the same deploy.
 
 ## Wording to change on the day it leaves Labs
 

@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v320';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v321';   // shown in More ▸ About so you can confirm the build on each device
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
@@ -2310,6 +2310,7 @@ function tabRedraw(sec) {
   const kept = []; all().forEach((e, i) => { if (e.scrollLeft || e.scrollTop) kept.push([i, cls(e), e.scrollLeft, e.scrollTop]); });
   const a = document.activeElement, inside = a && a !== document.body && sec.contains(a), id = inside && a.id, typing = inside && isTypingField(a);
   const car = typing && typeof a.selectionStart === 'number' ? [a.selectionStart, a.selectionEnd] : null, at = inside && !id ? all().indexOf(a) : -1, atCls = inside ? cls(a) : '';
+  sec.style.minHeight = sec.offsetHeight + 'px';   // long lists get their real height a frame after they are drawn; without this the page fell to the top
   if (name === 'today') renderToday();
   else if (name === 'time') renderTime();   // openTime would go back to today
   else if (name === 'gym') { const v = [gymView, _gyPick, _bmSel, _bmFaced]; openGym(); [gymView, _gyPick, _bmSel, _bmFaced] = v; if (gymView !== 'home') renderGym(); }
@@ -2321,7 +2322,8 @@ function tabRedraw(sec) {
     const n = id ? document.getElementById(id) : all()[at];
     if (n && cls(n) === atCls && n.focus) { n.focus({ preventScroll: true }); if (car) try { n.setSelectionRange(Math.min(car[0], n.value.length), Math.min(car[1], n.value.length)); } catch (e) {} }
   }
-  window.scrollTo(0, y);
+  window.scrollTo({ top: y, behavior: 'instant' });   // the page's own scrolling is smooth: it would ride down from the top
+  requestAnimationFrame(() => requestAnimationFrame(() => { sec.style.minHeight = ''; }));
 }
 
 /* ============================================================
@@ -2484,8 +2486,12 @@ function renderDeepSections() {
    Testers get silent web updates; this makes improvements visible so they keep
    giving feedback. Bump WHATS_NEW.v to re-show with new items. */
 const WHATS_NEW = {
-  v: 'w63',
+  v: 'w64',
   items: [
+    '☁️ <b>Google Drive, now for everyone</b> — keep a copy of your Daylog in your own Google Drive and use it on your phone and your computer. Settings ▸ Your data ▸ <b>Google Drive</b>. It stays off until you connect it, and Daylog sees only the files it made itself.',
+    '✍️ <b>Articles open again</b> — an article with more than one block could not be opened or continued. Fixed, and nothing you wrote was lost.',
+    '📄 <b>The PDF report speaks your language</b> — habits and names in Tamil, Hindi, Arabic or with an emoji now show as you wrote them, and long names no longer run into the numbers.',
+    '🗂️ <b>Two tabs, one Daylog</b> — what you save in one tab or window shows in the other by itself. Something half-typed stays where it is.',
     '🔎 <b>Search finds more</b> — every text you write on a day is searched now, also "Grateful for", key insights, your morning intention and habit notes. Tamil and Hindi words are found whichever way your keyboard types them.',
     '📥 <b>Export and import a CSV without losing days</b> — the export now carries your habits and daily numbers too, moods come back as you wrote them, and Undo after an import takes out only what the import added.',
     '🧩 <b>Small repairs</b> — two open tabs no longer undo each other in the Gym, long words stay clear of the delete button, and an opened letter stays open when you travel across time zones.',
@@ -8598,7 +8604,7 @@ function renderWrite() {
     <button class="back-btn" id="doc-back">← All articles</button>
     <div class="card">
       <input type="text" class="doc-title-input" data-doctitle="${d.id}" value="${escapeHtml(d.title || '')}" placeholder="Article title…">
-      <div id="blk-list" data-mset="doc" style="margin-top:10px">${(d.blocks || []).map(blockRow).join('') || '<div class="empty">Empty — add a block below 👇</div>'}</div>
+      <div id="blk-list" data-mset="doc" style="margin-top:10px">${(d.blocks || []).map(b => blockRow(b)).join('') || '<div class="empty">Empty — add a block below 👇</div>'}</div>
       <div class="blk-toolbar">
         <button data-addblk="h">H Heading</button>
         <button data-addblk="p">¶ Text</button>
@@ -28496,7 +28502,7 @@ function refreshStreak() {
   const foot = document.querySelector('#s-today .lh-foot'); if (foot) foot.innerHTML = logHeroFootHTML();
 }
 function emojiSplit(raw){ raw=(raw||'').trim(); const m=raw.match(/^(\p{Extended_Pictographic}[\u{fe0f}\u{200d}\p{Extended_Pictographic}]*)\s*(.*)$/u); return (m&&m[2])?{emoji:m[1],name:m[2]}:{emoji:'⭐',name:raw}; }
-function escapeHtml(s) { return (s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function escapeHtml(s) { return (typeof s === 'string' ? s : s ? String(s) : '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 /* Clean line-icon set (Lucide-style) for app CHROME — nav, menu, headers, buttons.
    Inline SVG, stroke=currentColor so it themes automatically. Emoji stays only for
    user-chosen content (custom habits/activities). icon() falls back to the raw string

@@ -9388,6 +9388,19 @@
     ok('desk: the browser note about a resize loop is not a crash', (() => { const n = (safeParse(localStorage.getItem('dp.errlog'), []) || []).length; window.dispatchEvent(new ErrorEvent('error', { message: 'ResizeObserver loop completed with undelivered notifications.' })); return (safeParse(localStorage.getItem('dp.errlog'), []) || []).length === n && !document.getElementById('crash-reload'); })());
   })();
 
+
+  /* ---------- An article with more than one block opens (broken on 9 November, found on 28 December 2026) ---------- */
+  (function () {
+    const was = localStorage.getItem('dp.docs'), cur = curDoc;
+    try {
+      DB.saveDocs([{ id: 'dq', title: 'Three', blocks: [{ id: 'q1', t: 'h', text: 'One' }, { id: 'q2', t: 'p', text: '' }, { id: 'q3', t: 'c', text: 'Do <it>', done: true }], created: todayStr(), updated: new Date().toISOString() }]);
+      curDoc = 'dq'; renderWrite(); const f = [...document.querySelectorAll('#s-write [data-blk]')];
+      ok('write: an article shows all its blocks', f.map(x => x.value).join('|') === 'One||Do <it>', f.map(x => x.value));
+      ok('write: every empty block has its own hint, not a number', /^Write/.test(f[1] && f[1].placeholder), f[1] && f[1].placeholder);
+      ok('escapeHtml takes a number', escapeHtml(5) === '5' && escapeHtml(0) === '' && escapeHtml(null) === '' && escapeHtml('<a>') === '&lt;a&gt;');
+    } finally { if (was == null) localStorage.removeItem('dp.docs'); else localStorage.setItem('dp.docs', was); curDoc = cur; renderWrite(); }
+  })();
+
   /* ---------- Google Drive sync (drive.js). The merge itself is proved by tools/check-sync-fuzz.mjs; here: the rules around it ---------- */
   (function () {
     const T = Drive._t, KEYS = ['dp.drive', 'dp.driveTok', 'dp.driveClient', 'dp.labsDrive', 'dp.touched'], was = KEYS.map(k => localStorage.getItem(k));
