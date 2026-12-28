@@ -352,6 +352,8 @@
   });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && S && !(document.activeElement && document.activeElement.tagName === 'INPUT')) { sel = null; render(); } });   // the next evening the tab is often still open
   window.STM = { work: work, verdict: verdict };   // for the test
+  // the page open in a second tab: take its numbers, or the next save here wipes them; not drawn again while the hours are typed
+  window.addEventListener('storage', function (e) { if (e.key !== KEY && e.key !== null) return; S = read(); var f = document.activeElement; if (!(S && f && (f.id === 'hh' || f.id === 'mm'))) render(); });
   render();
 })();
 </script>
