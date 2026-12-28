@@ -9389,6 +9389,22 @@
   })();
 
 
+  /* ---------- Audit of 28 December 2026, part 1 ---------- */
+  (function () {
+    ok('a day whose habits is a text reads as nothing done', hBase({ habits: 'yes' }, 'workout') === H_MISS && hFrac({ habits: 'yes' }, 'workout') === 0 && hBase({ habits: ['workout'] }, 'workout') === H_MISS);
+    const was = localStorage.getItem('dp.entries'), d = addDays(todayStr(), -700);
+    try {
+      applyRemoteState({ touched: Date.now(), entries: { [d]: { mood: 6, habits: 'yes', hnotes: 3, updatedAt: new Date().toISOString() } } });
+      const e = DB.entries()[d]; ok('a synced day new to this phone comes without its broken habits', e && e.mood === 6 && !('habits' in e) && !('hnotes' in e), e);
+    } finally { if (was == null) localStorage.removeItem('dp.entries'); else localStorage.setItem('dp.entries', was); DB.saveEntries(DB.entries()); }
+    const keep = draft, sel = (v, h, m) => { draft = { zz: v }; const b = document.createElement('div'); b.innerHTML = durationField({ key: 'zz', label: 'Deep work' }); return b.querySelector('[data-dur-h]').value + ':' + b.querySelector('[data-dur-m]').value; };
+    try {
+      ok('deep work: the picker opens on the tracked minutes', sel(1.6) === '1:36' && sel(2.5) === '2:30' && sel(17.25) === '17:15' && sel(1.999) === '2:0' && sel('') === ':0', [sel(1.6), sel(2.5), sel(17.25), sel(1.999), sel('')]);
+      draft = { zz: { Shampoo: true } }; const b = document.createElement('div'); b.innerHTML = checksField({ key: 'zz', label: 'Care', options: ['Shampoo', 'constructor', 'toString'] });
+      ok('a tick option named "constructor" is not ticked by itself', [...b.querySelectorAll('[data-check]')].map(x => x.getAttribute('aria-checked')).join() === 'true,false,false', b.innerHTML);
+    } finally { draft = keep; }
+  })();
+
   /* ---------- An article with more than one block opens (broken on 9 November, found on 28 December 2026) ---------- */
   (function () {
     const was = localStorage.getItem('dp.docs'), cur = curDoc;
