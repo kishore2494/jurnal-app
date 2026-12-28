@@ -5,7 +5,7 @@
 // The test's app server swaps the two Google addresses in drive.js for this one (see `swap`).
 import http from 'node:http';
 import { gunzipSync } from 'node:zlib';
-export const G = { files: new Map(), n: 0, calls: [], bad: [], fail: null, valid: new Set(), pass: 0, signin: 'ok', sheets: new Map(), clock: 0, ids: new Set(), sessions: new Map(), quota: { limit: '16106127360', usage: '1000000' }, hideRange: false, part: null, slow: 0 };
+export const G = { files: new Map(), n: 0, calls: [], bad: [], fail: null, valid: new Set(), pass: 0, signin: 'ok', sheets: new Map(), clock: 0, ids: new Set(), sessions: new Map(), quota: { limit: '16106127360', usage: '1000000' }, hideRange: false, part: null, slow: 0, email: 'test@example.com' };
 const J = (route, status, body) => route.fulfill({ status, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify(body) });
 const sameId = id => { if (!id) return; if (!G.ids.has(id)) throw 'an id Google did not hand out'; if (G.files.has(id)) throw [409, 'fileIdInUse']; };
 const E = (route, status, reason, message) => { if (status >= 400 && status !== 401 && status !== 404 && !G.expected) G.bad.push(status + ' ' + reason + ' ' + (message || '')); return J(route, status, { error: { code: status, message, status: reason, errors: [{ reason, message }] } }); };
@@ -56,7 +56,7 @@ async function handle(route) {
         G.sheets.set(id, w); return J(route, 200, { spreadsheetId: id, replies: [] });
       }
       const up = u.pathname.startsWith('/upload/'), id = (u.pathname.match(/files\/([^/]+)$/) || [])[1], fields = u.searchParams.get('fields') || 'id,name,mimeType';
-      if (u.pathname.endsWith('/about')) return J(route, 200, { user: { emailAddress: 'test@example.com' }, storageQuota: G.quota });
+      if (u.pathname.endsWith('/about')) return J(route, 200, { user: { emailAddress: G.email }, storageQuota: G.quota });
       if (u.pathname.endsWith('/files/generateIds')) { const ids = Array.from({ length: Math.min(1000, +u.searchParams.get('count') || 10) }, () => 'g' + (++G.n) + 'x'); ids.forEach(i => G.ids.add(i)); return J(route, 200, { ids, space: 'drive' }); }
       if (id && (!G.files.has(id))) return E(route, 404, 'notFound', 'File not found');
       if (m === 'GET' && !id) {

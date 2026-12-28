@@ -336,9 +336,23 @@ async function appsFlow() {
   await B.evaluate(() => Drive.disconnect()); ok('Disconnect: the other devices’ app time is gone from this browser', await B.evaluate(() => localStorage.getItem('dp.devapps') === null));
   return [P, M, B];
 }
+/* The pass runs out in a browser, and in Google's window the person picks another of their Google accounts (a work one, say).
+   That account's Drive must not get this diary, and its Daylog must not come into this one without the question a join asks. */
+async function accountFlow() {
+  const [A] = await Promise.all([dev('A', 1366, 768, true)]); await drivePage(A); await link(A); await A.evaluate(() => Drive.run({ now: true }));
+  ok('connected to the first account', states().length === 1 && await A.evaluate(() => JSON.parse(localStorage.getItem('dp.drive')).email) === 'test@example.com');
+  const first = G.files; G.files = new Map(); G.email = 'work@example.com'; G.valid.clear();
+  await A.evaluate(() => { const t = DB.tasks(); t.push({ id: 'w1', text: 'private', done: false, created: todayStr(), color: '' }); DB.saveTasks(t); return Drive.run(); });
+  await drivePage(A); await A.click('#drv-sync'); await A.waitForTimeout(1500); await settle(A);
+  ok('another account chosen: nothing of this diary goes into its Drive', G.files.size === 0, [...G.files.values()].map(f => f.name));
+  ok('…it says so, and stays with the first account', /another Google account/.test(await text(A, '#toast')) && await A.evaluate(() => Drive.on() && JSON.parse(localStorage.getItem('dp.drive')).email === 'test@example.com' && Drive.state() === 'tap'), [await text(A, '#toast'), await A.evaluate(() => Drive.state())]);
+  G.files = first; G.email = 'test@example.com'; await A.click('#drv-sync'); await A.waitForTimeout(800); await settle(A);
+  ok('the first account again: synced, the new task went up', await A.evaluate(() => Drive.state()) === 'ok' && states()[0].body.state.tasks.some(t => t.id === 'w1'), await A.evaluate(() => Drive.state()));
+  return [A];
+}
 const dbs = p => p.evaluate(async () => indexedDB.databases ? (await indexedDB.databases()).map(d => d.name) : []);
 
 let ps = [];
-try { ps = await ({ state: stateFlow, phone: phoneFlow, join: joinFlow, apps: appsFlow }[part] || filesFlow)(); } catch (e) { ok('the run finished', false, String(e && e.stack || e)); }
+try { ps = await ({ state: stateFlow, phone: phoneFlow, join: joinFlow, apps: appsFlow, account: accountFlow }[part] || filesFlow)(); } catch (e) { ok('the run finished', false, String(e && e.stack || e)); }
 ok('Google refused no request', !G.bad.length, G.bad); ok('no page errors', !ps.some(p => p.errs.length), ps.map(p => p.errs));
 console.log(R.filter(Boolean).length + ' of ' + R.length + ' passed'); if (b) await b.close(); for (const [c, dir] of open) { await c.close(); rmSync(dir, { recursive: true, force: true }); } srv.close(); gs.close(); process.exit(R.every(Boolean) ? 0 : 1);

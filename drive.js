@@ -317,7 +317,7 @@
   async function ask() {
     const p = plugin();
     if (p && !native()) toast('Your browser is open. Choose your Google account there, then come back here.');
-    if (p) { const r = await p.token({ interactive: true, account: on() ? S().email || '' : '' }).catch(e => { throw told(e, 'signin'); }); keepToken(r.token, r.expiresIn); return; }
+    if (p) { const r = await p.token({ interactive: true, account: on() ? S().email || '' : '' }).catch(e => { throw told(e, 'signin'); }); keepToken(r.token, r.expiresIn); return sameAccount(); }
     await gis();
     await new Promise((res, rej) => {
       const c = window.google.accounts.oauth2.initTokenClient({
@@ -331,6 +331,13 @@
       });
       c.requestAccessToken();
     });
+    return sameAccount();
+  }
+  /* Google's window lets the person pick any of their accounts. Another one's Drive must not get this diary, nor its Daylog come in unasked. */
+  async function sameAccount() {
+    const was = on() && S().email; if (!was) return;
+    let now = ''; try { now = ((await api('GET', API + '/about?fields=user(emailAddress)')).user || {}).emailAddress || ''; } catch (e) { dropToken(); throw e; }
+    if (now && now.toLowerCase() !== String(was).toLowerCase()) { dropToken(); throw bad('other'); }
   }
   const nap = ms => new Promise(r => setTimeout(r, ms));
   async function api(method, url, o) {
@@ -688,6 +695,7 @@
       denied: 'Daylog did not get permission, so nothing was connected.', refused: 'Google refused the request. Disconnect, then connect again.', signin: 'Google could not sign you in. Try again in a minute.',
       account: 'That Google account is not on this phone any more. Add it again in the phone’s settings, or disconnect here and choose another one.', setup: 'Google does not know this version of Daylog yet. Update Daylog, then try again.',
       noplay: 'This needs Google Play services, which this phone does not have or has switched off.',
+      other: 'That is another Google account, so nothing was synced. To use it, disconnect first, then connect it.',
       newer: 'Another device has a newer Daylog. Reload this one to update it.', old: 'This browser is too old to read the synced copy. Update it.', no: 'Nothing changed.' })[why] || 'The sync did not work this time. Daylog will try again.';
   }
   function ago(t) { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.floor(m / 60) + ' h ago' : Math.floor(m / 1440) + ' days ago'; }
