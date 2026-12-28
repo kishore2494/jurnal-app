@@ -2307,7 +2307,7 @@ function tabRedraw(sec) {
   const kept = []; all().forEach((e, i) => { if (e.scrollLeft || e.scrollTop) kept.push([i, cls(e), e.scrollLeft, e.scrollTop]); });
   const a = document.activeElement, inside = a && a !== document.body && sec.contains(a), id = inside && a.id, typing = inside && isTypingField(a);
   const car = typing && typeof a.selectionStart === 'number' ? [a.selectionStart, a.selectionEnd] : null, at = inside && !id ? all().indexOf(a) : -1, atCls = inside ? cls(a) : '';
-  sec.style.minHeight = sec.offsetHeight + 'px';   // long lists get their real height a frame after they are drawn; without this the page fell to the top
+  sec.classList.add('whole');   // Stats and History lay a card out only when it comes near the screen: until then the page is short, and the place in it was lost
   if (name === 'today') renderToday();
   else if (name === 'time') renderTime();   // openTime would go back to today
   else if (name === 'gym') { const v = [gymView, _gyPick, _bmSel, _bmFaced]; openGym(); [gymView, _gyPick, _bmSel, _bmFaced] = v; if (gymView !== 'home') renderGym(); }
@@ -2320,14 +2320,6 @@ function tabRedraw(sec) {
     if (n && cls(n) === atCls && n.focus) { n.focus({ preventScroll: true }); if (car) try { n.setSelectionRange(Math.min(car[0], n.value.length), Math.min(car[1], n.value.length)); } catch (e) {} }
   }
   window.scrollTo({ top: y, behavior: 'instant' });   // the page's own scrolling is smooth: it would ride down from the top
-  /* The height is let go once the page is long enough by itself. Chrome needs two frames for that, Safari's engine longer:
-     until then the place is put back, unless the person has moved since. */
-  const h = sec.style.minHeight, at0 = Date.now(), free = () => {
-    if (sec.style.minHeight !== h) return;   // drawn again since: that one takes care of it
-    const at = _tabTouch > at0 ? window.scrollY : y; sec.style.minHeight = '';
-    if (Math.abs(window.scrollY - at) > 2 && Date.now() - at0 < 3000 && sec.classList.contains('on')) { sec.style.minHeight = h; window.scrollTo({ top: at, behavior: 'instant' }); setTimeout(free, 60); }
-  };
-  requestAnimationFrame(() => requestAnimationFrame(free));
 }
 
 /* ============================================================
@@ -28415,7 +28407,7 @@ function show(name) {
   if (leaving) { voiceSaveIfRecording(); voiceHalt(); recPlayHalt(); }   // a long recording itself keeps going
   if (name !== 'focus') try { fsClose(); } catch (e) {}   // the Focus space is the Focus tab's page: away go its canvas, sounds and wake lock
   mediaViewClose();
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('on', 'whole'));
   const sec = document.getElementById('s-' + name);
   if (sec) sec.classList.add('on');
   scrSeenMark(name);   // "Have you tried…" never suggests a screen you use
