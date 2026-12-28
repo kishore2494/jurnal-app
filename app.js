@@ -7100,21 +7100,23 @@ function csviPlan(days, ents) {
 /* Write it: fill-only, one save, each changed day stamped for the sync merge. Returns the days changed. */
 function csviApply(days) {
   try { flushAutosave(); } catch (e) {}
-  const ents = DB.entries(), before = JSON.stringify(ents), now = new Date().toISOString(), t = Date.now();
+  const ents = DB.entries(), now = new Date().toISOString(), t = Date.now(), filled = {};
   let changed = 0;
   Object.keys(days).forEach(d => {
     const prev = ents[d] ? JSON.parse(JSON.stringify(ents[d])) : null, next = prev ? JSON.parse(JSON.stringify(prev)) : {}, n = days[d];
     let did = false;
+    const fd = { f: {}, h: {} };   // what this import put in, for its Undo (csviUndo)
     Object.keys(n).forEach(f => {
       if (f === 'habits') {
         next.habits = next.habits || {};
         Object.keys(n.habits).forEach(k => {
           if (k in next.habits) return;
-          next.habits[k] = n.habits[k]; next.habitsAt = next.habitsAt || {}; next.habitsAt[k] = Math.max(t, (+next.habitsAt[k] || 0) + 1); did = true;
+          next.habits[k] = n.habits[k]; next.habitsAt = next.habitsAt || {}; next.habitsAt[k] = fd.h[k] = Math.max(t, (+next.habitsAt[k] || 0) + 1); did = true;
         });
-      } else if (next[f] == null || next[f] === '') { next[f] = n[f]; did = true; }
+      } else if (next[f] == null || next[f] === '') { next[f] = fd.f[f] = n[f]; did = true; }
     });
     if (!did) return;
+    filled[d] = fd;
     next.updatedAt = now;
     entryFieldStamp(prev, next);
     ents[d] = next; changed++;
@@ -7123,7 +7125,38 @@ function csviApply(days) {
   if (!DB.saveEntries(ents)) return { changed: 0, failed: true };
   try { loadDraft(); } catch (e) {}
   try { refreshStreak(); } catch (e) {}
-  return { changed, before };
+  return { changed, filled };
+}
+/* Undo an import (hunt 3). It put the whole entries back as they were, unstamped: with sync on, the
+   import had already gone to the Sheet or Drive, and the next pull brought every imported day back;
+   and an edit made in those seconds was lost. Now what the import filled is taken out as an edit, so
+   the removal is stamped and travels; a field changed since, here or on another device, stays. */
+function csviUndo(filled) {
+  try { flushAutosave(); } catch (e) {}
+  const ents = DB.entries(), now = new Date().toISOString(), t = Date.now(), sync = syncOn();
+  let n = 0;
+  Object.keys(filled || {}).forEach(d => {
+    const cur = ents[d]; if (!cur) return;
+    const fd = filled[d], next = JSON.parse(JSON.stringify(cur));
+    let did = false;
+    Object.keys(fd.f).forEach(k => { if (canonJSON(next[k]) === canonJSON(fd.f[k])) { delete next[k]; did = true; } });
+    Object.keys(fd.h).forEach(k => {
+      const at = objOf(next.habitsAt);
+      if (!next.habits || !(k in next.habits) || +at[k] !== fd.h[k]) return;   // ticked or unticked since: that stays
+      delete next.habits[k]; next.habitsAt = Object.assign({}, at, { [k]: Math.max(t, fd.h[k] + 1) }); did = true;
+    });
+    if (!did) return;
+    next.updatedAt = now;
+    entryFieldStamp(cur, next);
+    // a day the import made, now empty, goes; with sync on it stays empty, so its stamps take it off the other devices
+    if (!sync && Object.keys(next).every(k => ENTRY_STAMPED.includes(k) || ENTRY_META.includes(k) || (k === 'habits' && !Object.keys(next.habits).length))) delete ents[d];
+    else ents[d] = next;
+    n++;
+  });
+  if (n) DB.saveEntries(ents);
+  try { loadDraft(); } catch (e) {}
+  try { refreshStreak(); } catch (e) {}
+  return n;
 }
 function csviCardHTML() {
   const p = _csvImp;
@@ -7177,11 +7210,8 @@ document.addEventListener('click', ev => {
     const r = csviApply(_csvImp.days); _csvImp = null; renderSettingsIfShown();
     if (r.failed) { toast('Phone storage is full, so nothing was imported. Free up space and try again.', true); return; }
     if (!r.changed) { toast('Nothing new to import: those days are already filled in'); return; }
-    const before = r.before;
     undoToast(`📥 Imported ${r.changed} day${r.changed === 1 ? '' : 's'}`, () => {
-      try { flushAutosave(); } catch (e) {}
-      DB.saveEntries(JSON.parse(before)); try { loadDraft(); } catch (e) {} try { refreshStreak(); } catch (e) {}
-      renderSettingsIfShown(); toast('Import undone');
+      csviUndo(r.filled); renderSettingsIfShown(); toast('Import undone');
     }, 'Undo');
   }
 });

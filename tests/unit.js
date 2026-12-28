@@ -5939,6 +5939,38 @@
     } finally { load(was); }
   })();
 
+  // ---- hunt3: Undo of a CSV import takes out what it filled, so a sync cannot bring it back ----
+  (function () {
+    const snap = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('dp.')) o[k] = localStorage.getItem(k); } return o; };
+    const load = o => { Object.keys(snap()).forEach(k => localStorage.removeItem(k)); Object.keys(o).forEach(k => localStorage.setItem(k, o[k])); _roCache.clear(); };
+    const was = snap(), T = todayStr(), D1 = addDays(T, -3), D2 = addDays(T, -2);
+    const csv = 'date,mood,journal,workout\n' + D1 + ',3,imported note,yes\n' + D2 + ',8,new day,\n';
+    const run = (sync, between) => {
+      load({ 'dp.entries': JSON.stringify({ [D1]: { mood: 7, updatedAt: '2026-01-01T00:00:00.000Z' } }) });
+      if (sync) { const st = DB.settings(); st.syncUrl = 'https://example.invalid/exec'; DB.saveSettings(st); }
+      _csvImp = Object.assign({ name: 'x.csv', text: csv, opts: {} }, entriesFromCSV(csv));
+      const b = document.createElement('button'); b.id = 'csvi-go'; document.body.appendChild(b); b.click(); b.remove();
+      const remote = JSON.parse(JSON.stringify(syncState(Date.now() + 5)));   // what the push sent
+      if (between) between();
+      const u = document.querySelector('#toast .toast-undo'); if (u) u.click();
+      return remote;
+    };
+    try {
+      run(false);
+      let e = DB.entries();
+      ok('import undo: the day it filled has its own mood back and no note or tick', e[D1] && e[D1].mood === 7 && !e[D1].journal && !(e[D1].habits && e[D1].habits.workout), e[D1]);
+      ok('import undo: the day it made is gone', !(D2 in e), e[D2]);
+      const remote = run(true);
+      applyRemoteState(remote);
+      e = DB.entries();
+      ok('import undo with sync on: the next pull does not bring the note back', e[D1].mood === 7 && !e[D1].journal && !(e[D1].habits && e[D1].habits.workout), e[D1]);
+      ok('import undo with sync on: …nor the day it made', !entryHasContent(e[D2]), e[D2]);
+      run(false, () => { const x = DB.entries(); x[D2].journal = 'typed after the import'; DB.putEntry(D2, x[D2]); });
+      e = DB.entries();
+      ok('import undo: a note changed in those seconds stays', e[D2] && e[D2].journal === 'typed after the import' && e[D2].mood == null, e[D2]);
+    } finally { load(was); }
+  })();
+
   // ---- v253: the Log's save path (independent review: lost typing, wrong day) ----
   (function () {
     const T0 = todayStr(), dA = addDays(T0, -2), dB = addDays(T0, -3);
