@@ -6020,6 +6020,26 @@
     }
   })();
 
+  // ---- hunt3: Search finds words in every text field of a day, and Tamil or Hindi typed either way ----
+  (function () {
+    const eSnap = localStorage.getItem('dp.entries'), qSnap = searchQ;
+    const T = todayStr(), D = addDays(T, -5);
+    try {
+      localStorage.setItem('dp.entries', JSON.stringify({ [D]: { mood: 6, journal: 'நான் கொஞ்சம் படித்தேன்', gratitude: 'grateful for mangoes', keyInsight: 'मुझे क़लम मिली', intent: 'call grandmother', hnotes: { workout: 'knee felt sore' }, habits: { workout: true }, updatedAt: new Date().toISOString() } }));
+      const found = q => (runSearch(q).match(/data-sr="log"/g) || []).length;
+      ok('search: a daily field like "Grateful for" is found', found('mangoes') === 1, found('mangoes'));
+      ok('search: …a key insight in Hindi, and a habit note', found('मुझे') === 1 && found('knee sore') === 1, [found('मुझे'), found('knee sore')]);
+      ok('search: …and the morning intention', found('grandmother') === 1, found('grandmother'));
+      // the same Tamil word, typed with the vowel sign as one character or as two (keyboards differ)
+      ok('search: Tamil typed with the other form of a vowel sign still matches', found('\u0B95\u0BC6\u0BBE\u0B9E\u0BCD\u0B9A\u0BAE\u0BCD') === 1, found('\u0B95\u0BC6\u0BBE\u0B9E\u0BCD\u0B9A\u0BAE\u0BCD'));
+      ok('search: Hindi with the dot typed apart (क + ़) matches क़', found('\u0915\u093C\u0932\u092E') === 1, found('\u0915\u093C\u0932\u092E'));
+      ok('search: the snippet shows the field that matched', /mangoes/.test(runSearch('mangoes')), runSearch('mangoes').slice(0, 300));
+    } finally {
+      searchQ = qSnap;
+      if (eSnap != null) localStorage.setItem('dp.entries', eSnap); else localStorage.removeItem('dp.entries');
+    }
+  })();
+
   // ---- v253: the Log's save path (independent review: lost typing, wrong day) ----
   (function () {
     const T0 = todayStr(), dA = addDays(T0, -2), dB = addDays(T0, -3);

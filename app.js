@@ -7967,9 +7967,19 @@ function renderSearch() {
 }
 /* Search matches every WORD of the query, anywhere in the field: "landlord deposit" found
    nothing in "Argued with landlord about the deposit" when the whole phrase had to match. */
-function searchWords(q) { return String(q || '').toLowerCase().split(/\s+/).filter(Boolean); }
+/* hunt3: NFC on both sides. Tamil and Hindi have letters a keyboard can type as one character or as two
+   (கொ, क़); the same word typed the other way found nothing. */
+function searchWords(q) { return String(q || '').normalize('NFC').toLowerCase().split(/\s+/).filter(Boolean); }
+/* hunt3: every field of a day that holds words. Search read five of them, so a "Grateful for…", a key
+   insight, the morning intention or a habit note was never found. */
+function searchDayFields() {
+  const out = ['journal', 'wentWell', 'improve', 'weekWins', 'weekFocus', 'intent', 'intentNote', 'workoutDetail'];
+  coreCfg().forEach(f => { if (f.type === 'text' && !out.includes(f.key)) out.push(f.key); });
+  deepCfg().forEach(s => (s.texts || []).forEach(x => { if (x && x.key && !out.includes(x.key)) out.push(x.key); }));
+  return out.concat('hnotes');
+}
 function snippet(text, q) {
-  text = String(text || '');
+  text = String(text || '').normalize('NFC');
   const words = searchWords(q), low = text.toLowerCase();
   let i = -1; words.forEach(w => { const j = low.indexOf(w); if (j >= 0 && (i < 0 || j < i)) i = j; });
   if (i < 0) return escapeHtml(text.slice(0, 80));
@@ -7987,15 +7997,15 @@ function snippet(text, q) {
 }
 function runSearch(q) {
   q = q.trim(); if (q.length < 2) return '<div class="empty">Type at least 2 characters.</div>';
-  const words = searchWords(q); const hit = s => { if (!s) return false; const l = String(s).toLowerCase(); return words.every(w => l.includes(w)); };
+  const words = searchWords(q); const hit = s => { if (!s) return false; const l = String(s).normalize('NFC').toLowerCase(); return words.every(w => l.includes(w)); };
   const groups = [];
   // Log entries — journal + all text fields
-  const e = DB.entries();
+  const e = DB.entries(), fields = searchDayFields();
   const logRows = Object.keys(e).sort().reverse().map(d => {
     const en = e[d];
-    const fields = ['journal', 'wentWell', 'improve', 'weekWins', 'weekFocus'];
-    const f = fields.find(k => hit(en[k]));
-    return f ? `<div class="sr-row" data-sr="log" data-d="${d}"><span class="sr-when">${prettyDate(d).replace(/, \d{4}$/, '')}</span><span class="sr-snip">${snippet(en[f], q)}</span></div>` : '';
+    const val = k => k === 'hnotes' ? hnoteLine(en) : typeof en[k] === 'string' ? en[k] : '';
+    const f = fields.find(k => hit(val(k)));
+    return f ? `<div class="sr-row" data-sr="log" data-d="${d}"><span class="sr-when">${prettyDate(d).replace(/, \d{4}$/, '')}</span><span class="sr-snip">${snippet(val(f), q)}</span></div>` : '';
   }).filter(Boolean);
   if (logRows.length) groups.push(['📝 Log entries', logRows]);
   const taskRows = DB.tasks().filter(t => hit(t.text)).map(t =>
