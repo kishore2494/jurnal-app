@@ -65,6 +65,9 @@ await p.click('#dd-journal'); await p.keyboard.type('No money left after the ele
   ok('odd input gives numbers, never an error (emoji, Arabic, Hindi, Tamil, 3,200 words, empty)', r.ok && r.p[2] === 2 && r.p[4] > 50, r); }
 // a picture in the dark, then off
 if (OUT) { await ev(() => { const s = DB.settings(); s.mode = 'black'; DB.saveSettings(s); applyTheme(); navigateTo('search'); }); await w(300); await p.fill('#search-q', 'no money'); await until(() => !!document.querySelector('#search-mean .sr-row'), 8000); await shot('7-dark'); }
+// a second tab that has the numbers open must not keep them alive when this one switches it off
+const q2 = await c.newPage(); q2.on('pageerror', e => errs.push(e.message)); await q2.goto(U); await q2.waitForTimeout(900); const n2 = await q2.evaluate(async () => (await Mind.kept()).size); await p.bringToFront();
 const kept = await ev(() => JSON.stringify(DB.entries())); await ev(() => navigateTo('settings')); await w(500); await toRow(); await row.click(); await w(900); ok('off: model, numbers and state are deleted, entries untouched', await ev(async k => !localStorage.getItem('dp.mind') && !(await caches.has('daylog-model-1')) && JSON.stringify(DB.entries()) === k && !Mind.on(), kept));
+ok('…also with a second tab open: the kept numbers are really gone, and that tab has none', n2 > 0 && await until(async () => !(await indexedDB.databases()).some(d => d.name === 'daylog-mind'), 4000) && !(await q2.evaluate(() => Mind.on())), [n2, await ev(async () => (await indexedDB.databases()).map(d => d.name))]); await q2.close();
 ok('nothing was sent anywhere: only the model file is fetched', asked.every(x => /^(models\.json|[\w.-]+\.bin\.\d+)$/.test(x)) && !out.length, out.slice(0, 5));
 ok('no page errors', !errs.length, errs.slice(0, 3)); console.log(eng + ': ' + R.filter(Boolean).length + ' of ' + R.length + ' passed'); await (b || c).close(); srv.close(); process.exit(R.every(Boolean) ? 0 : 1);

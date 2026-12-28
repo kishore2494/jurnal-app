@@ -41,7 +41,7 @@
 
   /* ---------- the numbers, kept per sentence (not per day: an edit reads only what changed) ---------- */
   let dbP = null; const mem = {};   // model id -> Map(sentence key -> numbers)
-  function db() { return dbP || (dbP = new Promise((ok, no) => { const r = indexedDB.open(DBN, 1); r.onupgradeneeded = () => r.result.createObjectStore('v'); r.onsuccess = () => ok(r.result); r.onerror = () => { dbP = null; no(r.error); }; })); }
+  function db() { return dbP || (dbP = new Promise((ok, no) => { const r = indexedDB.open(DBN, 1); r.onupgradeneeded = () => r.result.createObjectStore('v'); r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); dbP = null; Object.values(W).forEach(w => w.end()); Object.keys(mem).forEach(k => delete mem[k]); }; ok(r.result); }; r.onerror = () => { dbP = null; no(r.error); }; })); }   // onversionchange: another tab deletes everything, so this one lets go too
   const tx = async (mode, f) => { const d = await db(); return new Promise((ok, no) => { const t = d.transaction('v', mode), r = f(t.objectStore('v')); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => no(t.error); }); };
   const range = id => IDBKeyRange.bound(id + '|', id + '|\uffff');
   async function kept(id) { if (mem[id]) return mem[id]; const [k, v] = await Promise.all([tx('readonly', s => s.getAllKeys(range(id))), tx('readonly', s => s.getAll(range(id)))]); const m = new Map(); k.forEach((x, i) => m.set(x.slice(id.length + 1), v[i])); return mem[id] || (mem[id] = m); }
