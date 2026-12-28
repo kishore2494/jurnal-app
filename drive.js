@@ -1,4 +1,4 @@
-/* Daylog — Google Drive sync (Settings ▸ Labs while it is tested; off unless the person connects it).
+/* Daylog — Google Drive sync (Settings ▸ Your data ▸ Google Drive; off unless the person connects it).
 
    One tap makes a "Daylog" folder in the person's OWN Drive and keeps two kinds of file in it:
      Daylog data            a Google Sheet to read: Days, Time, Tasks, Money … Written by the app, never read back.
@@ -23,8 +23,9 @@
 (function () {
   'use strict';
   /* The web client id of Daylog's Google Cloud project. Public by design (it is in every sign-in address); there is
-     no secret in this app. Empty = the feature does not exist: no switch in Labs, nothing loaded, nothing sent.
-     With it: a switch in Settings ▸ Labs, off until the person turns it on. */
+     no secret in this app. Empty = the feature does not exist: no row in Settings, nothing loaded, nothing sent.
+     With it: a row in Settings ▸ Your data (since v321; before that behind a switch in Labs). Nothing of Google is loaded until
+     the person opens that page, and nothing is sent until they connect. */
   const CLIENT = '1030444332596-c3p2o8fmb67jvh6970vuqa9mhee29gjm.apps.googleusercontent.com';
   const SCOPE = 'https://www.googleapis.com/auth/drive.file';
   const API = 'https://www.googleapis.com/drive/v3', UP = 'https://www.googleapis.com/upload/drive/v3', SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets';
@@ -44,9 +45,8 @@
     : desk() && desk().signIn ? desk() : null;
   const app = () => native() || !!desk();
   const can = () => !!client() && (!app() || !!plugin());
-  const labs = () => localStorage.getItem('dp.labsDrive') === '1';
   const on = () => !!S().on;
-  const offered = () => on() || (can() && labs());
+  const offered = () => on() || can();
   const rid = () => { const a = new Uint8Array(6); crypto.getRandomValues(a); return Array.from(a, x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join(''); };
   function hash(s) { let a = 0x811c9dc5, b = 0x9e3779b9; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193); b = Math.imul(b ^ c, 0x85ebca6b) ^ (b >>> 13); } return (a >>> 0).toString(36) + (b >>> 0).toString(36) + s.length.toString(36); }
   const bad = (why, more) => Object.assign(new Error('drive: ' + why + (more ? ' ' + more : '')), { why });
@@ -708,11 +708,6 @@
   function state() { const s = S(); return !s.on ? 'off' : working ? 'busy' : s.err || (ready() ? 'ok' : 'tap'); }
   function line() { const s = S(), st = state(); return st === 'off' ? 'Off · one tap keeps a copy in your own Drive' : st === 'busy' ? 'Syncing…' : st === 'ok' ? 'On · synced ' + (s.ok ? ago(s.ok) : 'soon') : st === 'tap' ? 'Tap to sync' + (s.ok ? ' · last synced ' + ago(s.ok) : '') : msg(st); }
   function rowHTML(row) { return offered() ? row('data-set-page="drive"', 'cloud', 'Google Drive', `<span id="drv-row">${escapeHtml(line())}</span>`, on() && !['ok', 'busy'].includes(state()) ? 'set-warn' : '') : ''; }
-  function labsRow() {
-    if (!can() || on()) return '';
-    return `<button class="set-row set-labs" id="set-labs-drive" ${togAria(labs(), 'Google Drive sync (testing)')}><span class="set-ico">${icon('cloud', 21)}</span><span class="set-txt"><span class="set-lbl">Google Drive sync (testing)</span>
-      <span class="set-sub">${labs() ? 'On · see Your data ▸ Google Drive' : 'Adds “Google Drive” under Your data. Nothing is sent until you connect it.'}</span></span><span class="at-tog ${labs() ? 'on' : ''}" aria-hidden="true"><span class="at-knob"></span></span></button>`;
-  }
   function cardHTML() {
     const s = S(), st = state();
     if (!s.on) { if (can() && !app()) gis().catch(() => {}); }
@@ -722,7 +717,7 @@
         <p><b>Sent:</b> your days, habits, journal, tasks, notes, plans, projects, calendar, time blocks, gym log, money, meals, goals and app settings, and your photos, videos, voice notes and recordings.</p>
         <p><b>Never sent:</b> Health Connect readings, trips, screen time by app, letters to yourself, your Focus photo and your App lock.</p>
         <p><b>To stop:</b> Disconnect. To take Daylog’s permission away for good, open <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener">your Google Account’s connections</a>.</p></div></details>`;
-    if (!s.on) return `<div class="card"><h2>Google Drive <span class="hint">testing</span></h2>
+    if (!s.on) return `<div class="card"><h2>Google Drive</h2>
       <p class="hint" style="margin-bottom:11px">Keep your Daylog in your own Google Drive and use it on all your devices. Daylog makes a folder with a Google Sheet you can read and your photos, videos and recordings, and keeps it up to date.</p>
       <div class="btn-row"><button class="btn btn-primary" id="drv-connect">Connect Google Drive</button></div>${what}</div>${copyHTML()}`;
     const tap = st === 'tap';
@@ -744,10 +739,9 @@
     if (now !== lastPaint) { lastPaint = now; try { if (settingsPage === 'drive' || r) renderSettingsIfShown(); if (window.Desk) Desk.nav(); } catch (e) {} }
   }
   document.addEventListener('click', ev => {
-    const t = ev.target.closest && ev.target.closest('#drv-connect, #drv-sync, #drv-off, #drv-erase, #set-labs-drive, [data-copy-save], [data-copy-back]'); if (!t) return;
+    const t = ev.target.closest && ev.target.closest('#drv-connect, #drv-sync, #drv-off, #drv-erase, [data-copy-save], [data-copy-back]'); if (!t) return;
     if (t.dataset.copySave) { copySave(+t.dataset.copySave); return; }
     if (t.dataset.copyBack) { copyBack(+t.dataset.copyBack); return; }
-    if (t.id === 'set-labs-drive') { if (labs()) localStorage.removeItem('dp.labsDrive'); else safeSet('dp.labsDrive', '1'); renderSettingsIfShown(); return; }
     if (t.id === 'drv-connect') connect();
     else if (t.id === 'drv-sync') tapSync();
     else if (t.id === 'drv-off') { if (confirm('Disconnect this ' + thing() + ' from Google Drive?\n\nYour data stays here, and the copy in your Drive stays there. They just stop syncing.')) { disconnect(); renderSettingsIfShown(); toast('Disconnected. Your data is still here.'); } }
@@ -760,6 +754,6 @@
     toast(ok ? 'Synced with your Google Drive ✅' : msg(r), !ok); return r;
   }
 
-  window.Drive = { on, sheetLink, sheetHas, sheetMeet, sheetSeen, setupIn, viaSheet, copyForget, copyNow, copyTrim, copyDrop, keptHTML, hasData, pulled: () => !!S().pulled, changed, start, run, connect, disconnect, reread, tapSync, state, rowHTML, labsRow, cardHTML, offered, thing,
+  window.Drive = { on, sheetLink, sheetHas, sheetMeet, sheetSeen, setupIn, viaSheet, copyForget, copyNow, copyTrim, copyDrop, keptHTML, hasData, pulled: () => !!S().pulled, changed, start, run, connect, disconnect, reread, tapSync, state, rowHTML, cardHTML, offered, thing,
     _t: { T_COPY, round, toRead, take, begin, bring, copyKeep, copySave, copyBack, copies, copyHTML, COPY_DB, COPIES, tabs, sheetReqs, listTab, hash, io, writeSheet, S, patch, keepToken, KEY, FMT, SAW_MAX, api, bad, token, ready, quiet, nap, root, ask, plugin, msg, paintMedia, API, UP, q } };
 })();

@@ -41,7 +41,7 @@ async function dev(name, w, h, seed, phone) {
   const c = own ? await engine.launchPersistentContext(dir, o) : await b.newContext(o); if (own) open.push([c, dir]); await google(c); if (phone) await phone(c); const p = await c.newPage(); p.errs = []; p.nm = name; p.setDefaultTimeout(25000);
   p.on('pageerror', e => p.errs.push(e.message)); p.on('dialog', d => { p.dlg = d.message(); d.accept(); });
   await p.goto(`http://127.0.0.1:${srv.address().port}/index.html`); await p.waitForFunction(() => typeof WHATS_NEW !== 'undefined' && window.DriveMedia); await p.waitForTimeout(500); if (seed) await p.evaluate(SEED);
-  await p.evaluate(() => { const L = localStorage; L.setItem('dp.onboarded', '1'); L.setItem('dp.toured', '1'); L.setItem('dp.whatsnew', WHATS_NEW.v); L.setItem('dp.disc', JSON.stringify({ last: todayStr(), shown: {}, off: true })); L.setItem('dp.celeb', JSON.stringify({ d: todayStr(), n: 9 })); L.setItem('dp.driveClient', 'test-client'); L.setItem('dp.labsDrive', '1'); });
+  await p.evaluate(() => { const L = localStorage; L.setItem('dp.onboarded', '1'); L.setItem('dp.toured', '1'); L.setItem('dp.whatsnew', WHATS_NEW.v); L.setItem('dp.disc', JSON.stringify({ last: todayStr(), shown: {}, off: true })); L.setItem('dp.celeb', JSON.stringify({ d: todayStr(), n: 9 })); L.setItem('dp.driveClient', 'test-client'); });
   await p.reload(); await p.waitForTimeout(1200); return p;
 }
 const toDrive = async p => { await p.evaluate(() => { settingsPage = null; navigateTo('settings'); }); await p.waitForTimeout(200); };
@@ -51,10 +51,10 @@ const settle = p => p.waitForFunction(() => Drive.state() !== 'busy', null, { ti
 const link = async p => { await p.click('#drv-connect'); await p.waitForFunction(() => Drive.on() && Drive.state() !== 'busy', null, { timeout: 20000 }); };
 
 async function stateFlow() {
-  const [A, B] = await Promise.all([dev('A', 1366, 768, true), dev('B', 390, 844, false)]); for (const p of [A, B]) await p.evaluate(() => { localStorage.removeItem('dp.labsDrive'); });
-  ok('nothing about Drive until the Labs switch', await A.evaluate(()=>{ settingsPage=null; navigateTo('settings'); return !document.querySelector('[data-set-page=drive]')&&!!document.getElementById('set-labs-drive'); }));
+  const [A, B] = await Promise.all([dev('A', 1366, 768, true), dev('B', 390, 844, false)]); 
+  ok('everybody has the Google Drive row, no switch first', await A.evaluate(()=>{ settingsPage=null; navigateTo('settings'); return !!document.querySelector('[data-set-page=drive]')&&!document.getElementById('set-labs-drive'); }));
   ok('no request to Google before connecting', G.calls.length===0, G.calls);
-  for(const p of [A,B]){ await toDrive(p); await p.click('#set-labs-drive'); await p.click('[data-set-page=drive]'); await p.waitForTimeout(400); }
+  for(const p of [A,B]){ await toDrive(p); await p.click('[data-set-page=drive]'); await p.waitForTimeout(400); }
   await shot(A, 'off-A');
   G.signin='closed'; await A.click('#drv-connect'); await A.waitForTimeout(500); ok('window closed: nothing connected', await A.evaluate(()=>!Drive.on()&&/closed/.test(document.getElementById('toast').textContent)));
   G.signin='denied'; await A.click('#drv-connect'); await A.waitForTimeout(500); ok('permission refused: nothing connected', await A.evaluate(()=>!Drive.on())&&G.files.size===0); G.signin='ok';
