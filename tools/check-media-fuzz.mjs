@@ -41,7 +41,7 @@ async function one(seed) {
   const lost = (d) => { const p = new Map((pubs.get(d.name) || []).map((r) => [r.id, r])); hist.forEach((l, id) => l.forEach((e) => { const r = p.get(id); if (e.by === d.name && (!r || !!r.x !== (e.what === "delete") || r.at < e.at - 5 * MIN)) e.sure = false; })); };
 
   function device(name) {
-    const d = { name, rows: new Map(), local: new Map(), skew: chance(0.3) ? Math.round((rnd() - 0.5) * 4 * MIN) : 0, big: chance(0.8), room: chance(0.93), full: chance(0.07), backup: [], locked: false, wins: [] };
+    const d = { name, base: name, rows: new Map(), local: new Map(), skew: chance(0.3) ? Math.round((rnd() - 0.5) * 4 * MIN) : 0, big: chance(0.8), room: chance(0.93), full: chance(0.07), backup: [], locked: false, wins: [] };
     d.open = () => {
       const t = { dead: false };
       const live = () => { if (t.dead) throw bad("off"); };
@@ -52,13 +52,13 @@ async function one(seed) {
         return act();
       };
       t.core = core({
-        now: () => clock + d.skew, stopped: () => t.dead, big: () => d.big || calm, room: async () => calm || d.room, crash: (e) => { throw e; }, step() {}, tell() {},
+        now: () => clock + d.skew, stopped: () => t.dead, joining: () => !!d.joining, big: () => d.big || calm, room: async () => calm || d.room, crash: (e) => { throw e; }, step() {}, tell() {},
         rows: { all: () => step("read rows", () => [...d.rows.values()].map(copy)), update: (list) => step("write rows", () => { const out = list.map(([id, fn]) => copy(fn(copy(d.rows.get(id)) || null))); list.forEach(([id], i) => { if (out[i]) d.rows.set(id, out[i]); else d.rows.delete(id); }); return out.map(copy); }) },
         local: {
           list: () => step("list items", () => [...d.local.values()].map((x) => ({ id: x.id, m: copy(x.m), busy: !calm && chance(0.03) }))),
           blob: (id) => step("read " + id, () => (d.local.has(id) ? { size: d.local.get(id).data.length, data: d.local.get(id).data } : null)), tiny: async () => "",
           put: (id, m, b) => step("store " + id, () => { if (d.full && !calm) throw bad("full"); d.local.set(id, { id, m: copy(m), data: b.data }); say(name, "fetched", id); }),
-          meta: (id, m) => step("update " + id, () => { const x = d.local.get(id); if (x) { const o = copy(x.m); for (const k of ["d", "c", "cp", "ti"]) if (m[k]) o[k] = m[k]; else delete o[k]; x.m = o; } }),
+          meta: (id, m, from) => step("update " + id, () => { const x = d.local.get(id); if (x && sig(x.m) === from) { const o = copy(x.m); for (const k of ["d", "c", "cp", "ti"]) if (m[k]) o[k] = m[k]; else delete o[k]; x.m = o; return true; } return false; }),
           remove: (ids) => step("remove " + ids, () => ids.forEach((id) => { d.local.delete(id); say(name, "removed (synced)", id); })),
         },
         drive: {
@@ -82,12 +82,13 @@ async function one(seed) {
 
   // what the app does: look, read the others, publish; then the files
   async function round(d, i, reads = true) {
-    const t = d.win(i), c = t.core; await c.load(); await c.scan();
-    if (reads) for (const [n, l] of [...pubs]) if (n !== d.name && (calm || chance(0.85))) { await turn(); await c.keep(copy(l)); }
+    const t = d.win(i), c = t.core, joins = d.joining; await c.load(); await c.scan();
+    if (reads) for (const [n, l] of [...pubs]) if (n !== d.name && (calm || joins || chance(0.85))) { await turn(); await c.keep(copy(l)); }
+    if (joins && !t.dead) d.joining = false;   // `pulled`: a device reads everything before it writes anything
     await c.scan(); await turn(); if (t.dead) return; if (calm || !chance(0.06)) pubs.set(d.name, copy(c.index()));
   }
   async function lane(d, i, audit) {
-    if (d.locked) return; d.locked = true;
+    if (d.locked || d.joining) return; d.locked = true;
     try { const c = d.win(i).core; await c.load(); await c.scan(); if (audit) await c.audit(); if (calm) c.retry(); if (chance(0.3) || calm) c.rows.forEach((r) => { if (c.inDrive(r) && !c.has(r.id)) c.want.add(r.id); }); await c.work(); } finally { d.locked = false; }
   }
   async function act(d, i) {
@@ -116,6 +117,13 @@ async function one(seed) {
     if (chance(0.012)) { files.forEach((f) => { f.trashed = true; }); say("BY HAND: folder deleted"); }
     if (chance(0.03)) { const d = pick(everyone()), all = chance(0.3); d.local.forEach((x, id) => { if ((all || chance(0.3)) && d.rows.get(id) && d.rows.get(id).f) { if (d.rows.get(id).l !== sig(x.m)) hist.get(id).forEach((e) => { e.sure = false; }); d.local.delete(id); } }); say(d.name, "FILES VANISHED by themselves"); }   // the browser threw them away
     if (chance(0.02)) { const d = pick(everyone()); lost(d); d.rows = new Map(); d.local = new Map(); d.wins.forEach((w) => { w.dead = true; }); d.wins = []; say(d.name, "is a NEW PHONE"); d.name += "+"; }
+    // Disconnected and connected again: the photos stay on the device, its notes about them are gone. What it had not told anybody may lose.
+    if (chance(0.04)) { const d = pick(everyone()); lost(d); d.local.forEach((x, id) => { const p = (pubs.get(d.name) || []).find((r) => r.id === id); if (!p || !p.m || p.m.cp !== x.m.cp) (hist.get(id) || []).forEach((e) => { if (e.by === d.name && e.what !== "add") e.sure = false; }); });
+      d.rows = new Map(); d.wins.forEach((w) => { w.dead = true; }); d.wins = []; d.joining = true; say(d.name, "CONNECTS AGAIN");
+      const told = new Set((pubs.get(d.name) || []).map((r) => r.f)); files.forEach((f) => { if (f.by === d.base && !told.has(f.id)) f.doubted = true; });   // sent, and not told anybody: nobody can know
+      d.name += "+";   // a new device id: its old file stays, as another device's
+      tasks.forEach((t) => t.catch(() => {}));   // run() below still hears of them
+      for (let k = 0, ok = false; k < 50 && !ok; k++) await run([(async () => { const c = d.win(0).core; await c.load(); await c.scan(); ok = true; })()]); }   // connecting looks at what is here at once
     await run(tasks);
   }
   // was there still a copy anywhere before everybody settles?

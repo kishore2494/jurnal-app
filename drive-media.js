@@ -28,7 +28,9 @@
   const EDIT = ['d', 'c', 'cp', 'ti', 'tr', 'tb', 'td'];
   const sig = m => m ? JSON.stringify(EDIT.map(k => m[k] || '')) : '';
   const edited = (m, from) => { const o = Object.assign({}, m); EDIT.forEach(k => { if (from[k]) o[k] = from[k]; else delete o[k]; }); return o; };
-  const key = r => r.x ? '~' : JSON.stringify(r.m);   // two different changes in the same millisecond: every device must pick the same one, and a delete wins
+  /* Two different versions with the same stamp (the same millisecond, or both "oldest", see scan): every device must pick the same one, and a delete wins.
+     The words first, then everything else by name: the order of the fields differs between the device that made the item and one that read it. */
+  const key = r => r.x ? '~' : sig(r.m) + JSON.stringify(Object.keys(r.m).sort().map(k => [k, r.m[k]]));
   const small = m => m.k === 'photo' || m.k === 'voice';
   const inDrive = r => !!(r && !r.x && r.f && r.w !== r.f);   // w: the file (by its id, not by a time) that somebody looked for and did not find
 
@@ -63,9 +65,9 @@
     return { id: e.id, at: +e.at, m: o, f: e.f, fa: +e.fa || 0, w: e.w === e.f ? e.f : '' };
   }
 
-  /* env: now(), stopped(), big() may big files go now?, room(bytes) is there space in Drive?
+  /* env: now(), stopped(), joining() has this connection not read the others yet?, big() may big files go now?, room(bytes) is there space in Drive?
      rows   { all(), update([[id, fn]]) }  fn gets the stored row or null and returns the new row, or null to drop it
-     local  { list() → [{ id, m, busy }], blob(id), tiny(id), put(id, m, blob), meta(id, m), remove([ids]) }
+     local  { list() → [{ id, m, busy }], blob(id), tiny(id), put(id, m, blob), meta(id, m, from) → false when its words are no longer `from`, remove([ids]) }
      drive  { newId(), put({…}) → id, head(id), get(id, m, step), bin(id), list() → [{ id, mid, made, m }] }
      tell() something here changed (screens, and the index to publish) */
   function core(env) {
@@ -102,7 +104,7 @@
     }
 
     /* Compare what is on this device with the rows: find what the person added or changed, then bring in what others changed.
-       `l` in a row is the text of the item as this device last agreed on it. */
+       `l` in a row is the text of the item as this device last agreed on it, `n` the text that is being written onto it now. */
     const scan = () => solo(async () => {
       const list = await env.local.list(); here = new Map(list.map(x => [x.id, x]));
       const ups = [];
@@ -110,16 +112,19 @@
         const s = sig(m), r = rows.get(id), dead = !!(r && r.x);
         if (r && (r.x ? !r.gone || r.dl : r.l === s || (r.l == null && s !== sig(r.m)))) return;
         ups.push([id, q => {
-          if (!q) return { id, at: env.now(), m, f: '', fa: 0, w: '', l: s };
+          /* Before this device has read the others (just connected, or connected again) nobody knows how old its item is: it gets the oldest
+             stamp, as a list item does (joinStamp), so a delete or a newer caption from elsewhere wins. "Now" brought deleted photos back everywhere. */
+          if (!q) return { id, at: env.joining && env.joining() ? 1 : env.now(), m, f: '', fa: 0, w: '', l: s };
           if (q.x) return dead && q.gone && !q.dl ? Object.assign({ id, at: at(q), m, f: '', fa: Math.max(env.now(), q.fa + 1), w: '', l: s }, q.bin ? { bin: q.bin } : {}) : q;   // put back on purpose, from a backup file
           if (q.l === s) return q;
+          if (q.n === s) { q = Object.assign({}, q, { l: s }); delete q.n; return q; }   // written here from another device a moment ago, and the row was changed since: not an edit
           if (s === sig(q.m)) return Object.assign({}, q, { l: s });
           if (q.l == null) return q;   // it came here some other way: the index knows better, see below
           return Object.assign({}, q, { at: at(q), m: edited(q.m, m), l: s });
         }]);
       });
       await set(ups);
-      const drop = [], tidy = [];
+      const drop = [], tidy = [], due = [];
       for (const r of [...rows.values()]) {
         const x = here.get(r.id);
         /* `dl`: a download was being stored here when it was deleted. If the item is there, that is what it is, not something put back. */
@@ -127,9 +132,15 @@
         if (!x) { if (!r.f) tidy.push([r.id, q => q && !q.x && !q.f ? null : q]); else if (r.l != null) tidy.push([r.id, q => { if (!q || q.x) return q; q = Object.assign({}, q); delete q.l; return q; }]); continue; }
         const s = sig(x.m), t = sig(r.m);
         if (s === t || x.busy || !(r.l == null || r.l === s)) continue;
-        await env.local.meta(r.id, r.m);   // the item first, then the row: the other way round, a crash in between would look like an edit made here
-        x.m = edited(x.m, r.m);
-        tidy.push([r.id, q => q && !q.x && sig(q.m) === t ? Object.assign({}, q, { l: t }) : q]);
+        due.push({ r, x, s, t });
+      }
+      /* The row says first what will be written, then the item, then the row again. A crash, another window or another device's file in between
+         must not make our own writing look like an edit made here: that would undo the newer words everywhere. */
+      if (due.length) await set(due.map(({ r, t }) => [r.id, q => q && !q.x ? Object.assign({}, q, { n: t }) : q]));
+      for (const { r, x, s, t } of due) {
+        const done = await env.local.meta(r.id, r.m, s), was = r.l;
+        if (done) x.m = edited(x.m, r.m);
+        tidy.push([r.id, q => { if (!q || q.x) return q; const mine = q.n === t; q = Object.assign({}, q, done && (mine || q.l === was || sig(q.m) === t) ? { l: t } : {}); if (mine) delete q.n; return q; }]);
       }
       if (drop.length) { await env.local.remove(drop); drop.forEach(id => here.delete(id)); }
       await set(tidy);
@@ -331,6 +342,7 @@
   const mOfRec = r => slim({ k: 'rec', d: r.day, ts: r.ts, mi: r.mime || (r.blob && r.blob.type) || 'audio/webm', sz: r.blob ? r.blob.size : r.size, du: r.dur, ti: r.title, tr: r.transcript, tb: r.trBlock, td: r.trDay });
   const onRec = (r, m) => { [['day', 'd'], ['title', 'ti'], ['transcript', 'tr'], ['trBlock', 'tb'], ['trDay', 'td']].forEach(([a, b]) => { if (m[b]) r[a] = m[b]; else delete r[a]; }); return r; };
   const onMedia = (r, m) => { r.day = m.d; r.ctx = m.c; if (m.cp) r.caption = m.cp; else delete r.caption; return r; };
+  const words = (r, rec) => rec ? { d: r.day, ti: r.title, tr: r.transcript, tb: r.trBlock, td: r.trDay } : { d: r.day, c: r.ctx, cp: r.caption };   // the fields of EDIT in a stored item
   const isRec = id => { const r = C && C.rows.get(id); return r && r.m ? r.m.k === 'rec' : _recs.has(id); };
   async function getOne(id, rec) {
     const db = await (rec ? recDbOpen() : mediaOpen()), st = rec ? 'recs' : 'media';
@@ -369,16 +381,17 @@
         mediaRevoke(id); _media.set(id, await getOne(id, false) || r);   // read back: the stored copy is on disk, the fetched one in memory
       } catch (e) { throw full(e) ? bad('full') : e; }
     },
-    async meta(id, m) {
+    async meta(id, m, from) {
       const rec = m.k === 'rec', on = rec ? onRec : onMedia, live = (rec ? _recs : _media).get(id);
-      const was = _webkit ? await getOne(id, rec) : null, own = was ? await ownBlobs(was, rec) : {}; let other = false;   // WebKit: a stored blob is not put back, see ownBlobs in app.js
+      const was = _webkit ? await getOne(id, rec) : null, own = was ? await ownBlobs(was, rec) : {}; let other = false, done = false;   // WebKit: a stored blob is not put back, see ownBlobs in app.js
       await (rec ? f => recTx('recs', f) : mediaWrite)(s => { s.get(id).onsuccess = ev => {
-        const r = ev.target.result; if (!r) return;
+        const r = ev.target.result; if (!r || sig(words(r, rec)) !== from) return;   // deleted or changed by the person since it was read
         if (own.blob && r.blob && r.blob.size !== own.blob.size) { other = true; return; }   // made smaller just now
-        s.put(useBlobs(on(r, m), own));
+        s.put(useBlobs(on(r, m), own)); done = true;
       }; });
-      if (other) return local.meta(id, m);
-      if (live) { on(live, m); useBlobs(live, own); }
+      if (other) return local.meta(id, m, from);
+      if (done && live) { on(live, m); useBlobs(live, own); }
+      return done;
     },
     async remove(ids) {
       const a = ids.filter(id => !_recs.has(id)), b = ids.filter(id => _recs.has(id));
@@ -491,7 +504,7 @@
   let roomAt = 0, roomLeft = Infinity;
   let C = null, ready = null, lane = null, dirty = true, pubT = null, pubbed = -1;
   const env = {
-    now: () => Date.now(), stopped: () => _wiped || !w.Drive.on(), big, rows: rowStore, local, drive,
+    now: () => Date.now(), stopped: () => _wiped || !w.Drive.on(), joining: () => !w.Drive.pulled(), big, rows: rowStore, local, drive,
     async room(n) {   // a full Google account also stops its Gmail, so some space is always left
       if (Date.now() - roomAt > 10 * 60000) { const s = (await api('GET', API + '/about?fields=storageQuota(limit,usage)')).storageQuota || {}; roomAt = Date.now(); roomLeft = s.limit ? s.limit - s.usage : Infinity; }
       if (roomLeft - n < SPARE) { roomAt = 0; return false; }
