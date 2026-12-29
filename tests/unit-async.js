@@ -895,6 +895,17 @@
     }
   }
 
+  /* ---------- v324: "Alarms & reminders" allowed after the reminders were planned: planned again, once ---------- */
+  {
+    const capSnap = window.Capacitor, rSnap = window.refreshAlarmHealth, sSnap = window.setupReminders, hSnap = JSON.stringify(alarmHealth()); let plans = 0, now = false;
+    try {
+      window.Capacitor = { Plugins: { LocalNotifications: {} } }; window.setupReminders = () => { plans++; }; window.refreshAlarmHealth = async () => alarmHealth({ exactAllowed: now });
+      alarmHealth({ exactAllowed: false }); await recheckAlarmHealth(); ok('alarms: still not allowed, nothing is planned again', plans === 0, plans);
+      now = true; await recheckAlarmHealth(); ok('alarms: allowed on coming back, the plan is made again as exact', plans === 1, plans);
+      await recheckAlarmHealth(); ok('alarms: …once', plans === 1, plans);
+    } finally { window.Capacitor = capSnap; window.refreshAlarmHealth = rSnap; window.setupReminders = sSnap; alarmHealth(JSON.parse(hSnap)); }
+  }
+
   /* ---------- review #3: the one-time notification ask, when Android says no ----------
      "Remind me" toasted "Reminder set" and spent dp.notifAsk even when the permission prompt was
      refused, so the "can't ring" card could never show. The real card, the real click handler. */

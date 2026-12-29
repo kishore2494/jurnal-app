@@ -17243,8 +17243,9 @@ async function recheckAlarmHealth() {
   if (_ahBusy || !nativeShell()) return;
   _ahBusy = true;
   try {
-    const before = JSON.stringify(alarmHealthKeys());
+    const before = JSON.stringify(alarmHealthKeys()), late = alarmHealthKeys().e === false;
     await refreshAlarmHealth();
+    if (late && alarmHealthKeys().e === true) setupReminders();   // "Alarms & reminders" was just allowed: what is planned already was planned as "may ring late", so plan it again
     if (JSON.stringify(alarmHealthKeys()) !== before &&
         document.getElementById('s-settings') &&
         document.getElementById('s-settings').classList.contains('on')) {
