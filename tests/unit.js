@@ -6075,6 +6075,31 @@
     }
   })();
 
+  // ---- open322: a Log drawn before a restore (or a wipe) in another tab does not save its old task count ----
+  (function () {
+    const keys = ['dp.entries', 'dp.tasks'], snap = keys.map(k => localStorage.getItem(k)), T = todayStr(), U = '2026-01-01T00:00:00.000Z';
+    const snapLog = logDate, snapDraft = draft;
+    try {
+      localStorage.setItem('dp.tasks', JSON.stringify([1, 2, 3, 4, 5].map(i => ({ id: 'o' + i, text: 'old ' + i, done: false, created: T }))));
+      localStorage.setItem('dp.entries', JSON.stringify({ [T]: { mood: 6, habits: {}, updatedAt: U } }));
+      logDate = T; loadDraft(); renderToday();
+      ok('tasks count: the Log counts 5 planned from the list', draft.tasksPlanned === 5, draft.tasksPlanned);
+      // another tab restores a backup: two tasks, the day as it was then
+      localStorage.setItem('dp.tasks', JSON.stringify([{ id: 'n1', text: 'new 1', done: false, created: T }, { id: 'n2', text: 'new 2', done: true, doneDate: T, created: T }]));
+      localStorage.setItem('dp.entries', JSON.stringify({ [T]: { mood: 4, tasksDone: 1, tasksPlanned: 2, habits: {}, updatedAt: U } }));
+      draft.energy = 7; saveDraftNow(logDate, draft);   // the old page saves a tap made before it caught up
+      const en = DB.entry(T) || {};
+      ok('tasks count: the save counts the list as it is now (2 planned, 1 done), not the 5 it drew', en.tasksPlanned === 2 && en.tasksDone === 1, en);
+      ok('tasks count: …and the restored mood stays, the tap is kept', en.mood === 4 && en.energy === 7, en);
+      localStorage.setItem('dp.tasks', '[]'); localStorage.setItem('dp.entries', '{}');
+      loadDraft(); renderToday();
+      ok('tasks count: after everything is deleted the Log counts 0 planned', draft.tasksPlanned === 0 && draft.tasksDone === 0, [draft.tasksPlanned, draft.tasksDone]);
+    } finally {
+      logDate = snapLog; draft = snapDraft;
+      keys.forEach((k, i) => { if (snap[i] != null) localStorage.setItem(k, snap[i]); else localStorage.removeItem(k); });
+    }
+  })();
+
   // ---- hunt3: a habit named like a daily field keeps out of that field's column in Daylog's own CSV ----
   (function () {
     const eSnap = localStorage.getItem('dp.entries'), hSnap = localStorage.getItem('dp.habitcfg'), sf = window.saveFile;

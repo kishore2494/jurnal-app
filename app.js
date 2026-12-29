@@ -4380,6 +4380,9 @@ function saveDraftNow(date, d) {
   d.updatedAt = new Date().toISOString();
   delete d.sample;   // a sample day you wrote in is yours now: "Clear sample" must not delete it
   d.tasks = tasksForDate(date);
+  // The task counts are the list's, as renderToday works them out, but counted now: the draft's are from when the Log
+  // was drawn, and after a restore or a wipe since (here or in another tab) the old count was saved over the new day.
+  if (d.tasksDone !== undefined || d.tasksPlanned !== undefined) { const tc = taskCountsKept(date, DB.entry(date)); d.tasksDone = tc.done; d.tasksPlanned = tc.planned; }
   // Preserve fields owned by other flows (Gym writes workoutsDone/workoutDetail, Time writes
   // timeSummary) so a Log autosave can't blindly clobber them with a stale snapshot — and their
   // stamps with them: the draft's copy is from when the day was opened, and an older stamp would
