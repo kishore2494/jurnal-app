@@ -3792,7 +3792,7 @@ function renderToday() {
      that are real form fields (1-10 scales, plain numbers) as a card at its own position. */
   const glOpen = wideNums.find(f => f.key === _glanceOpen);
   const SEC = {
-    fresh: () => letterLogHTML() + freshHTML() + nudgeCardHTML(),
+    fresh: () => letterLogHTML() + freshHTML() + nudgeCardHTML() + weekTodayHTML(),
     ring: () => '',
     onthisday: () => `<div id="otd-slot">${throwbackHTML()}</div>`,
     core: () => ((coreScales || simpleRows) ? `<div class="card glance core-more">${coreScales}${simpleRows}</div>` : ''),
@@ -18372,23 +18372,38 @@ function hidRowHTML() {
         <span class="set-sub">${on ? 'On · the doors are at the top of Stats. ' : ''}Daylog asks your own days hundreds of questions, on this phone, and tells you only what holds: what goes with your better days, rhythms, the date something changed. With it: your week, told as a short story, and your days as rings.</span></span>
       <span class="at-tog ${on ? 'on' : ''}" aria-hidden="true"><span class="at-knob"></span></span></button>`;
 }
+function hidDoor(id, pic, t, sub, bg) {
+  return `<button class="hp-door" id="${id}" type="button" style="position:relative;display:block;width:100%;text-align:left;border:0;border-radius:20px;padding:18px 18px 18px 104px;min-height:104px;margin:0 0 12px;background:${bg};color:#f6f1e6;font:inherit;overflow:hidden"><svg viewBox="0 0 76 76" aria-hidden="true" style="position:absolute;left:14px;top:50%;margin-top:-38px;width:76px;height:76px">${pic}</svg>
+    <b style="display:block;font-size:18px;font-weight:700">${t}</b><small style="display:block;margin-top:4px;font-size:14px;line-height:1.4;color:rgba(246,241,230,.82)">${sub}</small></button>`;
+}
+/* The last seven days as beads on a hill. */
+function hidHill(E) {
+  const w7 = Array.from({ length: 7 }, (_, i) => { const e = E[addDays(todayStr(), i - 7)]; return e && +e.mood > 0 ? +e.mood : null; }), y7 = w7.map(v => 52 - ((v == null ? 5 : v) - 1) * 3.6), x7 = i => 6 + i * 10.7;
+  return `<path d="M0 76V${y7[0] + 6}${y7.map((y, i) => `L${x7(i).toFixed(1)} ${(y + 6).toFixed(1)}`).join('')}L76 ${y7[6] + 6}V76Z" fill="#17694a"/>` + y7.map((y, i) => `<circle cx="${x7(i).toFixed(1)}" cy="${y.toFixed(1)}" r="4.1" fill="${w7[i] == null ? '#33604f' : moodColor(w7[i])}"/>`).join('');
+}
 /* The three doors on Stats: 24 beads in the colours of the last logged moods, the last seven days on a hill, the last ten as rings. */
 function hidDoorHTML() {
   if (!hidOn()) return '';
   const E = DB.entriesRO(), m = Object.keys(E).filter(d => E[d] && +E[d].mood > 0).sort().slice(-24).map(d => +E[d].mood), s = hidState(), n = Object.keys(s.seen || {}).length;
   const dots = Array.from({ length: 24 }, (_, i) => { const a = i * 2.39996, r = 6.6 * Math.sqrt(i + 0.6); return `<circle cx="${(38 + r * Math.cos(a)).toFixed(1)}" cy="${(38 + r * Math.sin(a)).toFixed(1)}" r="2.9" fill="${m[i] != null ? moodColor(m[i]) : '#3a4270'}"/>`; }).join('');
-  const door = (id, pic, t, sub, bg) => `<button class="hp-door" id="${id}" type="button" style="position:relative;display:block;width:100%;text-align:left;border:0;border-radius:20px;padding:18px 18px 18px 104px;min-height:104px;margin:0 0 12px;background:${bg};color:#f6f1e6;font:inherit;overflow:hidden"><svg viewBox="0 0 76 76" aria-hidden="true" style="position:absolute;left:14px;top:50%;margin-top:-38px;width:76px;height:76px">${pic}</svg>
-    <b style="display:block;font-size:18px;font-weight:700">${t}</b><small style="display:block;margin-top:4px;font-size:14px;line-height:1.4;color:rgba(246,241,230,.82)">${sub}</small></button>`;
-  // the last seven days as beads on a hill
-  const w7 = Array.from({ length: 7 }, (_, i) => { const e = E[addDays(todayStr(), i - 7)]; return e && +e.mood > 0 ? +e.mood : null; }), y7 = w7.map(v => 52 - ((v == null ? 5 : v) - 1) * 3.6), x7 = i => 6 + i * 10.7;
-  const hill = `<path d="M0 76V${y7[0] + 6}${y7.map((y, i) => `L${x7(i).toFixed(1)} ${(y + 6).toFixed(1)}`).join('')}L76 ${y7[6] + 6}V76Z" fill="#17694a"/>` + y7.map((y, i) => `<circle cx="${x7(i).toFixed(1)}" cy="${y.toFixed(1)}" r="4.1" fill="${w7[i] == null ? '#33604f' : moodColor(w7[i])}"/>`).join('');
+  const door = hidDoor, hill = hidHill(E);
   // the last ten logged days as rings, the night a gap at the bottom
   const trunk = m.slice(-10).map((v, i) => { const r = 7 + i * 3.1, x = r * 0.5, y = r * 0.866; return `<path d="M${(38 - x).toFixed(1)} ${(38 + y).toFixed(1)}A${r.toFixed(1)} ${r.toFixed(1)} 0 1 1 ${(38 + x).toFixed(1)} ${(38 + y).toFixed(1)}" fill="none" stroke="${moodColor(v)}" stroke-width="2.3"/>`; }).join('');
   return `<div id="hp-doors">${door('hp-door', dots, 'What your days know', n ? `${n} ${n === 1 ? 'pattern' : 'patterns'} found so far. Ask them again.` : 'Hundreds of questions, asked of your own days. See what holds, and how well you know yourself.', '#0b1030')}${door('wk-door', hill, 'Your week, told', 'The last seven days as a story: by a friend, as a nature film, as a live match or as a poem.', '#07291f')}${door('rg-door', trunk, 'Your days as rings', 'Every day one ring, like a tree. See your nights move, and touch any day to bring it out.', '#1b1238')}</div>`;
 }
+/* On the first two days of a week Today offers the week that just ended, once: opened or closed, it is gone until the next one. */
+function weekTodayHTML() {
+  const t = todayStr(), i = wdIndex(t); if (!hidOn() || logDate !== t || i > 1 || hidState().wkAt === addDays(t, -i)) return '';
+  const E = DB.entriesRO(), n = Array.from({ length: 7 }, (_, k) => E[addDays(t, k - 7)]).filter(e => e && (+e.mood > 0 || (e.journal || '').trim())).length; if (n < 4) return '';
+  return `<div id="wk-today" style="position:relative">${hidDoor('wk-card', hidHill(E), 'Your week is ready', 'Seven days as a story: by a friend, as a nature film, as a live match or as a poem.', '#07291f')}<button type="button" id="wk-later" aria-label="Not this week" style="position:absolute;top:0;right:0;width:44px;height:44px;border:0;background:none;color:rgba(246,241,230,.82);font:400 24px/1 var(--font-ui);cursor:pointer">×</button></div>`;
+}
 function hidRefresh() { const x = document.getElementById('hp-doors'); if (x) { const t = document.createElement('div'); t.innerHTML = hidDoorHTML(); if (t.firstElementChild) x.replaceWith(t.firstElementChild); } }
 document.addEventListener('click', (ev) => {
-  const t = ev.target.closest && ev.target.closest('#set-hidden, #hp-door, #wk-door, #rg-door'); if (!t) return;
+  const t = ev.target.closest && ev.target.closest('#set-hidden, #hp-door, #wk-door, #rg-door, #wk-card, #wk-later'); if (!t) return;
+  if (t.id === 'wk-card' || t.id === 'wk-later') {
+    const s = hidState(), d = todayStr(); s.wkAt = addDays(d, -wdIndex(d)); safeSet('dp.hidden', JSON.stringify(s)); const c = document.getElementById('wk-today'); if (c) c.remove();
+    if (t.id === 'wk-card') weekOpen(); return;
+  }
   if (t.id === 'hp-door') { hidOpen(); return; }
   if (t.id === 'wk-door') { weekOpen(); return; }
   if (t.id === 'rg-door') { ringsOpen(); return; }
