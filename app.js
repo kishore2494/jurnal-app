@@ -12943,7 +12943,7 @@ async function generatePdfReport() {
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 42; let y = M;
   const ensure = h => { if (y + h > H - M) { doc.addPage(); y = M; } };
   const num = k => { const v = dates.map(d => e[d][k]).filter(x => x != null && x !== '' && !isNaN(+x)); return v.length ? v.reduce((a, b) => a + +b, 0) / v.length : null; };
-  const fmt = (v, d = 1) => v == null ? '–' : (+v).toFixed(d);
+  const fmt = (v, d = 1, u = '') => v == null ? '–' : (+v).toFixed(d) + u;   // no value is a dash alone, never "–h"
   const heading = t => { ensure(34); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor(70, 90, 210); doc.text(t, M, y); y += 6; doc.setDrawColor(222, 226, 238); doc.line(M, y, W - M, y); y += 15; };
   const row = (l, r) => { doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(45, 45, 60);
     const n = pdfText(doc, l, M, y, W - 2 * M - doc.getTextWidth(String(r)) - 16, 14, k => { ensure(18 + (k - 1) * 14); return y; }); doc.text(String(r), W - M, y, { align: 'right' }); y += 18 + (n - 1) * 14; };
@@ -12967,8 +12967,8 @@ async function generatePdfReport() {
   if (pmAvg != null) row('Polymath Index (30-day avg)', pmAvg + ' / 100');
   row('Current streak', loggedStreak() + ' days');
   row('Best streak', longestLoggedStreak() + ' days');
-  row('Avg mood / energy', fmt(num('mood')) + ' / ' + fmt(num('energy')) + ' (of 10)');
-  row('Avg sleep / deep-work', fmt(num('sleepHours')) + 'h / ' + fmt(num('deepWorkHours')) + 'h');
+  row('Avg mood / energy', fmt(num('mood')) + ' / ' + fmt(num('energy')) + (num('mood') == null && num('energy') == null ? '' : ' (of 10)'));
+  row('Avg sleep / deep-work', fmt(num('sleepHours'), 1, 'h') + ' / ' + fmt(num('deepWorkHours'), 1, 'h'));
   const gym = DB.gym(); const workouts = Object.keys(gym).filter(d => Object.values(gym[d].done || {}).some(Boolean)).length;
   row('Workouts logged', workouts + ' · streak ' + gymStreak()); y += 8;
   heading('Habit consistency (last 30 days)');
@@ -12991,7 +12991,7 @@ function downloadReport() {
   const dates = Object.keys(e).sort();
   if (!dates.length) { toast('Log a day or two first — nothing to report yet', true); return; }
   const num = (arr, k) => { const v = arr.map(d => e[d][k]).filter(x => x != null && x !== '' && !isNaN(+x)); return v.length ? (v.reduce((a, b) => a + +b, 0) / v.length) : null; };
-  const fmt = (v, d = 1) => v == null ? '–' : (+v).toFixed(d);
+  const fmt = (v, d = 1, u = '') => v == null ? '–' : (+v).toFixed(d) + u;   // no value is a dash alone, never "–h"
   const last30 = []; for (let i = 29; i >= 0; i--) last30.push(addDays(todayStr(), -i));
 
   // Polymath 30-day
@@ -13032,8 +13032,8 @@ function downloadReport() {
       <table><tbody>
         <tr><td>Current streak</td><td>🔥 ${loggedStreak()} days</td></tr>
         <tr><td>Best streak</td><td>${longestLoggedStreak()} days</td></tr>
-        <tr><td>Avg mood / energy</td><td>${fmt(num(dates,'mood'))} / ${fmt(num(dates,'energy'))} (of 10)</td></tr>
-        <tr><td>Avg sleep / deep-work</td><td>${fmt(num(dates,'sleepHours'))}h / ${fmt(num(dates,'deepWorkHours'))}h</td></tr>
+        <tr><td>Avg mood / energy</td><td>${fmt(num(dates,'mood'))} / ${fmt(num(dates,'energy'))}${num(dates,'mood') == null && num(dates,'energy') == null ? '' : ' (of 10)'}</td></tr>
+        <tr><td>Avg sleep / deep-work</td><td>${fmt(num(dates,'sleepHours'), 1, 'h')} / ${fmt(num(dates,'deepWorkHours'), 1, 'h')}</td></tr>
         <tr><td>Workouts logged</td><td>💪 ${workouts} · streak ${gymStreak()}</td></tr>
         <tr><td>Pomodoros today</td><td>🍅 ${pomoToday}</td></tr>
       </tbody></table>

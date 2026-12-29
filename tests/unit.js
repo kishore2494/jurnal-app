@@ -6039,6 +6039,25 @@
     ok('csv utf-16: UTF-8 with and without a mark is read as before', JSON.stringify(csvParse(csvDecode(u8.buffer))) === want && JSON.stringify(csvParse(csvDecode(new TextEncoder().encode(txt).buffer))) === want);
   })();
 
+  // ---- open322: the PDF report shows a dash alone, not "–h", for a number never logged ----
+  (function () {
+    const eSnap = localStorage.getItem('dp.entries'), jp = window.jspdf, sf = window.saveFile, said = [];
+    const fake = function () { const d = new Proxy({ internal: { pageSize: { getWidth: () => 595, getHeight: () => 842 } }, text: t => { said.push(String(t)); },
+      getTextWidth: t => String(t).length * 5, getFontSize: () => 11, getTextColor: () => '#000', output: () => new Blob(['x']) }, { get: (o, k) => k in o ? o[k] : () => d }); return d; };
+    try {
+      localStorage.setItem('dp.entries', JSON.stringify({ [addDays(todayStr(), -1)]: { mood: 6, habits: {}, updatedAt: '2026-01-01T00:00:00.000Z' } }));
+      window.jspdf = { jsPDF: fake }; window.saveFile = async () => 'cancel';
+      generatePdfReport();   // writes every line before its first await
+      const all = said.join('\n');
+      ok('pdf report: sleep and deep work never logged print "– / –", not "–h / –h"', said.includes('– / –') && !/–h/.test(all), said);
+      ok('pdf report: …and a mood that was logged still prints with its scale', said.includes('6.0 / – (of 10)'), said);
+      ok('printed report: the same rows use the unit only next to a number', !/\}h|'h \/ '|\+ 'h'/.test(downloadReport.toString()) && /fmt\(num\(dates,'sleepHours'\), 1, 'h'\)/.test(downloadReport.toString()));
+    } finally {
+      window.jspdf = jp; window.saveFile = sf;
+      if (eSnap != null) localStorage.setItem('dp.entries', eSnap); else localStorage.removeItem('dp.entries');
+    }
+  })();
+
   // ---- hunt3: a habit named like a daily field keeps out of that field's column in Daylog's own CSV ----
   (function () {
     const eSnap = localStorage.getItem('dp.entries'), hSnap = localStorage.getItem('dp.habitcfg'), sf = window.saveFile;
