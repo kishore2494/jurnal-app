@@ -1,4 +1,7 @@
-## 2026-12-29 — v324 (branch `v324`, on top of v323, not live): audit parts 2 to 18, a calmer first day
+## 2026-12-29 — v324 LIVE (v323 inside): audit parts 2 to 23, a calmer first day
+
+- Kishore: "yes publish both download files and deploy v324". Commit `d502835`, tag `web-v324`, live 17:39. Every online check green on that commit; nine live files equal the commit.
+- The release `desktop-1.0.0` in `kishore2494/daily-pulse` is public (17:37). Clicked on the live product page at 1280 and 390 px: both files are saved, and their sha256 equals the builds in `builds/desktop-1.0.0/`.
 
 Ajay's account read more of the code; every finding was checked in the code before it was fixed.
 
@@ -33,7 +36,7 @@ Ajay's account read more of the code; every finding was checked in the code befo
 - **Website told the truth again** (20 pages, `llms.txt`, privacy page, the Drive card): a backup file holds entries, photos and voice notes but **no videos and no long recordings** (three pages said "everything"); app time by app goes to the person's own Drive after a second yes (the privacy page said "never transmitted"); a copy in Drive stays after uninstalling; new people cannot find the Sheet field, so `sheets-setup.html` sends them to Google Drive; the programs for Windows and Mac; 60 awards in 9 families; the gym streak keeps one rest day.
 - Open, for the next Play build: five points on the Android side (private `docs/audit-2026-12/NEXT.md`).
 
-## 2026-12-29 — v323 (branch `v323`, not live): the computer buttons download the real programs
+## 2026-12-29 — v323 (went live inside v324): the computer buttons download the real programs
 
 - **Kishore, with a screenshot of the product page:** "If they click download, it needs to download it. It cannot be like this." The buttons "Install on Windows / Mac" only showed how to install from the browser's menu. **This ends the decision of 26 December** ("computers install from the browser only"). The browser way stays as a small second choice, and for Linux.
 - `landing.html`: the buttons are plain links to `releases/latest/download/Daylog.exe` and `Daylog.dmg` in `kishore2494/daily-pulse`, so they work without the script too. The panel below only says what to do after the download. The same in the app: Settings, the sidebar, and Screen time in a browser on a computer (`desk.js`: `programOf`, `PROGRAM`, `GET`, `getHTML`). Inside the program nothing offers to install it.
