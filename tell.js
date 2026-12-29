@@ -78,7 +78,9 @@
     facts.forEach(f => { if (f.a[0] !== 'same' || !WAYS[f.k]) return; parts.forEach(p => { if (WAYS[f.k].some(x => p.includes('{' + x + '}')) && !facts.some(g => g !== f && WAYS[g.k] && WAYS[g.k].some(x => p.includes('{' + x + '}')))) { const q = p.replace(/\{[^}]*\}/g, ' '); if (UP.test(q) !== DOWN.test(q) && !/\b(?:no|not|neither|nor|than)\b/i.test(q)) bad.push('not the same: ' + f.k); } }); });
     return bad;
   }
-  const fill = (text, facts) => { const v = {}; facts.forEach(f => Object.assign(v, f.s)); return String(text).replace(/\{([a-z_0-9]+)\}/g, (m, s) => v[s] != null ? v[s] : m); };
+  /* a value that is half a sentence gets a capital letter where a sentence begins */
+  const val = (text, at, slot, v) => /^(?:pattern|pattern_times|first|mark)$/.test(slot) && /(?:^|[.!?…]["”’]?\s+|\n)$/.test(text.slice(0, at)) ? v.charAt(0).toUpperCase() + v.slice(1) : v;
+  const fill = (text, facts) => { const v = {}; facts.forEach(f => Object.assign(v, f.s)); text = String(text); return text.replace(/\{([a-z_0-9]+)\}/g, (m, s, at) => v[s] != null ? val(text, at, s, v[s]) : m); };
 
-  root.Tell = { KIND, VOICES, line, input, slotsOf, allSlots, check, fill, size };
+  root.Tell = { KIND, VOICES, line, input, slotsOf, allSlots, check, fill, val, size };
 })(typeof window !== 'undefined' ? window : typeof self !== 'undefined' ? self : globalThis);

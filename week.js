@@ -95,7 +95,7 @@
 
   /* ================= the text ================= */
   /* one sentence → [{ t: text, f: fact or null }] word by word; a value is one piece */
-  function pieces(p) { const o = []; p.t.split(/(\{[a-z_0-9]+\})/).forEach(x => { const m = x.match(/^\{([a-z_0-9]+)\}$/); if (m) { const f = p.f.find(q => q.s[m[1]] != null); o.push({ t: f ? f.s[m[1]] : '', f: f || null, v: 1 }); } else x.split(/(\s+)/).forEach(w => { if (w) o.push({ t: w }); }); });
+  function pieces(p) { const o = []; let at = 0; p.t.split(/(\{[a-z_0-9]+\})/).forEach(x => { const m = x.match(/^\{([a-z_0-9]+)\}$/), i = at; at += x.length; if (m) { const f = p.f.find(q => q.s[m[1]] != null); o.push({ t: f ? Tell.val(p.t, i, m[1], f.s[m[1]]) : '', f: f || null, v: 1 }); } else x.split(/(\s+)/).forEach(w => { if (w) o.push({ t: w }); }); });
     // a capital at the start, also when the sentence starts with a value
     const a = o.find(x => x.t.trim()); if (a && a.v) a.t = a.t.charAt(0).toUpperCase() + a.t.slice(1); return o; }
   const RATE = 95, GAP = 620;
