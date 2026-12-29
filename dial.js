@@ -379,7 +379,7 @@ window.Dial = (function () {
     const log = DB.timelog(), by = {}; log.forEach(s => { if (!s || !s.start) return; for (let d = todayStr(new Date(s.start)), z = todayStr(new Date(s.end || Date.now())), i = 0; d <= z && i < 4; d = addDays(d, 1), i++) (by[d] = by[d] || []).push(s); });
     const months = []; for (let y = +days[0].slice(0, 4), m = +days[0].slice(5, 7), t = todayStr().slice(0, 7); ;) { const k = y + '-' + String(m).padStart(2, '0'); months.push(k); if (k >= t || months.length > 600) break; if (++m > 12) { m = 1; y++; } }
     let el = $('#dl-wall'); if (el) el.remove(); el = document.createElement('div'); el.id = 'dl-wall'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'All days');
-    el.innerHTML = `<div class="dl-wh"><div><b class="dl-count" data-n="${days.length}">${calm() ? days.length : 0}</b><span>${days.length === 1 ? 'day kept' : 'days kept'}</span></div><button type="button" class="dl-done" data-dl-wx>Done</button></div><div class="dl-wb"></div>`;
+    el.innerHTML = `<div class="dl-wh"><div><b class="dl-count" data-n="${days.length}">${calm() ? days.length : 0}</b><span>${days.length === 1 ? 'day kept' : 'days kept'}</span></div><div class="dl-wa"><button type="button" class="dl-rings" data-dl-rings aria-label="See them as rings"><svg viewBox="0 0 40 40" width="26" height="26" aria-hidden="true"><path d="M17 25.2A6 6 0 1 1 23 25.2M14.5 29.5A11 11 0 1 1 25.5 29.5M12 33.9A16 16 0 1 1 28 33.9"/></svg>Rings</button><button type="button" class="dl-done" data-dl-wx>Done</button></div></div><div class="dl-wb"></div>`;
     document.body.appendChild(el); S.wall = true; document.documentElement.classList.add('dl-lock');
     const wb = el.querySelector('.dl-wb'), rev = months.reverse(); let at = 0;
     const monthHTML = k => {
@@ -445,6 +445,7 @@ window.Dial = (function () {
     const t = ev.target && ev.target.closest ? ev.target : null; if (!t || !live()) return; let b;
     if (t.closest('[data-dl-x]')) { close(); return; }
     if (t.closest('[data-dl-wx]')) { wallClose(); return; }
+    if (t.closest('[data-dl-rings]')) { ringsOpen(); return; }
     if (t.closest('[data-dl-close]')) { closeDay(); return; }
     if (t.closest('[data-dl-wall]')) { wall(); return; }
     if ((b = t.closest('[data-dl-open]'))) { open(b.dataset.dlOpen); return; }

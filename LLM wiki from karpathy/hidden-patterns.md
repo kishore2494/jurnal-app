@@ -1,6 +1,6 @@
-# Hidden patterns and "Your week, told"
+# Hidden patterns, "Your week, told" and "Your days as rings"
 
-Two screens behind one switch: Settings ▸ Labs ▸ **Hidden patterns (testing)** (`dp.hidden.on`). With it on, two doors stand at the top of Stats (Overview and Lens). Built 30 December 2026 for v326. Everything runs on the device; nothing is sent.
+Three screens behind one switch: Settings ▸ Labs ▸ **Hidden patterns (testing)** (`dp.hidden.on`). With it on, three doors stand at the top of Stats (Overview and Lens). Built 30 December 2026 for v326. Everything runs on the device; nothing is sent.
 
 ## What your days know (hidden patterns)
 Files: `hidden-engine.js` (pure maths, global `Hidden`), `hidden-worker.js` (runs it off the page), `hidden.js` (table, sentences, screen, global `HP`), `stage.js` (the grains on the canvas, global `Stage`), `hidden.css`. Loaded only when opened (`hidLoad` in app.js).
@@ -50,3 +50,14 @@ Files: `tell.js` (the kinds of facts and the guard, global `Tell`), `week-facts.
 **Tests:** `tests/week-test.mjs` (facts, guard, every sentence of the bank, hundreds of whole texts; in the `checks` workflow), `tests/hidden-flow.mjs` and `tests/week-flow.mjs` (real browser; in `computer layout`).
 
 **To make the bank again:** `daylog/ai-lab/writer/bank/` (prompts, `run.py`, `pack.mjs`), see its README.
+
+## Your days as rings
+Files: `rings.js` (global `Rings`), `rings.css`; `ringsOpen()` in `app.js` loads them. Doors: Stats (with Hidden patterns on) and the Dial design, All days ▸ **Rings**. Test: `tests/rings-flow.mjs` (30 checks, in the "computer layout" workflow).
+
+A tree trunk of days: each day is one ring, the oldest in the middle, the angle is the hour as on the Dial (noon at the top). Waking hours have the colour of the day's mood, sleep is dark; "What you did" shows Time blocks in their colours instead. 365 rings at a time, arrows for the years before.
+- Sleep: tracked blocks, else the Log's bed and wake times; the part before midnight is drawn on the ring of the day before.
+- Light and dark are drawn side by side, never one over the other: rings are thinner than a pixel and the colour below would shine through.
+- The disc is drawn once (up to 2.6 s of growing); a finger only redraws the thin layer above it.
+- Lines under it: the middle bedtime and the latest night, bedtime of the last 28 nights against the first 28 (told from 20 minutes on), weekends, the most settled hour. All plain counts, nothing guessed.
+- The shared picture has colours and dates only, no words from the diary.
+- `popOpenEl()` now returns the topmost pop-up (highest z-index), not the first in the page: taps on Rings over All days were thrown away before.

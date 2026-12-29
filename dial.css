@@ -302,6 +302,10 @@
 .dl-wh { flex: none; display: flex; align-items: flex-end; justify-content: space-between; padding: calc(20px + var(--safe-top)) 18px 14px; max-width: 720px; width: 100%; margin: 0 auto; }
 .dl-count { display: block; font: 900 46px/1 var(--dl-num); letter-spacing: -2.4px; font-variant-numeric: tabular-nums; }
 .dl-wh span { display: block; margin-top: 5px; font-size: 15px; font-weight: 600; color: var(--text-dim); }
+.dl-wa { display: flex; gap: 10px; }
+.dl-rings { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 14px 0 10px; border: 0; border-radius: 14px; background: #0b1030; color: #f6f1e6; font: 700 14.5px/1 var(--font-ui); cursor: pointer; }
+.dl-rings path { fill: none; stroke: #ffb719; stroke-width: 3; stroke-linecap: round; }
+.dl-rings:active { transform: scale(.96); }
 .dl-wb { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px calc(28px + var(--safe-bottom)); max-width: 720px; width: 100%; margin: 0 auto; }
 .dl-mo { content-visibility: auto; contain-intrinsic-size: auto 320px; padding-bottom: 14px; }
 .dl-mo h3 { display: flex; justify-content: space-between; margin: 14px 4px 10px; font: 700 15px/1.2 var(--dl-num); letter-spacing: -.4px; }

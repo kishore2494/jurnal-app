@@ -1,0 +1,47 @@
+/* Your days as rings (rings.js): one dark sheet, one disc. Always dark, whatever the app's look. */
+.rg { position: fixed; inset: 0; z-index: 82; display: flex; flex-direction: column; align-items: center; background: #0b1030; color: #f6f1e6; opacity: 0; transition: opacity .24s; overflow-y: auto; overscroll-behavior: contain; font-family: 'DM Sans', system-ui, sans-serif; -webkit-user-select: none; user-select: none; padding: calc(env(safe-area-inset-top, 0px) + 16px) 20px calc(env(safe-area-inset-bottom, 0px) + 20px); --dim: rgba(246, 241, 230, .76); }
+.rg.on { opacity: 1; }
+html.rg-open { overflow: hidden; }
+.rg h2, .rg h3, .rg p { margin: 0; color: #f6f1e6 !important; background: none; font-family: inherit; }
+.rg-top { width: 100%; max-width: 640px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex: none; }
+.rg h2 { font-size: clamp(24px, 6.6vw, 31px); line-height: 1.12; font-weight: 700; letter-spacing: -.022em; }
+.rg .rg-when { margin-top: 5px; font-size: 15px; color: var(--dim) !important; }
+.rg-x { flex: none; width: 44px; height: 44px; margin: -6px -10px 0 0; display: grid; place-items: center; border: 0; border-radius: 22px; background: rgba(246, 241, 230, .08); color: inherit; }
+.rg-disc { position: relative; flex: none; width: min(calc(100vw - 20px), calc(100dvh - 330px), 640px); min-width: 260px; aspect-ratio: 1; margin: 12px 0 8px; touch-action: none; cursor: crosshair; border-radius: 50%; }
+.rg-disc canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rg-mid { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; }
+.rg-mid b { display: block; font-size: clamp(22px, 6.4vw, 34px); line-height: 1; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.rg-mid span { display: block; margin-top: 3px; font-size: 12.5px; font-weight: 600; color: var(--dim); }
+/* once the rings are there, one hand goes round the clock */
+.rg-hand { position: absolute; left: 50%; top: 50%; width: 2px; height: 50%; margin-left: -1px; transform-origin: 50% 0; opacity: 0; pointer-events: none; background: linear-gradient(rgba(255, 183, 25, 0) 24%, rgba(255, 183, 25, .9)); }
+.rg.grown .rg-hand { animation: rg-round 3.4s cubic-bezier(.45, .05, .4, 1) .15s 1; }
+.rg.pick .rg-hand { visibility: hidden; }
+@keyframes rg-round { 0% { opacity: 0; transform: rotate(0); } 8% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; transform: rotate(360deg); } }
+.rg-low { width: 100%; max-width: 560px; display: flex; flex-direction: column; align-items: center; gap: 12px; flex: 1 0 auto; }
+.rg-nav { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.rg-nav[hidden] { display: none; }
+.rg-seg { display: flex; padding: 3px; border-radius: 24px; background: rgba(246, 241, 230, .1); }
+.rg-seg button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: none; color: var(--dim); white-space: nowrap; font: 650 14.5px/1 'DM Sans', system-ui, sans-serif; }
+.rg-seg button[aria-pressed='true'] { background: #f6f1e6; color: #141a3a; }
+.rg-say { width: 100%; min-height: 72px; text-align: center; }
+.rg-say p { font-size: 15.5px; line-height: 1.42; color: var(--dim) !important; text-wrap: balance; } .rg-say p + p { margin-top: 7px; }
+.rg-say b { color: #f6f1e6; font-weight: 650; font-variant-numeric: tabular-nums; }
+.rg-say h3 { font-size: 20px; line-height: 1.2; font-weight: 700; letter-spacing: -.015em; margin-bottom: 5px; }
+.rg-act { margin-top: auto; width: 100%; display: flex; justify-content: center; }
+.rg-b { min-height: 50px; padding: 0 22px; border-radius: 25px; border: 0; font: 650 16px/1.2 'DM Sans', system-ui, sans-serif; color: #f6f1e6; background: rgba(246, 241, 230, .12); width: 100%; max-width: 380px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.rg-b[hidden] { display: none; }
+.rg-b.gold { background: #ffb719; color: #1c1403; }
+.rg-b.sq { width: 48px; min-height: 48px; padding: 0; } .rg-b:disabled { opacity: .35; }
+.rg-b:active { transform: scale(.98); }
+.rg button:focus-visible, .rg-disc:focus-visible { outline: 2.5px solid #ffb719; outline-offset: 3px; }
+.rg-pic { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; background: rgba(9, 13, 38, .96); }
+.rg-pic img { max-width: 100%; max-height: 66vh; border-radius: 14px; -webkit-touch-callout: default; }
+@media (max-width: 350px) { .rg-seg button { padding: 0 12px; font-size: 14px; } .rg-nav { gap: 6px; } }
+/* a wide window or a phone on its side: the disc on the left, the words beside it */
+@media (min-width: 900px) and (min-height: 520px), (min-width: 620px) and (orientation: landscape) {
+  .rg { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, 420px); grid-template-rows: auto 1fr; column-gap: clamp(20px, 3.4vw, 48px); justify-content: center; align-content: center; padding: 16px clamp(20px, 3.4vw, 48px); }
+  .rg-top { grid-column: 2; align-self: end; padding-right: 48px; } .rg-disc { grid-column: 1; grid-row: 1 / 3; width: min(100%, calc(100dvh - 32px), 820px); margin: 0; justify-self: end; align-self: center; }
+  .rg-low { grid-column: 2; align-items: flex-start; align-self: start; margin-top: clamp(10px, 2.6vh, 24px); gap: clamp(10px, 2.4vh, 20px); } .rg-say { text-align: left; } .rg-act { justify-content: flex-start; margin-top: 0; }
+  .rg-x { position: absolute; top: 16px; right: 16px; margin: 0; } .rg-mid b { font-size: clamp(24px, 5vh, 40px); }
+}
+@media (prefers-reduced-motion: reduce) { .rg, .rg-hand { transition: none; animation: none !important; } }
