@@ -105,12 +105,18 @@ GH_TOKEN="$GHT" gh workflow run pages.yml --repo kishore2494/daily-pulse --ref m
 echo "==> waiting for the build"
 for i in $(seq 1 24); do
   sleep 15
-  S=$(GH_TOKEN="$GHT" gh run list --repo kishore2494/daily-pulse --limit 1 \
-        --json status,conclusion -q '.[0]|"\(.status)/\(.conclusion)"' 2>/dev/null)
+  # Only the page build, and only for this commit. The newest run of ANY workflow was read here
+  # before: "Desktop programs" sat queued on 29 Dec 2026 and the script waited 6 minutes for it.
+  # Two builds run (push + dispatch). One success is enough; the other often dies of GitHub's
+  # own "No artifacts named github-pages".
+  S=$(GH_TOKEN="$GHT" gh run list --repo kishore2494/daily-pulse --workflow pages.yml --commit "$PCOMMIT" \
+        --json status,conclusion -q '[.[]|"\(.status)/\(.conclusion)"]|join(" ")' 2>/dev/null)
   echo "   build poll $i: ${S:-unknown}"
   case "$S" in
-    completed/success) break;;
-    completed/failure|completed/cancelled)
+    *completed/success*) break;;
+    ""|*queued/*|*in_progress/*|*waiting/*|*pending/*|*requested/*) ;;   # not started or still running
+    *completed/failure*|*completed/cancelled*)
+      [ "$i" -lt 3 ] && continue   # the second build may not be in the list yet
       echo "!! Pages build failed. A wedged build holds the deployment lock and blocks every"
       echo "   later deploy — check it and re-dispatch:"
       echo "   gh run list --repo kishore2494/daily-pulse"
