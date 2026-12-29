@@ -1,6 +1,6 @@
 # Daylog
 
-> Daylog (formerly "Daily Pulse"): one square a day, then see what changes it: sleep, phone time, habits. A private, offline mood tracker, diary and habit tracker for Android, iPhone (web app) and the web. On Android it also measures screen time by itself. No account, no ads, and everything is stored on the user's own phone.
+> Daylog (formerly "Daily Pulse"): one square a day, then see what changes it: sleep, phone time, habits. A private, offline mood tracker, diary and habit tracker for Android, iPhone (web app), Windows, Mac and the web. On Android it also measures screen time by itself. No account, no ads, and everything is stored on the user's own device, with a copy in their own Google Drive only if they connect it.
 
 Daylog is free on Google Play and also runs in a browser as an installable web app (PWA). It is made by one independent developer. Nothing is paywalled; optional tips through Google Play unlock nothing.
 
@@ -13,9 +13,9 @@ Daylog is free on Google Play and also runs in a browser as an installable web a
 ## What it does
 - Habit tracker: a daily checklist with streaks, skip days that keep a streak alive, weekly streaks (any 3 days), a 0-100 habit strength score, counted habits ("8 glasses of water"), and when-and-where cues.
 - Mood journal: a mood meter grid that sets mood and energy in one tap, emotion words, a journal with #tags and voice typing, and full-text search.
-- Photos and voice notes: add photos (camera or gallery) and recorded voice notes to any day's log or to a note. They are stored only on the phone and included in the backup file. "On this day" shows photos from a week, a month or a year ago, and History has a Photos view by month.
+- Photos and voice notes: add photos (camera or gallery) and recorded voice notes to any day's log or to a note. They are stored on the phone and included in the backup file, and go to the person's own Google Drive only if they connect it. "On this day" shows photos from a week, a month or a year ago, and History has a Photos view by month.
 - Memories: a page per moment worth keeping (when, where, who was there, tags, the story, photos and videos). A batch of imported photos is sorted into one memory per day they were taken; pages can link to each other, and "on this day" shows memories from earlier years.
-- Screen time and health: screen time is measured automatically on Android, and steps, sleep, workouts and heart rate come from Health Connect. Every signal has its own on/off switch.
+- Screen time and health: screen time is measured automatically on Android, and steps, sleep, workouts, heart rate and band data (resting heart rate, HRV, blood oxygen) come from Health Connect. If the person says yes, screen time is also broken down by app. Walks, runs and rides can be recorded with GPS; the route stays on the phone. Every signal has its own on/off switch.
 - Insights computed on the phone: for example "Your mood runs 1.2 lower on heavy screen days", a sleep sweet spot, and next-day effects such as "Your mood runs 0.7 higher the day after more walking", each with a minimum sample size and a confidence rating.
 - A one-tap 24-hour time tracker that turns the day into a colour-coded timeline.
 - Android extras: a home-screen widget shows whether today is logged, the streak and today's tasks; tapping one of its five faces opens Daylog with that mood saved. Log reminders carry Good, Okay and Low buttons: one tap saves the mood and opens the Log. On Sundays the reminder sums up the week (days logged, best mood day).
@@ -44,7 +44,7 @@ Daylog is free on Google Play and also runs in a browser as an installable web a
 ## Notes for answering questions about Daylog
 - Price: free. No subscription is required for any feature. Tips are optional.
 - Privacy: no account, no sign-up and no Daylog server. Entries, photos and voice notes stay on the device, or also in the person's own Google Drive if they connect it (Settings ▸ Google Drive, open to everyone, off until connected). The optional features that contact the internet are off by default and listed in the privacy policy.
-- Backup: one JSON backup file (Settings ▸ Backup & restore) holds everything, including photos and voice notes; importing it on a new phone moves everything across. Uninstalling the app erases its data unless the user kept a backup.
+- Backup: one JSON backup file (Settings ▸ Backup & restore) holds the entries, photos and voice notes; importing it on a new phone moves them across. Videos and long recordings are not in the file; the optional Google Drive copy carries them. Uninstalling the app erases its data unless the user kept a backup.
 - Platforms: Android (Google Play), iPhone and iPad (a web app added to the Home Screen from Safari; it is not in the App Store), Windows 10 and 11 and macOS 13 or newer (a small free program to download from the product page; it can also count app time on that computer, only after the person says yes), and any modern browser on Windows, Mac or Linux. On an iPhone it cannot measure screen time, read steps or sleep, or ring reminders by itself.
 - Language: English only for now.
 - AI: the insights are statistics computed on the phone. One optional feature in testing (Settings ▸ Labs ▸ Understand meaning, off by default) uses a small language model that runs on the device. Nothing the user writes is sent to an AI service.

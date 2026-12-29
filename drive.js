@@ -715,7 +715,7 @@
         <p><b>It goes to your own Google Drive.</b> Daylog has no server and no account, and the person who built it cannot see your files.</p>
         <p><b>Daylog can only see the files it made.</b> Not your documents, not your photos, nothing else in the Drive.</p>
         <p><b>Sent:</b> your days, habits, journal, tasks, notes, plans, projects, calendar, time blocks, gym log, money, meals, goals and app settings, and your photos, videos, voice notes and recordings.</p>
-        <p><b>Never sent:</b> Health Connect readings, trips, screen time by app, letters to yourself, your Focus photo and your App lock.</p>
+        <p><b>Never sent:</b> Health Connect readings, trips, letters to yourself, your Focus photo and your App lock. Screen time by app goes only if you also tap Share on the Screen time page.</p>
         <p><b>To stop:</b> Disconnect. To take Daylog’s permission away for good, open <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener">your Google Account’s connections</a>.</p></div></details>`;
     if (!s.on) return `<div class="card"><h2>Google Drive</h2>
       <p class="hint" style="margin-bottom:11px">Keep your Daylog in your own Google Drive and use it on all your devices. Daylog makes a folder with a Google Sheet you can read and your photos, videos and recordings, and keeps it up to date.</p>

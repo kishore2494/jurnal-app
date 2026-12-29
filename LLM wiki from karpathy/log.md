@@ -30,6 +30,7 @@ Ajay's account read more of the code; every finding was checked in the code befo
   In `drive-media.js` an item of a device that connects again now has stamp 2, not 1: 1 is the guess `audit()` makes from a file without an index entry, and it tied with the real photo and could put its old day back. Media fuzz, 400 runs each: all devices on v322 40 wrong, v322 and v324 mixed 19, all on v324 0.
   Screen time in a Daylog added from the browser: "Get Daylog for Windows / Mac" did nothing (`desk.js` `install`).
 - **Dial design:** sample days are not kept days; until 04:00 yesterday can still be closed; its spoken label keeps the time blocks. **All devices:** an app called "Constructor" keeps its name.
+- **Website told the truth again** (20 pages, `llms.txt`, privacy page, the Drive card): a backup file holds entries, photos and voice notes but **no videos and no long recordings** (three pages said "everything"); app time by app goes to the person's own Drive after a second yes (the privacy page said "never transmitted"); a copy in Drive stays after uninstalling; new people cannot find the Sheet field, so `sheets-setup.html` sends them to Google Drive; the programs for Windows and Mac; 60 awards in 9 families; the gym streak keeps one rest day.
 - Open, for the next Play build: five points on the Android side (private `docs/audit-2026-12/NEXT.md`).
 
 ## 2026-12-29 — v323 (branch `v323`, not live): the computer buttons download the real programs
