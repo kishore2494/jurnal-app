@@ -198,7 +198,7 @@
       <ol class="dk-how">${PROGRAM[os].then.map(s => `<li>${s}</li>`).join('')}</ol>
       <p class="hint">It starts with an empty diary. To bring your days, connect the same Google Drive in both, or save a backup file here (Settings ▸ Backup &amp; restore) and choose it there.</p>
       <button type="button" class="btn btn-ghost" id="dk-web">Add it from this browser instead</button>`);
-    if (k === 'prompt') { const o = offer; offer = null; o.prompt(); if (o.userChoice) o.userChoice.then(() => again(), () => {}); return; }
+    if (k === 'prompt') { const o = offer; offer = null; close(); o.prompt(); if (o.userChoice) o.userChoice.then(() => again(), () => {}); return; }
     if (!HOW[k]) return;
     if (k === 'ios' && window.AddHome) {   // the taps for this very iPhone, with pictures (addhome.js)
       const i = AddHome.now(), can = AddHome.STEPS[AddHome.planId(i)]; AddHome.style();
