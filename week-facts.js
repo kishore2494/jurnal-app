@@ -108,8 +108,11 @@
   function flow(P) {
     let s = 0; const seen = {}, st = {}; P.forEach((p, i) => { new Set(stems(p.t)).forEach(w => { if (seen[w] != null) s -= w.length > 4 ? 1.1 : 0.7; seen[w] = i; }); const h = p.t.replace(/[^A-Za-z{} ]/g, '').split(' ').slice(0, 2); if (st[h[0]]) s -= 0.6; if (st[h.join(' ')]) s -= 0.8; st[h[0]] = st[h.join(' ')] = 1; }); const len = P.map(p => wc(p.t)); for (let i = 1; i < len.length; i++) s -= Math.max(0, 4 - Math.abs(len[i] - len[i - 1])) * 0.09; const tot = len.reduce((p, q) => p + q, 0); s -= Math.max(0, tot - 74) * 0.09 + Math.max(0, 34 - tot) * 0.09; return s;
   }
+  /* the film speaks of "them": the few values that are half a sentence have "you" in them */
+  const they = f => { const k = ['pattern', 'mark', 'first'].find(q => f.s[q]); if (!k) return f; const v = k === 'pattern' ? f.s[k].replace(/\byours\b/g, 'theirs').replace(/\byourself\b/g, 'themselves').replace(/\byour\b/g, 'their').replace(/\byou\b/g, 'they') : f.s[k].replace(/^your\b/, k === 'mark' ? 'the' : 'a'); return Object.assign({}, f, { s: Object.assign({}, f.s, { [k]: v }) }); };
   /* → { parts: [{ t, f: [facts] }], voice } or null. The most telling fact opens, a warm one closes. */
   function compose(F, voice, bank, seed, tries) {
+    if (voice === 'nature') F = F.map(they);
     const B0 = bank && bank[voice]; if (!B0 || !F.length) return null; const R = rng(hash(voice) ^ seed), take = a => a[Math.floor(R() * a.length)], B = {}, ok = (a, fs) => (a || []).filter(t => !fs.some(f => f.no && f.no.test(t.replace(/\{[^}]*\}/g, ' '))));
     F.forEach(f => { const b = B0[key(f)]; if (b) B[key(f)] = { O: ok(b.O, [f]), M: ok(b.M, [f]), E: ok(b.E, [f]) }; }); const has = (f, p) => B[key(f)] && B[key(f)][p].length;
     const can = F.filter(f => has(f, 'M') || has(f, 'O')); if (!can.length) return null; const pairs = []; can.forEach((f, i) => can.forEach((g, j) => { if (i !== j) { const x = ok((B0[pair(f, g)] || {}).P, [f, g]); if (x.length) pairs.push([f, g, x]); } })); let best = null;
