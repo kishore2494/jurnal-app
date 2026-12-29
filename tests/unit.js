@@ -511,6 +511,7 @@
       ok('…and what was different: sleep', ins.lines.some(l => /Sleep that day: <b>8 h<\/b>, against 6 h/.test(l)), ins.lines.join(' | '));
       if (hk.length >= 3) ok('…and habits', ins.lines.some(l => /Habits ticked: <b>3<\/b>, against 1 /.test(l)), ins.lines.join(' | '));
       ok('…never more than three lines', ins.lines.length <= 3);
+      ok('…and a day of the sample data is no day of theirs', firstInsight(Object.fromEntries(Object.entries(E).map(([k, v]) => [k, Object.assign({ sample: true }, v)]))) === null);
       // flat moods → the plain line, no invented pattern
       const flat = firstInsight({ '2026-08-24': day(6, 7, 1), '2026-08-25': day(6, 7, 1), '2026-08-26': day(6, 7, 1) });
       ok('flat moods give the plain card, not a made-up pattern', flat && flat.kind === 'plain' && /3 days logged/.test(flat.title));
@@ -10306,6 +10307,9 @@
           const b = document.createElement('button'); b.setAttribute('data-fresh-x', 'm:' + T.slice(0, 7)); document.body.appendChild(b); b.click(); b.remove(); const seen = freshSeen();
           ok('Fresh start: a closed month card is remembered, the oldest closed ones go', seen['m:' + T.slice(0, 7)] === T && Object.keys(seen).length === 24 && !(('w:' + addDays(T, -7 * 26)) in seen) && ('w:' + addDays(T, -7)) in seen, seen);
         } finally { if (was != null) localStorage.setItem('dp.freshSeen', was); else localStorage.removeItem('dp.freshSeen'); } }
+      // the new version's week card: a habit's name is escaped once, and an automatic day is no logged day
+      { const cp = window.computePatterns; try { window.computePatterns = () => [{ w: 5, head: 'Mood is higher on <b>Stretch &amp; "yoga" &lt;3</b> days', sub: '' }]; ok('nv: a pattern\'s words come back as text', nvTopPattern().head === 'Mood is higher on Stretch & "yoga" <3 days', nvTopPattern().head); } finally { window.computePatterns = cp; } }
+      { const ws = weekStart(T), o = {}; if (ws < T) { o[ws] = { workoutsDone: 5, workoutDetail: 'Squat', habits: {} }; localStorage.setItem('dp.entries', JSON.stringify(o)); logDate = T; loadDraft(); ok('nv: a day with only a mirrored workout is no dot', /: 0 of 7 days logged/.test(nvWeekHTML()), nvWeekHTML().slice(0, 90)); } }
       // Delete everything with Google Drive on
       if (window.Drive) {
         const on = Drive.on; _wipeStage = 1;

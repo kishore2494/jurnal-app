@@ -17745,7 +17745,7 @@ function firstSeenDate() {
   let d = '';
   try { d = localStorage.getItem('dp.firstSeen') || ''; } catch (e) {}
   if (ISO_DAY.test(d)) return d;
-  const keys = Object.keys(DB.entries()).filter(k => ISO_DAY.test(k)).sort();
+  const E = DB.entries(), keys = Object.keys(E).filter(k => ISO_DAY.test(k) && E[k] && !E[k].sample).sort();
   d = keys.length && keys[0] < todayStr() ? keys[0] : todayStr();
   try { safeSet('dp.firstSeen', d); } catch (e) {}
   return d;
@@ -17754,7 +17754,7 @@ function firstSeenDate() {
 /* The first pattern, from local entries only. null until three days are logged by hand. */
 function firstInsight(e) {
   e = e || DB.entries();
-  const days = Object.keys(e).filter(d => ISO_DAY.test(d) && loggedByHand(e[d])).sort();
+  const days = Object.keys(e).filter(d => ISO_DAY.test(d) && e[d] && !e[d].sample && loggedByHand(e[d])).sort();   // a day of the sample data is not theirs
   if (days.length < 3) return null;
   const n = (d, k) => { const v = e[d] && e[d][k]; return (v != null && v !== '' && !isNaN(+v)) ? +v : null; };
   const hkeys = habitCfg().filter(h => !h.hidden).map(h => h.key);
@@ -18027,7 +18027,7 @@ function nvWeekHTML() {
   const dots = L.map((l, i) => {
     const d = addDays(ws, i), fut = d > today, isT = d === today;
     const en = d === logDate ? draft : e[d];
-    const logged = !fut && !!en && !en.sample && (d === logDate ? nvLogged(draft, d) : entryHasContent(en));
+    const logged = !fut && !!en && !en.sample && (d === logDate ? nvLogged(draft, d) : loggedByHand(en));
     if (logged) n++;
     const m = logged && en.mood != null && en.mood !== '' && !isNaN(+en.mood) ? +en.mood : null;
     const c = m != null ? moodColor(m) : null;
@@ -18133,7 +18133,7 @@ function nvTopPattern() {
   let ps = [];
   try { ps = computePatterns(); } catch (e) {}
   const p = ps.find(x => x.w >= 4);
-  const plain = h => String(h || '').replace(/<[^>]*>/g, '');
+  const plain = h => String(h || '').replace(/<[^>]*>/g, '').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');   // text again: the card escapes it itself
   return p ? { head: plain(p.head), sub: plain(p.sub) } : null;
 }
 /* Round 2: compact. Round 1's card (four big tiles, a sentence, a button) pushed the check-in a
@@ -19213,7 +19213,8 @@ function filmClose() {
   const F = _film; if (!F) return;
   _film = null;
   cancelAnimationFrame(F.raf);
-  if (F.rec) { try { F.rec.mr.ondataavailable = null; F.rec.mr.stop(); } catch (e) {} }
+  clearInterval(F.recTick);   // closed while a video is being made: the timer kept the whole film in memory
+  if (F.rec) { try { F.rec.mr.ondataavailable = null; F.rec.mr.stop(); (F.rec.mr.stream ? F.rec.mr.stream.getTracks() : []).forEach(t => t.stop()); } catch (e) {} }
   if (F.video && F.video.url) { try { URL.revokeObjectURL(F.video.url); } catch (e) {} }
   F.el.classList.remove('on');
   setTimeout(() => F.el.remove(), 250);
