@@ -23,10 +23,9 @@ const today = p => p.evaluate(() => (DB.entry(todayStr()) || {}).mood ?? null), 
   ok('nothing is saved before the start: closing here shows this screen again', await today(p) === null && await p.evaluate(() => needsOnboard()));
   await p.click('[data-ob-mood="5"]'); await p.click('[data-ob-mood="7"]'); await p.click('[data-ob-next]'); await p.waitForTimeout(250); await shot('3-setup');
   await p.click('#onboard [data-ob-back]'); await p.waitForTimeout(150); ok('going back keeps the answer', await p.locator('.ob-mood.on').getAttribute('data-ob-mood') === '7'); await p.click('[data-ob-next]'); await p.waitForTimeout(150);
-  await p.click('#onboard [data-ob-next]'); await p.waitForTimeout(1500); await shot('4-tour');
+  await p.click('#onboard [data-ob-next]'); await p.waitForTimeout(700); await shot('4-first-log');
   ok('after the start the day is logged with that mood', await today(p) === 7 && !(await p.evaluate(() => needsOnboard())), await today(p));
-  const tour = await p.evaluate(() => { const e = document.querySelector('#tour, .tour, .tour-card'); return e ? e.textContent : ''; }); ok('the tour starts from there', /Today is logged/.test(tour) && !/Nothing is required/.test(tour), tour.slice(0, 160));
-  await p.evaluate(() => { const s = document.querySelector('[data-tour-skip], [data-tskip], .tour-skip'); if (s) s.click(); }); await p.waitForTimeout(600); await shot('5-log');
+  ok('no tour and no question for notifications over it', !(await p.locator('#tour').count()) && await p.evaluate(() => !DB.reminders().length)); ok('it says so in one line', /Today is logged/.test(await p.evaluate(() => document.body.innerText))); await p.waitForTimeout(600); await shot('5-log');
   const cap = await p.evaluate(() => (document.querySelector('.ring-cap') || {}).textContent || ''); ok('the ring says the day is logged, not that it is 10% done', /^Logged ✓ 1 of \d+$/.test(cap.trim()), cap);
   ok('the Log shows the mood as chosen', await p.evaluate(() => draft.mood === 7));
   await p.reload(); await p.waitForTimeout(900); ok('it is still there after a restart, without the welcome', await today(p) === 7 && !(await p.locator('#onboard.on').count())); await c.close(); }

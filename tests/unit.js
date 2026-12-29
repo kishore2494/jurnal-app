@@ -3570,7 +3570,7 @@
     ok('onboarding no longer asks you to configure the deep log', !/data-ob-deep/.test(src));
     ok('onboarding no longer has a style step (Settings ▸ Style & appearance has it)', !/stylePickerHTML/.test(src));
     ok('it still asks for habits', /data-ob-habit/.test(src));
-    ok('and still offers the reminder', /ob-rem-on/.test(src));
+    ok('and still offers the reminder, but in the Play app only after the first day (no box there)', /ob-rem-on/.test(src) && /obAsk = !APPLE && !nativeShell\(\)/.test(src));
     ok('onboarding is two steps', OB_LAST === 1, OB_LAST);
 
     if (nS != null) localStorage.setItem('dp.navcfg', nS); else localStorage.removeItem('dp.navcfg');
@@ -3610,7 +3610,8 @@
       click('[data-ob-next]');
       ok('one tap reaches step 2', obStep === 1, obStep);
       const rem = ob.querySelector('#ob-rem-on'), rt = ob.querySelector('#ob-rem-time');
-      ok('step 2 holds the daily reminder, ticked by default', !!rem && rem.checked === true);
+      ok('step 2 holds the daily reminder, not ticked: nothing asks for notifications by itself', !!rem && rem.checked === false);
+      rem.checked = true;
       ok('…at 21:00', !!rt && rt.value === '21:00', rt && rt.value);
       const chips = ob.querySelectorAll('[data-ob-habit]');
       ok('step 2 shows every starter habit, all kept', chips.length === habitCfg().length && [...chips].every(c => c.classList.contains('on')), chips.length);
@@ -3631,7 +3632,7 @@
       click('[data-ob-back]');
       ok('back returns to step 1, restore door and all', obStep === 0 && !!ob.querySelector('[data-ob-restore]'));
       click('[data-ob-next]');
-      ob.querySelector('#ob-rem-time').value = '20:30';
+      ob.querySelector('#ob-rem-on').checked = true; ob.querySelector('#ob-rem-time').value = '20:30';
 
       // finish
       click('[data-ob-next]');
@@ -3640,14 +3641,14 @@
       ok('finishing makes exactly one "Log my day" reminder', made.length === 1, rs);
       ok('…in notify mode, on, at the time picked', made[0] && made[0].mode === 'notify' && made[0].enabled === true && made[0].time === '20:30', made[0]);
       ok('…which the nudge planner recognises as the log reminder', !!made[0] && isLogReminder(made[0]));
-      ok('…and reminders are set up (on Android this is the permission prompt)', setups === 1, setups);
+      ok('…and reminders are set up', setups === 1, setups);
       ok('the dropped habit is hidden, the rest are not', habitCfg().every(h => !!h.hidden === (h.key === dropKey)), habitCfg());
       ok('the Deep log starts light (obHideD applied)', [...obHideD].every(id => (deepCfg().find(s => s.id === id) || { hidden: true }).hidden === true)
         && deepCfg().some(s => !s.hidden));
       ok('onboarding is marked done', localStorage.getItem('dp.onboarded') === '1');
       ok('a brand-new user skips the What\'s-new card', localStorage.getItem('dp.whatsnew') === WHATS_NEW.v);
       ok('the onboarding screen closes', !ob.classList.contains('on'));
-      ok('the tour starts', tours === 1, tours);
+      ok('no tour starts by itself', tours === 0, tours);
       ok('…on the Log', document.getElementById('s-today').classList.contains('on'));
 
       // unticking the box: no reminder, but everything else still happens
@@ -3658,7 +3659,13 @@
       click('[data-ob-next]');
       ok('an unticked box makes no reminder', !DB.reminders().some(r => r.label === 'Log my day'), DB.reminders());
       ok('…and asks for nothing', setups === 0, setups);
-      ok('…but onboarding still finishes and the tour still starts', localStorage.getItem('dp.onboarded') === '1' && tours === 1);
+      ok('…but onboarding still finishes', localStorage.getItem('dp.onboarded') === '1');
+      // the Play app: no box, no permission question here; the Log offers it once the day is logged
+      { const cap = window.Capacitor; try { window.Capacitor = { isNativePlatform: () => true, Plugins: { LocalNotifications: {} } };
+        localStorage.removeItem('dp.onboarded'); localStorage.removeItem('dp.reminders'); setups = 0; obStep = 1; ob.classList.add('on'); renderOnboard();
+        ok('in the Play app step 2 is the checklist alone', nativeShell() && !ob.querySelector('#ob-rem-on') && ob.querySelectorAll('[data-ob-habit]').length === habitCfg().length);
+        click('[data-ob-next]'); ok('…and finishing asks for nothing', setups === 0 && !DB.reminders().length && localStorage.getItem('dp.onboarded') === '1');
+      } finally { window.Capacitor = cap; } }
 
       // a step number from the four-step version must not strand anyone past the reminder
       obStep = 3; ob.classList.add('on'); renderOnboard();

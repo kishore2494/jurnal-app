@@ -28786,6 +28786,7 @@ const OB_LAST = 1;   // index of the last onboarding step (two steps: 0 and 1)
 /* The first tap of a new person is the app itself (28 Dec 2026): one mood, one square of the year. Before this the first screen
    was a flame, a slogan and a warning, and the first log ended with "10%". The mood is only kept in memory until the last step
    is done: an entry saved here would make the next open skip onboarding for good (needsOnboard). */
+let obLook = false;   // an iPhone in Safari chose to look around before adding the icon
 let obMood = 0, obDay = '';   // obDay: the day the mood was tapped, so a setup finished after midnight keeps it on that day
 const OB_MOODS = [[1, 'Rough'], [3, 'Low'], [5, 'Okay'], [7, 'Good'], [9, 'Great']];   // the values the widget's faces save
 function obYearSVG() {
@@ -28802,13 +28803,13 @@ function renderOnboard() {
   if (obStep > OB_LAST) obStep = OB_LAST;   // a step number from the four-step version lands on the last one
   let body = '';
   /* iPhone or iPad, in a browser: the Home Screen first. What is written in Safari stays in Safari, and Safari may erase it. */
-  if (obStep === 0 && APPLE && !appleIcon()) body = `
+  if (obStep === 0 && APPLE && !appleIcon() && !obLook) body = `
     <img class="ob-icon" src="icons/icon-192.png" alt="" width="72" height="72">
     <h1>First, add Daylog to your Home Screen</h1>
     <p class="ob-lead">Free, no App Store, no account. Then write there, not here: Safari and the Home Screen app keep separate diaries.</p>
     ${['app', 'out'].includes(AddHome.planId(AddHome.now())) ? '' : '<button class="btn btn-primary" data-ah-point>Show me where to tap</button>'}
     <div class="card ob-guide">${AddHome.guideHTML(AddHome.now())}</div>
-    <button class="ob-restore-link" data-ob-next>Just look around here first →</button>
+    <button class="ob-restore-link" data-ob-look>Just look around here first →</button>
     <p class="ob-note ob-note-tight">Fine for a look. Safari may erase what you write here after 7 days without a visit.</p>`;
   else if (obStep === 0) body = `
     <img class="ob-icon" src="icons/icon-192.png" alt="" width="64" height="64">
@@ -28847,10 +28848,14 @@ function renderOnboard() {
      The reminder copy used to read "People who set a daily reminder keep their streak 3x
      longer." That number was invented — the app has no accounts, no server and no analytics,
      so there is no population it could ever have been measured on. Never state a statistic
-     this app cannot compute. */
+     this app cannot compute.
+     Dec 2026, from a study of what new people meet: the box was ticked, so "Start logging" put Android's "Allow notifications?"
+     on top of a first day that was not looked at yet, and Android asks only twice, ever. In the Play app the question now
+     comes once the first day is logged (notifAskKind, "Want a nudge tomorrow?"); in a browser the box starts empty. */
+  const obAsk = !APPLE && !nativeShell();
   if (obStep === 1 && !obRestore) body = `
     <h1>Make it yours</h1>
-    <p class="ob-lead">${APPLE ? 'Your checklist is set, a reminder is one tap away. Change both any time.' : 'Two quick choices, both already set. Change either any time.'}</p>
+    <p class="ob-lead">${APPLE ? 'Your checklist is set, a reminder is one tap away. Change both any time.' : 'Your checklist is ready. Change it any time.'}</p>
     <div class="ob-sec">Your daily checklist <span>tap to drop any</span></div>
     <div class="habits ob-grid">${habitCfg().map(h => `
       <div class="habit ${obHideH.has(h.key) ? '' : 'on'}" data-ob-habit="${h.key}">
@@ -28861,9 +28866,9 @@ function renderOnboard() {
     <div class="card ob-siri">
       <div class="field"><label for="ob-cal-time">Every day at</label><input type="time" id="ob-cal-time" value="21:00"></div>
       <button type="button" class="btn btn-ghost" data-ob-cal>📅 Add to my calendar</button>
-      <span>An iPhone lets only App Store apps ring by themselves, so your calendar rings for Daylog. Or say to Siri: <b>“Remind me every day at 9 pm to open Daylog.”</b></span></div>` : `<div class="ob-sec">A daily reminder <span>one a day, at a time you pick</span></div>
+      <span>An iPhone lets only App Store apps ring by themselves, so your calendar rings for Daylog. Or say to Siri: <b>“Remind me every day at 9 pm to open Daylog.”</b></span></div>` : !obAsk ? '' : `<div class="ob-sec">A daily reminder <span>one a day, at a time you pick</span></div>
     <div class="card ob-rem">
-      <label class="ev-alarm-row" style="margin:0 0 10px"><input type="checkbox" id="ob-rem-on" checked> Remind me to log my day</label>
+      <label class="ev-alarm-row" style="margin:0 0 10px"><input type="checkbox" id="ob-rem-on"> Remind me to log my day</label>
       <div class="field"><label for="ob-rem-time">At</label><input type="time" id="ob-rem-time" value="21:00"></div>
     </div>
     <p class="ob-note ob-note-tight">A nudge at a set time makes it easier to keep going. Change it or add more in <b>Settings ▸ Reminders</b>.</p>`}
@@ -28892,6 +28897,7 @@ document.addEventListener('click', (ev) => {
      its own add row and ideas, and Settings ▸ Customize covers both. */
   const om = ev.target.closest('[data-ob-mood]');
   if (om) { obMood = +om.dataset.obMood; obDay = todayStr(); buzz(12); renderOnboard(); const f = el.querySelector('.ob-mood.on'); if (f) f.focus({ preventScroll: true }); return; }
+  if (ev.target.closest('[data-ob-look]')) { obLook = true; renderOnboard(); window.scrollTo(0, 0); el.scrollTop = 0; return; }
   if (ev.target.closest('[data-ob-restore]')) { obRestore = true; obMood = 0; renderOnboard(); return; }   // the old phone's today wins
   if (ev.target.closest('[data-ob-restore-back]')) { obRestore = false; renderOnboard(); return; }
   if (ev.target.id === 'ob-restore-file-btn') { const f = document.getElementById('ob-restore-file'); if (f) f.click(); return; }
@@ -28920,8 +28926,7 @@ document.addEventListener('click', (ev) => {
       const cust = DB.timeacts(); let ch = false; cust.forEach(a => { if (obHideA.has(a.id)) { a.hidden = true; ch = true; } }); if (ch) DB.saveTimeacts(cust);
     }
     if (obHideD.size) { const dc = deepCfg(); dc.forEach(s => { if (obHideD.has(s.id)) s.hidden = true; }); saveDeepCfg(dc); }
-    // the "Log my day" reminder from step 2. setupReminders → scheduleNativeAlarms is what makes
-    // Android ask for notification permission: the only place the app asks, so keep it here.
+    // the "Log my day" reminder from step 2, in a browser. The Play app asks later, on the Log (notifAskKind).
     const remOn = document.getElementById('ob-rem-on'), remT = document.getElementById('ob-rem-time');
     if (remOn && remOn.checked) {
       const rs = DB.reminders();
@@ -28929,6 +28934,7 @@ document.addEventListener('click', (ev) => {
       DB.saveReminders(rs); setupReminders();
       if (!nativeShell() && 'Notification' in window && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (_) {} }
     }
+    const first = !!obMood;
     if (obMood) {   // the square tapped on the first screen becomes today's log
       const d = obDay || todayStr(), cur = DB.entry(d), nd = cur ? JSON.parse(JSON.stringify(cur)) : { habits: {} };
       if (nd.mood == null || nd.mood === '') { nd.mood = obMood; saveDraftNow(d, nd); }
@@ -28937,15 +28943,15 @@ document.addEventListener('click', (ev) => {
     localStorage.setItem('dp.onboarded', '1');
     localStorage.setItem('dp.whatsnew', WHATS_NEW.v);   // brand-new users: everything is new — skip the What's-new card
     el.classList.remove('on');
-    show('today');
-    startTour();   // walk brand-new users through everything once
+    show('today');   // no tour by itself any more (Dec 2026): it took a person away from the day they had just logged. Settings ▸ Take the app tour has it
+    if (first) toast('Today is logged ✓ See you tomorrow');
   }
 });
 
 
 /* ============================================================
    GUIDED TOUR — spotlight walkthrough of the whole app.
-   Auto-starts after onboarding; replayable from Settings.
+   Started from Settings (until Dec 2026 also by itself after onboarding).
    Each step navigates to the right screen, highlights the real
    element (spotlight cutout) and explains it.
    Four steps (2026-11-21; it was eight): the Log first, because a first
