@@ -10266,6 +10266,24 @@
       // a habit tick on the Habits screen is newer than the last one, even on a slow clock
       const hk = (habitCfg().find(h => !goalFor(h.key)) || {}).key, far = Date.now() + 300000;
       if (hk) { const e = {}; e[T] = { habits: { [hk]: true }, habitsAt: { [hk]: far }, updatedAt: new Date().toISOString() }; localStorage.setItem('dp.entries', JSON.stringify(e)); loadDraft(); show('habits'); habitTodayToggle(hk); ok('Habits: an untick counts as newer than the tick it answers', (DB.entry(T).habitsAt || {})[hk] === far + 1, DB.entry(T).habitsAt); }
+      // a stored day whose habits are text (an old Sheet pull or restore) breaks nothing
+      let threw = ''; const bad = { mood: 7, habits: 'yes' };
+      try { polymath(JSON.parse(JSON.stringify(bad)), T); csviPlan({ [T]: { habits: { x: true } } }, { [T]: bad }); } catch (e) { threw = String(e); }
+      ok('A day whose habits are text: Stats and the import preview still work', !threw, threw);
+      localStorage.setItem('dp.entries', JSON.stringify({ [T]: bad })); if (hk) { try { habitTodayToggle(hk); } catch (e) { threw = String(e); } ok('…and Habits can tick on it', !threw && DB.entry(T).habits[hk] === true && DB.entry(T).mood === 7, threw || DB.entry(T)); }
+      const imp = csviApply({ [T]: { habits: { zz: true } } }); ok('…and an import fills it', imp.changed === 1 && DB.entry(T).habits.zz === true);
+      // a counter habit goes out as its number and comes back as it
+      const cfg0 = localStorage.getItem('dp.habitcfg');
+      try {
+        saveHabitCfg([{ key: 'ch1', emoji: '💧', label: 'Water glasses', goal: { n: 8 } }, { key: 'ch2', emoji: '📖', label: 'Read', added: addDays(T, -2) }]); reloadCfg();
+        const D = addDays(T, -1), src = { [T]: { mood: 7, habits: { ch1: 6, ch2: true } }, [D]: { mood: 6, habits: { ch1: 8, ch2: true } } }; localStorage.setItem('dp.entries', JSON.stringify(src));
+        const sf = window.saveFile; let out = ''; window.saveFile = (n, c) => { out = c; }; try { exportCSV(); } finally { window.saveFile = sf; }
+        const back = entriesFromCSV(out).days; ok('CSV: a counter habit goes out and comes back as its number', back[T].habits.ch1 === 6 && back[D].habits.ch1 === 8 && back[T].habits.ch2 === true, out);
+        ok('CSV: …two rows of one day keep the higher count, "yes" still ticks', (d => d.ch1 === 5 && d.ch2 === true)(entriesFromCSV('date,mood,Water glasses,Read\n' + T + ',7,3,yes\n' + T + ',7,5,').days[T].habits));
+        // days before a habit was added are no misses
+        const h3 = habit30('ch2'); ok('Habits: added two days ago, done twice: 2 of 3 days, not 2 of 30', h3.hits === 2 && h3.denom === 3 && h3.pct === 67, h3);
+        show('habits'); ok('…and its card says the same', /Done 2 of the last 3 days/.test(document.getElementById('s-habits').textContent));
+      } finally { if (cfg0 != null) localStorage.setItem('dp.habitcfg', cfg0); else localStorage.removeItem('dp.habitcfg'); reloadCfg(); }
       // Delete everything with Google Drive on
       if (window.Drive) {
         const on = Drive.on; _wipeStage = 1;

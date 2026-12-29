@@ -6407,11 +6407,7 @@ function renderHabits() {
 
   const cards = HABITS.map(h => {
     const st = habitStreak(h.key), sc = habitSched(h.key);
-    const last30 = days.slice(-30);
-    const hits = last30.filter(d => hVal(e[d], h.key, d, e) === H_DONE).length;
-    const skipped = last30.filter(d => hVal(e[d], h.key, d, e) === H_SKIP).length;   // tapped skips and rest days
-    const denom = Math.max(1, 30 - skipped);          // skipped days don't count against you
-    const pct = Math.round(hits / denom * 100);
+    const { hits, denom, skip: skipped } = habit30(h.key, e);   // tapped skips, rest days and days before it was added don't count against you
     const str = habitStrength(h.key);
     /* One column per week, the week's first day on top, today outlined. It used to wrap 91 cells
        into rows of whatever fitted (17 on a phone), so no column meant anything and today was lost. */
@@ -6464,7 +6460,7 @@ function habitTodayToggle(k) {
   flushAutosave();
   const d = todayStr();
   const en = JSON.parse(JSON.stringify(DB.entry(d) || { habits: {} }));
-  if (!en.habits) en.habits = {};
+  if (!isPlain(en.habits)) en.habits = {};
   const g = goalFor(k), was = hVal(en, k);
   if (g) {
     const cur = typeof en.habits[k] === 'number' ? en.habits[k] : (en.habits[k] === true ? g.n : 0);
@@ -6680,9 +6676,9 @@ function computePatterns() {
 
   // 4 — natural bed → wake time + consistency (from ended sleep segments)
   const wakes = [], beds = [];
-  DB.timelog().forEach(s => { if (s.act !== 'sleep' || s.end == null) return; const dur = s.end - s.start; if (dur < 3 * 3.6e6 || dur > 14 * 3.6e6) return;
-    const wd = new Date(s.end); wakes.push(wd.getHours() * 60 + wd.getMinutes());
-    const bd = new Date(s.start); let bm = bd.getHours() * 60 + bd.getMinutes(); if (bm < 720) bm += 1440; beds.push(bm); });
+  DB.timelog().forEach(s => { if (s.act !== 'sleep' || s.end == null) return; const a = +s.start, b = +s.end, dur = b - a; if (!(dur >= 3 * 3.6e6 && dur <= 14 * 3.6e6)) return;   // +: an old restore could leave times as text
+    const wd = new Date(b); wakes.push(wd.getHours() * 60 + wd.getMinutes());
+    const bd = new Date(a); let bm = bd.getHours() * 60 + bd.getMinutes(); if (bm < 720) bm += 1440; beds.push(bm); });
   if (wakes.length >= 4) {
     const fmtT = m => { const h = Math.floor(m / 60) % 24, mm = Math.round(m % 60); const ap = h >= 12 ? 'pm' : 'am'; return (((h + 11) % 12) + 1) + ':' + String(mm).padStart(2, '0') + ap; };
     const sd = dpStd(wakes);
@@ -6919,7 +6915,7 @@ function polymath(e, day) {
   const s10 = v => { v = num(v); return v == null ? null : cl(v / 10 * 100); };          // higher = better
   const s10i = v => { v = num(v); return v == null ? null : cl((10 - v) / 9 * 100); };    // lower = better
   const tgt = (v, t) => { v = num(v); return v == null ? null : cl(v / t * 100); };
-  const hb = k => { const v = hVal(e, k, day); return v === H_SKIP ? null : (e.habits && k in e.habits ? (v === H_DONE ? 100 : 0) : null); };
+  const hb = k => { const v = hVal(e, k, day); return v === H_SKIP ? null : (isPlain(e.habits) && k in e.habits ? (v === H_DONE ? 100 : 0) : null); };
   const mean = arr => { const a = arr.filter(x => x != null); return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; };
 
   const body = mean([tgt(e.sleepHours, 8), s10(e.sleepQuality), s10(e.energy), tgt(e.water, 8), hb('workout'), hb('faceWorkout'), hb('healthyFood')]);
@@ -7085,7 +7081,8 @@ function exportCSV() {
   // reads them back; without them a file exported and imported again lost every habit tick.
   const used = new Set(cols.concat(...Object.values(CSVI_COLS)).map(csviKey)), hx = csviHabitIndex(), fx = csviFieldIndex(), more = [];
   const name = (label, key) => { const k = csviKey(label); const n = k && !used.has(k) && (hx[k] === key || !(k in hx)) && !(k in fx) ? label : key; used.add(csviKey(n)); return n; };
-  habitCfg().forEach(h => { if (dates.some(d => e[d] && e[d].habits && e[d].habits[h.key] === true)) more.push([name(h.label, h.key), d => e[d].habits && e[d].habits[h.key] === true ? 'yes' : '']); });
+  const hv = (d, k) => { const v = e[d] && isPlain(e[d].habits) ? e[d].habits[k] : null; return v === true ? 'yes' : typeof v === 'number' && v > 0 ? v : ''; };   // a counter (6 of 8 glasses) goes out as its number
+  habitCfg().forEach(h => { if (dates.some(d => hv(d, h.key) !== '')) more.push([name(h.label, h.key), d => hv(d, h.key)]); });
   [...new Set(Object.values(fx).map(f => f.key))].forEach(k => { if (!used.has(csviKey(k)) && dates.some(d => e[d] && e[d][k] != null && e[d][k] !== '')) { used.add(csviKey(k)); more.push([k, d => e[d][k]]); } });
   let csv = cols.concat(more.map(m => m[0])).map(esc).join(',') + '\n';
   dates.filter(d => !(e[d] && e[d].sample)).forEach(d => csv += cols.map(c => esc(c === 'date' ? d : c === 'habitNotes' ? hnoteLine(e[d]) : e[d][c])).concat(more.map(m => esc(m[1](d)))).join(',') + '\n');
@@ -7213,7 +7210,10 @@ function entriesFromCSV(text, opts) {
       a[f] = a[f] ? a[f] + '\n' + t : t;
     });
     if (col.journal == null && titleI >= 0) { const tt = csviNote(r[titleI], daylio); if (tt) a.notes.push(tt); }
-    Object.keys(habitCols).forEach(i => { if (csviYes(r[i])) a.habits[habitCols[i]] = true; });
+    Object.keys(habitCols).forEach(i => {
+      const k = habitCols[i], n = goalFor(k) ? csviNum(r[i], 0, 1e6) : null;   // a counter reads its number back; two rows of one day: the higher
+      if (n > 0) a.habits[k] = typeof a.habits[k] === 'number' ? Math.max(a.habits[k], n) : a.habits[k] || n; else if (csviYes(r[i])) a.habits[k] = true;
+    });
     Object.keys(fieldCols).forEach(i => {
       const f = fieldCols[i];
       if (f.type === 'text') { const t = csviNote(r[i], daylio); if (t) a.f[f.key] = a.f[f.key] ? a.f[f.key] + '\n' + t : t; return; }
@@ -7255,7 +7255,7 @@ function csviPlan(days, ents) {
     const cur = ents[d];
     if (!cur) { out.add++; return; }
     const n = days[d], empty = v => v == null || v === '';
-    const gains = Object.keys(n).some(f => f === 'habits' ? Object.keys(n.habits).some(k => !(cur.habits && k in cur.habits)) : empty(cur[f]));
+    const gains = Object.keys(n).some(f => f === 'habits' ? Object.keys(n.habits).some(k => !(isPlain(cur.habits) && k in cur.habits)) : empty(cur[f]));
     out[gains ? 'fill' : 'same']++;
   });
   return out;
@@ -7271,7 +7271,7 @@ function csviApply(days) {
     const fd = { f: {}, h: {}, made: !prev };   // what this import put in, for its Undo (csviUndo)
     Object.keys(n).forEach(f => {
       if (f === 'habits') {
-        next.habits = next.habits || {};
+        if (!isPlain(next.habits)) next.habits = {};
         Object.keys(n.habits).forEach(k => {
           if (k in next.habits) return;
           next.habits[k] = n.habits[k]; next.habitsAt = next.habitsAt || {}; next.habitsAt[k] = fd.h[k] = Math.max(t, (+next.habitsAt[k] || 0) + 1); did = true;
@@ -7586,10 +7586,10 @@ function longestLoggedStreak() {
    skips left out, as the Habits screen has always counted), so a 3-a-week habit kept every week
    reads 100 %, not 43 %. */
 function habit30(key, ents) {
-  const e = ents || DB.entriesRO(); let hits = 0, skip = 0;
-  for (let i = 29; i >= 0; i--) { const d = addDays(todayStr(), -i), v = hVal(e[d], key, d, e); if (v === H_DONE) hits++; else if (v === H_SKIP) skip++; }
-  const denom = Math.max(1, 30 - skip);
-  return { hits, denom, pct: Math.round(hits / denom * 100) };
+  const e = ents || DB.entriesRO(), from = (habitCfg().find(h => h.key === key) || {}).added || ''; let hits = 0, skip = 0, before = 0;
+  for (let i = 29; i >= 0; i--) { const d = addDays(todayStr(), -i), v = hVal(e[d], key, d, e); if (v === H_DONE) hits++; else if (d < from) before++; else if (v === H_SKIP) skip++; }   // a day before the habit was added is no miss
+  const denom = Math.max(1, 30 - skip - before);
+  return { hits, denom, skip, pct: Math.round(hits / denom * 100) };
 }
 function bestHabitStreak(key) {
   const s = habitSched(key);
@@ -29065,7 +29065,9 @@ document.addEventListener('click', (ev) => {
   try {
     const raw = localStorage.getItem('dp.entries'); if (!raw) return;
     const e = JSON.parse(raw); let dirty = false;
-    Object.keys(e).forEach(k => { if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) { delete e[k]; dirty = true; } });
+    Object.keys(e).forEach(k => { if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isPlain(e[k])) { delete e[k]; dirty = true; return; }
+      // "habits": "yes", taken in from a hand-edited Sheet or backup before v322: Stats could not be drawn while such a day was among the last 30
+      ['habits', 'habitsAt', 'hnotes', 'hnotesAt'].forEach(f => { if (e[k][f] != null && !isPlain(e[k][f])) { delete e[k][f]; dirty = true; } }); });
     if (dirty) safeSet('dp.entries', JSON.stringify(e));
   } catch (_) {}
 })();
