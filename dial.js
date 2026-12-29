@@ -218,9 +218,11 @@ window.Dial = (function () {
       <div class="dl-slide" style="--v:${set ? (v - 1) / 9 : 0.5};--c:${k === 'mood' && set ? moodColor(v) : 'var(--dl-sea)'}"><span class="dl-sl-t">${[...Array(10)].map(() => '<i></i>').join('')}</span><span class="dl-sl-f"></span><span class="dl-sl-k"></span>
       <input type="range" min="1" max="10" step="1" value="${set ? v : 5}" data-dl-range="${k}" aria-label="${RAIL[k][1]}, 1 to 10"${set ? '' : ' aria-valuetext="not set"'}></div>`;
   }
+  /* The day a person can close: today, and until 04:00 also the evening that is just ending. */
+  const closable = () => logDate === todayStr() || (new Date().getHours() < 4 && logDate === addDays(todayStr(), -1) && nvLogged(draft, logDate));
   function closeHTML() {
-    if (logDate !== todayStr()) return `<button type="button" class="dl-close alt" data-dl-day="${todayStr()}">Back to today</button>`;
-    if (localStorage.getItem('dp.dlClosed') === todayStr()) return `<div class="dl-closed">${icon('check', 16)} Today is kept. Anything you add still counts.</div>`;
+    if (!closable()) return `<button type="button" class="dl-close alt" data-dl-day="${todayStr()}">Back to today</button>`;
+    if (localStorage.getItem('dp.dlClosed') === logDate) return `<div class="dl-closed">${icon('check', 16)} ${logDate === todayStr() ? 'Today' : 'This day'} is kept. Anything you add still counts.</div>`;
     const h = new Date().getHours();
     return nvLogged(draft, logDate) && (h >= 18 || h < 4) ? `<button type="button" class="dl-close" data-dl-close>Close the day</button>` : '';
   }
@@ -228,7 +230,7 @@ window.Dial = (function () {
      what is in the draft NOW (a stale journal box would overwrite the text typed a minute ago), so
      open() asks for a new set first and draws nothing else. */
   function freshCtx() { S.grab = true; try { renderToday(); } finally { S.grab = false; } }
-  const daysKept = () => { const n = contentDates(DB.entriesRO()).filter(d => d !== logDate).length; return n + (nvLogged(draft, logDate) ? 1 : 0); };
+  const daysKept = () => { const e = DB.entriesRO(), n = contentDates(e).filter(d => d !== logDate && !e[d].sample).length; return n + (nvLogged(draft, logDate) ? 1 : 0); };
   function today(ctx) {
     S.ctx = ctx; if (S.grab) return; const root = document.getElementById('s-today'), t = todayStr();
     const same = S.day === logDate, play = !calm() && !S.sheet && (!same || S.played !== t);
@@ -276,7 +278,7 @@ window.Dial = (function () {
     const dk = $('#s-today .dl-deck'); if (dk && !S.sheet) { const h = deckHTML(); if (dk._h !== h) { dk._h = h; dk.innerHTML = h; dk.classList.add('still'); } }
     const dc = $('#s-today .dl-all b'), dn = daysKept(); if (dc && +dc.textContent !== dn) { const up = dn > +dc.textContent; dc.textContent = dn; dc.nextElementSibling.textContent = dn === 1 ? 'day' : 'days'; if (up) { dc.classList.remove('bump'); void dc.offsetWidth; dc.classList.add('bump'); } }
     const en = $('#s-today .dl-end'); if (en) { const h = closeHTML(); if (en._h !== h) { en._h = h; en.innerHTML = h; } }
-    svg.setAttribute('aria-label', dialSay(logDate, draft, []));
+    svg.setAttribute('aria-label', dialSay(logDate, draft, blocks(logDate, draft)));
   }
   function habit(key) {
     const i = habitsShown().findIndex(h => h.key === key), el = $(`#s-today .dl-h[data-habit="${CSS.escape(key)}"]`); if (i < 0 || !el) return;
@@ -352,7 +354,7 @@ window.Dial = (function () {
 
   /* ---------- close the day: the dial shrinks into its coin ---------- */
   function closeDay() {
-    safeSet('dp.dlClosed', todayStr()); try { flushAutosave(); } catch (e) {}
+    safeSet('dp.dlClosed', logDate); try { flushAutosave(); } catch (e) {}
     const st = $('#s-today .dl-stage'), slot = $('#s-today .dl-slot.on .dl-cw'), hs = habitsShown();
     const facts = [has(draft.mood) ? `${WORDS[Math.round(+draft.mood)]} day` : '', S.done.size ? `${S.done.size} of ${hs.length} habits` : '', words(draft.journal) ? `${words(draft.journal)} words` : ''].filter(Boolean);
     const end = $('#s-today .dl-end'); const say = () => { if (end) { end.innerHTML = `<div class="dl-kept"><b>${esc(new Date(logDate + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long' }))}, kept.</b><span>${esc(facts.join(' · '))}</span></div>`; end._h = closeHTML(); } };
@@ -373,7 +375,7 @@ window.Dial = (function () {
 
   /* ---------- All days: every coin you have ===== */
   function wall() {
-    const e = DB.entriesRO(), days = contentDates(e).slice().sort(); if (!days.length) { toast('Your first coin appears here once a day is logged'); return; }
+    const e = DB.entriesRO(), days = contentDates(e).filter(d => !e[d].sample); if (!days.length) { toast('Your first coin appears here once a day is logged'); return; }
     const log = DB.timelog(), by = {}; log.forEach(s => { if (!s || !s.start) return; for (let d = todayStr(new Date(s.start)), z = todayStr(new Date(s.end || Date.now())), i = 0; d <= z && i < 4; d = addDays(d, 1), i++) (by[d] = by[d] || []).push(s); });
     const months = []; for (let y = +days[0].slice(0, 4), m = +days[0].slice(5, 7), t = todayStr().slice(0, 7); ;) { const k = y + '-' + String(m).padStart(2, '0'); months.push(k); if (k >= t || months.length > 600) break; if (++m > 12) { m = 1; y++; } }
     let el = $('#dl-wall'); if (el) el.remove(); el = document.createElement('div'); el.id = 'dl-wall'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'All days');

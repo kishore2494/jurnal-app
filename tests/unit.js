@@ -8526,6 +8526,7 @@
       const v = Devices.view(), r = v.store[t];
       ok('dev: with a second device the page starts with all of them, added up', v.sel === 'all' && r.t === 10800 && r.u === 50 && r.f === 540 && r.l === 1290 && v.store[y].t === 3600, r);
       ok('dev: Chrome on the phone and on the Mac is one app', Object.keys(r.a).length === 3 && Math.max(...Object.keys(r.a).map(k => r.a[k][0])) === 5400, r.a);
+      { const m0 = localStorage.getItem('dp.appmeta'); localStorage.setItem('dp.appmeta', JSON.stringify({ 'com.android.chrome': { l: 'Chrome', c: null }, 'com.whatsapp': { l: 'Constructor', c: null } })); const ks = Object.keys(Devices.view().store[t].a); ok('dev: an app called "Constructor" keeps its own name', ks.length === 3 && ks.every(stPkgOk), ks); localStorage.setItem('dp.appmeta', m0); }
       ok('dev: hours add up past 60 minutes', r.hs[9] === 90 && r.hs[10] === 60 && stAgg(v.store, [t], v.meta, {}).hours[9] === 90);
       localStorage.setItem('dp.devapps', JSON.stringify({ m1: Object.assign({}, f, { t: 5 }), old: { t: 1, n: 'x', k: 'phone', d: { [y]: ph }, m: {} } }));
       ok('dev: a phone restored from a backup does not count its old days twice', Devices.view().store[y].t === 3600 && T.rows(y).length === 1);
@@ -9286,6 +9287,9 @@
           ta.value = 'three words here'; ta.dispatchEvent(new Event('input', { bubbles: true })); flushAutosave(); Dial.close(); box.querySelectorAll('.dl-modal').forEach(x => x.remove());
           Dial.open('reflection'); ta = box.querySelector('.dl-panel textarea[data-txt="journal"]');
           ok('dial: a sheet opened again holds the text just written', ta.value === 'three words here' && DB.entry(now).journal === 'three words here');
+          { const all = DB.entries(), n0 = +box.querySelector('.dl-all b').textContent, d1 = addDays(now, -40), d2 = addDays(now, -41); all[d1] = { mood: 6 }; all[d2] = { mood: 6, sample: true }; DB.saveEntries(all); Dial.sync();
+            const n1 = +box.querySelector('.dl-all b').textContent; ok('dial: the counter of kept days leaves sample days out', n1 === n0 + 1, [n0, n1]); Dial.wall(); const w = document.querySelector('#dl-wall .dl-count'); ok('dial: …and so does All days', !!w && +w.dataset.n === n1, w && w.dataset.n); Dial.wallClose(); document.querySelectorAll('#dl-wall').forEach(x => x.remove());
+            const g = DB.entries(); delete g[d1]; delete g[d2]; DB.saveEntries(g); Dial.sync(); }
           ok('dial: a sheet is a real dialog, so nothing behind it can be tapped', box.querySelector('.dl-modal').getAttribute('aria-modal') === 'true' && !!box.querySelector('.dl-modal .dl-scrim'));
           ok('dial: Back closes the sheet and says so', Dial.back() === true && Dial.back() === false); box.querySelectorAll('.dl-modal').forEach(x => x.remove());
           // it follows the person's own Log set-up

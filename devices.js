@@ -123,7 +123,7 @@
     const a = all(), meta = {}; Object.keys(a).forEach(id => { if (v === 'all' || v === id) Object.keys(a[id].m).forEach(p => { const n = a[id].m[p]; meta[p] = { l: n[0], c: n[1] }; }); });
     if (v !== 'all') return { sel: v, store: a[v].d, meta };
     Object.assign(meta, stMeta());
-    const store = {}, first = {}, days = new Set(Object.keys(stStore()).concat(Object.keys(healthStore()).filter(d => healthStore()[d] && healthStore()[d].screenMin > 0))); Object.keys(a).forEach(id => Object.keys(a[id].d).forEach(d => days.add(d)));
+    const store = {}, first = Object.create(null), days = new Set(Object.keys(stStore()).concat(Object.keys(healthStore()).filter(d => healthStore()[d] && healthStore()[d].screenMin > 0))); Object.keys(a).forEach(id => Object.keys(a[id].d).forEach(d => days.add(d)));
     const key = p => { const n = same(stName(p, meta)); return n ? first[n] || (first[n] = p) : p; };
     [...days].sort().reverse().forEach(d => {
       const rs = rows(d); if (!rs.length) return;
