@@ -2,7 +2,11 @@
 
 - Kishore: "build the weekly summary model too … find things that they didn't know … same for the UI". Built in one night, both behind one Labs switch. How it works, all numbers and weak spots: [hidden-patterns.md](hidden-patterns.md).
 - The engine's first version was too kind: with 60 days a fifth of what it told was luck, and half of its turning points were only slow drift. Now 93 to 96% true from 120 days on, 89% at 60 days, checked online on every push (`hidden-eval --gate`).
-- The weekly text is joined from sentences an open model wrote beforehand; a small model that writes on the phone was built and measured, and was not good enough for its size (137 MB).
+- The weekly text is joined on the phone from sentences Claude wrote beforehand; a small model that writes on the phone was built and measured, and was not good enough for its size (137 MB).
+- Third screen, **Your days as rings** (`rings.js`): a tree trunk of days, also from the Dial design's All days wall. All three share as a picture or a short video.
+- What's new has **Try it now**: one tap switches the Labs row on and opens Hidden patterns.
+- Read twice by a second pair of eyes (11 findings, all fixed): a shared picture without its sentence has no labels, no turning point is told within ten days of a hard day, a day that was never logged ends a run.
+- `popOpenEl()` gives the topmost pop-up now, so a pop-up over a pop-up gets its taps.
 
 ## 2026-12-29 — Data safety: "Installed apps" ticked (in review); Mac says "Move to Trash" (v325 LIVE)
 

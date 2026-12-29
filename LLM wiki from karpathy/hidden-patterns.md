@@ -39,7 +39,14 @@ Files: `tell.js` (the kinds of facts and the guard, global `Tell`), `week-facts.
 3. `Week.compose` joins sentences from the bank: tries 260 ways and keeps the one that flows best (no word twice, no two that start alike).
 4. The values go in last. A sentence has places like `{mood}`, never a number, so the text cannot state a wrong one.
 
-**The bank** was written beforehand by an open model (Gemma 4 26B, Apache 2.0) on free computers, from prompts that hold only kinds of facts, never anybody's data. Every sentence passes the guard: right direction, no number or day of its own, no cause, no advice, nothing invented, no pity.
+**The bank** was written beforehand by Claude, voice by voice, from a list that holds only kinds of facts, never anybody's data. It is app text like every other text in the app; no model is trained on it. (An open model, Gemma 4 26B, was tried first on free computers: slow, and flat lines.) Every sentence passes the guard: right direction, no number or day of its own, no cause, no advice, nothing invented, no pity.
+
+**A sentence must not say more than the numbers do** (found by reading, now tested):
+- "Before" is the average of the four weeks before, so no sentence says "last time" or "last week".
+- Up and down are only the change. From 9 to 7 is no "heavy week", from 2 to 4 no "great" one: a fact carries `no`, a list of words its sentences must not have this time (`HEAVY`, `BRIGHT`, `DAILY`, `AFTER` in `week-facts.js`).
+- "The most kept habit" only when no other habit has as many days; "as usual" only when there is a usual; no best day in a week whose best was under 5.
+- "On foot or by bike": trips by scooter and car are left out (`o.trip`), the column `x_trip` has them all.
+- A pattern that did not hold: "only 1 of 4 times" or "not once in 3 times".
 
 **Why not a small model that writes on the phone?** Tried first. A writer engine in plain JavaScript works (SmolLM2-135M, 12 to 19 ms a word on a Mac), but it is a 137 MB download, 4 bits broke it, and small models write worse and get facts wrong. Joining sentences of a big model is better writing, 100% checked, and works offline on every phone.
 
@@ -49,10 +56,10 @@ Files: `tell.js` (the kinds of facts and the guard, global `Tell`), `week-facts.
 
 **Tests:** `tests/week-test.mjs` (facts, guard, every sentence of the bank, hundreds of whole texts; in the `checks` workflow), `tests/hidden-flow.mjs` and `tests/week-flow.mjs` (real browser; in `computer layout`).
 
-**To make the bank again:** `daylog/ai-lab/writer/bank/` (prompts, `run.py`, `pack.mjs`), see its README.
+**To change or add sentences:** `daylog/ai-lab/writer/claude-bank/` (one text file a voice, the checker, the reader, the builder), see its README. Then `node tests/week-test.mjs`.
 
 ## Your days as rings
-Files: `rings.js` (global `Rings`), `rings.css`; `ringsOpen()` in `app.js` loads them. Doors: Stats (with Hidden patterns on) and the Dial design, All days ▸ **Rings**. Test: `tests/rings-flow.mjs` (34 checks, in the "computer layout" workflow).
+Files: `rings.js` (global `Rings`), `rings.css`; `ringsOpen()` in `app.js` loads them. Doors: Stats (with Hidden patterns on) and the Dial design, All days ▸ **Rings**. Test: `tests/rings-flow.mjs` (35 checks, in the "computer layout" workflow).
 
 A tree trunk of days: each day is one ring, the oldest in the middle, the angle is the hour as on the Dial (noon at the top). Waking hours have the colour of the day's mood, sleep is dark; "What you did" shows Time blocks in their colours instead. 365 rings at a time, arrows for the years before.
 - Sleep: tracked blocks, else the Log's bed and wake times; the part before midnight is drawn on the ring of the day before.

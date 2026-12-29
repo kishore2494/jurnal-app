@@ -32,7 +32,7 @@
     words: { a: [['up', 'down', 'same']], s: ['words'], say: a => `They wrote {words} in the journal${a[0] === 'same' ? '' : a[0] === 'up' ? ', more than before' : ', fewer than before'}.`, ex: { words: '1,240 words' } },
     quote: { a: [], s: ['quote_day', 'quote'], say: () => 'On {quote_day} they wrote this line in their diary: {quote} (you do not know what it says; quote marks are already in the slot).', ex: { quote_day: 'Sunday', quote: '“Lunch with Amma, she laughed so much”' } },
     mark: { a: [], s: ['mark'], say: () => 'A small milestone this week: {mark}.', ex: { mark: 'your 100th day in Daylog' } },
-    pattern: { a: [['held', 'broke']], s: ['pattern', 'pattern_times'], say: a => `A pattern Daylog found earlier in this person's own data is: "{pattern}". This week it ${a[0] === 'held' ? 'held true' : 'did not hold'}, {pattern_times}.`, ex: { pattern: 'you sleep longer after a long walk', pattern_times: '3 of 4 times' } },
+    pattern: { a: [['held', 'broke']], s: ['pattern', 'pattern_times'], say: a => `A pattern Daylog found earlier in this person's own data is: "{pattern}". This week it ${a[0] === 'held' ? 'held true, {pattern_times}' : 'did not hold: it came true {pattern_times} (the slot says "only 1 of 4 times" or "not once in 3 times")'}.`, ex: { pattern: 'you sleep longer after a long walk', pattern_times: '3 of 4 times' } },
     first: { a: [], s: ['first'], say: () => 'Something that had not happened for a long time or ever: {first}.', ex: { first: 'your first trip since October' } },
   };
   function size(w) { return { little: 'a little', clear: 'clearly', big: 'a lot' }[w]; }
