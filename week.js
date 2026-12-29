@@ -2,8 +2,8 @@
    word while the seven beads move to show what is being said. Every number in it is a button: touch it and the beads show where
    it comes from.
    How the text is made: week-facts.js finds what the seven days hold and picks what is worth telling; week-bank.json has the
-   sentences (written beforehand by an open language model, Gemma 4 26B, each one read by the guard in tell.js); the phone puts
-   them together and puts the values in. Nothing is sent anywhere, and no sentence can state a number of its own.
+   sentences (written beforehand by Claude, each one read by the guard in tell.js); the phone chooses, puts them together and
+   puts the values in. Nothing is sent anywhere, and no sentence can state a number of its own.
    A day with crisis words is never quoted or pointed at, and such a week is told only in the calm voice.
    Kept: the voice, in dp.hidden. Loads only when opened (app.js: weekOpen). */
 (() => {
@@ -34,7 +34,8 @@
   const pages = () => Math.floor(T.days.length / 7);
   function week(p) {
     const a = T.days.length - 7 * (p + 1), days = T.days.slice(a, a + 7), tough = days.some(hard); const before = T.example ? T.days.slice(0, a).filter(isLogged).length : Object.keys(DB.entriesRO()).filter(d => d < T.days[a] && isLogged(d)).length;   // all days ever: the table stops at 1,200
-    let L = W.facts(T, a, { line: lineOf, hard, isLogged, logged: before, found: tough ? [] : found, half: t => HP._.half(t), money: v => finFmt(Math.round(v) * 100), weekly: k => { try { return !!(habitSched(k.slice(4)) || {}).week; } catch (e) { return false; } } });
+    const km = {}; if (!T.example) try { tripsAll().forEach(t => { if (['walk', 'run', 'cycle'].includes(t.kind || 'walk')) km[t.day] = (km[t.day] || 0) + (+t.dist || 0); }); } catch (e) {}
+    let L = W.facts(T, a, { line: lineOf, trip: d => km[d] || 0, hard, isLogged, logged: before, found: tough ? [] : found, half: t => HP._.half(t), money: v => finFmt(Math.round(v) * 100), weekly: k => { try { return !!(habitSched(k.slice(4)) || {}).week; } catch (e) { return false; } } });
     if (tough) L = L.filter(f => ['days', 'habit', 'person', 'run', 'back', 'steps', 'gym', 'words', 'tasks'].includes(f.k) && f.a[0] !== 'down'); return { a, days, L, tough };
   }
   /* what may go on a picture for others: no lines of the diary, no names of people and places, nothing that was found about them */
