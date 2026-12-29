@@ -2510,7 +2510,7 @@ function renderDeepSections() {
 const WHATS_NEW = {
   v: 'w67',
   items: [
-    '🔎 <b>What your days know</b> (testing) — Daylog asks your own days hundreds of questions, on your phone, and tells you only what holds: what goes with your better days, a rhythm, the date something changed. First you guess, then your days answer. Switch it on: Settings ▸ Labs ▸ <b>Hidden patterns</b>.',
+    '🔎 <b>What your days know</b> (testing) — Daylog asks your own days hundreds of questions, on your phone, and tells you only what holds: what goes with your better days, a rhythm, the date something changed. First you guess, then your days answer. Settings ▸ Labs ▸ <b>Hidden patterns</b> switches it on and off.<br><button type="button" class="btn btn-primary btn-sm wn-try" data-wn-try>Try it now</button>',
     '🎬 <b>Your week, told</b> (testing) — the last seven days as a short story: by a friend, as a nature film, as a live match or as a poem. Touch any number to see the days behind it, and share it as a picture or a video without names. It comes with Hidden patterns, at the top of Stats.',
     '🌳 <b>Your days as rings</b> (testing) — every day one ring, like a tree: noon at the top, midnight at the bottom. See your nights move through a whole year, slide a finger to bring one day out, and share it as a picture or a short video. At the top of Stats with Hidden patterns, and in the Dial design under All days.',
     '🧩 <b>Another round of repairs</b> — photos you deleted stay deleted when a device connects to Google Drive again, a past day keeps its tasks after "Clear completed", and a new habit is judged only from the day you added it.',
@@ -2740,6 +2740,7 @@ document.addEventListener('click', (ev) => {
   if (ev.target.closest && (ev.target.closest('#wn-ok') || ev.target.closest('#wn-x') || ev.target.id === 'wn-pop')) { done(); return; }
   if (ev.target.closest && ev.target.closest('#wn-more')) { const x = document.querySelector('#wn-pop .wn-more'); if (x) x.hidden = false; ev.target.closest('#wn-more').remove(); return; }
   if (ev.target.closest && ev.target.closest('#wn-tour')) { done(); show('today'); startTour(); return; }
+  if (ev.target.closest && ev.target.closest('[data-wn-try]')) { done(); if (!hidOn()) { const s = hidState(); s.on = 1; safeSet('dp.hidden', JSON.stringify(s)); } show('dash'); hidOpen(); return; }   // the doors stay at the top of Stats
 });
 /* Speed (12 Dec 2026): coming back to the Log rebuilt it every time (~100 ms of style work on a
    mid-range phone). Now it is rebuilt only when something could have changed: any localStorage write
