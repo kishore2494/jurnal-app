@@ -7337,9 +7337,9 @@ document.addEventListener('click', ev => {
 document.addEventListener('change', ev => {
   const t = ev.target; if (!t || t.id !== 'csvi-file' || !t.files || !t.files[0]) return;
   const f = t.files[0], rd = new FileReader();
-  rd.onload = () => { const text = String(rd.result || ''), r = entriesFromCSV(text); _csvImp = Object.assign({ name: f.name, text, opts: {} }, r); renderSettingsIfShown(); };
+  rd.onload = () => { const text = csvDecode(rd.result), r = entriesFromCSV(text); _csvImp = Object.assign({ name: f.name, text, opts: {} }, r); renderSettingsIfShown(); };
   rd.onerror = () => { _csvImp = { name: f.name, error: 'Could not read that file' }; renderSettingsIfShown(); };
-  rd.readAsText(f);
+  rd.readAsArrayBuffer(f);
 });
 /* ---------- Obsidian-style connections graph ----------
    Nodes: days, topics, habits. Edges link each day to its topics + habits done,
@@ -25938,6 +25938,12 @@ function csvCell(v) {
   if (CSV_FORMULA.test(v) && !/^-(\d+\.?\d*|\.\d+)$/.test(v)) return `"'${v.replace(/"/g, '""')}"`;
   v = v.replace(/"/g, '""'); return /[",\n\r]/.test(v) ? `"${v}"` : v;
 }
+/* The bytes of a CSV file as text. Excel's "Unicode text" is UTF-16 with a byte order mark (FF FE, or FE FF);
+   read as UTF-8 it was rubbish. A UTF-8 mark is dropped too; with no mark it is UTF-8, as readAsText read it. */
+function csvDecode(buf) {
+  const b = new Uint8Array(buf || new ArrayBuffer(0));
+  return new TextDecoder(b[0] === 0xff && b[1] === 0xfe ? 'utf-16le' : b[0] === 0xfe && b[1] === 0xff ? 'utf-16be' : 'utf-8').decode(b);
+}
 function csvParse(text) {
   const rows = []; let row = [], cell = '', q = false, fresh = true, quoted = false;
   const put = () => { row.push(quoted && /^'+/.test(cell) && CSV_FORMULA.test(cell.slice(1)) ? cell.slice(1) : cell); cell = ''; fresh = true; quoted = false; };   // csvCell's ' comes off
@@ -26187,7 +26193,7 @@ document.addEventListener('change', (ev) => {
     const f = t.files[0];
     const rd = new FileReader();
     rd.onload = () => {
-      const rows = csvParse(rd.result || '');
+      const rows = csvParse(csvDecode(rd.result));
       if (rows.length < 2) { toast('That file has no rows Daylog can read', true); return; }
       /* First row is a header only if it has no readable date in it — some exports start
          straight into data, and eating the first transaction is a silent data loss. */
@@ -26199,7 +26205,7 @@ document.addEventListener('change', (ev) => {
       toast(`Read ${body.length} rows — check the columns below`);
     };
     rd.onerror = () => toast('Could not read that file', true);
-    rd.readAsText(f);
+    rd.readAsArrayBuffer(f);
     return;
   }
 });

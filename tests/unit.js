@@ -6027,6 +6027,18 @@
     }
   })();
 
+  // ---- open322: a CSV saved by Excel as "Unicode text" (UTF-16 with a byte order mark) reads right ----
+  (function () {
+    const txt = 'date\tmood\tjournal\r\n2026-12-01\t7\tதமிழ் café 😀\r\n', want = JSON.stringify([['date', 'mood', 'journal'], ['2026-12-01', '7', 'தமிழ் café 😀']]);
+    const le = new Uint8Array(2 + txt.length * 2 + 4), be = new Uint8Array(le.length); le[0] = 0xff; le[1] = 0xfe;
+    let n = 2; for (const ch of txt) for (let k = 0; k < ch.length; k++) { const u = ch.charCodeAt(k); le[n] = u & 255; le[n + 1] = u >> 8; n += 2; }
+    const LE = le.slice(0, n); for (let i = 0; i < n; i += 2) { be[i] = LE[i + 1]; be[i + 1] = LE[i]; }
+    const u8 = new TextEncoder().encode('\ufeff' + txt);
+    ok('csv utf-16: little-endian with FF FE reads right', JSON.stringify(csvParse(csvDecode(LE.buffer))) === want, csvParse(csvDecode(LE.buffer)));
+    ok('csv utf-16: big-endian with FE FF reads right', JSON.stringify(csvParse(csvDecode(be.slice(0, n).buffer))) === want);
+    ok('csv utf-16: UTF-8 with and without a mark is read as before', JSON.stringify(csvParse(csvDecode(u8.buffer))) === want && JSON.stringify(csvParse(csvDecode(new TextEncoder().encode(txt).buffer))) === want);
+  })();
+
   // ---- hunt3: a habit named like a daily field keeps out of that field's column in Daylog's own CSV ----
   (function () {
     const eSnap = localStorage.getItem('dp.entries'), hSnap = localStorage.getItem('dp.habitcfg'), sf = window.saveFile;
