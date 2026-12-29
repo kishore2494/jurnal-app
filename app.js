@@ -21797,7 +21797,7 @@ function mrCards(r) {
       <span class="mr-row-n">${h.emoji} ${escapeHtml(h.label)}</span>
       <span class="mr-bar"><i style="width:${Math.max(2, h.pct)}%"></i></span>
       <span class="mr-row-v">${h.pct}%</span></div>`).join('')}
-    <div class="hint mr-note">Out of the days you logged. Skipped days are left out, not counted against you.</div>` });
+    <div class="hint mr-note">Out of the days you logged since you added the habit. Skipped days are left out, not counted against you.</div>` });
 
   // 3 — how it felt
   cards.push({ t: 'How it felt', body: `
@@ -21977,7 +21977,7 @@ function yrCards(r, p) {
       <span class="mr-row-n">${h.emoji} ${escapeHtml(h.label)}</span>
       <span class="mr-bar"><i style="width:${Math.max(2, h.pct)}%"></i></span>
       <span class="mr-row-v">${h.done}d</span></div>`).join('')}
-    <div class="hint mr-note">Days done in ${r.y}. The bar is the share of the days you logged, rest days left out.</div>` });
+    <div class="hint mr-note">Days done in ${r.y}. The bar is the share of the days you logged since you added the habit, rest days left out.</div>` });
   if (r.written || r.quote) cards.push({ t: 'What you wrote', body: `
     <div class="mr-grid">
       ${big(r.words.toLocaleString(), 'words')}
@@ -29184,14 +29184,16 @@ setTimeout(() => {
     /* Photos and voice notes count: they are the one thing nothing else can recreate, and
        someone who adds a photo a day for a week has more to lose than ten logged moods. */
     if (sampleActive()) return;   // sample days are not something to lose
-    const n = Object.keys(DB.entries()).length, m = mediaTotals(), pv = m.photos + m.voice;
+    const n = contentDates().length, m = mediaTotals(), pv = m.photos + m.voice;   // logged days, as Stats counts them
     if (n < 10 && pv < 5) return;
     const last = +localStorage.getItem('dp.lastBackup') || 0;
     const nudged = +localStorage.getItem('dp.backupNudge') || 0;
     const D = 86400000;
     let newestMedia = 0; _media.forEach(r => { newestMedia = Math.max(newestMedia, r.ts || 0); });
     const stale = Date.now() - last > 14 * D || (pv >= 5 && newestMedia > last && Date.now() - last > 7 * D);
-    if (stale && Date.now() - nudged > 7 * D) {
+    // a copy went to the person's own Drive this week: ask only every two months (letters and trips are not in that copy)
+    const inDrive = !!(window.Drive && Drive.on()) && (+(safeParse(localStorage.getItem('dp.drive'), {}) || {}).ok || 0) > Date.now() - 7 * D;
+    if (stale && Date.now() - nudged > (inDrive ? 60 : 7) * D && (!inDrive || Date.now() - last > 60 * D)) {
       localStorage.setItem('dp.backupNudge', String(Date.now()));
       // Not the red error style, and one tap to act on it instead of a path to go and find.
       if (document.getElementById('tour') || document.querySelector('#onboard.on')) return;
