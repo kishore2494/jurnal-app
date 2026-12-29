@@ -9373,6 +9373,9 @@
     const K = (ua, x) => T.kindOf(Object.assign({ ua, touch: 0 }, x));
     ok('desk: install steps fit the browser', [K(UA.win), K(UA.edge), K(UA.safari), K(UA.fflin), K(UA.ffwin), K(UA.droid), K(UA.safari, { touch: 5 })].join() === 'chrome,edge,safari,firefox,firefox-win,android,ios');
     ok('desk: one click when the browser offers it; nothing when installed or in the Play app', K(UA.win, { offer: true }) === 'prompt' && K(UA.win, { offer: true, standalone: true }) === 'installed' && K(UA.droid, { native: true, offer: true }) === 'none');
+    ok('desk: Windows and Mac get their program, Linux, phones and an iPad do not', [T.programOf(UA.win), T.programOf(UA.edge), T.programOf(UA.ffwin), T.programOf(UA.safari), T.programOf(UA.safari, 5), T.programOf(UA.fflin), T.programOf(UA.droid)].join() === 'win,win,win,mac,,,');
+    ok('desk: the download is a plain link to the file, one for each system', T.PROGRAM.win.file === 'Daylog.exe' && T.PROGRAM.mac.file === 'Daylog.dmg' && /^https:\/\/github\.com\/kishore2494\/daily-pulse\/releases\/latest\/download\/$/.test(T.GET));
+    ok('desk: inside the program nothing offers to install it', (() => { const was = window.DaylogDesktop; window.DaylogDesktop = {}; const r = Desk.installRow(), h = Desk.getHTML(); if (was) window.DaylogDesktop = was; else delete window.DaylogDesktop; return r === '' && h === ''; })());
     ok('desk: only a computer says "this computer"', T.isComputer(UA.win) && T.isComputer(UA.safari) && T.isComputer(UA.fflin) && !T.isComputer(UA.droid) && !T.isComputer(navigator.userAgent) && T.device('kept on this phone. This phone only') === 'kept on this computer. This computer only');
     { const was = window.DaylogDesktop, ds = localStorage.getItem('dp.drive'); localStorage.removeItem('dp.drive');
       const labs = o => { if (o) window.DaylogDesktop = o; else delete window.DaylogDesktop; return Drive.rowHTML(() => 'ROW') === 'ROW'; };

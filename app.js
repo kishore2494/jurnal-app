@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v322';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v323';   // shown in More ▸ About so you can confirm the build on each device
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
@@ -2486,8 +2486,9 @@ function renderDeepSections() {
    Testers get silent web updates; this makes improvements visible so they keep
    giving feedback. Bump WHATS_NEW.v to re-show with new items. */
 const WHATS_NEW = {
-  v: 'w64',
+  v: 'w65',
   items: [
+    '💻 <b>Daylog for Windows and Mac</b> — a real download now: a small program with its own window. If you say yes, it also counts how long you use each app on that computer. Get it on your computer at kishore2494.github.io/daily-pulse/landing.html',
     '🧩 <b>More small repairs</b> — Stats no longer freezes after you restore some older backups, the deep-work picker keeps the minutes you tracked, and dates stay right when you travel with the app open.',
     '☁️ <b>Google Drive, now for everyone</b> — keep a copy of your Daylog in your own Google Drive and use it on your phone and your computer. Settings ▸ Your data ▸ <b>Google Drive</b>. It stays off until you connect it, and Daylog sees only the files it made itself.',
     '✍️ <b>Articles open again</b> — an article with more than one block could not be opened or continued. Fixed, and nothing you wrote was lost.',
@@ -21061,7 +21062,7 @@ function stGateHTML(mode) {
   const at = autoTrackCfg();
   if (mode === 'update') return `<div class="st-note"><b>Apps and categories need the next Daylog update.</b><span>Update Daylog from Google Play to see which apps you use, for how long and when. Until then this page shows your daily totals.</span></div>`;
   if (mode === 'web' && APPLE) return `<div class="st-note"><b>An iPhone does not let Daylog count your apps.</b><span>Your iPhone shows the total under Settings ▸ Screen Time. Type it in on the Log, and Daylog finds what it does to your sleep and mood.</span></div>`;
-  if (mode === 'web') return `<div class="st-note"><b>Screen time comes from the Daylog Android app.</b><span>A browser cannot see your phone's apps. Install Daylog from Google Play to see which apps you use, for how long and when.</span></div>`;
+  if (mode === 'web') return `<div class="st-note"><b>Screen time comes from the Daylog Android app.</b><span>A browser cannot see your phone's apps. Install Daylog from Google Play to see which apps you use, for how long and when.</span>${window.Desk && Desk.getHTML ? Desk.getHTML() : ''}</div>`;
   const D = window.Devices && Devices.desk();
   if (D && !stConsented()) return `<div class="st-note st-consent"><b>See which apps you use</b><span>Daylog can count <b>which app is in front on this computer, for how long and when</b>, also while this window is closed: it then starts together with your computer. Never what is in a window, what you type or which page you read. It stays on this computer (and in backup files you make).</span><button class="btn btn-primary btn-sm" data-st-consent>Count my apps</button></div>`;
   if (D) return _stErr === 'full' ? '<div class="st-note"><b>Storage is full.</b><span>The latest app data could not be saved.</span></div>' : '';

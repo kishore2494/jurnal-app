@@ -366,7 +366,7 @@ The Play app needs native build 134 for it: older builds have no `DriveAuth` plu
 Everything else (rules, limits, tests, what is still missing) is in [drive-sync-plan.md](drive-sync-plan.md).
 
 ## Desk — the computer and big-tablet layout (built 2026-12-26 for v307)
-Kishore chose the browser-installed web app for computers (no Play, no Windows store, no Tauri). The rule for every app, now and later, is in
+Computers have their own small programs since v323 (29 December 2026: "if they click download, it needs to download it"), see devices-plan.md. The browser-installed web app stays as the second choice, and for Linux. The rule for every app, now and later, is in
 architecture.md ▸ "Every app is a shell". The WINDOW picks the shape, live:
 
 | Window | Shape |

@@ -111,11 +111,15 @@
   .inst h3 svg { width: 24px; height: 24px; color: var(--amber); }
   .inst p { margin: 0; }
   .inst .btn { width: 100%; justify-content: center; min-height: 48px; margin-top: auto; }
+  .alt { background: none; border: 0; padding: 10px 0; margin: -6px auto -8px; min-height: 44px; font-family: inherit; font-size: 15px; font-weight: 500; color: inherit; opacity: .8; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .alt:hover, .alt:focus-visible { opacity: 1; }
+  .alt.in { padding: 0; margin: 0; min-height: 0; font-size: inherit; opacity: 1; }
   .how { max-width: 760px; margin-top: 16px; padding: 22px 24px; border-radius: 22px; border: 1px solid rgba(255,138,76,.45); background: var(--ink-2); text-align: left; }
   .how h3 { font: 700 19px/1.25 var(--display); letter-spacing: -.3px; margin-bottom: 10px; }
   .how ol { padding-left: 22px; display: grid; gap: 7px; color: var(--dim); font-size: 16px; }
   .how p { color: var(--dim); font-size: 15px; }
   .how b { color: var(--cream); }
+  .how a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
   .how ol + p, .how p + p { margin-top: 12px; }
   .how .btn { margin-top: 16px; }
   @media (max-width: 560px) { .inst { grid-template-columns: 1fr; } }
@@ -218,7 +222,7 @@
       <p class="sub reveal d3">Sleep, phone time, habits: Daylog shows which of them moves your mood. A private diary and habit tracker, with photo memories and your day hour by hour. No account and no Daylog server: it stays on your phone, with a copy in your own Google Drive only if you turn it on.</p>
       <div class="cta reveal d3">
         <a class="btn btn-sun" data-get href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dlanding%26utm_medium%3Dweb%26utm_campaign%3Dhero"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2.8v18.4c0 .5.5.8 1 .6l15.6-9.2c.4-.3.4-.9 0-1.2L5 2.2c-.5-.2-1 .1-1 .6z"/></svg>Get it on Google Play</a>
-        <button type="button" class="btn btn-ghost" id="inst-hero" hidden></button>
+        <a class="btn btn-ghost" id="inst-hero" href="#computer" hidden></a>
         <a class="btn btn-ghost" href="index.html">Use it in your browser</a>
       </div>
       <div class="trust reveal d3"><span>No account</span><span>Works offline</span><span>No ads or trackers</span><span>Every feature free</span></div>
@@ -363,11 +367,11 @@
   <section id="computer"><div class="wrap">
     <div class="kicker">On your iPhone and your computer</div>
     <h2>iPhone, Windows, Mac or Linux. No store needed.</h2>
-    <p class="lead">On a computer, press Install and your browser adds Daylog like any other app: its own window and icon, and it works offline. There is no setup file to download, and it keeps itself up to date.</p>
+    <p class="lead">On Windows and Mac you download Daylog, a small program of about 1 MB. It has its own window, works offline and keeps itself up to date. If you say yes, it also counts how long you use each app on that computer, which a browser cannot do.</p>
     <div class="inst">
-      <div class="card" data-os="ios"><h3><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 1.8h8a2.4 2.4 0 0 1 2.4 2.4v15.6a2.4 2.4 0 0 1-2.4 2.4H8a2.4 2.4 0 0 1-2.4-2.4V4.2A2.4 2.4 0 0 1 8 1.8zm2.4 17.3a.9.9 0 0 0 0 1.8h3.2a.9.9 0 0 0 0-1.8z"/></svg>iPhone and iPad</h3><p>From Safari to your Home Screen, about 20 seconds.</p><a class="btn btn-sun" href="iphone.html">Show me how</a></div>
-      <div class="card" data-os="win"><h3><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><rect x="8" y="18" width="8" height="2" rx="1"/></svg>Windows</h3><p>With Edge, Chrome or Brave.</p><button type="button" class="btn btn-sun" data-inst="win">Install on Windows</button></div>
-      <div class="card" data-os="mac"><h3><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h12a2 2 0 0 1 2 2v9H4V7a2 2 0 0 1 2-2z"/><rect x="1.5" y="17.5" width="21" height="2.4" rx="1.2"/></svg>Mac</h3><p>With Safari, Chrome, Edge or Brave.</p><button type="button" class="btn btn-sun" data-inst="mac">Install on Mac</button></div>
+      <div class="card" data-os="ios"><h3><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 1.8h8a2.4 2.4 0 0 1 2.4 2.4v15.6a2.4 2.4 0 0 1-2.4 2.4H8a2.4 2.4 0 0 1-2.4-2.4V4.2A2.4 2.4 0 0 1 8 1.8zm2.4 17.3a.9.9 0 0 0 0 1.8h3.2a.9.9 0 0 0 0-1.8z"/></svg>iPhone and iPad</h3><p>From Safari to your Home Screen, about 20 seconds.</p><a class="btn btn-sun" href="iphone.html">Show me how</a><a class="alt" href="index.html">Or just open it in Safari</a></div>
+      <div class="card" data-os="win"><h3><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><rect x="8" y="18" width="8" height="2" rx="1"/></svg>Windows</h3><p>Windows 10 and 11. 1.1&nbsp;MB.</p><a class="btn btn-sun" data-dl="win" href="https://github.com/kishore2494/daily-pulse/releases/latest/download/Daylog.exe">Download for Windows</a><button type="button" class="alt" data-inst="win">Or add it from your browser</button></div>
+      <div class="card" data-os="mac"><h3><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h12a2 2 0 0 1 2 2v9H4V7a2 2 0 0 1 2-2z"/><rect x="1.5" y="17.5" width="21" height="2.4" rx="1.2"/></svg>Mac</h3><p>macOS 13 or newer, Apple and Intel. 0.7&nbsp;MB.</p><a class="btn btn-sun" data-dl="mac" href="https://github.com/kishore2494/daily-pulse/releases/latest/download/Daylog.dmg">Download for Mac</a><button type="button" class="alt" data-inst="mac">Or add it from your browser</button></div>
       <div class="card" data-os="pc" hidden><h3>This computer</h3><p>With Chrome, Edge, Brave or Chromium.</p><button type="button" class="btn btn-sun" data-inst="pc">Install on this computer</button></div>
     </div>
     <div class="how" id="how" role="status" tabindex="-1" hidden></div>
@@ -395,7 +399,9 @@
       <details><summary>Where is my data kept?</summary><p>On your phone. Daylog has no server of its own, so the developer never sees your entries. The few features that use the internet are optional, off by default and listed in the <a href="privacy.html">privacy policy</a>.</p></details>
       <details><summary>What happens if I change phones?</summary><p>Export a backup file from Settings ▸ Backup &amp; restore and import it on the new phone. It holds everything, photos and voice notes included. You can also keep a copy in your own Google Drive: Settings ▸ Google Drive, off until you connect it. Without it, uninstalling without a backup erases your data.</p></details>
       <details><summary>Can I bring my days from Daylio or a spreadsheet?</summary><p>Yes. Settings ▸ Backup &amp; restore ▸ Import days from a CSV reads a Daylio export, or any sheet with a date column. It shows what it will add before it adds anything, and it only fills what is empty.</p></details>
-      <details><summary>Can I use it on my computer?</summary><p>Yes, on Windows, Mac and Linux. Press <a href="#computer">Install on Windows or Install on Mac</a> on this page. It works with Chrome, Edge and Brave, and with Safari on a Mac. In Firefox, Daylog runs in a normal tab.</p></details>
+      <details><summary>Can I use it on my computer?</summary><p>Yes, on Windows, Mac and Linux. Press <a href="#computer">Download for Windows or Download for Mac</a> on this page. On Linux, Chrome, Edge and Brave add it as an app, and in Firefox it runs in a normal tab.</p></details>
+      <details><summary>Can it count my app time on a computer?</summary><p>Yes, with the program for Windows or Mac, and only after you say yes in it. It notes which app is in front and for how long. It never reads window titles, web addresses, what you type or what is on the screen. The numbers stay on that computer, and go to your own Google Drive only if you connect it. A browser cannot see other apps, so Daylog in a browser cannot do this.</p></details>
+      <details><summary>Why does my computer warn me about the download?</summary><p>Because Daylog is not registered with Apple and Microsoft yet. The page shows you what to press after the download. If you would rather not, add Daylog from your browser: same app, without the app time.</p></details>
       <details><summary>Is there an iPhone app?</summary><p>Yes, as a web app: you add it to your Home Screen from Safari, without the App Store. It opens full screen and works offline. Automatic screen time, steps and reminders are only in the Android app. <a href="iphone.html">The steps, and what works on an iPhone</a>.</p></details>
       <details><summary>Does Daylog use AI?</summary><p>Not unless you switch it on. The patterns it shows are statistics worked out on your phone. One optional feature being tested, Understand meaning (Settings ▸ Labs), uses a small language model that runs on the phone itself. What you write is never sent to an AI service.</p></details>
     </div>
@@ -429,8 +435,9 @@
 
 <script src="site/get.js"></script>
 <script>
-/* Install buttons for computers. Nothing here is sent anywhere.
-   Chrome, Edge and Brave hand the page an "install" event: the button then opens the browser's own
+/* Computers. The big button is a plain link to the program on GitHub: the browser saves it at once, and this script
+   only adds what to do next. The small one adds Daylog from the browser. Nothing here is sent anywhere.
+   Chrome, Edge and Brave hand the page an "install" event: the small button then opens the browser's own
    install window. It may come a moment after the page opens, and never in Safari or Firefox or when Daylog is
    already installed, so without it the button shows the steps for this browser instead. */
 (function () {
@@ -438,14 +445,19 @@
   var ua = navigator.userAgent || '', touch = navigator.maxTouchPoints || 0;
   var phone = /Android|iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && touch > 1);   // an iPad calls itself a Mac
   var os = phone ? 'phone' : /Windows/.test(ua) ? 'win' : /Macintosh/.test(ua) ? 'mac' : /Linux|CrOS|X11/.test(ua) ? 'pc' : 'phone';
-  var NAME = { win: 'Install on Windows', mac: 'Install on Mac', pc: 'Install on this computer' };
+  var NAME = { win: 'Add it from your browser', mac: 'Add it from your browser', pc: 'Install on this computer' };
+  var GET = { win: 'Download for Windows', mac: 'Download for Mac' };
+  var FIRST = {
+    win: ['Open <b>Daylog.exe</b>. It installs itself, without an admin password.', 'Windows may say it protected your PC, because Daylog is not registered with Microsoft yet. Choose <b>More info</b>, then <b>Run anyway</b>. This happens once.', 'No <b>Run anyway</b> there? Then Smart App Control is on, and it lets no such program in. Add Daylog from your browser instead.'],
+    mac: ['Open <b>Daylog.dmg</b> and pull Daylog onto <b>Applications</b>.', 'Open Daylog. Your Mac says it could not check it, because Daylog is not registered with Apple yet. Choose <b>Done</b>.', 'Open <b>System Settings</b>, then <b>Privacy &amp; Security</b>, scroll down and choose <b>Open Anyway</b>. This happens once.']
+  };
   var browser = /Firefox\//.test(ua) ? (os === 'win' ? 'firefoxWin' : 'firefox') : /Edg\//.test(ua) ? 'edge' : /Chrome\//.test(ua) ? 'chrome' : /Safari\//.test(ua) && os === 'mac' ? 'safari' : 'other';
   /* The same steps as the app's own "Install Daylog" page (HOW in desk.js). */
   var STEPS = {
     chrome: ['Open the browser menu (three dots, top right).', 'Choose <b>Cast, save and share</b>, then <b>Install page as app</b>.'],
     edge: ['Open the browser menu (three dots, top right).', 'Choose <b>More tools</b> or <b>Apps</b>, then <b>Install this site as an app</b>.'],
     safari: ['In the menu bar at the top of the screen, open <b>File</b>.', 'Choose <b>Add to Dock</b>, then <b>Add</b>. This needs macOS Sonoma or newer.'],
-    firefoxWin: ['Open this page in Edge or Chrome.', 'Press <b>Install on Windows</b> there.'],
+    firefoxWin: ['Open this page in Edge or Chrome.', 'Press <b>Add it from your browser</b> there.'],
     firefox: ['Open this page in Chrome, Edge or Brave' + (os === 'mac' ? ', or in Safari.' : '.'), 'Press <b>' + (NAME[os] || 'Install') + '</b> there.'],
     other: ['Look for <b>Install</b> in your browser menu.', 'If it is not there, open this page in Chrome, Edge or Brave.']
   };
@@ -466,9 +478,17 @@
     var o = offer; offer = null; waiting = false; how.hidden = true;
     o.prompt();
   }
+  function there(want, name) {
+    show('<h3>' + (want === 'win' ? 'On your Windows PC' : 'On your Mac') + '</h3><p>Open this page there and press <b>' + name + '</b>:</p><p><b>' + location.host + location.pathname + '</b></p>');
+  }
+  function got(want) {   // the link itself downloads; these are the next steps
+    show('<h3>Daylog is downloading</h3><ol><li>' + FIRST[want].join('</li><li>') + '</li></ol>' +
+      '<p>The program starts with an empty diary. To bring your days, connect the same Google Drive in it, or restore a backup file from your phone or browser.</p>' +
+      '<p>No file? <a href="' + document.querySelector('.inst [data-dl="' + want + '"]').href + '">Download again</a>, or <button type="button" class="alt in" data-inst="' + want + '">add it from your browser</button>.</p>', false);
+  }
   function press(want) {
     if (want !== os) {
-      show('<h3>' + (want === 'win' ? 'On your Windows PC' : 'On your Mac') + '</h3><p>Open this page there and press <b>' + NAME[want] + '</b>:</p><p><b>' + location.host + location.pathname + '</b></p>');
+      there(want, NAME[want]);
       return;
     }
     if (offer) ask(); else steps();
@@ -487,12 +507,22 @@
     show('<h3>Daylog is installed</h3><p>' + OPEN[os] + ' The first start needs the internet; after that it works offline.</p>', true);
   });
   document.addEventListener('click', function (ev) {
+    var d = ev.target.closest && ev.target.closest('[data-dl]');
+    if (d) {
+      var want = d.getAttribute('data-dl');
+      if (os === 'phone') { ev.preventDefault(); there(want, GET[want]); }   // the file is of no use on a phone
+      else got(want);
+      return;
+    }
     var b = ev.target.closest && ev.target.closest('[data-inst]'); if (b) press(b.getAttribute('data-inst'));
   });
 
   if (NAME[os]) {
     var card = document.querySelector('.inst [data-os="' + os + '"]'); card.hidden = false; card.classList.add('mine');
-    var h = $('inst-hero'); h.textContent = NAME[os]; h.setAttribute('data-inst', os); h.hidden = false;
+    var h = $('inst-hero');
+    if (GET[os]) { h.textContent = GET[os]; h.href = card.querySelector('[data-dl]').href; h.setAttribute('data-dl', os); }
+    else { h.textContent = NAME[os]; h.href = '#computer'; h.setAttribute('data-inst', os); }
+    h.hidden = false;
   }
 })();
 </script>

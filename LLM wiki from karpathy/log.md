@@ -1,3 +1,14 @@
+## 2026-12-29 — v323 (branch `v323`, not live): the computer buttons download the real programs
+
+- **Kishore, with a screenshot of the product page:** "If they click download, it needs to download it. It cannot be like this." The buttons "Install on Windows / Mac" only showed how to install from the browser's menu. **This ends the decision of 26 December** ("computers install from the browser only"). The browser way stays as a small second choice, and for Linux.
+- `landing.html`: the buttons are plain links to `releases/latest/download/Daylog.exe` and `Daylog.dmg` in `kishore2494/daily-pulse`, so they work without the script too. The panel below only says what to do after the download. The same in the app: Settings, the sidebar, and Screen time in a browser on a computer (`desk.js`: `programOf`, `PROGRAM`, `GET`, `getHTML`). Inside the program nothing offers to install it.
+- **Both programs are unsigned**, so Windows and macOS warn at the first start and the page says so. On a PC with Smart App Control there is no way on; the page names the browser way. What would end the warnings: a free Microsoft Store account, and Apple's membership (99 US dollars a year).
+- The files are built with the Google key (`desktop/README.md`), never by GitHub. **A new release must carry both files with the same names, or the buttons break.**
+- `privacy.html` has a section on the program, `llms.txt` names it.
+- **Desktop test, red now and then on Windows:** Daylog does not count after 3 minutes without key or mouse, and nobody touches GitHub's machine. The test moves the mouse first.
+- **Restore** (`backupClean`): numbers and times saved as text, broken habits and days that are no days are put right before they are written; what cannot be read is counted and told.
+- Tests: `tests/download-flow.mjs` (Mac, Windows, Linux, phone; page and app), in CI in three engines.
+
 ## 2026-12-29 — v322 LIVE: audit part 1, bug hunt 4, every-screen test; Play title back to "Habit Tracker & Mood"
 
 - Kishore: "yes change the title back and deploy v322", and track whether the title helps; if not, change it again.

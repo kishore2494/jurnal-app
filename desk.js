@@ -124,7 +124,7 @@
       return `<button type="button" class="sd-b${k === cur || (k === 'settings' && cur === 'custom') ? ' on' : ''}" data-side="${k}"${k === cur ? ' aria-current="page"' : ''} title="${escapeHtml(label)}${h && h < 10 ? ' (' + h + ')' : ''}"><span class="sd-i">${icon(ico, 21)}</span><span class="sd-l">${escapeHtml(label)}</span>${h && h < 10 ? `<kbd>${h}</kbd>` : ''}</button>`; };
     const html = `<div class="sd-top"><img src="icons/icon-192.png" alt="" width="36" height="36"><span class="sd-name">Daylog</span>${st > 1 ? `<span class="sd-st">${icon('flame', 14)}${st}</span>` : ''}</div>
       <div class="sd-list">${window.DeskDay && DeskDay.full() ? row('day', 'sun', 'My day') : ''}${m.pin.map(n => row(n.k, n.ico, n.label, 'num')).join('')}<div class="sd-hr"></div>${m.rest.map(n => row(n.k, n.ico, n.label, 'num')).join('')}<div class="sd-hr"></div>${m.extra.map(x => row(x[0], x[1], x[2])).join('')}</div>
-      <div class="sd-foot">${window.Drive && Drive.state() === 'tap' ? `<button type="button" class="sd-b sd-inst" data-side="__drive" title="Google Drive: tap to sync"><span class="sd-i">${icon('cloud', 21)}</span><span class="sd-l">Tap to sync</span></button>` : ''}${can ? `<button type="button" class="sd-b sd-inst" data-side="__install" title="Install app"><span class="sd-i">${icon('download', 21)}</span><span class="sd-l">Install app</span></button>` : ''}
+      <div class="sd-foot">${window.Drive && Drive.state() === 'tap' ? `<button type="button" class="sd-b sd-inst" data-side="__drive" title="Google Drive: tap to sync"><span class="sd-i">${icon('cloud', 21)}</span><span class="sd-l">Tap to sync</span></button>` : ''}${can ? `<button type="button" class="sd-b sd-inst" data-side="__install" title="Install app"><span class="sd-i">${icon('download', 21)}</span><span class="sd-l">${program() ? 'Download app' : 'Install app'}</span></button>` : ''}
         ${row('settings', 'settings', (navCfg().find(n => n.k === 'settings') || {}).label || 'Settings')}
         <button type="button" class="sd-b${menuOn ? ' on' : ''}" data-side="__menu" title="Add more features, edit this menu"><span class="sd-i">${icon('plus', 21)}</span><span class="sd-l">More</span></button></div>`;
     if (html !== sig) { const sc = el.querySelector('.sd-list'), y = sc ? sc.scrollTop : 0; el.innerHTML = html; sig = html; const n = el.querySelector('.sd-list'); if (n) n.scrollTop = y; }
@@ -169,8 +169,19 @@
   function installKind() {
     const nat = !!(window.Capacitor && (window.Capacitor.isNativePlatform ? window.Capacitor.isNativePlatform() : true));
     const m = q => { const r = media(q); return !!(r && r.matches); };
-    return kindOf({ native: nat, standalone: m('(display-mode: standalone)') || m('(display-mode: window-controls-overlay)') || navigator.standalone === true, offer: !!offer, ua: navigator.userAgent, touch: navigator.maxTouchPoints || 0 });
+    return kindOf({ native: nat || !!window.DaylogDesktop, standalone: m('(display-mode: standalone)') || m('(display-mode: window-controls-overlay)') || navigator.standalone === true, offer: !!offer, ua: navigator.userAgent, touch: navigator.maxTouchPoints || 0 });
   }
+  /* Daylog for Windows and Mac: real files, saved by the browser at once (GitHub sends them as downloads). The same
+     addresses as on landing.html. */
+  const GET = 'https://github.com/kishore2494/daily-pulse/releases/latest/download/';
+  const PROGRAM = {
+    win: { name: 'Windows', file: 'Daylog.exe', then: ['Open <b>Daylog.exe</b>. It installs itself.', 'If Windows says it protected your PC, choose <b>More info</b>, then <b>Run anyway</b>. Daylog is not registered with Microsoft yet.'] },
+    mac: { name: 'Mac', file: 'Daylog.dmg', then: ['Open <b>Daylog.dmg</b> and pull Daylog onto <b>Applications</b>.', 'Your Mac says it could not check Daylog, because it is not registered with Apple yet: choose <b>Done</b>. Then open <b>System Settings ▸ Privacy &amp; Security</b>, scroll down and choose <b>Open Anyway</b>. Only once.'] },
+  };
+  /* Which program fits this computer: 'win', 'mac', or '' (Linux, a phone, an iPad that calls itself a Mac). Pure. */
+  function programOf(ua, touch) { return /Android|iPhone|iPad|iPod/.test(ua) ? '' : /Windows/.test(ua) ? 'win' : /Macintosh/.test(ua) && !(touch > 1) ? 'mac' : ''; }
+  const program = () => window.DaylogDesktop ? '' : programOf(navigator.userAgent, navigator.maxTouchPoints || 0);
+  const getLink = (os, cls) => `<a class="${cls}" data-dk-get="${os}" href="${GET}${PROGRAM[os].file}">Download for ${PROGRAM[os].name}</a>`;
   const HOW = {
     chrome: ['Open the browser menu (three dots, top right).', 'Choose <b>Cast, save and share</b>, then <b>Install page as app</b>.'],
     edge: ['Open the browser menu (three dots, top right).', 'Choose <b>More tools</b> or <b>Apps</b>, then <b>Install this site as an app</b>.'],
@@ -181,8 +192,12 @@
     android: ['Open the browser menu (three dots).', 'Choose <b>Add to Home screen</b> or <b>Install app</b>.'],
     other: ['Look for <b>Install</b> or <b>Add to desktop</b> in your browser menu.', 'If it is not there, open this page in Chrome, Edge or Brave.'],
   };
-  function install() {
-    const k = installKind();
+  function install(web) {
+    const k = installKind(), os = program();
+    if (os && !web && k !== 'installed') return sheet(`Daylog for ${PROGRAM[os].name}`, `<p class="hint">A small program, about 1 MB, with its own window. It can also count how long you use each app on this computer, once you say yes in it.</p>${getLink(os, 'btn btn-primary')}
+      <ol class="dk-how">${PROGRAM[os].then.map(s => `<li>${s}</li>`).join('')}</ol>
+      <p class="hint">It starts with an empty diary. To bring your days, connect the same Google Drive in both, or save a backup file here (Settings ▸ Backup &amp; restore) and choose it there.</p>
+      <button type="button" class="btn btn-ghost" id="dk-web">Add it from this browser instead</button>`);
     if (k === 'prompt') { const o = offer; offer = null; o.prompt(); if (o.userChoice) o.userChoice.then(() => again(), () => {}); return; }
     if (!HOW[k]) return;
     if (k === 'ios' && window.AddHome) {   // the taps for this very iPhone, with pictures (addhome.js)
@@ -194,9 +209,9 @@
   }
   function installRow() {
     const k = installKind(); if (k === 'none' || k === 'installed') return '';
-    return `<button class="set-row" id="set-install"><span class="set-ico">${icon('download', 21)}</span><span class="set-txt"><span class="set-lbl">${k === 'ios' ? 'Add to your Home Screen' : 'Install Daylog'}</span><span class="set-sub">${k === 'ios' ? 'Its own icon, and Safari cannot erase it' : 'Its own window and icon · Windows, Mac, Linux, phone'}</span></span><span class="set-go" aria-hidden="true">›</span></button>`;
+    return `<button class="set-row" id="set-install"><span class="set-ico">${icon('download', 21)}</span><span class="set-txt"><span class="set-lbl">${k === 'ios' ? 'Add to your Home Screen' : program() ? `Download for ${PROGRAM[program()].name}` : 'Install Daylog'}</span><span class="set-sub">${k === 'ios' ? 'Its own icon, and Safari cannot erase it' : program() ? 'Its own window, and app time for this computer' : 'Its own window and icon'}</span></span><span class="set-go" aria-hidden="true">›</span></button>`;
   }
-  document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('#set-install')) install(); });
+  document.addEventListener('click', ev => { const t = ev.target.closest && ev.target.closest('#set-install, #dk-web'); if (t) install(t.id === 'dk-web'); });
 
   /* a small dialog, in the app's own dialog look */
   function sheet(title, html) {
@@ -248,5 +263,7 @@
   const flip = () => { try { renderNav(); } catch (e) {} };
   [mq, mqFull].forEach(m => { if (m && m.addEventListener) m.addEventListener('change', flip); });
 
-  window.Desk = { on, nav, layout, install, installRow, close, beside, _t: { besideAt, place, model, kindOf, colsFor, isComputer, device, COLS, U, GAP } };
+  /* On Screen time in a browser on a computer: the program is what counts there. */
+  function getHTML() { const os = program(); return os ? `<span>To count the apps on this ${os === 'mac' ? 'Mac' : 'PC'}, use Daylog for ${PROGRAM[os].name}: a browser cannot see them.</span><button class="btn btn-primary btn-sm" id="set-install">Get Daylog for ${PROGRAM[os].name}</button>` : ''; }
+  window.Desk = { on, nav, layout, install, installRow, getHTML, close, beside, _t: { besideAt, place, model, kindOf, programOf, PROGRAM, GET, colsFor, isComputer, device, COLS, U, GAP } };
 })();

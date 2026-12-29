@@ -82,6 +82,7 @@ html.desk .dl-panel { border-radius: 24px; max-height: 84vh; }
 html.desk #dl-plus { right: 32px; bottom: 32px; }
 html.desk .copy-box h2 { margin: 0; font-size: 19px; }
 .dk-keys { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; margin: 6px 0 10px; align-items: center; } .dk-keys dd { margin: 0; color: var(--text-dim); }
+a.btn[data-dk-get] { justify-content: center; text-align: center; text-decoration: none; }
 .dk-how { margin: 4px 0; padding-left: 22px; line-height: 1.55; } .dk-how li { margin: 6px 0; }
 
 /* Windows and Linux draw wide grey scrollbars: thin ones in the app's colours */

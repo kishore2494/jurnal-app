@@ -3,7 +3,7 @@ name: website pages
 on:
   push:
     branches: [main]
-    paths: [app.js, addhome.js, desk.js, styles.css, index.html, landing.html, iphone.html, year-in-pixels.html, daylio-csv-viewer.html, move-from-daylio.html, screen-time-and-mood.html, 'site/**', tests/iphone-flow.mjs, tests/pixels-flow.mjs, tests/daylio-flow.mjs, tests/share-flow.mjs, tests/first-minute.mjs, tests/screenmood-flow.mjs, tests/a11y-flow.mjs, tests/speed-flow.mjs, tests/longtext-flow.mjs, tests/report-flow.mjs, tests/tabs-flow.mjs, tests/smoke-flow.mjs, .github/workflows/pages-flow.yml]
+    paths: [app.js, addhome.js, desk.js, styles.css, index.html, landing.html, iphone.html, year-in-pixels.html, daylio-csv-viewer.html, move-from-daylio.html, screen-time-and-mood.html, 'site/**', tests/iphone-flow.mjs, tests/download-flow.mjs, tests/pixels-flow.mjs, tests/daylio-flow.mjs, tests/share-flow.mjs, tests/first-minute.mjs, tests/screenmood-flow.mjs, tests/a11y-flow.mjs, tests/speed-flow.mjs, tests/longtext-flow.mjs, tests/report-flow.mjs, tests/tabs-flow.mjs, tests/smoke-flow.mjs, .github/workflows/pages-flow.yml]
   workflow_dispatch:
 permissions: { contents: read }
 
@@ -30,6 +30,7 @@ jobs:
       - { if: '!cancelled()', run: 'node tests/longtext-flow.mjs ${{ matrix.engine }}' }
       - { if: '!cancelled()', run: 'node tests/report-flow.mjs ${{ matrix.engine }}' }
       - { if: '!cancelled()', run: 'node tests/tabs-flow.mjs ${{ matrix.engine }}' }
+      - { if: '!cancelled()', run: 'node tests/download-flow.mjs ${{ matrix.engine }}' }
 
   # Every screen, Settings page and safe button with every store full (made-up data), at phone and computer width.
   screens:
