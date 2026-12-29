@@ -9287,6 +9287,7 @@
           ta.value = 'three words here'; ta.dispatchEvent(new Event('input', { bubbles: true })); flushAutosave(); Dial.close(); box.querySelectorAll('.dl-modal').forEach(x => x.remove());
           Dial.open('reflection'); ta = box.querySelector('.dl-panel textarea[data-txt="journal"]');
           ok('dial: a sheet opened again holds the text just written', ta.value === 'three words here' && DB.entry(now).journal === 'three words here');
+          if (!window.CSS) window.CSS = { escape: x => String(x).replace(/[^\w-]/g, '\\$&') };   // jsdom has none; every browser does
           { const all = DB.entries(), n0 = +box.querySelector('.dl-all b').textContent, d1 = addDays(now, -40), d2 = addDays(now, -41); all[d1] = { mood: 6 }; all[d2] = { mood: 6, sample: true }; DB.saveEntries(all); Dial.sync();
             const n1 = +box.querySelector('.dl-all b').textContent; ok('dial: the counter of kept days leaves sample days out', n1 === n0 + 1, [n0, n1]); Dial.wall(); const w = document.querySelector('#dl-wall .dl-count'); ok('dial: …and so does All days', !!w && +w.dataset.n === n1, w && w.dataset.n); Dial.wallClose(); document.querySelectorAll('#dl-wall').forEach(x => x.remove());
             const g = DB.entries(); delete g[d1]; delete g[d2]; DB.saveEntries(g); Dial.sync(); }
