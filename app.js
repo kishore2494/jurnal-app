@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v325';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v326';   // shown in More ▸ About so you can confirm the build on each device
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
@@ -2508,8 +2508,10 @@ function renderDeepSections() {
    Testers get silent web updates; this makes improvements visible so they keep
    giving feedback. Bump WHATS_NEW.v to re-show with new items. */
 const WHATS_NEW = {
-  v: 'w66',
+  v: 'w67',
   items: [
+    '🔎 <b>What your days know</b> (testing) — Daylog asks your own days hundreds of questions, on your phone, and tells you only what holds: what goes with your better days, a rhythm, the date something changed. First you guess, then your days answer. Switch it on: Settings ▸ Labs ▸ <b>Hidden patterns</b>.',
+    '🎬 <b>Your week, told</b> (testing) — the last seven days as a short story: by a friend, as a nature film, as a live match or as a poem. Touch any number to see the days behind it, and share it as a picture or a video without names. It comes with Hidden patterns, at the top of Stats.',
     '🧩 <b>Another round of repairs</b> — photos you deleted stay deleted when a device connects to Google Drive again, a past day keeps its tasks after "Clear completed", and a new habit is judged only from the day you added it.',
     '📥 <b>CSV that opens cleanly in Excel</b> — lines that start with - or = show as you wrote them, counters like glasses of water are in the file too, and Excel\'s "Unicode text" files can be imported.',
     '💻 <b>Daylog for Windows and Mac</b> — a real download now: a small program with its own window. If you say yes, it also counts how long you use each app on that computer. Get it on your computer at kishore2494.github.io/daily-pulse/landing.html',

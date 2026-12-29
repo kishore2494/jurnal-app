@@ -108,7 +108,7 @@
   }
   function mark(p) { el.querySelectorAll('.wk-s').forEach((s, i) => s.classList.toggle('at', !!p && cur.c.parts[i] === p)); }
   function capt() { const c = $('.wk-cap'); if (c.textContent !== beads.cap) c.textContent = beads.cap; }
-  function sizeText() { const b = $('.wk-txt'), p = b.firstElementChild; if (!p) return; const max = innerWidth >= 900 ? 34 : voice === 'poem' ? 29 : 27; let z = max; p.style.fontSize = z + 'px'; while (z > 16 && p.offsetHeight > b.clientHeight) p.style.fontSize = --z + 'px'; }
+  function sizeText() { const b = $('.wk-txt'), p = b.firstElementChild; if (!p) return; const max = innerWidth >= 900 ? 34 : voice === 'poem' ? 29 : 27; let z = max; p.style.fontSize = z + 'px'; while (z > 15 && p.offsetHeight > b.clientHeight) p.style.fontSize = --z + 'px'; }
   function finish() { if (!cur || cur.done || !cur.c) return; stopTimers(); $('.wk-txt').classList.add('now'); cur.done = true; mark(null); aim(beads, cur.wk, null); capt(); wake(); el.classList.add('told'); }
 
   /* ---------- read aloud: only with a voice that lives on this device ---------- */
