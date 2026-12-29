@@ -18348,10 +18348,10 @@ function hidRowHTML() {
   return `<button class="set-row set-labs" id="set-hidden" ${togAria(on, 'Hidden patterns (testing)')}>
       <span class="set-ico">${icon('search', 21)}</span>
       <span class="set-txt"><span class="set-lbl">Hidden patterns (testing)</span>
-        <span class="set-sub">${on ? 'On · the door is at the top of Insights. ' : ''}Daylog asks your own days hundreds of questions, on this phone, and tells you only what holds: what goes with your better days, rhythms, the date something changed.</span></span>
+        <span class="set-sub">${on ? 'On · the door is at the top of Stats. ' : ''}Daylog asks your own days hundreds of questions, on this phone, and tells you only what holds: what goes with your better days, rhythms, the date something changed.</span></span>
       <span class="at-tog ${on ? 'on' : ''}" aria-hidden="true"><span class="at-knob"></span></span></button>`;
 }
-/* The door on Insights. The picture is 24 beads in the colours of the last logged moods. */
+/* The door on Stats. The picture is 24 beads in the colours of the last logged moods. */
 function hidDoorHTML() {
   if (!hidOn()) return '';
   const E = DB.entriesRO(), m = Object.keys(E).filter(d => E[d] && +E[d].mood > 0).sort().slice(-24).map(d => +E[d].mood), s = hidState(), n = Object.keys(s.seen || {}).length;

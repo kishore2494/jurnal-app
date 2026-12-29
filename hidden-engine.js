@@ -87,7 +87,7 @@
       if (['mood', 'energy', 'rhr', 'h_hrv'].includes(y.k) || x.g === 'habit' || x.g === 'people' || x.g === 'place' || x.g === 'topic' || x.g === 'word') L.push({ f: 'same', x, y, lag: 0, ctl: [], w: w0 });
       L.push({ f: 'next', x, y, lag: 1, ctl: [{ v: y.r, lag: 1 }], w: w0 }); if (!small) L.push({ f: 'two', x, y, lag: 2, ctl: [{ v: y.r, lag: 1 }, { v: x.r, lag: 1 }], w: w0 * 0.3 });
     }
-    const hab = P.cols.filter(c => c.g === 'habit'); if (hab.length > 1) { const good = hab.map(h => { const o = new Float64Array(P.n).fill(NaN); for (let i = 0; i < P.n; i++) { let s = 0, m = 0; for (const g of hab) if (g !== h && g.r[i] === g.r[i]) { s += g.r[i]; m++; } if (m) o[i] = s / m; } return o; });
+    const hab = P.cols.filter(c => c.g === 'habit' && c.t === 'bin'); if (hab.length > 1) { const good = hab.map(h => { const o = new Float64Array(P.n).fill(NaN); for (let i = 0; i < P.n; i++) { let s = 0, m = 0; for (const g of hab) if (g !== h && g.r[i] === g.r[i]) { s += g.r[i]; m++; } if (m) o[i] = s / m; } return o; });
       hab.forEach((x, a) => hab.forEach((y, b) => { if (a === b) return; const oth = new Float64Array(P.n); for (let i = 0; i < P.n; i++) { let s = 0, m = 0; for (const g of hab) if (g !== x && g !== y && g.r[i] === g.r[i]) { s += g.r[i]; m++; } oth[i] = m ? s / m : 0; } if (a < b) L.push({ f: 'pair', x, y, lag: 0, ctl: [{ v: oth, lag: 0 }], w: 0.8 }); L.push({ f: 'chain', x, y, lag: 1, ctl: [{ v: y.r, lag: 1 }, { v: good[a], lag: 1 }], w: 0.5 }); })); }
     return L;
   }
