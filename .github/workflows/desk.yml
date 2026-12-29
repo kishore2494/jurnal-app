@@ -5,7 +5,7 @@ name: computer layout
 on:
   push:
     branches: [main]
-    paths: [app.js, desk.js, deskday.js, devices.js, desk.css, styles.css, dial.js, dial.css, index.html, tests/desk-flow.mjs, tests/day-flow.mjs, tests/overlap-flow.mjs, .github/workflows/desk.yml]
+    paths: [app.js, desk.js, deskday.js, devices.js, desk.css, styles.css, dial.js, dial.css, index.html, tests/desk-flow.mjs, tests/day-flow.mjs, tests/overlap-flow.mjs, hidden.js, hidden.css, hidden-engine.js, hidden-worker.js, stage.js, tell.js, week-facts.js, week.js, week.css, week-bank.json, tests/hidden-flow.mjs, tests/week-flow.mjs, .github/workflows/desk.yml]
   workflow_dispatch:
 
 jobs:
@@ -23,3 +23,5 @@ jobs:
       - run: node tests/desk-flow.mjs ${{ matrix.engine }}
       - run: node tests/day-flow.mjs ${{ matrix.engine }}
       - run: node tests/overlap-flow.mjs ${{ matrix.engine }}
+      - run: node tests/hidden-flow.mjs ${{ matrix.engine }}
+      - run: node tests/week-flow.mjs ${{ matrix.engine }}
