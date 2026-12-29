@@ -22010,8 +22010,9 @@ let yrY = null, yrPage = 0;
 function yrOpen(y) {
   yrY = String(y); yrPage = 0;
   // audit 4: only the year the Log is offering, in its window, counts as seen: a look at the Stats card in July used up the December offer
-  // v324: seen while the year still runs ("2026p") hides the offer for December only; the whole year is offered again in January
-  if (yrY === yrFresh()) { try { safeSet('dp.yrSeen', yrY + (yrY === todayStr().slice(0, 4) ? 'p' : '')); } catch (e) {} }
+  // v324: seen while the year still runs ("2026p", or "2026" from an older version) hides the offer for December only; the whole year is
+  // offered once more in January, and "2026f" is the end of it
+  if (yrY === yrFresh()) { try { safeSet('dp.yrSeen', yrSeenMark(yrY)); } catch (e) {} }
   let el = document.getElementById('yrdeck');
   if (!el) { el = document.createElement('div'); el.id = 'yrdeck'; el.className = 'sharesheet'; document.body.appendChild(el); }
   el.classList.add('on');
@@ -22056,9 +22057,10 @@ function yrDefault(years) {
   years = years || yrYears(); const f = yrFresh();
   return f && years.includes(f) ? f : (years[0] || todayStr().slice(0, 4));
 }
+function yrSeenMark(y) { return y + (y === todayStr().slice(0, 4) ? 'p' : 'f'); }
 function yrCardY() {
   const y = yrFresh(), s = localStorage.getItem('dp.yrSeen');
-  if (!y || s === y || (s === y + 'p' && y === todayStr().slice(0, 4))) return null;
+  if (!y || s === y + 'f' || (y === todayStr().slice(0, 4) && (s === y || s === y + 'p'))) return null;
   return yrYears().includes(y) ? y : null;
 }
 /* v281 Threads: a page for one #tag across the whole log — how often it comes up, when it first and
@@ -22436,7 +22438,7 @@ document.addEventListener('click', (ev) => {
   const op = t.closest('[data-yr-open]');
   if (op) { yrOpen(op.dataset.yrOpen); const c = t.closest('.yr-offer'); if (c) c.remove(); buzz(10); return; }
   const x = t.closest('[data-yr-x]');
-  if (x) { try { safeSet('dp.yrSeen', x.dataset.yrX); } catch (e) {} const c = t.closest('.yr-offer'); if (c) c.remove(); buzz(6); return; }
+  if (x) { try { safeSet('dp.yrSeen', yrSeenMark(x.dataset.yrX)); } catch (e) {} const c = t.closest('.yr-offer'); if (c) c.remove(); buzz(6); return; }
   if (t.id === 'yr-close' || t.id === 'yrdeck') { yrClose(); return; }
   const ys = t.closest('[data-yr-share]');
   if (ys) { const y = ys.dataset.yrShare; yrClose(); shareSheetOpen('year', y); buzz(10); return; }

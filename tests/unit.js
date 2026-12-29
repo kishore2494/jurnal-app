@@ -1252,7 +1252,7 @@
       ok('yr: a year with too little before it has no comparison card', yrCards(yearReview('2024'), null).every(c => !/^vs /.test(c.t)));
       yrOpen('2025');
       const deck = () => document.getElementById('yrdeck');
-      ok('yr: the deck opens on the first card (and marks 2025 seen only while the Log offers it)', deck().classList.contains('on') && /Your 2025/.test(deck().textContent) && /^2025p?$/.test(localStorage.getItem('dp.yrSeen') || '') === (yrFresh() === '2025'));
+      ok('yr: the deck opens on the first card (and marks 2025 seen only while the Log offers it)', deck().classList.contains('on') && /Your 2025/.test(deck().textContent) && /^2025[pf]?$/.test(localStorage.getItem('dp.yrSeen') || '') === (yrFresh() === '2025'));
       deck().querySelector('[data-yr-step="1"]').click();
       ok('yr: Next goes to month by month', /Month by month/.test(deck().textContent) && deck().querySelectorAll('.yr-m').length === 12);
       deck().querySelector('[data-yr-go="2024"]').click();
@@ -1731,7 +1731,7 @@
       // opening a year outside the Log's offer window (Stats, any time of year) does not use up the December offer
       localStorage.removeItem('dp.yrSeen'); yrOpen('2019'); yrClose();
       ok('audit4 yr: a look at a year outside its offer window leaves the Log offer for later', localStorage.getItem('dp.yrSeen') === null, localStorage.getItem('dp.yrSeen'));
-      if (yrFresh()) { yrOpen(yrFresh()); yrClose(); ok('audit4 yr: …the offered year, opened in its window, counts as seen', (localStorage.getItem('dp.yrSeen') || '').replace('p', '') === yrFresh()); }
+      if (yrFresh()) { yrOpen(yrFresh()); yrClose(); ok('audit4 yr: …the offered year, opened in its window, counts as seen', (localStorage.getItem('dp.yrSeen') || '').replace(/[pf]$/, '') === yrFresh()); }
       // the My year share card (and Stats) default to a year with days, not the calendar year
       DB.saveEntries((() => { const o = {}; for (let i = 1; i <= 20; i++) o['2024-03-' + String(i).padStart(2, '0')] = { mood: 6, journal: 'x' }; return o; })());
       ok('audit4 yr: with only 2024 logged, the default year is 2024', yrDefault() === '2024' && /Your 2024/.test(yearCardHTML()), yrDefault());
@@ -10442,7 +10442,7 @@
       ok('1 January: "You logged N days" counts logged days', /You logged 1 days? in 2026/.test(txt(freshHTML())), txt(freshHTML()).slice(0, 120));
       // Your 2026: opened in December, offered again in January
       localStorage.setItem('dp.entries', JSON.stringify(e)); clock('2026-12-05T12:00:00'); ok('Your year: offered in December', yrCardY() === '2026', yrCardY()); yrOpen('2026'); yrClose(); ok('Your year: …not again once opened', yrCardY() === null);
-      clock('2027-01-02T12:00:00'); ok('Your year: …but the whole year is offered in January', yrCardY() === '2026', localStorage.getItem('dp.yrSeen')); yrOpen('2026'); yrClose(); ok('Your year: …once', yrCardY() === null && localStorage.getItem('dp.yrSeen') === '2026');
+      clock('2027-01-02T12:00:00'); ok('Your year: …but the whole year is offered in January', yrCardY() === '2026', localStorage.getItem('dp.yrSeen')); yrOpen('2026'); yrClose(); ok('Your year: …once', yrCardY() === null && localStorage.getItem('dp.yrSeen') === '2026f'); localStorage.setItem('dp.yrSeen', '2026'); ok('Your year: opened in December with an older Daylog, it is offered in January too', yrCardY() === '2026');
       // a list that mixes years says which one
       ok('dates: last year has its year, this year has none', /2026/.test(whenDate('2026-12-31')) && !/2027/.test(whenDate('2027-01-01')) && whenDate('2027-01-01') === prettyDate('2027-01-01'), [whenDate('2026-12-31'), whenDate('2027-01-01')]);
       clock('2029-01-01T12:00:00'); logDate = todayStr(); localStorage.setItem('dp.entries', JSON.stringify({ '2028-01-01': { mood: 7, journal: 'right day' }, '2028-01-02': { mood: 7, journal: 'wrong day' } })); { const tb = txt(throwbackHTML()); ok('On this day: a year ago is the same date after a leap year', /A year ago/.test(tb) && /right day/.test(tb), tb.slice(0, 200)); }
