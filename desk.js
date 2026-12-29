@@ -176,7 +176,7 @@
   const GET = 'https://github.com/kishore2494/daily-pulse/releases/latest/download/';
   const PROGRAM = {
     win: { name: 'Windows', file: 'Daylog.exe', then: ['Open <b>Daylog.exe</b>. It installs itself.', 'If Windows says it protected your PC, choose <b>More info</b>, then <b>Run anyway</b>. Daylog is not registered with Microsoft yet.'] },
-    mac: { name: 'Mac', file: 'Daylog.dmg', then: ['Open <b>Daylog.dmg</b> and pull Daylog onto <b>Applications</b>.', 'Your Mac says it could not check Daylog and offers to move it to the Trash. Nothing is wrong with the file, it is only not registered with Apple yet: choose <b>Done</b>, not <b>Move to Trash</b>. Then open <b>System Settings ▸ Privacy &amp; Security</b>, scroll down and choose <b>Open Anyway</b>. Only once.'] },
+    mac: { name: 'Mac', file: 'Daylog.dmg', then: ['Open <b>Daylog.dmg</b> and pull Daylog onto <b>Applications</b>.', 'Your Mac says it could not check Daylog and offers to throw it away. Nothing is wrong with the file, it is only not registered with Apple yet: choose <b>Done</b>, not the blue button (<b>Move to Bin</b> or <b>Move to Trash</b>). Then open <b>System Settings ▸ Privacy &amp; Security</b>, scroll down and choose <b>Open Anyway</b>. Only once.'] },
   };
   /* Which program fits this computer: 'win', 'mac', or '' (Linux, a phone, an iPad that calls itself a Mac). Pure. */
   function programOf(ua, touch) { return /Android|iPhone|iPad|iPod/.test(ua) ? '' : /Windows/.test(ua) ? 'win' : /Macintosh/.test(ua) && !(touch > 1) ? 'mac' : ''; }
