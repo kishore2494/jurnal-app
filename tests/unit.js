@@ -6100,6 +6100,20 @@
     }
   })();
 
+  // ---- open322: with reduced motion the month film shows the same pictures, standing still ----
+  (function () {
+    const ctx = () => { const log = []; return new Proxy({}, { get: (o, k) => k === 'log' ? log : k === 'measureText' ? (t => ({ width: String(t).length * 20 })) : k === 'createRadialGradient' ? ((...q) => { log.push('grad ' + q.map(Math.round)); return { addColorStop() {} }; }) : ((...q) => { log.push(k + ' ' + q.map(v => typeof v === 'number' ? Math.round(v * 100) / 100 : v).join(',')); }),
+      set: (o, k, v) => { log.push(k + '=' + (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v)); return true; } }); };
+    const fd = { month: 'December', year: '2026', cells: Array.from({ length: 31 }, (_, i) => ({ mood: i % 3 ? 6 : null, logged: true })), lead: 2, logged: 20, avgMood: 6.2,
+      best: { date: '2026-12-05', mood: 9 }, quote: 'A good day at the sea', habits: [{ emoji: '🚶', label: 'Walk', done: 10, pct: 50 }], stats: [{ v: 12, d: 0, u: 'h', l: 'deep work' }], photo: null, next: 'January' };
+    const col = { bg: [0, 0, 0], text: [255, 255, 255], dim: [200, 200, 200], accent: [100, 100, 255], display: 'a', body: 'b' };
+    const moving = still => { const F = { col, fd, scenes: filmScenes(fd), still, logo: null, img: null }; let acc = 0, n = 0;
+      F.scenes.forEach(sc => { const pics = [0.1, 0.5, 0.9].map(f => { const x = ctx(); filmDraw(x, F, acc + sc.dur * f); return x.log.join('|'); }); if (pics.some(p => p !== pics[0])) n++; acc += sc.dur; }); return n; };
+    ok('film: without reduced motion every part moves', moving(false) === filmScenes(fd).length, moving(false));
+    ok('film: with reduced motion no part moves (one picture a part)', moving(true) === 0, moving(true));
+    ok('film: the player asks the phone (prefers-reduced-motion) when it opens', /still: liftReduced\(\)/.test(filmOpen.toString()));
+  })();
+
   // ---- hunt3: a habit named like a daily field keeps out of that field's column in Daylog's own CSV ----
   (function () {
     const eSnap = localStorage.getItem('dp.entries'), hSnap = localStorage.getItem('dp.habitcfg'), sf = window.saveFile;

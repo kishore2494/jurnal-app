@@ -18925,24 +18925,26 @@ function filmWrap(x, s, maxW) {
   if (cur) out.push(cur);
   return out;
 }
-/* Draw the frame at time t (seconds) in 1080×1920 units; the caller has scaled the context. */
+/* Draw the frame at time t (seconds) in 1080×1920 units; the caller has scaled the context.
+   F.still (the phone asks for reduced motion): the same pictures without the movement. Each part is drawn as it
+   stands when its motion has ended, the light behind stays put, and one part follows the next without a fade. */
 function filmDraw(x, F, t) {
-  const { col } = F;
+  const { col } = F, bt = F.still ? 0 : t;
   x.globalAlpha = 1; x.fillStyle = filmC(col.bg); x.fillRect(0, 0, FILM_W, FILM_H);
-  const g1x = 540 + Math.sin(t * 0.35) * 280, g1y = 620 + Math.cos(t * 0.27) * 260;
+  const g1x = 540 + Math.sin(bt * 0.35) * 280, g1y = 620 + Math.cos(bt * 0.27) * 260;
   let g = x.createRadialGradient(g1x, g1y, 0, g1x, g1y, 950);
   g.addColorStop(0, filmC(col.accent, 0.30)); g.addColorStop(1, filmC(col.accent, 0));
   x.fillStyle = g; x.fillRect(0, 0, FILM_W, FILM_H);
   const warm = F.fd.avgMood != null ? (moodColor(F.fd.avgMood) || '#f2b13c') : '#f2b13c';
-  const g2x = 700 - Math.sin(t * 0.22) * 300, g2y = 1450 + Math.sin(t * 0.31) * 200;
+  const g2x = 700 - Math.sin(bt * 0.22) * 300, g2y = 1450 + Math.sin(bt * 0.31) * 200;
   g = x.createRadialGradient(g2x, g2y, 0, g2x, g2y, 800);
   g.addColorStop(0, warm + '40'); g.addColorStop(1, warm + '00');
   x.fillStyle = g; x.fillRect(0, 0, FILM_W, FILM_H);
   let acc = 0, i = 0;
   for (; i < F.scenes.length - 1; i++) { if (t < acc + F.scenes[i].dur) break; acc += F.scenes[i].dur; }
-  const sc = F.scenes[i], lt = Math.max(0, Math.min(t - acc, sc.dur));
+  const sc = F.scenes[i], lt = F.still ? sc.dur : Math.max(0, Math.min(t - acc, sc.dur));   // every part has settled by its end
   const last = i === F.scenes.length - 1;
-  const fade = Math.min(1, lt / 0.45, last ? 1 : (sc.dur - lt) / 0.45);
+  const fade = F.still ? 1 : Math.min(1, lt / 0.45, last ? 1 : (sc.dur - lt) / 0.45);
   x.save(); x.globalAlpha = Math.max(0, fade);
   try { FILM_SCENE[sc.k](x, F, lt, lt / sc.dur); } catch (e) {}
   x.restore();
@@ -19123,7 +19125,7 @@ async function filmOpen(ym) {
       <button type="button" class="film-x" data-film-close aria-label="Close">✕</button></div>
     <div class="film-foot"></div>`;
   document.body.appendChild(el);
-  const F = _film = { ym, fd, scenes, col, el, cv: el.querySelector('canvas'), img: null, logo: null, t: 0, total: 0, playing: false, held: false, last: performance.now(), raf: 0, rec: null, video: null };
+  const F = _film = { ym, fd, scenes, col, el, cv: el.querySelector('canvas'), img: null, logo: null, t: 0, total: 0, playing: false, held: false, last: performance.now(), raf: 0, rec: null, video: null, still: liftReduced() };
   F.total = filmTotal(F);
   try { safeSet('dp.filmSeen', ym); } catch (e) {}
   filmFootRender(); filmSize(); filmFrame();
