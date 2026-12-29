@@ -39,3 +39,7 @@ last-28-days view against the 28 days before it.
 ## 2026-12-28 — new store page sent to Google
 
 Title, short and long text, eight phone pictures and the banner changed on the same day (see the wiki log). Before: 9.9 visitors a day, 32% of them install (24 Nov to 21 Dec). Compare 28 days after the store shows it. With about 10 visitors a day only a big change can be seen, and what caused it cannot be told apart.
+
+## 2026-12-29 — title back to "Daylog: Habit Tracker & Mood"
+
+Only the title changed (`store/listing-title-2026-12-29.json`). Before: 28 days to 24 December, 9.0 visitors a day, 30.8% install; the last 7 of those days 2.0 a day, 29%. The new pictures of 28 December are one day older, so title and pictures are judged together.

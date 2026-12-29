@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v321';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v322';   // shown in More ▸ About so you can confirm the build on each device
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
@@ -2488,6 +2488,7 @@ function renderDeepSections() {
 const WHATS_NEW = {
   v: 'w64',
   items: [
+    '🧩 <b>More small repairs</b> — Stats no longer freezes after you restore some older backups, the deep-work picker keeps the minutes you tracked, and dates stay right when you travel with the app open.',
     '☁️ <b>Google Drive, now for everyone</b> — keep a copy of your Daylog in your own Google Drive and use it on your phone and your computer. Settings ▸ Your data ▸ <b>Google Drive</b>. It stays off until you connect it, and Daylog sees only the files it made itself.',
     '✍️ <b>Articles open again</b> — an article with more than one block could not be opened or continued. Fixed, and nothing you wrote was lost.',
     '📄 <b>The PDF report speaks your language</b> — habits and names in Tamil, Hindi, Arabic or with an emoji now show as you wrote them, and long names no longer run into the numbers.',
