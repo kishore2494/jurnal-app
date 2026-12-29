@@ -8,6 +8,7 @@
 - Read twice by a second pair of eyes (11 findings, all fixed): a shared picture without its sentence has no labels, no turning point is told within ten days of a hard day, a day that was never logged ends a run.
 - `popOpenEl()` gives the topmost pop-up now, so a pop-up over a pop-up gets its taps.
 - The four voices were read whole and repaired: 4,200 lines, none that claims more than its numbers. On a small phone the last line of some texts was cut off when the caption above the beads took two lines; the words are fitted again now, and the browser test taps every number in every voice at 320×568 and 360×640.
+- Found by a browser test that failed once in Firefox: 2.5 s after the start the app always redrew Settings, and a tap at that moment was lost. It redraws only when the alarm check found something new (`recheckAlarmHealth`).
 - Speed: 365 days are searched in 0.2 s and 2,500 days in 0.9 s on a Mac (in a worker). With the processor slowed 6 times: 54 frames a second for Hidden patterns, 30 for the week, 59 for the rings.
 
 ## 2026-12-29 — Data safety: "Installed apps" ticked (in review); Mac says "Move to Trash" (v325 LIVE)

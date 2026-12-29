@@ -29259,10 +29259,9 @@ setTimeout(() => checkReminders(true), 1000);   // catch a reminder you missed w
 // which redraws only if the answer changed. A second listener here redrew Settings on every
 // return — which emptied the feedback box right after the mail-app handoff that promised
 // "your text stays here until you send it".
-setTimeout(() => { refreshAlarmHealth().then(() => {
-  const s = document.getElementById('s-settings');
-  if (s && s.classList.contains('on')) renderSettings();
-}); }, 2500);
+// (The first look, 2.5 s after the start, does the same: it used to redraw always, and a tap in
+// Settings at that moment was lost, because its row was replaced under the finger.)
+setTimeout(recheckAlarmHealth, 2500);
 // Gentle data-safety nudge: local-first means a lost phone = lost data. If there's real
 // data and no backup for 14+ days, remind once a week (toast only — never a blocker).
 setTimeout(() => {
