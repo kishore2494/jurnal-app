@@ -449,7 +449,7 @@
   var GET = { win: 'Download for Windows', mac: 'Download for Mac' };
   var FIRST = {
     win: ['Open <b>Daylog.exe</b>. It installs itself, without an admin password.', 'Windows may say it protected your PC, because Daylog is not registered with Microsoft yet. Choose <b>More info</b>, then <b>Run anyway</b>. This happens once.', 'No <b>Run anyway</b> there? Then Smart App Control is on, and it lets no such program in. Add Daylog from your browser instead.'],
-    mac: ['Open <b>Daylog.dmg</b> and pull Daylog onto <b>Applications</b>.', 'Open Daylog. Your Mac says it could not check it, because Daylog is not registered with Apple yet. Choose <b>Done</b>.', 'Open <b>System Settings</b>, then <b>Privacy &amp; Security</b>, scroll down and choose <b>Open Anyway</b>. This happens once.']
+    mac: ['Open <b>Daylog.dmg</b> and pull Daylog onto <b>Applications</b>.', 'Open Daylog. Your Mac says it could not check it and offers to move it to the Trash. Nothing is wrong with the file: Daylog is not registered with Apple yet. Choose <b>Done</b>, not <b>Move to Trash</b>.', 'Open <b>System Settings</b>, then <b>Privacy &amp; Security</b>, scroll down and choose <b>Open Anyway</b>. This happens once.']
   };
   var browser = /Firefox\//.test(ua) ? (os === 'win' ? 'firefoxWin' : 'firefox') : /Edg\//.test(ua) ? 'edge' : /Chrome\//.test(ua) ? 'chrome' : /Safari\//.test(ua) && os === 'mac' ? 'safari' : 'other';
   /* The same steps as the app's own "Install Daylog" page (HOW in desk.js). */

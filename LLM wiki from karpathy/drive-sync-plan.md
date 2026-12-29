@@ -260,7 +260,9 @@ Rule: Daylog stays "private and offline"; Drive is "optional, to your own Google
 **The two Play rows are done:** sent to Google on 2026-12-27 with Kishore's OK (`store/listing-new-2026-12-27.json`), because the new Data safety form contradicted the old text. The rows about the website and the app are still open.
 It restarts the listing measurement (next reading about 2027-01-26).
 
-## Data safety form (sent 2026-12-27)
+## Data safety form (sent 2026-12-27, again 2026-12-29 with "Installed apps")
+
+**Faster since 2026-12-29:** `node play.mjs data-safety <csv>` in `daylog-native-backup/`, then Publishing overview, "Submit for review" (the API does not submit). Newest file: `store/data-safety-2026-12-29.csv`.
 
 Collected, not shared, optional, app functionality only, encrypted: name, other personal info, purchase history, other financial info, photos, videos, voice or sound recordings, health info,
 fitness info, calendar events, other user-generated content, other actions, device or other IDs. No accounts. Data deletion: yes, with the privacy page as its link.
