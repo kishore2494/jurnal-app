@@ -10389,6 +10389,22 @@
     } finally { mnImport = sImp; mnTab = sTab; keys.forEach(k => { if (snap[k] != null) localStorage.setItem(k, snap[k]); else localStorage.removeItem(k); }); loadDraft(); show('today'); }
   })();
 
+  /* v324: Ask (read-through part 16) */
+  (() => {
+    const keys = ['dp.entries', 'dp.health', 'dp.timelog', 'dp.finaccts'], snap = {}; keys.forEach(k => { snap[k] = localStorage.getItem(k); });
+    const T = todayStr(), run = id => { const o = ASK_SKILLS.find(s => s.id === id).run({}); return (o.lines || [o.empty]).join(' | ').replace(/<[^>]+>/g, ''); };
+    try {
+      keys.forEach(k => localStorage.removeItem(k));
+      const e = {}; for (let i = 24; i >= 0; i--) e[addDays(T, -i)] = { mood: 8, sleepHours: 8 }; e[addDays(T, -100)] = { mood: 1, sleepHours: 3 };   // filled in last, so it is last in the store
+      localStorage.setItem('dp.entries', JSON.stringify(e));
+      ok('Ask: the last 7 nights are the latest by date', /Last 7 nights: 8\.0h/.test(run('sleep')), run('sleep')); ok('Ask: …and the last 7 days of mood', /Last 7[^|]*8\.0/.test(run('mood')), run('mood'));
+      ok('Ask: the weekly run is in the streak answer', /Weekly: [34] weeks in a row/.test(run('streak')), run('streak'));
+      const wk = run('week'); ok('Ask: this week has the lines of the weekly review, and the logged days once', /\/100/.test(wk) && /Sleep averaged 8\.0h/.test(wk) && (wk.match(/logged/gi) || []).length === 1, wk);
+      const noon = n => new Date(addDays(T, -n) + 'T12:00:00').getTime(); localStorage.setItem('dp.timelog', JSON.stringify([28, 27].map(n => ({ id: 'q' + n, act: 'work', start: noon(n), end: noon(n) + 3600000 }))));
+      ok('Ask: 28 days are 28, today included', /tracked 1h ?(00m|0m)? /.test(run('time') + ' '), run('time'));
+    } finally { keys.forEach(k => { if (snap[k] != null) localStorage.setItem(k, snap[k]); else localStorage.removeItem(k); }); loadDraft(); }
+  })();
+
   if (snapshot != null) localStorage.setItem('dp.tasks', snapshot); else localStorage.removeItem('dp.tasks');
 
   const summary = { pass, fail, results: R };

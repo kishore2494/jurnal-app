@@ -27489,7 +27489,7 @@ const ASK_SKILLS = [
         `Your current streak is <b>${cur}</b> day${cur === 1 ? '' : 's'}.`,
         `Your longest ever is <b>${best}</b>, and you have logged <b>${total}</b> day${total === 1 ? '' : 's'} in total.`,
       ];
-      if (wk && wk.cur != null) lines.push(`Weekly: <b>${wk.cur}</b> week${wk.cur === 1 ? '' : 's'} in a row counted (a week counts at ${WEEK_MIN} logged days).`);
+      if (wk && wk.live) lines.push(`Weekly: <b>${wk.live}</b> week${wk.live === 1 ? '' : 's'} in a row counted (a week counts at ${WEEK_MIN} logged days).`);
       if (cur === 0) lines.push(`Nothing logged today yet — logging anything starts it again.`);
       return { title: 'Streak', lines };
     },
@@ -27600,7 +27600,7 @@ const ASK_SKILLS = [
     run() {
       const e = DB.entries(), hs = (typeof healthStore === 'function' ? healthStore() : {}) || {};
       const vals = [];
-      Object.keys(e).forEach(d => {
+      Object.keys(e).sort().forEach(d => {   // by date: a day filled in later sits at the end of the store, and "last 7" took it
         const h = hs[d] && hs[d].sleepMin != null ? hs[d].sleepMin / 60
           : (e[d].sleepHours != null && e[d].sleepHours !== '' ? +e[d].sleepHours : null);
         if (h != null && !isNaN(h)) vals.push([d, h]);
@@ -27631,7 +27631,7 @@ const ASK_SKILLS = [
     uses: ['feeling', 'average', 'usual', 'last', 'recent', 'recently', 'lately', 'week', 'days'],
     run() {
       const e = DB.entries();
-      const pick = k => Object.keys(e).filter(d => e[d][k] != null && e[d][k] !== '').map(d => [d, +e[d][k]]);
+      const pick = k => Object.keys(e).sort().filter(d => e[d][k] != null && e[d][k] !== '').map(d => [d, +e[d][k]]);
       const mood = pick('mood'), energy = pick('energy');
       if (mood.length < 3) return { empty: `Only ${mood.length} day${mood.length === 1 ? '' : 's'} with a mood recorded — a few more and this gets useful.` };
       const av = a => a.reduce((x, y) => x + y[1], 0) / a.length;
@@ -27678,7 +27678,7 @@ const ASK_SKILLS = [
     run() {
       const log = DB.timelog().filter(s => s.end != null);
       if (!log.length) return { empty: 'No time blocks tracked yet — start a timer on the Time screen.' };
-      const from = new Date(); from.setDate(from.getDate() - 28);
+      const from = new Date(); from.setDate(from.getDate() - 27);   // today is one of the 28
       const cut = todayStr(from);
       const by = {};
       let total = 0;
@@ -27755,8 +27755,7 @@ const ASK_SKILLS = [
       const days = []; for (let i = 0; i < 7; i++) days.push(addDays(todayStr(), -i));
       const logged = days.filter(d => entryHasContent(e[d])).length;
       const lines = [`You have logged <b>${logged}</b> of the last 7 days.`];
-      if (r && r.lines && r.lines.length) r.lines.slice(0, 4).forEach(l => lines.push(l));
-      else if (r && r.head) lines.push(String(r.head));
+      if (Array.isArray(r)) r.filter(l => l && !/^Logged/.test(l.t)).slice(0, 4).forEach(l => lines.push(l.t));   // the first line above says that already
       const m = finAccts().length ? finMonth(finYm(todayStr())) : null;
       if (m && m.out) lines.push(`Spending so far this month: <b>${finFmt(m.out, { compact: true, noPaise: true })}</b>.`);
       return { title: 'This week', lines };
