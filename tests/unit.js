@@ -6114,6 +6114,31 @@
     ok('film: the player asks the phone (prefers-reduced-motion) when it opens', /still: liftReduced\(\)/.test(filmOpen.toString()));
   })();
 
+  // ---- open322: a habit's note opens from the keyboard too (N, or the menu key), not only by a long press ----
+  (function () {
+    const eSnap = localStorage.getItem('dp.entries'), snapLog = logDate, snapDraft = draft, T = todayStr(), plain = HABITS.filter(h => !goalFor(h.key)), h0 = plain[0], h1 = plain[1] || plain[0];
+    if (!h0) { ok('habit note: (no habit without a goal to try)', true); return; }
+    try {
+      localStorage.setItem('dp.entries', JSON.stringify({ [T]: { mood: 6, habits: {}, hnotes: { [h0.key]: 'legs, 45 min' }, updatedAt: '2026-01-01T00:00:00.000Z' } }));
+      logDate = T; show('today'); loadDraft(); renderToday();
+      const chip = k => document.querySelector(`#s-today [data-habit="${k}"][tabindex]`), c0 = chip(h0.key);
+      ok('habit note: a chip names its key (aria-keyshortcuts) and says when it has a note', !!c0 && c0.getAttribute('aria-keyshortcuts') === 'N' && /has a note/.test(c0.textContent), c0 && c0.outerHTML);
+      c0.focus(); const kd = new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true }); c0.dispatchEvent(kd);
+      ok('habit note: N on a focused habit opens its note, with the note in it, and types no n', hnoteIsOpen() && _hn && _hn.key === h0.key && document.getElementById('hn-text').value === 'legs, 45 min' && kd.defaultPrevented, _hn);
+      ok('…and the focus is to go back to the habit when it closes', _hn && _hn.back === `#s-today [data-habit="${h0.key}"]`, _hn);
+      hnoteClose();
+      const c1 = chip(h1.key), cm = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); c1.dispatchEvent(cm);
+      ok('habit note: the menu key (Shift+F10) on a habit opens its note', hnoteIsOpen() && cm.defaultPrevented, _hn); hnoteClose();
+      const tm = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); Object.defineProperty(tm, 'pointerType', { value: 'touch' }); c1.dispatchEvent(tm);
+      ok('habit note: a phone\'s own long-press menu event opens nothing by itself (the hold does)', !hnoteIsOpen() && tm.defaultPrevented);
+      const ck = new KeyboardEvent('keydown', { key: 'n', ctrlKey: true, bubbles: true, cancelable: true }); c0.dispatchEvent(ck);
+      ok('habit note: Ctrl+N is left alone', !hnoteIsOpen() && !ck.defaultPrevented);
+    } finally {
+      hnoteClose(); logDate = snapLog; draft = snapDraft;
+      if (eSnap != null) localStorage.setItem('dp.entries', eSnap); else localStorage.removeItem('dp.entries');
+    }
+  })();
+
   // ---- hunt3: a habit named like a daily field keeps out of that field's column in Daylog's own CSV ----
   (function () {
     const eSnap = localStorage.getItem('dp.entries'), hSnap = localStorage.getItem('dp.habitcfg'), sf = window.saveFile;

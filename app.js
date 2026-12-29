@@ -3562,9 +3562,9 @@ function habitChipHTML(h) {
   if (sc && sc.rest) badge = '<span class="hrest">rest</span>';
   const tip = sk ? 'Skipped — your streak is safe. Tap to clear' : sc && sc.rest ? 'Rest day for this habit. Tap to tick it anyway'
     : sc && sc.week ? `${sc.n} of ${sc.week} this week. Tap to tick` : 'Tap to tick, tap again to untick';
-  return `<div class="habit ${on?'on':''}${sk?' skip':''}${sc && sc.rest ? ' rest' : ''}${hnoteGet(draft, h.key) ? ' has-note' : ''}" data-habit="${h.key}" style="${style}" title="${tip} · hold for a note" role="checkbox" tabindex="0" aria-checked="${on}">
+  return `<div class="habit ${on?'on':''}${sk?' skip':''}${sc && sc.rest ? ' rest' : ''}${hnoteGet(draft, h.key) ? ' has-note' : ''}" data-habit="${h.key}" style="${style}" title="${tip} · hold for a note, or press N" role="checkbox" tabindex="0" aria-checked="${on}" aria-keyshortcuts="N">
     <span class="check" aria-hidden="true">${sk?'⤳':'✓'}</span><span class="emoji" aria-hidden="true">${hi ? icon(hi, 17) : escapeHtml(h.emoji)}</span>
-    ${chipTextHTML(h)}${sk ? '<span class="sr-only">, skipped</span>' : ''}${badge}</div>`;
+    ${chipTextHTML(h)}${sk ? '<span class="sr-only">, skipped</span>' : ''}${hnoteGet(draft, h.key) ? '<span class="sr-only">, has a note</span>' : ''}${badge}</div>`;
 }
 /* What a scheduled habit's chip shows for the Log's day: "rest" on a day off, or this week's
    count for an N-a-week habit (the unsaved draft stands in for the Log's own day). */
@@ -3581,7 +3581,7 @@ function habitChipSched(h, state) {
    in Habits. Saving a note never ticks or unticks the habit: a note on a skipped day ("sick") is
    worth keeping too. */
 var HNOTE_MAX = 300;
-var _hn = null;                       // the open sheet: { key, day }
+var _hn = null;                       // the open sheet: { key, day, back } (back: where the focus goes when it closes)
 var _hnLP = null, _hnSwallow = 0;     // a long-press in progress; when the last one fired
 function hnoteGet(en, key) { const t = en && en.hnotes && en.hnotes[key]; return typeof t === 'string' ? t : ''; }
 function hnoteSave(key, day, text) {
@@ -3601,7 +3601,8 @@ function hnoteSave(key, day, text) {
 function hnoteOpen(key, day) {
   const h = habitCfg().find(x => x.key === key); if (!h) return;
   flushAutosave();
-  _hn = { key, day };
+  const a = document.activeElement, back = a && a.matches && (a.matches('[data-habit]') ? `#s-today [data-habit="${key}"]` : a.matches('[data-hnote-edit]') ? `[data-hnote-edit="${key}"]` : '');
+  _hn = { key, day, back };
   let m = document.getElementById('hnote-sheet');
   if (!m) { m = document.createElement('div'); m.id = 'hnote-sheet'; m.className = 'copy-modal'; document.body.appendChild(m); }
   const cur = hnoteGet(DB.entry(day), key);
@@ -3618,7 +3619,12 @@ function hnoteOpen(key, day) {
   const ta = document.getElementById('hn-text');
   try { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) {}
 }
-function hnoteClose() { const m = document.getElementById('hnote-sheet'); if (m) m.style.display = 'none'; _hn = null; }
+function hnoteClose() {
+  const m = document.getElementById('hnote-sheet'); if (m) m.style.display = 'none';
+  const back = _hn && _hn.back; _hn = null;
+  // A keyboard or a screen reader is put back on the habit it came from (the chip is drawn anew after a save).
+  if (back) setTimeout(() => { const n = document.querySelector(back); if (n && n.getClientRects().length && !hnoteIsOpen()) n.focus({ preventScroll: true }); }, 0);
+}
 function hnoteIsOpen() { const m = document.getElementById('hnote-sheet'); return !!(m && m.style.display === 'flex'); }
 /* The last few notes on a habit's card in Habits. */
 function hnoteRecentHTML(key, e) {
@@ -3667,7 +3673,19 @@ document.addEventListener('click', ev => {
   if (_hnSwallow && Date.now() - _hnSwallow < 900) { _hnSwallow = 0; ev.stopPropagation(); ev.preventDefault(); return; }
   _hnSwallow = 0;
 }, true);
-document.addEventListener('contextmenu', ev => { if (ev.target && ev.target.closest && ev.target.closest('#s-today [data-habit]')) ev.preventDefault(); });
+/* Without a long press: N on a habit that has the focus, or the menu key (Shift+F10, a right click). Touch keeps the
+   hold above: a phone's own long-press menu event is only swallowed. */
+document.addEventListener('contextmenu', ev => {
+  const c = ev.target && ev.target.closest && ev.target.closest('#s-today [data-habit]'); if (!c) return;
+  ev.preventDefault();
+  if (_hnLP || (_hnSwallow && Date.now() - _hnSwallow < 900) || ev.pointerType === 'touch' || ev.pointerType === 'pen') return;
+  hnoteOpen(c.dataset.habit, logDate);
+});
+document.addEventListener('keydown', ev => {
+  if (ev.key !== 'n' && ev.key !== 'N' || ev.repeat || ev.isComposing || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  const c = ev.target && ev.target.matches && ev.target.matches('#s-today [data-habit][tabindex]') ? ev.target : null; if (!c || hnoteIsOpen()) return;
+  ev.preventDefault(); hnoteOpen(c.dataset.habit, logDate);
+});
 function refreshHabitChip(key) {
   if (dialOn()) Dial.habit(key);   // DIAL: its own key; the chip in an open Habits sheet still updates below
   const el = document.querySelector(`[data-habit="${key}"]${dialOn() ? ':not(.dl-h)' : ''}`); if (!el) return;
