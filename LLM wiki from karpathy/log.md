@@ -27,6 +27,8 @@ Ajay's account read more of the code; every finding was checked in the code befo
 - **Ask:** "last 7" nights and days go by date (a day filled in later was counted as one of them); the weekly run and the weekly review show in the answers (both read fields that do not exist); 28 days are 28.
 - **New Year:** a habit is judged from the day it was added in "Your year" and Month in review (`habitDays`; done every day since 1 December read "8%"); the card of 1 January counts logged days, not every stored one; "Your 2026" opened in December is offered again in January, when it is whole (`dp.yrSeen` = "2026p" until then); "A year ago" goes by the calendar; lists that mix years show the year (`whenDate`).
 - **Second look at this change** by another reader: history brought in by a CSV (or an old backup without awards) is no news of today (`awardsOld`); an "at most" counter logged as 0 survives the CSV (`zeroCounts`).
+  In `drive-media.js` an item of a device that connects again now has stamp 2, not 1: 1 is the guess `audit()` makes from a file without an index entry, and it tied with the real photo and could put its old day back. Media fuzz, 400 runs each: all devices on v322 40 wrong, v322 and v324 mixed 19, all on v324 0.
+  Screen time in a Daylog added from the browser: "Get Daylog for Windows / Mac" did nothing (`desk.js` `install`).
 - Open, for the next Play build: five points on the Android side (private `docs/audit-2026-12/NEXT.md`).
 
 ## 2026-12-29 — v323 (branch `v323`, not live): the computer buttons download the real programs

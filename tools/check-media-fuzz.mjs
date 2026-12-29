@@ -164,6 +164,17 @@ async function one(seed) {
   return { fails, log, ops, items: hist.size, up: files.size };
 }
 
+/* A device that connects again still has a photo whose day was changed meanwhile. Another device found the photo's file with no index
+   entry and guessed one from the file (audit()). The guess has the oldest stamp there is, and the real item must win from it. */
+{
+  const { clean } = win.DriveMedia._t, NOW = Date.parse("2026-12-29T10:00:00Z"), rows = new Map(), p = { id: "P", m: { k: "photo", d: "2026-12-18", c: "log", ts: 1766221200000, mi: "image/jpeg", sz: 1000 } };
+  const c = core({ now: () => NOW, stopped: () => false, joining: () => true, big: () => true, room: async () => true, crash: (e) => { throw e; }, step() {}, tell() {}, drive: {},
+    rows: { all: async () => [...rows.values()].map(copy), update: async (l) => l.map(([id, fn]) => { const o = copy(fn(copy(rows.get(id)) || null)); if (o) rows.set(id, o); else rows.delete(id); return copy(o); }) },
+    local: { list: async () => [{ id: "P", m: copy(p.m), busy: false }], meta: async (id, m, from) => { if (sig(p.m) !== from) return false; p.m.d = m.d; return true; }, remove: async () => {} } });
+  await c.load(); await c.scan(); await c.keep([clean({ id: "P", at: 1, m: { ...p.m, d: "2026-12-20", ts: String(p.m.ts), sz: "1000" }, f: "f1", fa: 1 })]); await c.scan();
+  if (p.m.d !== "2026-12-18" || rows.get("P").f !== "f1") { console.error("\x1b[31m✗ media: a guess made from a file won from the real photo\x1b[0m " + JSON.stringify([p.m.d, rows.get("P")])); process.exit(1); }
+}
+
 let failed = 0, ops = 0, items = 0, up = 0; const t0 = Date.now();
 for (let i = 0; i < SEEDS; i++) {
   let r; try { r = await one(SEED + i); } catch (e) { r = { fails: ["threw: " + (e && e.stack || e)], log: [], ops: 0, items: 0, up: 0 }; }

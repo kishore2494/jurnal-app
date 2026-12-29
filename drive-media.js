@@ -113,8 +113,8 @@
         if (r && (r.x ? !r.gone || r.dl : r.l === s || (r.l == null && s !== sig(r.m)))) return;
         ups.push([id, q => {
           /* Before this device has read the others (just connected, or connected again) nobody knows how old its item is: it gets the oldest
-             stamp, as a list item does (joinStamp), so a delete or a newer caption from elsewhere wins. "Now" brought deleted photos back everywhere. */
-          if (!q) return { id, at: env.joining && env.joining() ? 1 : env.now(), m, f: '', fa: 0, w: '', l: s };
+             stamp a real item can have (2; 1 is audit()'s guess from a file, which must lose to this), so a delete or a newer caption from elsewhere wins. "Now" brought deleted photos back everywhere. */
+          if (!q) return { id, at: env.joining && env.joining() ? 2 : env.now(), m, f: '', fa: 0, w: '', l: s };
           if (q.x) return dead && q.gone && !q.dl ? Object.assign({ id, at: at(q), m, f: '', fa: Math.max(env.now(), q.fa + 1), w: '', l: s }, q.bin ? { bin: q.bin } : {}) : q;   // put back on purpose, from a backup file
           if (q.l === s) return q;
           if (q.n === s) { q = Object.assign({}, q, { l: s }); delete q.n; return q; }   // written here from another device a moment ago, and the row was changed since: not an edit

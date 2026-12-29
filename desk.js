@@ -194,10 +194,10 @@
   };
   function install(web) {
     const k = installKind(), os = program();
-    if (os && !web && k !== 'installed') return sheet(`Daylog for ${PROGRAM[os].name}`, `<p class="hint">A small program, about 1 MB, with its own window. It can also count how long you use each app on this computer, once you say yes in it.</p>${getLink(os, 'btn btn-primary')}
+    if (os && !web) return sheet(`Daylog for ${PROGRAM[os].name}`, `<p class="hint">A small program, about 1 MB, with its own window. It can also count how long you use each app on this computer, once you say yes in it.</p>${getLink(os, 'btn btn-primary')}
       <ol class="dk-how">${PROGRAM[os].then.map(s => `<li>${s}</li>`).join('')}</ol>
       <p class="hint">It starts with an empty diary. To bring your days, connect the same Google Drive in both, or save a backup file here (Settings ▸ Backup &amp; restore) and choose it there.</p>
-      <button type="button" class="btn btn-ghost" id="dk-web">Add it from this browser instead</button>`);
+      ${k === 'installed' ? '' : '<button type="button" class="btn btn-ghost" id="dk-web">Add it from this browser instead</button>'}`);   // already added from the browser: Screen time still offers the program
     if (k === 'prompt') { const o = offer; offer = null; close(); o.prompt(); if (o.userChoice) o.userChoice.then(() => again(), () => {}); return; }
     if (!HOW[k]) return;
     if (k === 'ios' && window.AddHome) {   // the taps for this very iPhone, with pictures (addhome.js)
