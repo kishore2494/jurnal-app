@@ -2,7 +2,7 @@
    Pure maths: a table in, findings out. No page, no storage, no network. Runs in a worker (hidden-worker.js) and in the tests.
 
    table = { days: [every calendar day, oldest first, today NOT among them], cols: [{ k, l, g, t: 'num' | 'bin', v: [number | null per day] }] }
-   k = key, l = name a person reads, g = group: mood body sleep phone app work habit money people place topic time.
+   k = key, l = name a person reads, g = group: mood body sleep phone app work habit money people place topic word time.
 
    How it stays honest (all of it measured on made-up diaries whose truth is known, tests/hidden-eval.mjs):
    - every question is asked of days with the slow drift and the day of the week taken out, so "both went up in June" is no finding;
@@ -60,7 +60,7 @@
   /* pairs everybody knows or that are the same thing twice: never asked */
   const KIN = [['steps', 'h_exerciseMin', 'h_akcal', 'h_calories', 'h_fl', 'x_trip'], ['screen', 'a_u', 'a_f', 'a_l'], ['deep', 'x_time', 'x_focus', 'x_tasks', 'e_tasksDone'], ['sleep', 'h_slDeep', 'h_slRem', 'h_slAwake', 'bed'], ['rhr', 'h_hrv', 'h_resp', 'h_skinT', 'h_bodyT'], ['mood', 'energy'], ['habits']];
   const kin = (a, b) => { const A = a.of || a.k, B = b.of || b.k; if (A === B) return true; if (KIN.some(s => s.includes(A) && s.includes(B))) return true; const app = c => c.g === 'app' || c.g === 'phone'; if (app(a) && app(b)) return true; if (a.g === 'habit' && B === 'habits' || b.g === 'habit' && A === 'habits') return true; return false; };
-  const OUT = ['mood', 'energy', 'sleep', 'deep', 'screen', 'habits', 'rhr', 'h_hrv', 'steps'], LOAD = ['sleep', 'screen', 'deep', 'steps', 'a_l', 'bed', 'x_spend', 'mood'], SWAY = ['sleep', 'a_l', 'bed', 'screen'];
+  const OUT = ['mood', 'energy', 'sleep', 'deep', 'screen', 'habits', 'rhr', 'h_hrv', 'steps', 'x_bmath', 'x_brecall'], LOAD = ['sleep', 'screen', 'deep', 'steps', 'a_l', 'bed', 'x_spend', 'mood'], SWAY = ['sleep', 'a_l', 'bed', 'screen'];
   /* what most people would guess: +1 = more of it goes with a higher y. A finding the other way round is a surprise. */
   const GUESS = { sleep: { mood: 1, energy: 1, deep: 1, rhr: -1, h_hrv: 1, steps: 1, habits: 1 }, screen: { mood: -1, energy: -1, sleep: -1, deep: -1, habits: -1 }, a_l: { sleep: -1, mood: -1, energy: -1 }, a_u: { mood: -1, energy: -1, deep: -1, sleep: -1 }, steps: { mood: 1, energy: 1, sleep: 1, rhr: -1, h_hrv: 1 }, h_exerciseMin: { mood: 1, energy: 1, sleep: 1 }, deep: { mood: 1, energy: -1 }, x_spend: {}, x_tasks: { mood: 1 }, mood: { sleep: 1, energy: 1, habits: 1, deep: 1, screen: -1, steps: 1 }, energy: { deep: 1, steps: 1, habits: 1, mood: 1 }, habits: { mood: 1, energy: 1 } };
   const guess = (x, y) => { const k = x.of || x.k; if (x.how === 'sway') return y.k === 'rhr' ? 1 : -1; if (x.g === 'app') return (GUESS.screen[y.k] || 0); if (x.g === 'habit' || x.g === 'people') return ['mood', 'energy', 'deep', 'h_hrv'].includes(y.k) ? 1 : 0; return (GUESS[k] || {})[y.k] || 0; };
@@ -80,11 +80,11 @@
     const L = [], out = P.cols.filter(c => OUT.includes(c.k) && !c.how), small = P.n < 45;
     const night = c => c.g === 'sleep' && !c.how, still = c => !c.how;
     for (const y of out) for (const x of P.cols) {
-      if (x === y || kin(x, y)) continue; const core = ['mood', 'energy', 'sleep'].includes(y.k) && ['sleep', 'steps', 'screen', 'a_l', 'a_u', 'deep', 'h_exerciseMin', 'habits', 'mood'].includes(x.k), w0 = core ? 3 : y.k === 'mood' || y.k === 'energy' ? 1.6 : 0.7;
+      if (x === y || kin(x, y)) continue; const core = ['mood', 'energy', 'sleep'].includes(y.k) && ['sleep', 'steps', 'screen', 'a_l', 'a_u', 'deep', 'h_exerciseMin', 'habits', 'mood'].includes(x.k), w0 = (core ? 3 : y.k === 'mood' || y.k === 'energy' ? 1.6 : 0.7) * (x.g === 'word' ? 0.4 : x.g === 'app' ? 0.7 : 1);
       if (x.how) { if (small) continue; L.push({ f: x.how, x, y, lag: y.g === 'sleep' ? 1 : x.g === 'sleep' ? 0 : 1, ctl: [{ v: y.r, lag: 1 }], w: w0 * 0.8 }); continue; }
       if (y.g === 'sleep') { L.push({ f: 'next', x, y, lag: 1, ctl: [{ v: y.r, lag: 1 }], w: w0 }); if (!small && still(x)) L.push({ f: 'two', x, y, lag: 2, ctl: [{ v: y.r, lag: 1 }, { v: x.r, lag: 1 }], w: w0 * 0.3 }); continue; }   // sleep of a day is the night before it: the same day cannot come first
       if (night(x)) { L.push({ f: 'night', x, y, lag: 0, ctl: [{ v: y.r, lag: 1 }], w: w0 * 1.3 }); if (!small) L.push({ f: 'two', x, y, lag: 1, ctl: [{ v: x.r, lag: 0 }, { v: y.r, lag: 1 }], w: w0 * 0.3 }); continue; }
-      if (['mood', 'energy', 'rhr', 'h_hrv'].includes(y.k) || x.g === 'habit' || x.g === 'people' || x.g === 'place' || x.g === 'topic') L.push({ f: 'same', x, y, lag: 0, ctl: [], w: w0 });
+      if (['mood', 'energy', 'rhr', 'h_hrv'].includes(y.k) || x.g === 'habit' || x.g === 'people' || x.g === 'place' || x.g === 'topic' || x.g === 'word') L.push({ f: 'same', x, y, lag: 0, ctl: [], w: w0 });
       L.push({ f: 'next', x, y, lag: 1, ctl: [{ v: y.r, lag: 1 }], w: w0 }); if (!small) L.push({ f: 'two', x, y, lag: 2, ctl: [{ v: y.r, lag: 1 }, { v: x.r, lag: 1 }], w: w0 * 0.3 });
     }
     const hab = P.cols.filter(c => c.g === 'habit'); if (hab.length > 1) { const good = hab.map(h => { const o = new Float64Array(P.n).fill(NaN); for (let i = 0; i < P.n; i++) { let s = 0, m = 0; for (const g of hab) if (g !== h && g.r[i] === g.r[i]) { s += g.r[i]; m++; } if (m) o[i] = s / m; } return o; });
