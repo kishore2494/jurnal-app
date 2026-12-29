@@ -153,7 +153,7 @@
       const words = searchWords(q), seen = new Set(); let old = document.getElementById('search-mean'); if (old) old.remove();
       const rows = r.filter(x => { const k = x.src + (x.id || x.d); if (seen.has(k)) return false; seen.add(k); return !words.every(w => x.t.toLowerCase().includes(w)); }).slice(0, 12); if (!rows.length) return;
       const el = document.createElement('div'); el.id = 'search-mean'; el.className = 'card mind-s';
-      el.innerHTML = `<h2>Close in meaning</h2>` + rows.map(x => `<div class="sr-row" data-sr="${x.src === 'mem' ? 'memory' : x.src}"${x.src === 'log' ? ` data-d="${x.d}"` : ''}${x.id ? ` data-id="${E(x.id)}"` : ''}><span class="sr-when">${E(prettyDate(x.d).replace(/, \d{4}$/, ''))}</span><span class="sr-snip">${E(short(x.t, 130))}</span></div>`).join('');
+      el.innerHTML = `<h2>Close in meaning</h2>` + rows.map(x => `<div class="sr-row" data-sr="${x.src === 'mem' ? 'memory' : x.src}"${x.src === 'log' ? ` data-d="${x.d}"` : ''}${x.id ? ` data-id="${E(x.id)}"` : ''}><span class="sr-when">${E(whenDate(x.d))}</span><span class="sr-snip">${E(short(x.t, 130))}</span></div>`).join('');
       const none = box.querySelector('.empty'); if (none) none.remove(); box.appendChild(el);
     } catch (e) {} }, 350);
   }
@@ -186,7 +186,7 @@
     const el = document.getElementById('mind-rt'); if (!el || !ready()) return;
     try { const g = await thoughts(), now = document.getElementById('mind-rt'); if (!now) return; const none = document.getElementById('rt-none'); if (none) none.hidden = g.length > 0;
       now.innerHTML = g.length ? `<h3 class="mind-h">Said in different words <span class="hint">found by a small language model on this phone</span></h3>` + g.map(x => `<details class="mind-g"><summary><b>“${E(short(x.say.replace(/[.!।]+$/, ''), 70))}”</b>${x.fit > 0 ? ' <i class="rt-fit">Fits</i>' : ''}<span class="rt-n">${x.days.length} days</span></summary>
-        ${x.days.slice(0, 8).map(y => `<button type="button" class="th-mention" data-th-day="${y.d}"><span class="th-d">${E(prettyDate(y.d))}</span><span class="th-t">${E(short(y.t, 140))}</span></button>`).join('')}
+        ${x.days.slice(0, 8).map(y => `<button type="button" class="th-mention" data-th-day="${y.d}"><span class="th-d">${E(whenDate(y.d))}</span><span class="th-t">${E(short(y.t, 140))}</span></button>`).join('')}
         <div class="mind-q"><span class="hint">Is this one thought of yours?</span><button type="button" class="btn btn-ghost" data-mind-fit="1" data-t="${E(x.say)}">Fits</button><button type="button" class="btn btn-ghost" data-mind-fit="-1" data-t="${E(x.say)}">Not me</button></div></details>`).join('') : ''; } catch (e) {}
   }
 
@@ -237,7 +237,7 @@
     const el = document.getElementById('mind-area'); if (!el || !ready()) return;
     try { const a = await areas(), now = document.getElementById('mind-area'); if (!now) return; const f = v => (Math.round(v * 10) / 10).toFixed(1);
       now.innerHTML = a.length < 2 ? '' : `<div class="card"><h2>What you write about <span class="hint">last 30 days</span></h2>` + a.map(x => `<details class="mind-g"><summary><b>${E(x.say)}</b><span class="rt-n">${x.days.length} of ${x.of} days</span></summary><span class="mind-bar" aria-hidden="true"><i style="width:${Math.round(x.days.length / x.of * 100)}%"></i></span>${x.on && x.off ? `<span class="hint">Mood ${f(x.on)} on those days, ${f(x.off)} on the others</span>` : ''}
-        ${x.days.slice(0, 8).map(y => `<button type="button" class="th-mention" data-th-day="${y.d}"><span class="th-d">${E(prettyDate(y.d))}</span><span class="th-t">${E(short(y.t, 140))}</span></button>`).join('')}</details>`).join('') + `<div class="hint">Sorted by a small language model on this phone. It can be wrong, and a pattern is not a cause.</div></div>`; } catch (e) {}
+        ${x.days.slice(0, 8).map(y => `<button type="button" class="th-mention" data-th-day="${y.d}"><span class="th-d">${E(whenDate(y.d))}</span><span class="th-t">${E(short(y.t, 140))}</span></button>`).join('')}</details>`).join('') + `<div class="hint">Sorted by a small language model on this phone. It can be wrong, and a pattern is not a cause.</div></div>`; } catch (e) {}
   }
 
   const hush = () => S().hush === todayStr();
@@ -249,7 +249,7 @@
       o.forEach(x => { if (x.k === 'feel') c.push(`<div class="mind-row"><span class="hint">Does one of these fit?</span>${x.s.map(w => `<button type="button" class="mind-chip" data-mind-tag="#${E(w)}">${E(w)}</button>`).join('')}</div>`);
         if (x.k === 'tag') c.push(`<div class="mind-row"><span class="hint">Your tag?</span><button type="button" class="mind-chip" data-mind-tag="${E(x.s)}">${E(x.s)}</button></div>`);
         if (x.k === 'todo') c.push(`<div class="mind-row"><span class="hint">“${E(short(x.s, 60))}”</span><button type="button" class="mind-chip" data-mind-task="${E(x.s)}">Make it a task</button></div>`);
-        if (x.k === 'good') c.push(`<div class="mind-row"><button type="button" class="rt-back" data-th-day="${x.d}"><span>A good day of yours, ${E(prettyDate(x.d))}:</span><b>${E(short(x.s, 140))}</b></button></div>`);
+        if (x.k === 'good') c.push(`<div class="mind-row"><button type="button" class="rt-back" data-th-day="${x.d}"><span>A good day of yours, ${E(whenDate(x.d))}:</span><b>${E(short(x.s, 140))}</b></button></div>`);
         if (x.k === 'worry') c.push(`<div class="mind-row"><span class="hint">“${E(short(x.s, 60))}”</span><button type="button" class="mind-chip" data-mind-later="${E(x.s)}" data-d="${day}">Ask me in a week if it happened</button></div>`); });
       to.innerHTML = c.length ? c.join('') + `<button type="button" class="mind-x" data-mind-hush>Not today</button>` : ''; last = { text, html: to.innerHTML }; } catch (e) {}
   }
@@ -260,7 +260,7 @@
   const worries = () => rtList().filter(x => typeof x.w === 'string' && x.w && x.d);
   function askHTML() {
     if (!on()) return ''; const t0 = todayStr(), x = worries().filter(y => !y.out && y.ask && y.ask <= t0).sort((a, b) => a.ask < b.ask ? -1 : 1)[0]; if (!x) return '';
-    return `<div class="card mind-ask"><div class="hint">On ${E(prettyDate(x.d))} you wrote</div><b>“${E(short(x.w, 160))}”</b><div class="mind-row"><span class="hint">Did it happen?</span>${[['yes', 'Yes'], ['part', 'Partly'], ['no', 'No'], ['wait', 'Too early']].map(([k, l]) => `<button type="button" class="mind-chip" data-mind-out="${k}" data-id="${E(x.id)}">${l}</button>`).join('')}</div></div>`;
+    return `<div class="card mind-ask"><div class="hint">On ${E(whenDate(x.d))} you wrote</div><b>“${E(short(x.w, 160))}”</b><div class="mind-row"><span class="hint">Did it happen?</span>${[['yes', 'Yes'], ['part', 'Partly'], ['no', 'No'], ['wait', 'Too early']].map(([k, l]) => `<button type="button" class="mind-chip" data-mind-out="${k}" data-id="${E(x.id)}">${l}</button>`).join('')}</div></div>`;
   }
   function tally() { const a = worries().filter(x => x.out); return a.length < 5 ? '' : `<div class="hint mind-tally">You asked Daylog about ${a.length} worries. ${a.filter(x => x.out === 'no').length} did not happen, ${a.filter(x => x.out === 'part').length} did partly, ${a.filter(x => x.out === 'yes').length} did.</div>`; }
 

@@ -1120,6 +1120,12 @@ function fmtDate(d, opts, loc) {
 function prettyDate(str) {
   return fmtDate(new Date(str + 'T00:00:00'), { weekday: 'short', month: 'short', day: 'numeric' });
 }
+/* prettyDate with the year when it is not this one: for lists that mix years (search, thoughts, best efforts).
+   From 1 January "Thu, Dec 31" could be any of them. */
+function whenDate(str) {
+  const y = String(str).slice(0, 4);
+  return y === todayStr().slice(0, 4) ? prettyDate(str) : fmtDate(new Date(str + 'T00:00:00'), { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+}
 /* Compact date for records and awards. prettyDate() leads with the weekday, so stripping
    after its comma leaves a bare "Thu" — useless on a shelf that spans years. Shows the
    year only when it is not the current one. */
@@ -1388,6 +1394,8 @@ function goalFor(key) {
   if (!_goalMap) { _goalMap = {}; habitCfg().forEach(h => { if (h.goal && h.goal.n != null) _goalMap[h.key] = h.goal; }); }
   return _goalMap[key] || null;
 }
+/* "At most 2 coffees": a 0 someone tapped is a good day, not an empty one. */
+function zeroCounts(key) { return (goalFor(key) || {}).cmp === 'atmost'; }
 /* Implementation intention (Gollwitzer): a habit may carry a WHEN/WHERE plan — "after my
    morning coffee, at my desk". The research rated this the strongest single evidence base in
    the whole Strava set (around d = 0.65), and the effect comes from the FORMAT: an if-then
@@ -2792,7 +2800,7 @@ function throwbackHTML() {
     { d: addDays(logDate, -7),   label: 'A week ago' },
     { d: addDays(logDate, -30),  label: 'A month ago' },
     { d: addDays(logDate, -90),  label: '3 months ago' },
-    { d: addDays(logDate, -365), label: 'A year ago' },
+    { d: letterAddMonths(logDate, -12), label: 'A year ago' },   // by the calendar: 365 days back is a day off for a year after 29 February
   ];
   // A day with only a photo counts too: a picture from a year ago is the best "on this day".
   const hits = marks.filter(m => entryHasContent(e[m.d]) || (c => c.p || c.m)(mediaDayCount(m.d)) || memsOn(m.d).length);   // audit 4: a ghost day (a habit tapped and untapped) is not a card
@@ -7089,7 +7097,7 @@ function exportCSV() {
   // reads them back; without them a file exported and imported again lost every habit tick.
   const used = new Set(cols.concat(...Object.values(CSVI_COLS)).map(csviKey)), hx = csviHabitIndex(), fx = csviFieldIndex(), more = [];
   const name = (label, key) => { const k = csviKey(label); const n = k && !used.has(k) && (hx[k] === key || !(k in hx)) && !(k in fx) ? label : key; used.add(csviKey(n)); return n; };
-  const hv = (d, k) => { const v = e[d] && isPlain(e[d].habits) ? e[d].habits[k] : null; return v === true ? 'yes' : typeof v === 'number' && v > 0 ? v : ''; };   // a counter (6 of 8 glasses) goes out as its number
+  const hv = (d, k) => { const v = e[d] && isPlain(e[d].habits) ? e[d].habits[k] : null; return v === true ? 'yes' : typeof v === 'number' && (v > 0 || zeroCounts(k)) ? v : ''; };   // a counter (6 of 8 glasses) goes out as its number
   habitCfg().forEach(h => { if (dates.some(d => hv(d, h.key) !== '')) more.push([name(h.label, h.key), d => hv(d, h.key)]); });
   [...new Set(Object.values(fx).map(f => f.key))].forEach(k => { if (!used.has(csviKey(k)) && dates.some(d => e[d] && e[d][k] != null && e[d][k] !== '')) { used.add(csviKey(k)); more.push([k, d => e[d][k]]); } });
   let csv = cols.concat(more.map(m => m[0])).map(esc).join(',') + '\n';
@@ -7220,7 +7228,7 @@ function entriesFromCSV(text, opts) {
     if (col.journal == null && titleI >= 0) { const tt = csviNote(r[titleI], daylio); if (tt) a.notes.push(tt); }
     Object.keys(habitCols).forEach(i => {
       const k = habitCols[i], n = goalFor(k) ? csviNum(r[i], 0, 1e6) : null;   // a counter reads its number back; two rows of one day: the higher
-      if (n > 0) a.habits[k] = typeof a.habits[k] === 'number' ? Math.max(a.habits[k], n) : a.habits[k] || n; else if (csviYes(r[i])) a.habits[k] = true;
+      if (n > 0 || (n === 0 && zeroCounts(k))) a.habits[k] = typeof a.habits[k] === 'number' ? Math.max(a.habits[k], n) : a.habits[k] || n; else if (csviYes(r[i])) a.habits[k] = true;
     });
     Object.keys(fieldCols).forEach(i => {
       const f = fieldCols[i];
@@ -7294,6 +7302,7 @@ function csviApply(days) {
   });
   if (!changed) return { changed: 0 };
   if (!DB.saveEntries(ents)) return { changed: 0, failed: true };
+  if (Object.values(filled).some(f => f.made)) awardsOld();
   try { loadDraft(); } catch (e) {}
   try { refreshStreak(); } catch (e) {}
   return { changed, filled };
@@ -7800,7 +7809,7 @@ function renderDash() {
   const bFocus = bestOf(d => e[d] && e[d].deepWorkHours);
   const bSteps = bestOf(d => hFor(d).steps);
   const bTracked = bestOf(d => { const ms = coveredMs(segsForDay(d)); return ms > 0 ? ms : null; });
-  const bestRow = (label, best, fmt) => best ? `<div class="wow-row"><span class="name">${label}</span><span class="wow-vals">${fmt(best.v)}</span><span class="hint">${prettyDate(best.d).replace(/, \d{4}$/, '')}</span></div>` : '';
+  const bestRow = (label, best, fmt) => best ? `<div class="wow-row"><span class="name">${label}</span><span class="wow-vals">${fmt(best.v)}</span><span class="hint">${whenDate(best.d)}</span></div>` : '';
   const bestDaysCard = (bMood || bFocus || bSteps || bTracked) ? `<div class="card">
       <h2>🏅 Best days <span class="hint">${perLab}</span></h2>
       ${bestRow('😊 Best mood', bMood, v => v + '/10')}
@@ -8155,7 +8164,7 @@ function runSearch(q) {
     const en = e[d];
     const val = k => k === 'hnotes' ? hnoteLine(en) : typeof en[k] === 'string' ? en[k] : '';
     const f = fields.find(k => hit(val(k)));
-    return f ? `<div class="sr-row" data-sr="log" data-d="${d}"><span class="sr-when">${prettyDate(d).replace(/, \d{4}$/, '')}</span><span class="sr-snip">${snippet(val(f), q)}</span></div>` : '';
+    return f ? `<div class="sr-row" data-sr="log" data-d="${d}"><span class="sr-when">${whenDate(d)}</span><span class="sr-snip">${snippet(val(f), q)}</span></div>` : '';
   }).filter(Boolean);
   if (logRows.length) groups.push(['📝 Log entries', logRows]);
   const taskRows = DB.tasks().filter(t => hit(t.text)).map(t =>
@@ -8185,7 +8194,7 @@ function runSearch(q) {
   const mealSlot = k => (MEAL_SLOTS.find(x => x.k === k) || {}).label || '';
   const mealRows = mealPlan().filter(m => hit(m.name) || hit(m.was))
     .sort((a, b) => b.day.localeCompare(a.day) || mealBySlot(a, b)).slice(0, 40)
-    .map(m => `<div class="sr-row" data-sr="meal" data-d="${escapeHtml(m.day)}"><span class="sr-when">${prettyDate(m.day).replace(/, \d{4}$/, '')} · ${mealSlot(m.slot)}</span><span class="sr-snip">${snippet(hit(m.name) ? m.name : m.was, q)}${m.eaten ? ' ✓' : ''}</span></div>`);
+    .map(m => `<div class="sr-row" data-sr="meal" data-d="${escapeHtml(m.day)}"><span class="sr-when">${whenDate(m.day)} · ${mealSlot(m.slot)}</span><span class="sr-snip">${snippet(hit(m.name) ? m.name : m.was, q)}${m.eaten ? ' ✓' : ''}</span></div>`);
   if (mealRows.length) groups.push(['🍽️ Meals', mealRows]);
   // Photo captions: the thumbnail opens the photo, the rest of the row opens its day.
   const capRows = [];
@@ -8194,7 +8203,7 @@ function runSearch(q) {
   if (capRows.length) groups.push(['📷 Photo captions', capRows.map(r =>
     `<div class="sr-row sr-photo" data-sr="${r.ctx === 'log' ? 'log' : r.ctx.indexOf('doc:') === 0 ? 'doc' : 'note'}" data-d="${r.day}"${r.ctx.indexOf('doc:') === 0 ? ` data-id="${escapeHtml(r.ctx.slice(4))}"` : ''}>
       <button class="mthumb sr-thumb" data-mview="${r.id}" aria-label="Open photo"><img src="${mediaUrl(r, 't')}" alt="" loading="lazy"></button>
-      <span class="sr-when">${prettyDate(r.day).replace(/, \d{4}$/, '')}</span><span class="sr-snip">${snippet(r.caption, q)}</span></div>`)]);
+      <span class="sr-when">${whenDate(r.day)}</span><span class="sr-snip">${snippet(r.caption, q)}</span></div>`)]);
   if (!groups.length) return `<div class="empty">Nothing found for “${escapeHtml(q)}”.</div>`;
   const total = groups.reduce((s, [, r]) => s + r.length, 0);
   return `<div class="hint" style="margin:2px 4px 8px">${total} result${total === 1 ? '' : 's'}</div>` +
@@ -15600,6 +15609,7 @@ function importData(file, after, back) {
       // This install's sample markers point at rows the restore has just replaced; left in place,
       // "Clear sample" would delete restored REAL rows on those dates.
       localStorage.removeItem('dp.sampleMeta');
+      if (check.keys.includes('entries') && !check.keys.includes('awards')) awardsOld();
       // This phone's data is now as old as the backup: the pull below compares dp.touched with the
       // Sheet's to decide whose settings-like stores win, and a fresh phone's 0 let an older Sheet
       // overwrite a restored custom habit list.
@@ -16876,7 +16886,7 @@ function rtBack(text, day) {
 }
 function rtBackHTML(text, day) {
   const b = rtBack(text, day); if (!b) return '';
-  return `<button type="button" class="rt-back" data-th-open="${escapeHtml(b.key)}"><span>“${escapeHtml(b.say)}” came up again. On ${escapeHtml(prettyDate(b.d))} you wrote:</span><b>${escapeHtml(b.t)}</b></button>`;
+  return `<button type="button" class="rt-back" data-th-open="${escapeHtml(b.key)}"><span>“${escapeHtml(b.say)}” came up again. On ${escapeHtml(whenDate(b.d))} you wrote:</span><b>${escapeHtml(b.t)}</b></button>`;
 }
 // When you leave the journal box, never while you type.
 document.addEventListener('focusout', ev => {
@@ -17477,10 +17487,10 @@ function freshHTML() {
   } else {
     const y = +todayStr().slice(0, 4) - 1;
     const e = DB.entries();
-    const lastYear = Object.keys(e).filter(d => d.startsWith(String(y))).length;
+    const lastYear = Object.keys(e).filter(d => d.startsWith(String(y)) && cardDayOk(e[d])).length;   // as Stats counts, not every stored day
     title = todayStr().slice(0, 4) + ' starts today';
     line = lastYear
-      ? `You logged <b>${lastYear} days</b> in ${y}. A blank year in pixels from here.`
+      ? `You logged <b>${lastYear} ${lastYear === 1 ? 'day' : 'days'}</b> in ${y}. A blank year in pixels from here.`
       : `A blank year in pixels. One day at a time.`;
   }
 
@@ -21672,7 +21682,7 @@ function monthReview(ym) {
   const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
   const hv = k => upto.map(d => (hs[d] || {})[k]).filter(x => x != null && !isNaN(+x)).map(Number);
 
-  const logged = upto.filter(d => entryHasContent(e[d])).length;
+  const loggedDays = upto.filter(d => entryHasContent(e[d])), logged = loggedDays.length;
   const hkeys = habitCfg().filter(h => !h.hidden).map(h => h.key);
   let ticks = 0, perfect = 0;
   upto.forEach(d => {
@@ -21684,11 +21694,11 @@ function monthReview(ym) {
 
   // per-habit completion over the days that were logged
   const habitRows = hkeys.map(k => {
-    const cfg = habitCfg().find(h => h.key === k) || {};
-    // both counts over logged days only, like `logged`: rest days with nothing but an intention made "1300%"
-    const done = upto.filter(d => entryHasContent(e[d]) && hVal(e[d], k) === H_DONE).length;
-    const skip = upto.filter(d => entryHasContent(e[d]) && hVal(e[d], k, d, e) === H_SKIP).length;
-    const base = Math.max(1, logged - skip);
+    const cfg = habitCfg().find(h => h.key === k) || { key: k };
+    // all counts over the same logged days: rest days with nothing but an intention made "1300%"
+    const on = habitDays(loggedDays, cfg, e), done = on.filter(d => hVal(e[d], k) === H_DONE).length;
+    const skip = on.filter(d => hVal(e[d], k, d, e) === H_SKIP).length;
+    const base = Math.max(1, on.length - skip);
     return { key: k, emoji: cfg.emoji || '•', label: cfg.label || k, done, skip,
              pct: Math.round(done / base * 100) };
   }).sort((a, b) => b.pct - a.pct);
@@ -21892,6 +21902,9 @@ function yrOwnText(j) {
   const own = p.filter(x => !/^From my old sheets:/.test(x));
   return own.join(' ');
 }
+/* The logged days a habit can be judged on: from the day it was added, and any earlier day it was done
+   (filled in later, or imported). Without this a habit added on 1 December and done every day read "8%" of 2026. */
+function habitDays(logged, h, e) { return h.added ? logged.filter(d => d >= h.added || hVal(e[d], h.key) === H_DONE) : logged; }
 function yearReview(y) {
   y = /^\d{4}$/.test(String(y)) ? String(y) : todayStr().slice(0, 4);   // a bad year looped forever (NaN dates)
   const e = DB.entriesRO(), hs = healthStore(), today = todayStr();
@@ -21914,10 +21927,10 @@ function yearReview(y) {
   const worstM = rated.length > 1 ? rated.reduce((a, b) => b.mood < a.mood ? b : a) : null;
   let ticks = 0;
   const habitRows = habitCfg().filter(h => !h.hidden).map(h => {
-    const done = logged.filter(d => hVal(e[d], h.key) === H_DONE).length;
-    const skip = logged.filter(d => hVal(e[d], h.key, d, e) === H_SKIP).length;
+    const on = habitDays(logged, h, e), done = on.filter(d => hVal(e[d], h.key) === H_DONE).length;
+    const skip = on.filter(d => hVal(e[d], h.key, d, e) === H_SKIP).length;
     ticks += done;
-    return { key: h.key, emoji: h.emoji || '•', label: h.label || h.key, done, pct: Math.round(done / Math.max(1, logged.length - skip) * 100) };
+    return { key: h.key, emoji: h.emoji || '•', label: h.label || h.key, done, pct: Math.round(done / Math.max(1, on.length - skip) * 100) };
   }).filter(h => h.done > 0).sort((a, b) => b.done - a.done || b.pct - a.pct);
   const tags = {}; let words = 0, written = 0;
   logged.forEach(d => {
@@ -21997,7 +22010,8 @@ let yrY = null, yrPage = 0;
 function yrOpen(y) {
   yrY = String(y); yrPage = 0;
   // audit 4: only the year the Log is offering, in its window, counts as seen: a look at the Stats card in July used up the December offer
-  if (yrY === yrFresh()) { try { safeSet('dp.yrSeen', yrY); } catch (e) {} }
+  // v324: seen while the year still runs ("2026p") hides the offer for December only; the whole year is offered again in January
+  if (yrY === yrFresh()) { try { safeSet('dp.yrSeen', yrY + (yrY === todayStr().slice(0, 4) ? 'p' : '')); } catch (e) {} }
   let el = document.getElementById('yrdeck');
   if (!el) { el = document.createElement('div'); el.id = 'yrdeck'; el.className = 'sharesheet'; document.body.appendChild(el); }
   el.classList.add('on');
@@ -22043,8 +22057,8 @@ function yrDefault(years) {
   return f && years.includes(f) ? f : (years[0] || todayStr().slice(0, 4));
 }
 function yrCardY() {
-  const y = yrFresh();
-  if (!y || localStorage.getItem('dp.yrSeen') === y) return null;
+  const y = yrFresh(), s = localStorage.getItem('dp.yrSeen');
+  if (!y || s === y || (s === y + 'p' && y === todayStr().slice(0, 4))) return null;
   return yrYears().includes(y) ? y : null;
 }
 /* v281 Threads: a page for one #tag across the whole log — how often it comes up, when it first and
@@ -22832,6 +22846,9 @@ function awardLog() { try { return safeParse(localStorage.getItem('dp.awards'), 
 /* Records which awards have already been announced. On the very first run every existing
    award is recorded SILENTLY — an established user opening this for the first time should
    see a full Trophy Case, not forty stacked celebration popups. */
+/* Old days came in with no list of awards (a CSV import, an old backup): the next scan takes in what they earned
+   without a word, like the first scan of an old log. "365 days logged" from 2024 is no news of today. */
+function awardsOld() { try { localStorage.removeItem('dp.awardsInit'); } catch (e) {} }
 function syncAwards(savedDate) {
   /* Never record awards earned off SAMPLE data. The preview writes weeks of generated
      entries, which is easily enough for several tiers, and the ledger is permanent by

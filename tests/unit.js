@@ -1252,7 +1252,7 @@
       ok('yr: a year with too little before it has no comparison card', yrCards(yearReview('2024'), null).every(c => !/^vs /.test(c.t)));
       yrOpen('2025');
       const deck = () => document.getElementById('yrdeck');
-      ok('yr: the deck opens on the first card (and marks 2025 seen only while the Log offers it)', deck().classList.contains('on') && /Your 2025/.test(deck().textContent) && (localStorage.getItem('dp.yrSeen') === '2025') === (yrFresh() === '2025'));
+      ok('yr: the deck opens on the first card (and marks 2025 seen only while the Log offers it)', deck().classList.contains('on') && /Your 2025/.test(deck().textContent) && /^2025p?$/.test(localStorage.getItem('dp.yrSeen') || '') === (yrFresh() === '2025'));
       deck().querySelector('[data-yr-step="1"]').click();
       ok('yr: Next goes to month by month', /Month by month/.test(deck().textContent) && deck().querySelectorAll('.yr-m').length === 12);
       deck().querySelector('[data-yr-go="2024"]').click();
@@ -1731,7 +1731,7 @@
       // opening a year outside the Log's offer window (Stats, any time of year) does not use up the December offer
       localStorage.removeItem('dp.yrSeen'); yrOpen('2019'); yrClose();
       ok('audit4 yr: a look at a year outside its offer window leaves the Log offer for later', localStorage.getItem('dp.yrSeen') === null, localStorage.getItem('dp.yrSeen'));
-      if (yrFresh()) { yrOpen(yrFresh()); yrClose(); ok('audit4 yr: …the offered year, opened in its window, counts as seen', localStorage.getItem('dp.yrSeen') === yrFresh()); }
+      if (yrFresh()) { yrOpen(yrFresh()); yrClose(); ok('audit4 yr: …the offered year, opened in its window, counts as seen', (localStorage.getItem('dp.yrSeen') || '').replace('p', '') === yrFresh()); }
       // the My year share card (and Stats) default to a year with days, not the calendar year
       DB.saveEntries((() => { const o = {}; for (let i = 1; i <= 20; i++) o['2024-03-' + String(i).padStart(2, '0')] = { mood: 6, journal: 'x' }; return o; })());
       ok('audit4 yr: with only 2024 logged, the default year is 2024', yrDefault() === '2024' && /Your 2024/.test(yearCardHTML()), yrDefault());
@@ -10351,6 +10351,14 @@
       localStorage.setItem('dp.entries', JSON.stringify({ [Y]: { mood: 6 }, [T]: { mood: 7, habits: { g: true } } }));
       const got = syncAwards(T).map(a => a.id); ok('awards: one earned on day 2 of a new phone is announced', got.some(i => /^perfect:/.test(i)), got); ok('awards: …once', syncAwards(T).length === 0);
       clr(); ok('awards: an old log that meets awards for the first time stays quiet', syncAwards(T).length === 0 && Object.keys(awardLog()).length > 0);
+      // …and an old diary brought in by a CSV is no news of today
+      clr(); localStorage.setItem('dp.entries', JSON.stringify({ [T]: { mood: 7 } })); syncAwards(T);
+      { const old = {}; for (let i = 30; i < 90; i++) old[addDays(T, -i)] = { mood: 6, habits: { g: true } }; csviApply(old); const n = syncAwards(T); ok('awards: history from a CSV is taken in without a word', n.length === 0 && Object.keys(awardLog()).length > 1, n.map(a => a.id)); }
+      // "at most" counters: a tapped 0 is a good day and survives a CSV
+      localStorage.setItem('dp.habitcfg', JSON.stringify([{ key: 'cof', emoji: '☕', label: 'Coffee', goal: { n: 2, cmp: 'atmost' } }, { key: 'wat', emoji: '💧', label: 'Glasses', goal: { n: 8, cmp: 'atleast' } }])); reloadCfg();
+      { const D1 = addDays(T, -3), D2 = addDays(T, -2), was = window.saveFile; let csv = ''; window.saveFile = (n, c) => { csv = c; return Promise.resolve('download'); };
+        localStorage.setItem('dp.entries', JSON.stringify({ [D1]: { mood: 6, habits: { cof: 0, wat: 0 } }, [D2]: { mood: 7, habits: { cof: 3, wat: 5 } } })); try { exportCSV(); } finally { window.saveFile = was; }
+        const back = entriesFromCSV(csv).days; ok('CSV: "0 coffees" goes out and comes back, "0 glasses" stays empty', !!back[D1] && back[D1].habits.cof === 0 && !('wat' in back[D1].habits) && back[D2].habits.cof === 3 && back[D2].habits.wat === 5, [csv, back]); }
       ok('goals: a run of weeks has no average to suggest', goalSuggest('weeks', 'w') === null);
       // the streak card with the sample preview on
       const smp = {}; for (let i = 0; i < 30; i++) smp[addDays(T, -i)] = { mood: 7, sample: true, habits: { g: true } };
@@ -10403,6 +10411,35 @@
       const noon = n => new Date(addDays(T, -n) + 'T12:00:00').getTime(); localStorage.setItem('dp.timelog', JSON.stringify([28, 27].map(n => ({ id: 'q' + n, act: 'work', start: noon(n), end: noon(n) + 3600000 }))));
       ok('Ask: 28 days are 28, today included', /tracked 1h ?(00m|0m)? /.test(run('time') + ' '), run('time'));
     } finally { keys.forEach(k => { if (snap[k] != null) localStorage.setItem(k, snap[k]); else localStorage.removeItem(k); }); loadDraft(); }
+  })();
+
+  /* v324: the change of year (read-through part 18) */
+  (() => {
+    const keys = ['dp.entries', 'dp.habitcfg', 'dp.yrSeen', 'dp.freshSeen', 'dp.sampleMeta', 'dp.docs'], snap = {}; keys.forEach(k => { snap[k] = localStorage.getItem(k); });
+    const Real = window.Date, sLog = logDate, txt = h => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/\s+/g, ' '); };
+    const clock = iso => { const ms = new Real(iso).getTime(); window.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(ms); } static now() { return ms; } }; };
+    try {
+      keys.forEach(k => localStorage.removeItem(k)); clock('2027-01-01T12:00:00'); logDate = todayStr();
+      localStorage.setItem('dp.habitcfg', JSON.stringify([{ key: 'run', emoji: '🏃', label: 'Run', added: '2026-12-01' }, { key: 'old', emoji: '📖', label: 'Read' }])); reloadCfg();
+      const e = {}; for (let d = '2026-10-01'; d <= '2026-12-31'; d = addDays(d, 1)) e[d] = { mood: 7, habits: d >= '2026-12-01' ? { run: true, old: true } : { old: true } };
+      localStorage.setItem('dp.entries', JSON.stringify(e));
+      let h = yearReview('2026').habitRows, run = h.find(x => x.key === 'run'), old = h.find(x => x.key === 'old');
+      ok('Your year: a habit is judged from the day it was added', run.done === 31 && run.pct === 100 && old.done === 92 && old.pct === 100, [run, old]);
+      e['2026-10-05'].habits.run = true; localStorage.setItem('dp.entries', JSON.stringify(e)); run = yearReview('2026').habitRows.find(x => x.key === 'run'); ok('Your year: …a day filled in before that counts too', run.done === 32 && run.pct === 100, run);
+      localStorage.setItem('dp.habitcfg', JSON.stringify([{ key: 'run', emoji: '🏃', label: 'Run', added: '2026-12-22' }])); reloadCfg(); for (let d = '2026-12-01'; d < '2026-12-22'; d = addDays(d, 1)) delete e[d].habits.run; delete e['2026-10-05'].habits.run; localStorage.setItem('dp.entries', JSON.stringify(e));
+      run = monthReview('2026-12').habitRows[0]; ok('Month in review: a habit added on the 22nd is judged on 10 days', run.done === 10 && run.pct === 100, run);
+      // the card of 1 January counts logged days, not stored ones
+      const f = { '2026-05-01': { mood: 6 }, '2026-05-02': { habits: {}, habitsAt: { x: 5 } }, '2026-05-03': { journal: '' }, '2026-05-04': { mood: 7, sample: true } }; localStorage.setItem('dp.entries', JSON.stringify(f));
+      ok('1 January: "You logged N days" counts logged days', /You logged 1 days? in 2026/.test(txt(freshHTML())), txt(freshHTML()).slice(0, 120));
+      // Your 2026: opened in December, offered again in January
+      localStorage.setItem('dp.entries', JSON.stringify(e)); clock('2026-12-05T12:00:00'); ok('Your year: offered in December', yrCardY() === '2026', yrCardY()); yrOpen('2026'); yrClose(); ok('Your year: …not again once opened', yrCardY() === null);
+      clock('2027-01-02T12:00:00'); ok('Your year: …but the whole year is offered in January', yrCardY() === '2026', localStorage.getItem('dp.yrSeen')); yrOpen('2026'); yrClose(); ok('Your year: …once', yrCardY() === null && localStorage.getItem('dp.yrSeen') === '2026');
+      // a list that mixes years says which one
+      ok('dates: last year has its year, this year has none', /2026/.test(whenDate('2026-12-31')) && !/2027/.test(whenDate('2027-01-01')) && whenDate('2027-01-01') === prettyDate('2027-01-01'), [whenDate('2026-12-31'), whenDate('2027-01-01')]);
+      clock('2029-01-01T12:00:00'); logDate = todayStr(); localStorage.setItem('dp.entries', JSON.stringify({ '2028-01-01': { mood: 7, journal: 'right day' }, '2028-01-02': { mood: 7, journal: 'wrong day' } })); { const tb = txt(throwbackHTML()); ok('On this day: a year ago is the same date after a leap year', /A year ago/.test(tb) && /right day/.test(tb), tb.slice(0, 200)); }
+    } finally {
+      window.Date = Real; logDate = sLog; keys.forEach(k => { if (snap[k] != null) localStorage.setItem(k, snap[k]); else localStorage.removeItem(k); }); reloadCfg(); loadDraft();
+    }
   })();
 
   if (snapshot != null) localStorage.setItem('dp.tasks', snapshot); else localStorage.removeItem('dp.tasks');
