@@ -2264,13 +2264,21 @@ document.addEventListener('compositionstart', () => { _tabIme = true; }, true);
 document.addEventListener('compositionend', () => { _tabIme = false; }, true);
 window.addEventListener('storage', ev => {
   if (ev.storageArea && ev.storageArea !== localStorage) return;
-  if (ev.key === 'dp.mediaWipe' && ev.newValue === '1') { tabWiped(); return; }
+  if ((ev.key === 'dp.mediaWipe' && ev.newValue === '1') || (ev.key === 'dp.wipeAt' && ev.newValue)) { tabWiped(); return; }
   if (_wiped || (ev.key !== null && !TAB_KEYS.has(ev.key))) return;
   _tabKeys.add(ev.key || 'dp.entries'); _lsRev++;   // _lsRev: the Log would keep its drawn page (openToday)
   clearTimeout(_tabT); _tabT = setTimeout(tabCatchUp, 200);
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && _tabKeys.size) { clearTimeout(_tabT); _tabT = setTimeout(tabCatchUp, 0); } });
-window.addEventListener('pageshow', ev => { if (ev.persisted) { _tabKeys.add('dp.entries'); _lsRev++; tabCatchUp(); } });   // a page the browser had put to sleep heard nothing
+/* A page the browser had put to sleep (Back, Forward) heard nothing, not the storage events of a "Delete everything"
+   either: dp.mediaWipe is gone once the photos are, so the wipe leaves dp.wipeAt behind, and a page that comes back to
+   another one than it started with must not write what it holds over the empty app (tabWiped). */
+const _wipeAtSeen = localStorage.getItem('dp.wipeAt');
+window.addEventListener('pageshow', ev => {
+  if (!ev.persisted) return;
+  if (localStorage.getItem('dp.wipeAt') !== _wipeAtSeen || localStorage.getItem('dp.mediaWipe') === '1') { tabWiped(); return; }
+  _tabKeys.add('dp.entries'); _lsRev++; tabCatchUp();
+});
 /* "Delete everything" ran in another tab. What this one still holds must not be written back. */
 function tabWiped() {
   if (_wiped) return;
@@ -12853,6 +12861,7 @@ document.addEventListener('click', async (ev) => {
     // on to the other phone. Neither may happen between here and the reload.
     _wiped = true; clearTimeout(pushTimer); _pushPending = null;
     const n = wipeEverything();
+    try { localStorage.setItem('dp.wipeAt', String(Date.now())); } catch (e) {}   // for a tab asleep in the browser's memory (pageshow)
     const p = mediaTotals();
     toast(n + ' items' + (p.photos + p.voice + p.videos ? ` and ${p.photos + p.voice + p.videos} photos, videos and voice notes` : '') + ' erased. Daylog is empty.');
     // The photo database must really go too. A flag survives the reload so a delete that was
@@ -15132,6 +15141,7 @@ const BACKUP_EXCLUDED = [
   'playNudge',                         // "get the Play app" card state — about this browser, not the user
   'appleCard',                         // the same for an iPhone (Safari tab / Home Screen icon)
   'mediaWipe',                         // a delete-everything still finishing; restoring it would wipe photos
+  'wipeAt',                            // when "Delete everything" last ran here: a tab asleep in the browser's memory checks it
   'celeb',   // which day's one-per-day celebration budget is spent — meaningless on another install
   'errlog',                            // crash log for the feedback mail, not user data
   'onboarded', 'toured', 'whatsnew',   // one-shot "seen it" flags for THIS install

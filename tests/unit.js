@@ -6058,6 +6058,23 @@
     }
   })();
 
+  // ---- open322: a page brought back by Back after "Delete everything" in another tab writes nothing back ----
+  (function () {
+    const was = localStorage.getItem('dp.wipeAt'), tw = window.tabWiped, tc = window.tabCatchUp; let wiped = 0, caught = 0;
+    const show = () => { const ev = new Event('pageshow'); Object.defineProperty(ev, 'persisted', { value: true }); window.dispatchEvent(ev); };
+    try {
+      window.tabWiped = () => { wiped++; }; window.tabCatchUp = () => { caught++; };
+      show();
+      ok('pageshow: back from the browser\'s memory with nothing wiped, the page catches up as before', wiped === 0 && caught === 1, [wiped, caught]);
+      localStorage.setItem('dp.wipeAt', String(Date.now() + 1)); show();
+      ok('pageshow: after a wipe in another tab (dp.wipeAt changed) it goes the tabWiped way and does not catch up', wiped === 1 && caught === 1, [wiped, caught]);
+      ok('pageshow: dp.wipeAt is left out of a backup', BACKUP_EXCLUDED.includes('wipeAt'));
+    } finally {
+      window.tabWiped = tw; window.tabCatchUp = tc;
+      if (was != null) localStorage.setItem('dp.wipeAt', was); else localStorage.removeItem('dp.wipeAt');
+    }
+  })();
+
   // ---- hunt3: a habit named like a daily field keeps out of that field's column in Daylog's own CSV ----
   (function () {
     const eSnap = localStorage.getItem('dp.entries'), hSnap = localStorage.getItem('dp.habitcfg'), sf = window.saveFile;
