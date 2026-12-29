@@ -43,7 +43,13 @@ const DEFAULT_HABITS = [
   { key: 'reading',     emoji: '📖', label: 'Reading' },
   { key: 'healthyFood', emoji: '🥗', label: 'Healthy food', color: '#fb923c' },
 ];
-function habitCfg() { const p = safeParse(localStorage.getItem('dp.habitcfg'), null); return Array.isArray(p) ? p : DEFAULT_HABITS.map(h => Object.assign({}, h)); }
+/* v324: an emoji is printed as it is in dozens of places. Cleaned where the lists are read, so a typed "<s>"
+   (or one from a sync or a restored file) is never markup, and a missing one is empty, not "undefined". */
+function emojiClean(list) {
+  list.forEach(x => { if (x && typeof x === 'object') x.emoji = typeof x.emoji === 'string' ? x.emoji.replace(/[<>&"']/g, '') : ''; });
+  return list;
+}
+function habitCfg() { const p = safeParse(localStorage.getItem('dp.habitcfg'), null); return Array.isArray(p) ? emojiClean(p) : DEFAULT_HABITS.map(h => Object.assign({}, h)); }
 function saveHabitCfg(cfg) { const ok = cfgSave('dp.habitcfg', cfg); reloadCfg(); pushState(); return ok; }
 let HABITS = habitCfg().filter(h => !h.hidden);
 function reloadCfg() {
@@ -631,7 +637,7 @@ const DB = {
     if (days.size) { days.forEach(d => _tlDirty.add(d)); safeSet('dp.tlDirty', JSON.stringify([...new Set([...tlDirtyKept(), ..._tlDirty])].sort())); }
     pushState(); syncTimelog(); return ok;
   },
-  timeacts() { return safeParse(localStorage.getItem('dp.timeacts'), []); },   // custom activities
+  timeacts() { const v = safeParse(localStorage.getItem('dp.timeacts'), []); return Array.isArray(v) ? emojiClean(v) : []; },   // custom activities
   saveTimeacts(a) { rememberActNames(a); const ok = listSave('dp.timeacts', a); pushState(); return ok; },
 
   settings() { return Object.assign({ syncUrl: '', reminderTime: '', name: '' }, safeParse(localStorage.getItem('dp.settings'), {})); },
@@ -5698,7 +5704,7 @@ const DEFAULT_TIME_ACTS = [
   { id: 'social', emoji: '👥', name: 'Friends & family', color: '#22d3ee' },
 ];
 const CUSTOM_ACT_COLORS = ['#f472b6', '#818cf8', '#2dd4bf', '#facc15', '#fb7185', '#a3e635'];
-function actCfg() { const v = safeParse(localStorage.getItem('dp.actcfg'), null); return Array.isArray(v) ? v : DEFAULT_TIME_ACTS.map(a => Object.assign({}, a)); }
+function actCfg() { const v = safeParse(localStorage.getItem('dp.actcfg'), null); return Array.isArray(v) ? emojiClean(v) : DEFAULT_TIME_ACTS.map(a => Object.assign({}, a)); }
 function saveActCfg(cfg) { const ok = cfgSave('dp.actcfg', cfg); reloadCfg(); pushState(); return ok; }
 let TIME_ACTS_ALL = actCfg();
 /* visible activities = non-hidden defaults + non-hidden customs */
@@ -21468,7 +21474,7 @@ function goalProgress(g) {
    round number pulled from nowhere: "targets calibrated to nobody" is a named demotivation
    mode, and a suggestion from someone else's data is exactly that. */
 function goalSuggest(k, p) {
-  const m = goalMetric(k); if (!m) return null;
+  const m = goalMetric(k); if (!m || k === 'weeks') return null;   // a run has one value, today's: no past periods to average
   const c = goalCtx(), per = GOAL_PERIODS[p].days;
   const vals = [];
   for (let i = 1; i <= 3; i++) {
@@ -21574,6 +21580,7 @@ document.addEventListener('click', (ev) => {
 
   if (t.id === 'gl-suggest') {
     goalDraftRead();
+    if (goalDraft.k === 'weeks') { toast('A run of weeks has no average. Pick your own number', true); return; }
     const v = goalSuggest(goalDraft.k, goalDraft.p);
     if (v == null) { toast('Not enough history yet to suggest one', true); return; }
     goalDraft.n = String(v); refreshGoals(); buzz(8);
@@ -21678,8 +21685,9 @@ function monthReview(ym) {
   // per-habit completion over the days that were logged
   const habitRows = hkeys.map(k => {
     const cfg = habitCfg().find(h => h.key === k) || {};
-    const done = upto.filter(d => e[d] && hVal(e[d], k) === H_DONE).length;
-    const skip = upto.filter(d => e[d] && hVal(e[d], k, d, e) === H_SKIP).length;
+    // both counts over logged days only, like `logged`: rest days with nothing but an intention made "1300%"
+    const done = upto.filter(d => entryHasContent(e[d]) && hVal(e[d], k) === H_DONE).length;
+    const skip = upto.filter(d => entryHasContent(e[d]) && hVal(e[d], k, d, e) === H_SKIP).length;
     const base = Math.max(1, logged - skip);
     return { key: k, emoji: cfg.emoji || '•', label: cfg.label || k, done, skip,
              pct: Math.round(done / base * 100) };
@@ -22850,7 +22858,7 @@ function syncAwards(savedDate) {
   });
   try {
     safeSet('dp.awards', JSON.stringify(seen));
-    if (firstRun) localStorage.setItem('dp.awardsInit', '1');
+    localStorage.setItem('dp.awardsInit', '1');   // after ANY real scan: set only on the silent path, day 2 of a new install was the silent one
   } catch (e) {}
   return fresh;
 }
@@ -23295,7 +23303,9 @@ function drawInvite(g, H, q) {
 
 function drawStreak(g, H) {
   cardChrome(g, H, shortDate(todayStr()));
-  const st = loggedStreak(), e = DB.entries();
+  const all = DB.entries(), e = {};
+  Object.keys(all).forEach(d => { if (cardDayOk(all[d])) e[d] = all[d]; });   // the streak and the ticks too, not only the dots
+  const st = loggedStreakOf(e, todayStr());
   g.textAlign = 'center'; g.fillStyle = CARD_WARM; g.font = cardFont(120, 400);
   const sh = bodyTop(H);
   g.fillText('🔥', CARD_W / 2, sh + CARD_BODY * 0.175);
@@ -23309,7 +23319,7 @@ function drawStreak(g, H) {
   for (let i = 0; i < 90; i++) {
     const d = addDays(todayStr(), -(89 - i));
     const cx = gx + (i % cols) * (cell + gap), cy = gy + Math.floor(i / cols) * (cell + gap);
-    const en = cardDayOk(e[d]) ? e[d] : null;   // a ghost or sample day is not a logged dot
+    const en = e[d] || null;   // a ghost or sample day is not a logged dot
     const mv = en && en.mood != null && en.mood !== '' ? +en.mood : null;
     g.fillStyle = en ? (mv != null ? moodColour(mv) : CARD_NOMOOD) : '#1d2436';
     roundRect(g, cx, cy, cell, cell, 12); g.fill();
@@ -23319,7 +23329,7 @@ function drawStreak(g, H) {
   g.fillText('the last 90 days · colour is mood', CARD_W / 2, gy);
 
   // Two supporting numbers, no more. Four numbers on a card is a dashboard.
-  const days = Object.keys(e).filter(d => cardDayOk(e[d])).length;
+  const days = Object.keys(e).length;
   const done = Object.keys(e).reduce((n, d) => n + (e[d].habits
     ? Object.keys(e[d].habits).filter(k => hVal(e[d], k) === H_DONE).length : 0), 0);
   const sy = gy + 130;

@@ -10330,6 +10330,38 @@
     }
   })();
 
+  /* v324: month review, awards, goals, share card (read-through part 14) */
+  (() => {
+    const keys = ['dp.entries', 'dp.habitcfg', 'dp.actcfg', 'dp.timeacts', 'dp.awards', 'dp.awardsInit', 'dp.sampleMeta', 'dp.timelog', 'dp.goals'], snap = {}; keys.forEach(k => { snap[k] = localStorage.getItem(k); });
+    const T = todayStr(), sGoal = goalDraft, sAdd = goalAdd;
+    try {
+      localStorage.removeItem('dp.sampleMeta'); localStorage.removeItem('dp.timelog');
+      // a habit planned for Mon/Wed/Fri, done each time; the other days hold only a morning intention
+      localStorage.setItem('dp.habitcfg', JSON.stringify([{ key: 'g', emoji: '<s>', label: 'Gym', added: '2000-01-01', sched: { days: [1, 3, 5] } }])); reloadCfg();
+      const ym = ymPrev(ymOf(T)), e = {}; let plan = 0;
+      for (let i = 1; i <= ymDays(ym); i++) { const d = ym + '-' + String(i).padStart(2, '0'), on = habitSched('g') && !schedRest(habitSched('g'), 'g', d, {}); e[d] = on ? { mood: 7, habits: { g: true } } : { habits: {} }; plan += on ? 1 : 0; }
+      localStorage.setItem('dp.entries', JSON.stringify(e));
+      const mr = monthReview(ym), row = mr.habitRows[0];
+      ok('Month in review: rest days nobody logged do not lift a habit over 100%', plan > 10 && plan < 16 && row && row.done === plan && row.pct === 100, [plan, row]);
+      ok('an emoji is never markup, a missing one is not "undefined"', habitCfg()[0].emoji === 's' && !/<s>/.test(mrCards(mr).map(c => c.body).join('')) && emojiClean([{ label: 'x' }])[0].emoji === '' && emojiClean([{ emoji: '👩‍💻' }])[0].emoji === '👩‍💻');
+      // awards on a new phone: day 1 nothing earned, day 2 a first perfect day
+      localStorage.setItem('dp.habitcfg', JSON.stringify([{ key: 'g', emoji: '💪', label: 'Gym', added: '2000-01-01' }])); reloadCfg();
+      const Y = addDays(T, -1), clr = () => { localStorage.removeItem('dp.awards'); localStorage.removeItem('dp.awardsInit'); };
+      clr(); localStorage.setItem('dp.entries', JSON.stringify({ [Y]: { mood: 6 } })); syncAwards(Y);
+      localStorage.setItem('dp.entries', JSON.stringify({ [Y]: { mood: 6 }, [T]: { mood: 7, habits: { g: true } } }));
+      const got = syncAwards(T).map(a => a.id); ok('awards: one earned on day 2 of a new phone is announced', got.some(i => /^perfect:/.test(i)), got); ok('awards: …once', syncAwards(T).length === 0);
+      clr(); ok('awards: an old log that meets awards for the first time stays quiet', syncAwards(T).length === 0 && Object.keys(awardLog()).length > 0);
+      ok('goals: a run of weeks has no average to suggest', goalSuggest('weeks', 'w') === null);
+      // the streak card with the sample preview on
+      const smp = {}; for (let i = 0; i < 30; i++) smp[addDays(T, -i)] = { mood: 7, sample: true, habits: { g: true } };
+      const draw = o => { localStorage.setItem('dp.entries', JSON.stringify(o)); const texts = [], g = new Proxy({}, { get: (q, k) => k === 'fillText' ? (x => texts.push(String(x))) : k === 'measureText' ? (x => ({ width: String(x).length * 10 })) : (k in q ? q[k] : () => ({ addColorStop() {} })), set: (q, k, v) => { q[k] = v; return true; } }); drawStreak(g, 1350); return texts; };
+      let c = draw(smp); ok('streak card: sample days are in none of its numbers', !c.includes('30') && c[c.indexOf('days logged') - 1] === '0' && c[c.indexOf('habits ticked') - 1] === '0', c);
+      smp[T] = { mood: 8, habits: { g: true } }; c = draw(smp); ok('streak card: the real day beside them counts', c.includes('day logged') && c[c.indexOf('days logged') - 1] === '1' && c[c.indexOf('habits ticked') - 1] === '1', c);
+    } finally {
+      goalDraft = sGoal; goalAdd = sAdd; keys.forEach(k => { if (snap[k] != null) localStorage.setItem(k, snap[k]); else localStorage.removeItem(k); }); reloadCfg(); loadDraft();
+    }
+  })();
+
   if (snapshot != null) localStorage.setItem('dp.tasks', snapshot); else localStorage.removeItem('dp.tasks');
 
   const summary = { pass, fail, results: R };

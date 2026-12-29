@@ -1,4 +1,4 @@
-## 2026-12-29 — v324 (branch `v324`, on top of v323, not live): audit parts 2 to 13, a calmer first day
+## 2026-12-29 — v324 (branch `v324`, on top of v323, not live): audit parts 2 to 14, a calmer first day
 
 Ajay's account read more of the code; every finding was checked in the code before it was fixed.
 
@@ -22,6 +22,7 @@ Ajay's account read more of the code; every finding was checked in the code befo
 - **Sample days** no longer make a "first pattern" or a first day (`firstInsight`, `firstSeenDate`). A month film closed while its video is made is let go of. New version: habit names escaped once, dots follow days logged by hand.
 - **Focus timer:** with auto-start off every break ended with a Work block of 1 ms in the time log; the ring now follows the length the phase started with (`phaseLen`).
 - **First day** (from a study of what new people meet): no tour by itself, and no question for notifications over the first screen. See features.md, Onboarding.
+- **Month in review:** a habit with rest days could show "1300%": rest days were counted on days that were not logged. **Awards:** on a new phone everything earned on day 2 went into the trophy case without a word (`dp.awardsInit` was set only on the silent path). **Streak card:** sample days are in none of its numbers. **Goals:** no "average" for a run of weeks. **Emoji** are cleaned where the lists are read (`emojiClean`), so they are never markup and never "undefined".
 - Open, for the next Play build: five points on the Android side (private `docs/audit-2026-12/NEXT.md`).
 
 ## 2026-12-29 — v323 (branch `v323`, not live): the computer buttons download the real programs
