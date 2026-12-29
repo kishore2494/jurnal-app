@@ -8077,6 +8077,7 @@ function renderDash() {
     <div class="seg-row">${TABS.map(([k, l]) => `<button class="seg-btn ${dashTab===k?'on':''}" data-dashtab="${k}">${l}</button>`).join('')}</div>
     ${/* Overview carries the picker inside its body, above the cards it drives */''}
     ${dashTab === 'time' || dashTab === 'health' ? rangeRow : ''}
+    ${dashTab === 'overview' || dashTab === 'lens' ? hidDoorHTML() : ''}
     ${body}`;
   if (dashTab === 'screen') renderScreen();
   // 'toggle' does not bubble, so the delegated click handlers cannot see it. Remember the fold
@@ -12740,7 +12741,7 @@ function renderSettings() {
     ${group('Support',
       row('id="open-invite"', 'share', 'Tell a friend', 'A card or a link · how people find Daylog') +
       (tipPlugin() ? row('id="open-tip"', 'heart', 'Support Daylog', 'An optional tip · unlocks nothing', 'set-tip') : ''))}
-    ${group('Labs', labsRowHTML() + (window.Mind ? Mind.labsRow() : ''))}
+    ${group('Labs', hidRowHTML() + labsRowHTML() + (window.Mind ? Mind.labsRow() : ''))}
     <p class="set-about">Daylog ${APP_VERSION} · Your data stays on this phone${s.syncUrl ? ' and your Google Sheet' : window.Drive && Drive.on() ? ' and in your own Google Drive' : ''} · <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>`;
   if (settingsPage === 'storage') storageMeasure();
 }
@@ -15221,6 +15222,7 @@ const BACKUP_EXCLUDED = [
   'devapps', 'appsShare', 'appcatAt', // app time of your other devices (read again from your Drive), this device's yes to sharing its own, when a category last changed here
   'drive', 'driveTok', 'driveClient', 'labsDrive', 'driveWas', 'copies', 'sheetHas', 'linkWas',   // Google Drive sync: this device's connection and its one-hour pass (never in a file)
   'mind',                              // Understand meaning (Labs): which model file this device has (never in a file: the numbers are rebuilt here)
+  'hidden',                            // Hidden patterns (Labs): on/off, what was shown and guessed on this device; the findings are worked out again from the entries
   'touched', 'pausedAct', 'pausedPid', 'timelogDel', 'listAt', 'listDel', 'gymAt', 'cfgAt',
   'tlDirty',                           // days whose time summary waits for a re-sum on this install
   'sheetScript',                       // which script version this device's sync link answered with
@@ -18330,6 +18332,40 @@ function dialRowHTML() {
         <span class="set-sub">${on ? 'On · ' : ''}Your day as a 24-hour dial, habits as beads that drop into it, every past day a coin. Only one test design is on at a time. Switch back any time, nothing is lost.</span></span>
       <span class="at-tog ${on ? 'on' : ''}" aria-hidden="true"><span class="at-knob"></span></span></button>`;
 }
+/* Hidden patterns (hidden.js, hidden-engine.js, stage.js, hidden.css): dp.hidden.on. Its files load only when it is opened. */
+function hidState() { const v = safeParse(localStorage.getItem('dp.hidden'), {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
+function hidOn() { return !!hidState().on; }
+let _hidP = null;
+function hidLoad() {
+  if (window.HP) return Promise.resolve();
+  const q = '?v=' + APP_VERSION.slice(1);
+  const add = (tag, o) => new Promise((ok, no) => { const el = Object.assign(document.createElement(tag), o); el.onload = ok; el.onerror = () => { el.remove(); no(new Error('hidden')); }; document.head.appendChild(el); });
+  return _hidP || (_hidP = Promise.all([add('link', { rel: 'stylesheet', href: 'hidden.css' + q }), add('script', { src: 'hidden-engine.js' + q }), add('script', { src: 'stage.js' + q })]).then(() => add('script', { src: 'hidden.js' + q })).catch(e => { _hidP = null; throw e; }));
+}
+function hidOpen() { return hidLoad().then(() => HP.open(), () => toast('Could not load it. Connect to the internet once and try again.', 'err')); }
+function hidRowHTML() {
+  const on = hidOn();
+  return `<button class="set-row set-labs" id="set-hidden" ${togAria(on, 'Hidden patterns (testing)')}>
+      <span class="set-ico">${icon('search', 21)}</span>
+      <span class="set-txt"><span class="set-lbl">Hidden patterns (testing)</span>
+        <span class="set-sub">${on ? 'On · the door is at the top of Insights. ' : ''}Daylog asks your own days hundreds of questions, on this phone, and tells you only what holds: what goes with your better days, rhythms, the date something changed.</span></span>
+      <span class="at-tog ${on ? 'on' : ''}" aria-hidden="true"><span class="at-knob"></span></span></button>`;
+}
+/* The door on Insights. The picture is 24 beads in the colours of the last logged moods. */
+function hidDoorHTML() {
+  if (!hidOn()) return '';
+  const E = DB.entriesRO(), m = Object.keys(E).filter(d => E[d] && +E[d].mood > 0).sort().slice(-24).map(d => +E[d].mood), s = hidState(), n = Object.keys(s.seen || {}).length;
+  const dots = Array.from({ length: 24 }, (_, i) => { const a = i * 2.39996, r = 6.6 * Math.sqrt(i + 0.6); return `<circle cx="${(38 + r * Math.cos(a)).toFixed(1)}" cy="${(38 + r * Math.sin(a)).toFixed(1)}" r="2.9" fill="${m[i] != null ? moodColor(m[i]) : '#3a4270'}"/>`; }).join('');
+  return `<button class="hp-door" id="hp-door" type="button" style="position:relative;display:block;width:100%;text-align:left;border:0;border-radius:20px;padding:18px 18px 18px 104px;min-height:104px;margin:0 0 14px;background:#0b1030;color:#f6f1e6;font:inherit;overflow:hidden"><svg viewBox="0 0 76 76" aria-hidden="true" style="position:absolute;left:14px;top:50%;margin-top:-38px;width:76px;height:76px">${dots}</svg>
+    <b style="display:block;font-size:18px;font-weight:700">What your days know</b><small style="display:block;margin-top:4px;font-size:14px;line-height:1.4;color:rgba(246,241,230,.8)">${n ? `${n} ${n === 1 ? 'pattern' : 'patterns'} found so far. Ask them again.` : 'Hundreds of questions, asked of your own days. See what holds, and how well you know yourself.'}</small></button>`;
+}
+function hidRefresh() { const x = document.getElementById('hp-door'); if (x) { const t = document.createElement('div'); t.innerHTML = hidDoorHTML(); if (t.firstElementChild) x.replaceWith(t.firstElementChild); } }
+document.addEventListener('click', (ev) => {
+  const t = ev.target.closest && ev.target.closest('#set-hidden, #hp-door'); if (!t) return;
+  if (t.id === 'hp-door') { hidOpen(); return; }
+  const on = !hidOn(), s = hidState(); buzz(12); if (on) s.on = 1; else delete s.on; safeSet('dp.hidden', JSON.stringify(s)); renderSettingsIfShown();
+  if (on) hidOpen(); else toast('Hidden patterns is off. What it found stays for when you switch it on again.');
+});
 document.addEventListener('click', (ev) => {
   if (!ev.target.closest || !ev.target.closest('#set-labs2')) return;
   const on = !dialOn(); buzz(12);
@@ -28197,6 +28233,7 @@ function handleBack() {
   //    scrim — the user pressed back and nothing appeared to happen at all.
   const ssh = document.getElementById('sharesheet');
   if (ssh && ssh.classList.contains('on')) { shareSheetClose(); return; }
+  if (window.HP && HP.back()) return;   // Hidden patterns covers the whole screen
   const svh = document.getElementById('savesheet');
   if (svh && svh.classList.contains('on')) { saveSheetClose(); return; }
   if (dialOn() && !document.querySelector('.copy-modal.on, .drawer.on, .mview.on, .milestone.on, .disc-pop.on') && Dial.back()) return;   // DIAL: its sheet, wall or quick-add menu

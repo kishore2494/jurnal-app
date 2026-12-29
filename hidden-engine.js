@@ -187,5 +187,12 @@
     const gain = 1 - e / e0; M = fit(0, X.length); const x = rowOf(P.n), g = M.mu + x.reduce((s, v, j) => s + v * M.b[j], 0); errs.sort((a, b) => a - b); const w = quant(errs, 0.6); return { key, g, lo: g - w, hi: g + w, usual: mean(Y.slice(-28)), gain, tested: X.length - st, hit, of: m, good: gain > 0.04 && X.length - st >= 20 };
   }
 
-  root.Hidden = { find, prepare, ask, twinsOf, tomorrow, nice, split, OUT, kin, guess, _: { spread, flat, unit, rng, gauss, mean, sdOf, quant, num, p2, breaks, waves, together } };
+  /* what the page needs, light enough to send: no working columns */
+  function all(table) {
+    const r = find(table), P = r.P, last = P.n - 1, thin = new Map(), c = x => { if (!x) return x; if (!thin.has(x)) thin.set(x, { k: x.k, l: x.l, g: x.g, t: x.t, of: x.of, how: x.how, v: x.v }); return thin.get(x); }, KEEP = ['f', 'lag', 'r', 'z', 'q', 'n', 'n1', 'n2', 'cut', 'hi', 'lo', 'mh', 'ml', 'd', 'odd', 'score', 'w1', 'period', 'phase', 'amp', 'at', 'day', 'raw'], row = {};
+    const found = r.found.map(t => { const o = { x: c(t.x), y: c(t.y) }; if (t.x2) o.x2 = c(t.x2); KEEP.forEach(k => { if (t[k] !== undefined) o[k] = t[k]; }); if (t.A) { o.A = { cut: t.A.cut, up: t.A.up }; o.B = { cut: t.B.cut, up: t.B.up }; } return o; }); if (last >= 0) P.cols.forEach(x => { if (!x.how && x.v[last] === x.v[last]) row[x.k] = x.v[last]; });
+    return { n: r.n, tried: r.tried, found, forming: r.forming.map(t => ({ f: t.f, x: c(t.x), y: c(t.y), more: t.more })), tomorrow: tomorrow(P, 'mood', r.found), twins: P.n > 40 ? twinsOf(P, row, 6).map(t => t.i).filter(i => i < last - 1) : [] };
+  }
+
+  root.Hidden = { all, find, prepare, ask, twinsOf, tomorrow, nice, split, OUT, kin, guess, _: { spread, flat, unit, rng, gauss, mean, sdOf, quant, num, p2, breaks, waves, together } };
 })(typeof window !== 'undefined' ? window : typeof self !== 'undefined' ? self : globalThis);
