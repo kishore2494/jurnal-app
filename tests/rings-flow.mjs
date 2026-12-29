@@ -8,6 +8,7 @@ p.on('pageerror', e => errs.push(e.message)); p.on('request', q => { got.push(q.
 const R = [], ok = (n, v, x) => { R.push(!!v); console.log((v ? 'ok   ' : 'FAIL ') + n + (v || x === undefined ? '' : ' → ' + JSON.stringify(x))); }, ev = (f, a) => p.evaluate(f, a), w = n => p.waitForTimeout(n), shot = async n => { if (OUT) await p.screenshot({ path: `${OUT}/${n}.jpg`, type: 'jpeg', quality: 72 }); };
 const until = async (f, ms, a) => { const e = Date.now() + ms; while (Date.now() < e) { if (await ev(f, a)) return true; await w(120); } return false; }, say = () => ev(() => document.querySelector('.rg-say').innerText.replace(/\s+/g, ' ').trim()), grown = () => until(() => window.Rings && Rings.isOpen() && Rings._.st().grown, 12000), st = () => ev(() => Rings._.st()), gone = () => until(() => !document.getElementById('rg'), 3000);
 try {
+  if (process.env.NOW) await p.clock.setFixedTime(new Date(process.env.NOW));   // another day: NOW=2027-02-14T10:00:00Z
   await p.goto(O + '/index.html'); await w(500);
   /* 420 days: up at 07:00 (weekends 08:30), to bed at 23:00, and at 00:30 in the last 60; a night at 02:40 on one of them; work from 9 to 12 on the last 100 weekdays */
   const know = await ev(() => { localStorage.clear(); localStorage.setItem('dp.whatsnew', WHATS_NEW.v); localStorage.setItem('dp.onboarded', '1'); localStorage.setItem('dp.toured', '1'); localStorage.setItem('dp.hidden', '{"on":1}'); const E = {}, log = [], t = todayStr(); let logged = 0;
