@@ -24,6 +24,9 @@ jobs:
         run: |
           $s = Start-Process python -ArgumentList '-m','http.server','8794','--bind','127.0.0.1' -PassThru -WindowStyle Hidden; $g = Start-Process python -ArgumentList 'desktop\test\google.py','8795' -PassThru -WindowStyle Hidden; Start-Sleep 2
           $n = Start-Process notepad -PassThru
+          # Nobody touches this machine, and Daylog does not count after 3 minutes without key or mouse: a machine that had been up longer counted nothing (red now and then). So the mouse moves by one point before the run.
+          Add-Type 'using System;using System.Runtime.InteropServices;public class I{[StructLayout(LayoutKind.Sequential)]public struct L{public uint s,t;}[DllImport("user32.dll")]public static extern bool GetLastInputInfo(ref L l);[DllImport("user32.dll")]public static extern void mouse_event(uint f,int x,int y,uint d,UIntPtr e);public static double Idle(){var l=new L{s=8};GetLastInputInfo(ref l);return unchecked((uint)Environment.TickCount-l.t)/1000.0;}}'
+          "no input for $([I]::Idle()) s"; [I]::mouse_event(1,1,1,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 300; "after the move $([I]::Idle()) s"
           foreach ($t in @(@('flow','--url','http://127.0.0.1:8794/index.html'), @('signin','--url','http://127.0.0.1:8794/index.html','--google','http://127.0.0.1:8795'), @('live'))) {
             $f = $t[0]; $a = @('--data', "$PWD\data-$f", '--probe', "$PWD\desktop\test\$f.js", '--out', "$PWD\$f.txt") + $t[1..9]
             $p = Start-Process out\Daylog.exe -ArgumentList $a -PassThru; if (-not $p.WaitForExit(75000)) { $p.Kill(); 'no answer' | Set-Content "$f.txt" }
