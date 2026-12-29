@@ -7032,7 +7032,7 @@ function exportCSV() {
   const cols = ['date', 'mood', 'energy', 'sleepHours', 'deepWorkHours', 'tasksDone', 'tasksPlanned', 'workoutsDone', 'workoutDetail', 'timeSummary', 'wentWell', 'improve', 'journal', 'tasks', 'habitNotes', 'intent', 'intentDone', 'intentNote'];
   // A lone \r is a row break to Excel, so it is quoted too. Seeded sample days are not the
   // person's data and stay out, as they do of a backup.
-  const esc = v => { v = String(v == null ? '' : v).replace(/"/g, '""'); return /[",\n\r]/.test(v) ? `"${v}"` : v; };
+  const esc = csvCell;
   // hunt3: habits and the other daily fields (stress, weight…) go out too, a column each, named so the import
   // reads them back; without them a file exported and imported again lost every habit tick.
   const used = new Set(cols.concat(...Object.values(CSVI_COLS)).map(csviKey)), hx = csviHabitIndex(), fx = csviFieldIndex(), more = [];
@@ -25928,21 +25928,32 @@ function csvSep(s) {
   const L = s.split('\n').filter(x => x.trim()).slice(0, 2).map(x => x.replace(/"(?:[^"]|"")*"/g, ''));
   return L.length < 2 || L[0].includes(',') ? ',' : [';', '\t'].find(c => L.every(x => x.includes(c))) || ',';
 }
+/* One cell of a CSV Daylog writes. A cell that starts with = + - @ or a tab is a formula to Excel, so it goes out
+   quoted with a ' in front ("'=1+1"), which Excel shows as text; csvParse takes that ' off again, so the import
+   gives back the text as it was. A ' already in front gets one more, so "'=x" comes back as "'=x" too.
+   A negative number (-5, -2.5) is left alone and stays a number. */
+const CSV_FORMULA = /^'*[=+\-@\t\r\n]/;
+function csvCell(v) {
+  v = String(v == null ? '' : v);
+  if (CSV_FORMULA.test(v) && !/^-(\d+\.?\d*|\.\d+)$/.test(v)) return `"'${v.replace(/"/g, '""')}"`;
+  v = v.replace(/"/g, '""'); return /[",\n\r]/.test(v) ? `"${v}"` : v;
+}
 function csvParse(text) {
-  const rows = []; let row = [], cell = '', q = false, fresh = true;
+  const rows = []; let row = [], cell = '', q = false, fresh = true, quoted = false;
+  const put = () => { row.push(quoted && /^'+/.test(cell) && CSV_FORMULA.test(cell.slice(1)) ? cell.slice(1) : cell); cell = ''; fresh = true; quoted = false; };   // csvCell's ' comes off
   const s = String(text).replace(/\r\n?/g, '\n'), sep = csvSep(s);
   for (let i = 0; i < s.length; i++) {
     const c = s[i];
     if (q) {
       if (c === '"') { if (s[i + 1] === '"') { cell += '"'; i++; } else q = false; }
       else cell += c;
-    } else if (c === '"' && fresh) { q = true; fresh = false; }   // only a cell's FIRST character opens quotes (audit 4):
+    } else if (c === '"' && fresh) { q = true; fresh = false; quoted = true; }   // only a cell's FIRST character opens quotes (audit 4):
     // a lone " mid-cell (`my 5" screen`) used to open a quoted cell that swallowed the rest of the file
-    else if (c === sep) { row.push(cell); cell = ''; fresh = true; }
-    else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; fresh = true; }
+    else if (c === sep) put();
+    else if (c === '\n') { put(); rows.push(row); row = []; }
     else { cell += c; fresh = false; }
   }
-  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  if (cell !== '' || row.length) { put(); rows.push(row); }
   return rows.filter(r => r.some(x => String(x).trim() !== ''));
 }
 /* Banks write dates every possible way. Handles ISO, dd/mm/yyyy, dd-mm-yy and "12 Jan 2026".

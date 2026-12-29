@@ -6007,6 +6007,26 @@
     }
   })();
 
+  // ---- open322: a cell Excel would read as a formula goes out as text and comes back as it was ----
+  (function () {
+    const vals = ['=1+1', '+44 1234', '- milk', '@home', '\tx', "'=x", 'plain', '-5', '-2.5', '=HYPERLINK("x")'];
+    const cells = vals.map(csvCell), back = csvParse(vals.map(() => 'h').join(',') + '\n' + cells.join(',') + '\n')[1];
+    ok('csv formula: no cell starts with = + @ or a tab, nor - unless it is a number', cells.every(c => !/^[=+@\t]/.test(c) && !/^-(?![\d.])/.test(c)), cells);
+    ok('csv formula: a negative number stays a number (-5, -2.5)', csvCell(-5) === '-5' && csvCell('-2.5') === '-2.5', [csvCell(-5), csvCell('-2.5')]);
+    ok('csv formula: csvParse gives back every cell exactly, a leading \' too', JSON.stringify(back) === JSON.stringify(vals), back);
+    ok('csv formula: a \' in a file that Daylog did not quote is left alone', JSON.stringify(csvParse("a,b\n'=x,'plain\n")[1]) === JSON.stringify(["'=x", "'plain"]));
+    const eSnap = localStorage.getItem('dp.entries'), sf = window.saveFile, D1 = addDays(todayStr(), -2);
+    try {
+      localStorage.setItem('dp.entries', JSON.stringify({ [D1]: { mood: 6, journal: '=cmd|calc', wentWell: '- slept well', updatedAt: '2026-01-01T00:00:00.000Z' } }));
+      let out = ''; window.saveFile = (n, c) => { out = c; }; exportCSV(); window.saveFile = sf;
+      const a = entriesFromCSV(out).days[D1] || {};
+      ok('csv formula: the export writes "\'=cmd|calc" and the import reads back =cmd|calc and - slept well', out.includes(`"'=cmd|calc"`) && a.journal === '=cmd|calc' && a.wentWell === '- slept well', [out, a]);
+    } finally {
+      window.saveFile = sf;
+      if (eSnap != null) localStorage.setItem('dp.entries', eSnap); else localStorage.removeItem('dp.entries');
+    }
+  })();
+
   // ---- hunt3: a habit named like a daily field keeps out of that field's column in Daylog's own CSV ----
   (function () {
     const eSnap = localStorage.getItem('dp.entries'), hSnap = localStorage.getItem('dp.habitcfg'), sf = window.saveFile;

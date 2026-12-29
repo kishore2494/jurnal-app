@@ -5,26 +5,22 @@
 // fields containing a comma, quote or newline wrapped — and nothing anywhere checks that,
 // so a tidy-up could break every export and no guard would notice until someone opened a file.
 //
-// It also REPORTS something it deliberately does not fail on. Five exported columns are free
-// text the user typed (journal, wentWell, improve, workoutDetail, tasks), and a spreadsheet
-// treats a cell starting with = + - or @ as a formula. A journal line written as "- ran 5k",
-// which is how most people write a list, opens in Excel or Sheets as #NAME? rather than as the
-// sentence they wrote. Every available fix alters the exported text — prefixing an apostrophe
-// is the usual one, and it renders literally in some tools — so which trade-off is right
-// depends on where these files get opened. That is not a decision to make silently inside an
-// escaper, so it is surfaced here and recorded in the trip queue instead of guessed at.
+// A cell that starts with = + - @ or a tab is a formula to Excel and Sheets ("- ran 5k" opened as #NAME?). Since
+// open322 csvCell writes such a cell quoted with a ' in front, so it shows as text, and csvParse takes the ' off again,
+// so Daylog's own import gives back exactly what was written. A negative number stays a number. Both are checked here.
 
 import { readFileSync } from "node:fs";
 
 const src = readFileSync("app.js", "utf8");
 
-const line = src.split("\n").find((l) => l.includes("const esc = v =>"));
-if (!line) {
-  console.error("!! could not find the CSV escaper in exportCSV — this check has gone stale");
+// exportCSV uses csvCell; csvParse is the reader that takes the guard off again. Both are pulled out of app.js.
+const from = src.indexOf("function csvSep("), to = src.indexOf("/* Banks write dates", from);
+if (!src.includes("const esc = csvCell;") || from < 0 || to < 0) {
+  console.error("!! could not find the CSV escaper (csvCell) and reader (csvParse) — this check has gone stale");
   process.exit(1);
 }
 // eslint-disable-next-line no-new-func
-const esc = new Function(`${line.trim().replace(/;$/, "")}; return esc;`)();
+const { esc, parse } = new Function(`${src.slice(from, to)}; return { esc: csvCell, parse: csvParse };`)();
 
 const cases = [
   ["plain text",                 "ran 5k",                 "ran 5k"],
@@ -59,13 +55,21 @@ if (fails.length) {
   process.exit(1);
 }
 
-// Reported, never blocking. Failing the release over an open design question would only teach
-// someone to delete the check.
-const RISKY = /^[=+\-@\t\r]/;
-const cols = src.match(/const cols = \[([\s\S]*?)\];/)?.[1] ?? "";
-const free = ["journal", "wentWell", "improve", "workoutDetail", "tasks"].filter((c) => cols.includes(`'${c}'`));
-console.log(`export: CSV escaping correct on ${cases.length} cases + 4 properties`);
-if (free.length && RISKY.test("-")) {
-  console.log(`   note: ${free.length} free-text column(s) (${free.join(", ")}) export unprefixed, so a line`);
-  console.log(`   beginning = + - or @ is read as a formula by Excel/Sheets. Open question — see DEFERRED.`);
+// Formulas: such a cell may not start the field (after its opening quote it starts with '), a negative number is
+// left alone, and the reader gives every cell back as it was.
+const formula = ["=1+1", "+44 1234", "- ran 5k", "@home", "\tx", "'=x", '=HYPERLINK("x")'];
+for (const v of formula) {
+  const out = esc(v);
+  if (/^[=+\-@\t\r]/.test(out) || !out.startsWith(`"'`)) fails.push(`${JSON.stringify(v)} would be read as a formula: ${JSON.stringify(out)}`);
 }
+for (const v of ["-5", "-2.5", -7]) if (esc(v) !== String(v)) fails.push(`the number ${v} came out as ${JSON.stringify(esc(v))}`);
+const all = [...formula, "-5", "plain", "a,b", 'said "hi"', "line one\nline two"];
+const back = parse(all.map(() => "h").join(",") + "\n" + all.map(esc).join(",") + "\n")[1] || [];
+all.forEach((v, i) => { if (back[i] !== v) fails.push(`${JSON.stringify(v)} came back from the import as ${JSON.stringify(back[i])}`); });
+
+if (fails.length) {
+  console.error("export guard FAILED:");
+  for (const f of fails) console.error(`  - ${f}`);
+  process.exit(1);
+}
+console.log(`export: CSV escaping correct on ${cases.length} cases + 4 properties; ${formula.length} formula cells written as text and read back as they were`);
