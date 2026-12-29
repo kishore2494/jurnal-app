@@ -10362,6 +10362,33 @@
     }
   })();
 
+  /* v324: Money and Projects (read-through part 15) */
+  (() => {
+    const keys = ['dp.entries', 'dp.health', 'dp.finaccts', 'dp.fintx', 'dp.finmarks', 'dp.projects'], snap = {}; keys.forEach(k => { snap[k] = localStorage.getItem(k); });
+    const T = todayStr(), sImp = mnImport, sTab = mnTab, el = h => { const d = document.createElement('div'); d.innerHTML = h; return d; };
+    try {
+      keys.slice(0, 5).forEach(k => localStorage.removeItem(k));
+      const e = {}, tx = []; for (let i = 1; i <= 18; i++) { const d = addDays(T, -i), v = i > 12 ? '' : i % 2 ? 6 : 8; e[d] = { mood: v, energy: v, sleepHours: v, screenTime: v, journal: 'x' }; tx.push({ id: 't' + i, d, a: parseAmt(i > 12 ? '1500' : '500'), dir: 'out', ac: 'b', c: 'food', n: '' }); }
+      localStorage.setItem('dp.entries', JSON.stringify(e)); localStorage.setItem('dp.fintx', JSON.stringify(tx));
+      localStorage.setItem('dp.finaccts', JSON.stringify([{ id: 'b', name: 'B', kind: 'bank', opening: 0 }]));
+      const made = finPatterns().filter(p => /median (mood|energy|sleep|screen)/.test(p.body)); ok('Money patterns: an emptied field is not 0 hours', made.length === 0, made.map(p => p.head + ' ' + p.body));
+      ok('CSV: a day that does not exist is no date', csvDate('31/02/2026') === null && csvDate('2026-02-30') === null && csvDate('2026-13-01') === null && csvDate('31 Apr 2026') === null && csvDate('02/30/2026', 'mdy') === null);
+      ok('CSV: …29 February and the last days of a month are', csvDate('29/02/2028') === '2028-02-29' && csvDate('31/12/99') === '1999-12-31' && csvDate('2026-3-1') === '2026-03-01' && csvDate('31 Mar 26') === '2026-03-31');
+      // an account that starts after its first record
+      localStorage.setItem('dp.finaccts', JSON.stringify([{ id: 'b', name: 'B', kind: 'bank', opening: parseAmt('10000'), since: addDays(T, -10) }]));
+      localStorage.setItem('dp.fintx', JSON.stringify([{ id: 'x', d: addDays(T, -20), a: parseAmt('2000'), dir: 'out', ac: 'b', c: 'food', n: '' }]));
+      ok('Money: a record from before the start date is in the history on its own day', finBal('b', addDays(T, -21)) === null && finBal('b', addDays(T, -15)) === parseAmt('8000') && finBal('b') === parseAmt('8000'), finBal('b', addDays(T, -15)));
+      ok('Money: …and the form still shows the date that was chosen', el(mnAcctFormHTML(finAcct('b'))).querySelector('#mn-a-since').value === addDays(T, -10));
+      // below zero is readable without the red
+      localStorage.setItem('dp.finaccts', JSON.stringify([{ id: 'b', name: 'B', kind: 'bank', opening: -parseAmt('500') }, { id: 'c', name: 'C', kind: 'card', opening: -parseAmt('700') }])); localStorage.removeItem('dp.fintx');
+      const bal = [...el(mnAcctsHTML()).querySelectorAll('.mn-acct-b')].map(x => x.textContent); ok('Money: an overdrawn account has its minus, a card shows what is owed', /^−/.test(bal[0]) && !/^−/.test(bal[1]), bal);
+      // an import needs an account to go into
+      localStorage.setItem('dp.finaccts', JSON.stringify([{ id: 'h', name: 'Flat', kind: 'asset' }])); show('money');
+      mnTab = 'accts'; mnImport = { head: ['Date', 'What', 'Out', 'In'], rows: [['2026-08-03', 'Shop', '10', '']], map: { acct: '', date: 0, desc: 1, out: 2, in: 3 } }; renderMoney();
+      const go = document.getElementById('mn-imp-go'); if (go) go.click(); ok('Money import: without an account nothing is saved', !!go && finTx().length === 0 && !!mnImport, [!!go, finTx().length]);
+    } finally { mnImport = sImp; mnTab = sTab; keys.forEach(k => { if (snap[k] != null) localStorage.setItem(k, snap[k]); else localStorage.removeItem(k); }); loadDraft(); show('today'); }
+  })();
+
   if (snapshot != null) localStorage.setItem('dp.tasks', snapshot); else localStorage.removeItem('dp.tasks');
 
   const summary = { pass, fail, results: R };

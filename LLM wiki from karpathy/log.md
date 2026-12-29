@@ -1,4 +1,4 @@
-## 2026-12-29 — v324 (branch `v324`, on top of v323, not live): audit parts 2 to 14, a calmer first day
+## 2026-12-29 — v324 (branch `v324`, on top of v323, not live): audit parts 2 to 15, a calmer first day
 
 Ajay's account read more of the code; every finding was checked in the code before it was fixed.
 
@@ -23,6 +23,7 @@ Ajay's account read more of the code; every finding was checked in the code befo
 - **Focus timer:** with auto-start off every break ended with a Work block of 1 ms in the time log; the ring now follows the length the phase started with (`phaseLen`).
 - **First day** (from a study of what new people meet): no tour by itself, and no question for notifications over the first screen. See features.md, Onboarding.
 - **Month in review:** a habit with rest days could show "1300%": rest days were counted on days that were not logged. **Awards:** on a new phone everything earned on day 2 went into the trophy case without a word (`dp.awardsInit` was set only on the silent path). **Streak card:** sample days are in none of its numbers. **Goals:** no "average" for a run of weeks. **Emoji** are cleaned where the lists are read (`emojiClean`), so they are never markup and never "undefined".
+- **Money:** an emptied sleep, mood or screen-time field counted as 0 in the spending patterns; a CSV date like 31/02 was stored as a day no screen shows (`csvDay`, also for the import of days); an account's history starts with its first record when that is before the chosen date; an import needs an account to go into; an overdrawn account shows its minus. **Projects:** a finished project is not "overdue".
 - Open, for the next Play build: five points on the Android side (private `docs/audit-2026-12/NEXT.md`).
 
 ## 2026-12-29 — v323 (branch `v323`, not live): the computer buttons download the real programs

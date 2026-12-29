@@ -24688,7 +24688,7 @@ function pjRenderDetail(el) {
       <input type="text" class="pj-out-in" data-pj-field="outcome" value="${escapeHtml(p.outcome)}" placeholder="What does done look like?">
       <div class="pj-chips">${pjBadge(h)}
         <span class="pj-chip">${PJ_PRIO[p.prio]} priority</span>
-        ${p.due ? `<span class="pj-chip">${dd < 0 ? `${-dd}d overdue` : `${shortDate(p.due)}`}</span>` : ''}
+        ${p.due ? `<span class="pj-chip">${dd < 0 && p.status !== 'done' ? `${-dd}d overdue` : `${shortDate(p.due)}`}</span>` : ''}
         <span class="pj-chip">since ${shortDate(p.created)}</span></div>
       ${pjBar(p)}
     </div>
@@ -25353,10 +25353,13 @@ function finMarkAt(acctId, upto) {
    own earliest record rather than a migration. */
 function finSince(a) {
   if (!a) return null;
-  if (a.since) return a.since;
   const ds = finTx().filter(t => t.ac === a.id || t.to === a.id).map(t => t.d)
     .concat(finMarks().filter(m => m.ac === a.id).map(m => m.d));
-  return ds.length ? ds.sort()[0] : (a.created || todayStr());
+  const first = ds.length ? ds.sort()[0] : null;
+  /* A record from before the chosen date counts in the balance, so the history starts with it: a November
+     expense in an account "starting from 1 December" looked like a drop in December. */
+  if (a.since) return first && first < a.since ? first : a.since;
+  return first || a.created || todayStr();
 }
 
 /* Signed balance, positive = adds to net worth. Returns null when the account did not exist
@@ -25508,17 +25511,18 @@ function finPatterns() {
     });
   };
 
-  split('mood', d => (ents[d] && ents[d].mood != null) ? +ents[d].mood : null,
+  const num = v => v == null || v === '' || isNaN(+v) ? null : +v;   // a field that was emptied is '', and +'' is 0: "0 h sleep"
+  split('mood', d => ents[d] ? num(ents[d].mood) : null,
     'lower-mood days', 'better-mood days', '/10');
-  split('energy', d => (ents[d] && ents[d].energy != null) ? +ents[d].energy : null,
+  split('energy', d => ents[d] ? num(ents[d].energy) : null,
     'lower-energy days', 'higher-energy days', '/10');
   split('sleep', d => {
     const h = hs[d] && hs[d].sleepMin != null ? hs[d].sleepMin / 60 : null;
-    return h != null ? h : (ents[d] && ents[d].sleepHours != null ? +ents[d].sleepHours : null);
+    return h != null ? h : (ents[d] ? num(ents[d].sleepHours) : null);
   }, 'short-sleep days', 'well-slept days', 'h');
   split('screen time', d => {
     const m = hs[d] && hs[d].screenMin != null ? hs[d].screenMin / 60 : null;
-    return m != null ? m : (ents[d] && ents[d].screenTime != null ? +ents[d].screenTime : null);
+    return m != null ? m : (ents[d] ? num(ents[d].screenTime) : null);
   }, 'low-screen days', 'high-screen days', 'h');
 
   /* Weekday vs weekend needs no other tracking at all, so it works from day one. */
@@ -25866,7 +25870,7 @@ function mnAcctsHTML() {
       return `<div class="mn-acct">
         <button class="mn-acct-main" data-mn-acct="${a.id}">
           <span class="mn-acct-n">${escapeHtml(a.name)}</span>
-          <span class="mn-acct-b ${b == null ? 'mn-dim' : b < 0 ? 'out' : ''}">${b == null ? 'no value yet' : finFmt(Math.abs(b), { noPaise: true })}</span>
+          <span class="mn-acct-b ${b == null ? 'mn-dim' : b < 0 ? 'out' : ''}">${b == null ? 'no value yet' : (b < 0 && a.kind !== 'card' && a.kind !== 'loan' ? '−' : '') + finFmt(Math.abs(b), { noPaise: true })}</span>
         </button>
         ${mode === 'valued' ? `<div class="mn-acct-sub">${(() => {
           const ms = finMarks().filter(m => m.ac === a.id).sort((x, y) => x.d < y.d ? 1 : -1);
@@ -25907,8 +25911,8 @@ function mnAcctFormHTML(a) {
          <div class="field"><label>Starting balance <span class="hint">${k.k === 'card' ? 'what was owed at the start' : 'before anything you record'}</span></label>
           <input type="text" id="mn-a-open" inputmode="decimal" value="${isNew || !a.opening ? '' : ((k.k === 'card' ? Math.abs(a.opening) : a.opening) / 100)}" placeholder="0"></div>
          <div class="field"><label>Starting from</label>
-          <input type="date" id="mn-a-since" value="${escapeHtml(isNew ? todayStr() : (finSince(a) || todayStr()))}" max="${todayStr()}"></div>
-         <div class="hint" style="margin-bottom:9px">The balance is this figure plus everything you record after that date, so it can never disagree with your own ledger. Before that date the account simply does not count — your net-worth history stays honest instead of pretending it always existed.</div>`
+          <input type="date" id="mn-a-since" value="${escapeHtml(isNew ? todayStr() : (a.since || finSince(a) || todayStr()))}" max="${todayStr()}"></div>
+         <div class="hint" style="margin-bottom:9px">The balance is this figure plus everything you record in this account, so it can never disagree with your own ledger. Before that date (or your first record, if that is earlier) the account simply does not count — your net-worth history stays honest instead of pretending it always existed.</div>`
       : `<div class="field"><label>${k.sign < 0 ? 'Amount still owed' : 'What it is worth'} today</label>
           <input type="text" id="mn-a-val" inputmode="decimal" placeholder="0"></div>
          <div class="hint" style="margin-bottom:9px">Update this whenever you like — each update is kept with its date, which is what makes the net-worth line real rather than a straight guess.</div>`}
@@ -26069,18 +26073,22 @@ function csvDateOrder(vals) {
   vals.forEach(v => { const m = String(v || '').trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/); if (!m) return; slashed++; if (+m[1] > 12) dFirst = true; if (+m[2] > 12) mFirst = true; });
   return { order: mFirst && !dFirst ? 'mdy' : 'dmy', ask: slashed > 0 && !dFirst && !mFirst };
 }
+/* A day that exists, or null: 31/02 would be stored as "2026-02-31", which no month and no screen shows. */
+function csvDay(y, mo, d) {
+  y = String(y); const t = new Date(+y, +mo - 1, +d);
+  return y.length === 4 && t.getMonth() === +mo - 1 && t.getDate() === +d ? `${y}-${String(+mo).padStart(2, '0')}-${String(+d).padStart(2, '0')}` : null;
+}
 function csvDate(v, order) {   // order 'mdy' reads 05/11/2026 as 11 May (v281); day/month otherwise
   const s = String(v || '').trim();
   if (!s) return null;
   let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-  if (m) return `${m[1]}-${String(+m[2]).padStart(2, '0')}-${String(+m[3]).padStart(2, '0')}`;
+  if (m) return csvDay(m[1], m[2], m[3]);
   m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
   if (m) {
     let [, d, mo, y] = m;
     if (order === 'mdy') [d, mo] = [mo, d];
-    if (+d > 31 || +mo > 12) return null;
     if (y.length === 2) y = (+y > 70 ? '19' : '20') + y;
-    return `${y}-${String(+mo).padStart(2, '0')}-${String(+d).padStart(2, '0')}`;
+    return csvDay(y, mo, d);
   }
   const MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
   m = s.match(/^(\d{1,2})[\s\-]([A-Za-z]{3})[A-Za-z]*[\s\-,]*(\d{2,4})/);
@@ -26088,7 +26096,7 @@ function csvDate(v, order) {   // order 'mdy' reads 05/11/2026 as 11 May (v281);
     const mi = MON.indexOf(m[2].toLowerCase());
     if (mi < 0) return null;
     let y = m[3]; if (y.length === 2) y = '20' + y;
-    return `${y}-${String(mi + 1).padStart(2, '0')}-${String(+m[1]).padStart(2, '0')}`;
+    return csvDay(y, mi + 1, m[1]);
   }
   return null;
 }
@@ -26256,7 +26264,8 @@ document.addEventListener('click', (ev) => {
 
   if (t.id === 'mn-imp-cancel') { mnImport = null; renderMoney(); return; }
   if (t.id === 'mn-imp-go') {
-    const r = mnImportRows();
+    const r = mnImportRows(), ac = finAccts().find(a => a.id === mnImport.map.acct);
+    if (!ac || finKind(ac.kind).mode !== 'tx') { toast('Add a bank, cash or card account first', true); return; }   // records of no account show in no balance
     if (!r.rows.length) { toast('Nothing to import', true); return; }
     const list = finTx();
     r.rows.forEach((x, i) => list.push(Object.assign({ id: 'f' + Date.now() + '-' + i }, x)));
@@ -26547,9 +26556,9 @@ function mnChartsHTML() {
       ] })), { title: 'Income and spending by month', empty: 'Record some money in and out to chart this.' })}
     ${(() => {
       const kept = md.map(x => x.net);
-      const good = kept.filter(v => v > 0).length;
-      return md.some(x => x.in || x.out)
-        ? `<div class="hint" style="margin-top:6px">You kept more than you spent in <b>${good}</b> of the last ${months.length} months.</div>` : '';
+      const good = kept.filter(v => v > 0).length, used = md.filter(x => x.in || x.out).length;
+      return used
+        ? `<div class="hint" style="margin-top:6px">More came in than went out in <b>${good}</b> of ${used} ${used === 1 ? 'month' : 'months'} with money recorded.</div>` : '';
     })()}
   </div>
 
