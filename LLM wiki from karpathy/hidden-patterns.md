@@ -1,0 +1,52 @@
+# Hidden patterns and "Your week, told"
+
+Two screens behind one switch: Settings ▸ Labs ▸ **Hidden patterns (testing)** (`dp.hidden.on`). With it on, two doors stand at the top of Stats (Overview and Lens). Built 30 December 2026 for v326. Everything runs on the device; nothing is sent.
+
+## What your days know (hidden patterns)
+Files: `hidden-engine.js` (pure maths, global `Hidden`), `hidden-worker.js` (runs it off the page), `hidden.js` (table, sentences, screen, global `HP`), `stage.js` (the grains on the canvas, global `Stage`), `hidden.css`. Loaded only when opened (`hidLoad` in app.js).
+
+**The visit:** every logged day is one grain. Hold the button: the engine asks some hundreds of questions. Then, one by one: a guess, the answer, and the same grains flow into the picture that proves it. At the end "how well do you know yourself: 3 of 6", which can be shared as a picture.
+
+**What it can find:** the day after, the night before, two days after, five days added up (load), how uneven a week was (sway), two things that only count together (both), one habit waking another (chain, pair), a day of the week, a wave of N days, a turning point (shift).
+
+**How it stays honest:**
+- Slow drift and the day of the week are taken out before anything is asked; "the day after" also takes out how that day already was.
+- Benjamini-Hochberg over all questions, Q = 0.04, and lower with under 120 days (`Q * n / 120`, at least 0.4 of it). Counted once more after doubles are merged.
+- Must hold in the first half and again in the second half, and be big enough to feel.
+- Waves need 90 days, turning points 240 days. A turning point must be a jump (better than a smooth curve, at least 60% of it within three weeks): before that rule, half of those told with 150 to 200 days were only slow drift.
+- The texts never say why, never advise, never diagnose. People are named only when it goes well with them. Days with crisis words (`rtHard`) are never shown.
+
+**Measured** (`node tests/hidden-eval.mjs <people> <seed> [--days=] [--gate]`, made-up people whose truth is known; new seeds, not those it was tuned on):
+
+| Days | People with nothing there who see something | Shown findings that are true | Planted effects found |
+|---|---|---|---|
+| 60 | 4% | 89% | 9% |
+| 120 | 7% | 96% | 33% |
+| 180 | 6% | 93% | 51% |
+| 240 | 3% | 95% | 65% |
+| 365 | 3% | 95% | 80% |
+
+**On real people:** LifeSnaps (71 volunteers, 64 to 244 days, CC BY 4.0, Zenodo 6826682). Found in the first part of someone's days, does it go the same way in the rest? About 8 of 10 (25 of 31 over three overlapping splits, so a rough number); any pair picked without looking, 5 of 10. The script and the download helper are in `daylog/ai-lab/hidden/` (not in this repo, nor is the data).
+
+**Weak spots:** with 30 days it finds nearly nothing (on purpose). Uneven weeks (sway) and "only together" are often missed.
+
+## Your week, told
+Files: `tell.js` (the kinds of facts and the guard, global `Tell`), `week-facts.js` (facts of seven days, which to tell, how sentences are joined, global `Week`), `week-bank.json` (the sentences), `week.js` (screen, picture, video, global `WK`), `week.css`.
+
+**How a text is made**
+1. `Week.facts` finds what the last seven days hold against the four weeks before (28 kinds: mood, sleep, best day, a habit that came back, a line of their own, a pattern that held...).
+2. `Week.pick` takes the four or five most worth telling, not all from one corner of life.
+3. `Week.compose` joins sentences from the bank: tries 260 ways and keeps the one that flows best (no word twice, no two that start alike).
+4. The values go in last. A sentence has places like `{mood}`, never a number, so the text cannot state a wrong one.
+
+**The bank** was written beforehand by an open model (Gemma 4 26B, Apache 2.0) on free computers, from prompts that hold only kinds of facts, never anybody's data. Every sentence passes the guard: right direction, no number or day of its own, no cause, no advice, nothing invented, no pity.
+
+**Why not a small model that writes on the phone?** Tried first. A writer engine in plain JavaScript works (SmolLM2-135M, 12 to 19 ms a word on a Mac), but it is a 137 MB download, 4 bits broke it, and small models write worse and get facts wrong. Joining sentences of a big model is better writing, 100% checked, and works offline on every phone.
+
+**Voices:** a friend, a nature film, a live match, a poem; each has its own drawn world and font. Every value can be touched: the seven beads then show the days behind it. "Listen" uses only a voice that lives on the device (`localService`); the Android app has none (the WebView has no speech), so the button is not there.
+
+**Care:** a week with crisis words is told only in the friend's voice, with only gentle facts, and that day is never quoted or pointed at. Pictures and videos leave out names of people and places, topics, patterns and own lines (`open_`).
+
+**Tests:** `tests/week-test.mjs` (facts, guard, every sentence of the bank, hundreds of whole texts; in the `checks` workflow), `tests/hidden-flow.mjs` and `tests/week-flow.mjs` (real browser; in `computer layout`).
+
+**To make the bank again:** `daylog/ai-lab/writer/bank/` (prompts, `run.py`, `pack.mjs`), see its README.

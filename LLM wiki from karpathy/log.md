@@ -1,3 +1,9 @@
+## 2026-12-30 — v326 built: Hidden patterns and "Your week, told" (Labs, not live)
+
+- Kishore: "build the weekly summary model too … find things that they didn't know … same for the UI". Built in one night, both behind one Labs switch. How it works, all numbers and weak spots: [hidden-patterns.md](hidden-patterns.md).
+- The engine's first version was too kind: with 60 days a fifth of what it told was luck, and half of its turning points were only slow drift. Now 93 to 96% true from 120 days on, 89% at 60 days, checked online on every push (`hidden-eval --gate`).
+- The weekly text is joined from sentences an open model wrote beforehand; a small model that writes on the phone was built and measured, and was not good enough for its size (137 MB).
+
 ## 2026-12-29 — Data safety: "Installed apps" ticked (in review); Mac says "Move to Trash" (v325 LIVE)
 
 - **v325 is live** since 18:25 with Kishore's "yes deploy the new version too". Commit `ac733e5`, tag `web-v325`; every online check green, nine live files equal the commit, both downloads clicked on the live page.
