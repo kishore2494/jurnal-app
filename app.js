@@ -6682,7 +6682,7 @@ function computePatterns() {
     const wd = new Date(b); wakes.push(wd.getHours() * 60 + wd.getMinutes());
     const bd = new Date(a); let bm = bd.getHours() * 60 + bd.getMinutes(); if (bm < 720) bm += 1440; beds.push(bm); });
   if (wakes.length >= 4) {
-    const fmtT = m => { const h = Math.floor(m / 60) % 24, mm = Math.round(m % 60); const ap = h >= 12 ? 'pm' : 'am'; return (((h + 11) % 12) + 1) + ':' + String(mm).padStart(2, '0') + ap; };
+    const fmtT = x => { const m = Math.round(x), h = Math.floor(m / 60) % 24, mm = m % 60; const ap = h >= 12 ? 'pm' : 'am'; return (((h + 11) % 12) + 1) + ':' + String(mm).padStart(2, '0') + ap; };
     const sd = dpStd(wakes);
     out.push({ ico: 'clock', w: 3, head: `Your natural night: ${fmtT(dpMedian(beds))} → ${fmtT(dpMedian(wakes))}`,
       sub: sd == null ? '' : (sd <= 35 ? `Impressively consistent wake time (±${Math.round(sd)}m over ${wakes.length} nights).`
@@ -16403,14 +16403,15 @@ function deepInsights(hs, apps, ents, today) {
    heatmap, slopegraph-style change, probability curves, bubble map, ridgeline). Pure SVG strings,
    everything from this phone, compared only with yourself. */
 var LENS_MIN = 6;   // values a row or point needs before it is drawn
+function lensHM(mins) { const m = Math.round(mins); return Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0'); }   // rounded first: 7.995 h was "7h60"
 const LENS_M = [
   { k: 'mood', l: 'Mood', f: v => v.toFixed(1) },
   { k: 'energy', l: 'Energy', f: v => v.toFixed(1) },
-  { k: 'sleep', l: 'Sleep', f: v => Math.floor(v) + 'h' + String(Math.round((v % 1) * 60)).padStart(2, '0') },
-  { k: 'deep', l: 'Deep work', f: v => Math.floor(v) + 'h' + String(Math.round((v % 1) * 60)).padStart(2, '0') },
+  { k: 'sleep', l: 'Sleep', f: v => lensHM(v * 60) },
+  { k: 'deep', l: 'Deep work', f: v => lensHM(v * 60) },
   { k: 'habits', l: 'Habits done', f: v => Math.round(v * 100) + '%' },
   { k: 'steps', l: 'Steps', f: v => v >= 10000 ? (v / 1000).toFixed(1) + 'k' : String(Math.round(v)) },
-  { k: 'screen', l: 'Screen time', f: v => Math.floor(v / 60) + 'h' + String(Math.round(v % 60)).padStart(2, '0'), low: true },
+  { k: 'screen', l: 'Screen time', f: v => lensHM(v), low: true },
   { k: 'rhr', l: 'Resting HR', f: v => Math.round(v) + '', low: true },
 ];
 /* One row per day, newest last: the Log's own numbers first, the phone and band where the Log is empty. */
@@ -16574,8 +16575,8 @@ function lensRidge(days) {
    low: lower is better, nd: no better or worse. */
 const LENS_FMT = {
   n: v => v >= 10000 ? (v / 1000).toFixed(1) + 'k' : String(Math.round(v)), n1: v => v.toFixed(1),
-  min: v => v >= 60 ? Math.floor(v / 60) + 'h' + String(Math.round(v % 60)).padStart(2, '0') : Math.round(v) + 'm',
-  clock: v => String(Math.floor(v / 60) % 24).padStart(2, '0') + ':' + String(Math.round(v % 60)).padStart(2, '0'),
+  min: v => Math.round(v) >= 60 ? lensHM(v) : Math.round(v) + 'm',
+  clock: v => { const m = Math.round(v); return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); },
   km: v => (v / 1000).toFixed(1) + ' km', pct: v => Math.round(v) + '%', c: v => v.toFixed(1) + '°',
 };
 function lensExtraDefs() {
@@ -16842,7 +16843,7 @@ function rtFind(ents, today, marks) {
 const RT_HELP_MAX = 300;
 function rtList() { const v = safeParse(localStorage.getItem('dp.thoughts'), []); return Array.isArray(v) ? v.filter(x => x && x.id) : []; }   // an item of a kind this version does not know stays in the list
 function rtSave(list) { const ok = listSave('dp.thoughts', list); pushState(); return ok; }
-function rtMarks(list) { const m = {}; (list || rtList()).forEach(x => { if (x.fit && x.key) m[x.key] = +x.fit; }); return m; }
+function rtMarks(list) { const m = Object.create(null); (list || rtList()).forEach(x => { if (x.fit && x.key) m[x.key] = +x.fit; }); return m; }
 function rtFit(key, say, fit) {   // fit 0 takes the mark away
   const l = rtList().filter(x => x.id !== 'f:' + key);
   if (fit) l.push({ id: 'f:' + key, key, say: String(say || key).slice(0, 80), fit });
@@ -17023,9 +17024,8 @@ async function syncHealth(opts) {
 }
 /* Under an hour, drop the "0h": "29m" reads better than "0h29m" and, at 320px, "0h29m"
    overflowed its stat column and got clipped. */
-const fmtMin = m => m == null ? null
-  : (m < 60 ? (Math.round(m) + 'm')
-            : (Math.floor(m / 60) + 'h' + String(Math.round(m) % 60).padStart(2, '0') + 'm'));
+const fmtMin = v => { if (v == null) return null; const m = Math.round(v);   // rounded first: an average of 119.6 min was "1h00m"
+  return m < 60 ? m + 'm' : Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0') + 'm'; };
 /* ---------- Sample data preview (auto-tracking) ----------
    Seeds 14 PAST days (skipping yesterday & the day before, so the logged-streak
    and today's real sync are untouched) of realistic health + focus + entry data,
@@ -17050,7 +17050,7 @@ function seedSampleData() {
     const screenMin = 160 + Math.round(Math.random() * 260);
     const sleepMin = 360 + Math.round(Math.random() * 150);
     const exerciseMin = steps > 8000 ? 30 + Math.round(Math.random() * 40) : Math.round(Math.random() * 25);
-    hs[d] = { steps, distanceKm: +(steps * 0.00072).toFixed(2), calories: 1750 + Math.round(steps * 0.06),
+    if (!hs[d]) hs[d] = { steps, distanceKm: +(steps * 0.00072).toFixed(2), calories: 1750 + Math.round(steps * 0.06),
       sleepMin, exerciseMin, hr: 64 + Math.round(Math.random() * 12), screenMin, at: new Date().toISOString(), sample: true };
     meta.dates.push(d);
     if (!es[d]) {
@@ -17492,7 +17492,7 @@ document.addEventListener('click', (ev) => {
   const seen = freshSeen();
   seen[b.dataset.freshX] = todayStr();
   // Keep only the last 24 keys — this is a dismissal log, not history.
-  const keys = Object.keys(seen).sort();
+  const keys = Object.keys(seen).sort((a, b) => (seen[a] < seen[b] ? -1 : seen[a] > seen[b] ? 1 : 0));   // oldest first by the day it was closed; by name every month went before any week
   while (keys.length > 24) delete seen[keys.shift()];
   try { safeSet('dp.freshSeen', JSON.stringify(seen)); } catch (e) {}
   const card = b.closest('.fresh-card');

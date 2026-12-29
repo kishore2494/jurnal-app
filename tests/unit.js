@@ -10287,6 +10287,25 @@
       // the printed report counts logged days as Stats does
       { const ts = window.toast, sf = window.saveFile, said = []; window.toast = m => said.push(m); window.saveFile = () => {}; const wo = window.open; window.open = () => null;
         try { localStorage.setItem('dp.entries', JSON.stringify({ [T]: { intent: 'read', habits: {} } })); downloadReport(); ok('Report: a day with only an intention is no logged day', said.some(m => /Log a day or two first/.test(m)), said); } finally { window.toast = ts; window.saveFile = sf; window.open = wo; } }
+      // sample data keeps out of real health days
+      { const ks = ['dp.health', 'dp.sampleMeta', 'dp.pomohist', 'dp.timelog'], sn = ks.map(k => [k, localStorage.getItem(k)]), hr = JSON.stringify(healthStore());
+        try {
+          const R = addDays(T, -14), hs = {}; hs[R] = { steps: 10456, sleepMin: 402 }; saveHealthStore(hs); localStorage.setItem('dp.entries', '{}'); localStorage.setItem('dp.timelog', '[]');
+          seedSampleData(); ok('Sample data does not write over a real health day', healthStore()[R].steps === 10456 && !healthStore()[R].sample && healthStore()[addDays(T, -5)].sample === true, healthStore()[R]);
+          clearSampleData(); ok('…and "Clear sample" leaves it', Object.keys(healthStore()).join() === R && healthStore()[R].sleepMin === 402, healthStore());
+        } finally { saveHealthStore(JSON.parse(hr)); sn.forEach(([k, v]) => { if (v != null) localStorage.setItem(k, v); else localStorage.removeItem(k); }); } }
+      // times that round up to a full hour
+      ok('Lens: 7.995 h is 8h00, 119.6 min is 2h00, never "h60"', LENS_M.find(m => m.k === 'sleep').f(7.995) === '8h00' && LENS_M.find(m => m.k === 'screen').f(119.6) === '2h00' && LENS_FMT.min(59.7) === '1h00' && LENS_FMT.min(59.2) === '59m');
+      ok('Lens: 23:59.6 is 00:00, 7:59.5 is 08:00', LENS_FMT.clock(1439.6) === '00:00' && LENS_FMT.clock(479.5) === '08:00' && LENS_FMT.clock(75) === '01:15');
+      ok('Minutes: an average of 119.6 is 2h00m, 59.6 is 1h00m', fmtMin(119.6) === '2h00m' && fmtMin(59.6) === '1h00m' && fmtMin(59.4) === '59m' && fmtMin(402) === '6h42m' && fmtMin(0) === '0m' && fmtMin(null) === null);
+      // a word that is also a name inside JavaScript
+      ok('Recurring thoughts: no mark for "constructor" means none', rtMarks([]).constructor === undefined && !(rtMarks([]).constructor >= 0) && rtMarks([{ key: 'constructor', fit: -1 }]).constructor === -1);
+      // the month card stays closed after half a year of closed week cards
+      { const was = localStorage.getItem('dp.freshSeen'); try {
+          const old = {}; for (let i = 1; i <= 26; i++) old['w:' + addDays(T, -7 * i)] = addDays(T, -7 * i); localStorage.setItem('dp.freshSeen', JSON.stringify(old));
+          const b = document.createElement('button'); b.setAttribute('data-fresh-x', 'm:' + T.slice(0, 7)); document.body.appendChild(b); b.click(); b.remove(); const seen = freshSeen();
+          ok('Fresh start: a closed month card is remembered, the oldest closed ones go', seen['m:' + T.slice(0, 7)] === T && Object.keys(seen).length === 24 && !(('w:' + addDays(T, -7 * 26)) in seen) && ('w:' + addDays(T, -7)) in seen, seen);
+        } finally { if (was != null) localStorage.setItem('dp.freshSeen', was); else localStorage.removeItem('dp.freshSeen'); } }
       // Delete everything with Google Drive on
       if (window.Drive) {
         const on = Drive.on; _wipeStage = 1;

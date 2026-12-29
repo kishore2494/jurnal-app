@@ -1,4 +1,4 @@
-## 2026-12-29 — v324 (branch `v324`, on top of v323, not live): audit parts 2 to 9, a calmer first day
+## 2026-12-29 — v324 (branch `v324`, on top of v323, not live): audit parts 2 to 10, a calmer first day
 
 Ajay's account read more of the code; every finding was checked in the code before it was fixed.
 
@@ -16,6 +16,9 @@ Ajay's account read more of the code; every finding was checked in the code befo
 - **My day** on 23- and 25-hour days; the month film stands still with reduced motion; the Back button after "Delete everything" in another tab (`dp.wipeAt`).
 - **Delete everything** says that the copy in Google Drive stays and how to remove it.
 - **Reminders** are planned again as exact when "Alarms & reminders" is allowed after they were planned.
+- **Sample data** keeps out of real health days; before, "Clear sample" deleted a real day that lay under it (`seedSampleData`).
+- **Times** are rounded to whole minutes before they are split (`lensHM`): Lens could show "7h60" and "23:60", the natural-night card "6:60am", and `fmtMin` an average of 119.6 minutes as "1h00m".
+- A closed month card stays closed (`dp.freshSeen` is trimmed by date, not by name); Recurring thoughts shows the word "constructor".
 - **First day** (from a study of what new people meet): no tour by itself, and no question for notifications over the first screen. See features.md, Onboarding.
 - Open, for the next Play build: five points on the Android side (private `docs/audit-2026-12/NEXT.md`).
 
