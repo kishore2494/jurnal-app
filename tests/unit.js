@@ -2034,6 +2034,17 @@
       localStorage.setItem('dp.tasks', JSON.stringify([{ id: 'tD', text: 'D', done: true, doneDate: T, created: T }]));
       setE({ [T]: { mood: 7, tasksDone: 3, tasksPlanned: 3, habits: {} } });
       ok('…while today follows the list (an untick lowers it)', taskCountsKept(T, DB.entry(T)).done === 1);
+      // …nor its words (v324): the list lost tasks, the day keeps the text it was saved with; nothing lost, the list is newer
+      const tk = [{ id: 'k1', text: 'Buy milk', done: true, doneDate: Y, created: Y }, { id: 'k2', text: 'Call mom, then dad', done: false, created: Y }];
+      localStorage.setItem('dp.tasks', JSON.stringify(tk));
+      ok('Tasks: a past day with nothing lost takes the list as it is now', tasksKept(Y, { tasks: 'Buy milk, Call mom, then dad', tasksPlanned: 2, tasksDone: 0 }) === 'Buy milk ✓done, Call mom, then dad');
+      localStorage.setItem('dp.tasks', JSON.stringify(tk.slice(1)));
+      ok('…"Clear completed" does not take a done task out of a past day', tasksKept(Y, { tasks: 'Buy milk ✓done, Call mom, then dad', tasksPlanned: 2, tasksDone: 1 }) === 'Buy milk ✓done, Call mom, then dad');
+      setE({ [Y]: { mood: 7, tasks: 'Buy milk ✓done, Call mom, then dad', tasksDone: 1, tasksPlanned: 2, habits: {}, updatedAt: new Date(Date.now() - 864e5).toISOString() } });
+      saveDraftNow(Y, Object.assign(JSON.parse(JSON.stringify(DB.entry(Y))), { mood: 8 }));
+      ok('…through a real save of that day', DB.entry(Y).mood === 8 && DB.entry(Y).tasks === 'Buy milk ✓done, Call mom, then dad' && DB.entry(Y).tasksDone === 1, DB.entry(Y));
+      ok('…a day that came in from a file keeps its text', tasksKept(Y, { tasks: 'from my old sheet' }) === 'from my old sheet');
+      ok('…and today always follows the list', tasksKept(T, { tasks: 'old', tasksPlanned: 9, tasksDone: 9 }) === 'Call mom, then dad');
       logDate = T;
       // Write: the article list shows the local day of the last edit, not the UTC one
       const late = new Date(T + 'T23:30:00'), early = new Date(T + 'T00:30:00');
@@ -8985,6 +8996,13 @@
       checkStreakMilestone();
       ok('nv: 7 days in a row still gets the celebration', loggedStreak() === 7 && msOnNow());
       msOff();
+      const run7 = Object.keys(safeParse(localStorage.getItem('dp.milestones'), {})).filter(k => k.startsWith('7:'));
+      ok('Streak: the key names the first day of the run', run7.length === 1 && run7[0] === '7:' + ago(6), run7);
+      // the next morning, before today holds anything: the same run, so no second celebration
+      { const o = {}; for (let i = 1; i <= 7; i++) o[ago(i)] = day(ago(i), { mood: 7 }); localStorage.setItem('dp.entries', JSON.stringify(o)); localStorage.setItem('dp.milestones', JSON.stringify({ ['7:' + ago(7)]: 1 })); localStorage.removeItem('dp.celeb'); }
+      checkStreakMilestone();
+      ok('Streak: an empty today does not celebrate yesterday\'s run again', loggedStreak() === 7 && !msOnNow() && Object.keys(safeParse(localStorage.getItem('dp.milestones'), {})).length === 1);
+      msOff();
       ok('nv: quiet only under 7', nvQuietMilestone(3) && nvQuietMilestone(5) && !nvQuietMilestone(7) && !nvQuietMilestone(10));
       labsSet(false);
       ok('nv: the current version keeps its 3-day popup', !nvQuietMilestone(3));
@@ -10205,6 +10223,53 @@
       keys.forEach(k => { if (snap[k] != null) localStorage.setItem(k, snap[k]); else localStorage.removeItem(k); });
       try { DB.saveSettings(DB.settings()); } catch (e) {}
       reloadCfg();
+    }
+  })();
+
+  /* v324: findings of the December read-through */
+  (() => {
+    const keys = ['dp.gym', 'dp.plans', 'dp.entries', 'dp.drive'], snap = {}; keys.forEach(k => { snap[k] = localStorage.getItem(k); });
+    const T = todayStr(), sGym = gymDate, sLog = logDate, sStage = _wipeStage, sDay = gymDayId;
+    try {
+      // the Gym's date: Clear and a day to come are refused, as on the Log and Time
+      show('gym'); const set = v => { const i = document.getElementById('gym-date'); i.value = v; i.dispatchEvent(new Event('change', { bubbles: true })); };
+      gymDate = T; renderGym(); set('');
+      ok('Gym: an empty date is refused', gymDate === T && document.getElementById('gym-date').value === T, gymDate);
+      set(addDays(T, 2)); ok('Gym: a day to come is refused', gymDate === T, gymDate);
+      set(addDays(T, -2)); ok('Gym: a past day opens', gymDate === addDays(T, -2), gymDate);
+      // "Last time" reads the history once, and never shows an old answer
+      const Y = addDays(T, -1), P = addDays(T, -3), g = {}; g[P] = { done: {}, log: { k: '3 x 10' } }; localStorage.setItem('dp.gym', JSON.stringify(g)); gymDate = T;
+      ok('Gym: last time is the last day with something written', gymLastLog('k') === '3 x 10' && gymLastLog('other') === '');
+      g[Y] = { done: {}, log: { k: '3 x 12' } }; localStorage.setItem('dp.gym', JSON.stringify(g));
+      ok('Gym: …read again after a change', gymLastLog('k') === '3 x 12'); gymDate = Y; ok('Gym: …and for another day', gymLastLog('k') === '3 x 10');
+      let reads = 0; const real = DB.gym; DB.gym = () => { reads++; return real.call(DB); }; try { gymDate = T; for (let i = 0; i < 20; i++) gymLastLog('k'); } finally { DB.gym = real; }
+      ok('Gym: 20 rows read the history once', reads === 1, reads);
+      gymDate = T; show('gym'); const ex = document.querySelector('#s-gym [data-ex-toggle]');
+      ok('Gym: an exercise tick is a checkbox for the keyboard', !ex || (ex.getAttribute('role') === 'checkbox' && ex.tabIndex === 0 && /^Done: ./.test(ex.getAttribute('aria-label'))));
+      if (ex) { const id = ex.dataset.exToggle; ex.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })); const now = document.querySelector(`#s-gym [data-ex-toggle="${id}"]`); ok('Gym: …and Space ticks it', now.getAttribute('aria-checked') === 'true', now.outerHTML); }
+      // Plans by keyboard
+      localStorage.setItem('dp.plans', JSON.stringify([{ id: 'pk', name: 'Trip', items: [{ id: 'i1', text: 'Book "it"', done: false }] }])); curPlan = null; show('plans');
+      const op = document.querySelector('[data-openplan="pk"]'); ok('Plans: a plan is a button for the keyboard', op && op.getAttribute('role') === 'button' && op.tabIndex === 0);
+      op.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); ok('Plans: …Enter opens it', curPlan === 'pk');
+      const st = document.querySelector('[data-planitem-toggle="i1"]'); ok('Plans: a step is a checkbox that says what it is', st && st.getAttribute('role') === 'checkbox' && st.getAttribute('aria-label') === 'Done: Book "it"');
+      st.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })); ok('Plans: …Space ticks it', DB.plans()[0].items[0].done === true && document.querySelector('[data-planitem-toggle="i1"]').getAttribute('aria-checked') === 'true'); curPlan = null;
+      // the Log's date on a computer: a typed day to come
+      show('today'); logDate = T; openToday(); const ld = document.getElementById('log-date');
+      if (ld) { ld.value = addDays(T, 3); ld.dispatchEvent(new Event('change', { bubbles: true })); ok('Log: a typed day to come is refused', logDate === T, logDate); }
+      // a habit tick on the Habits screen is newer than the last one, even on a slow clock
+      const hk = (habitCfg().find(h => !goalFor(h.key)) || {}).key, far = Date.now() + 300000;
+      if (hk) { const e = {}; e[T] = { habits: { [hk]: true }, habitsAt: { [hk]: far }, updatedAt: new Date().toISOString() }; localStorage.setItem('dp.entries', JSON.stringify(e)); loadDraft(); show('habits'); habitTodayToggle(hk); ok('Habits: an untick counts as newer than the tick it answers', (DB.entry(T).habitsAt || {})[hk] === far + 1, DB.entry(T).habitsAt); }
+      // Delete everything with Google Drive on
+      if (window.Drive) {
+        const on = Drive.on; _wipeStage = 1;
+        try {
+          Drive.on = () => false; ok('Delete everything, no Drive: not a word about it', !/Google Drive/.test(wipeStageHTML()));
+          Drive.on = () => true; localStorage.setItem('dp.drive', '{}'); ok('Delete everything with Drive on says a copy stays there, and how to remove it', /stays in your Google Drive/.test(wipeStageHTML()) && /Delete the copy in Drive/.test(wipeStageHTML()) && !/gone for good/.test(wipeStageHTML()));
+        } finally { Drive.on = on; }
+      }
+    } finally {
+      _wipeStage = sStage; gymDate = sGym; gymDayId = sDay; logDate = sLog; curPlan = null;
+      keys.forEach(k => { if (snap[k] != null) localStorage.setItem(k, snap[k]); else localStorage.removeItem(k); }); loadDraft(); show('today');
     }
   })();
 

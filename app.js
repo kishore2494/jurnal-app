@@ -4245,7 +4245,8 @@ const MILESTONES = [3, 5, 7, 10, 14, 21, 30, 50, 75, 100, 150, 200, 365];
 function checkStreakMilestone() {
   const st = loggedStreak();
   if (!MILESTONES.includes(st)) return;
-  const runStart = addDays(todayStr(), -(st - 1));            // identifies THIS streak run
+  const end = entryHasContent(DB.entriesRO()[todayStr()]) ? todayStr() : addDays(todayStr(), -1);   // as loggedStreakOf: an empty today does not end the run
+  const runStart = addDays(end, -(st - 1));                   // identifies THIS streak run
   const key = st + ':' + runStart;
   let shown; try { shown = safeParse(localStorage.getItem('dp.milestones'), {}); } catch (e) { shown = {}; }
   if (shown[key]) return;
@@ -4398,7 +4399,7 @@ function saveDraftNow(date, d) {
   draftRebase(date, d);
   d.updatedAt = new Date().toISOString();
   delete d.sample;   // a sample day you wrote in is yours now: "Clear sample" must not delete it
-  d.tasks = tasksForDate(date);
+  d.tasks = tasksKept(date, DB.entry(date));
   // The task counts are the list's, as renderToday works them out, but counted now: the draft's are from when the Log
   // was drawn, and after a restore or a wipe since (here or in another tab) the old count was saved over the new day.
   if (d.tasksDone !== undefined || d.tasksPlanned !== undefined) { const tc = taskCountsKept(date, DB.entry(date)); d.tasksDone = tc.done; d.tasksPlanned = tc.planned; }
@@ -4432,6 +4433,7 @@ document.addEventListener('change', (ev) => {
     // store an entry keyed '' and permanently crash Stats — reject and restore instead.
     const v = ev.target.value;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) { ev.target.value = logDate; return; }
+    if (v > todayStr()) { ev.target.value = logDate; toast('That day is still to come', true); return; }   // typed on a computer: `max` only greys it out
     logDate = v; openToday();
     if (_editFromHist) _editFromHist = v;   // Edit, then a different day picked: Done/Back go to THAT day's page
   }
@@ -4556,6 +4558,14 @@ function taskCountsKept(d, en) {
   if (!en || d >= todayStr()) return tc;
   return { done: Math.max(tc.done, +en.tasksDone || 0), planned: Math.max(tc.planned, +en.tasksPlanned || 0) };
 }
+/* The same for the words: a past day keeps the task list it was saved with when the list has lost some of it since
+   (or never had it: a day that came in from a file). While nothing is lost, the list is the newer truth. */
+function tasksKept(d, en) {
+  const now = tasksForDate(d), was = en && typeof en.tasks === 'string' ? en.tasks : '';
+  if (!was || d >= todayStr()) return now;
+  const tc = taskCounts(d);
+  return en.tasksPlanned == null || tc.planned < +en.tasksPlanned || tc.done < (+en.tasksDone || 0) ? was : now;
+}
 /* Keep today's Sheet row's task list fresh when tasks change. */
 async function syncTodayTasks() {
   if (!DB.settings().syncUrl) return;
@@ -4613,7 +4623,7 @@ function inlineEdit(host, old, save, max) {
 }
 // Keyboard users reach the editable text with Tab; Enter or Space opens it as a tap does.
 document.addEventListener('keydown', (ev) => {
-  if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('[data-task-edit],[data-planitem-edit],[data-pj-edit]')) {
+  if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('[data-task-edit],[data-planitem-edit],[data-pj-edit],[data-openplan]')) {
     ev.preventDefault(); ev.target.click(); }
 });
 const EDIT_ATTRS = 'role="button" tabindex="0" title="Tap to edit"';
@@ -4621,7 +4631,7 @@ const EDIT_ATTRS = 'role="button" tabindex="0" title="Tap to edit"';
 document.addEventListener('keydown', (ev) => {
   if ((ev.key !== 'Enter' && ev.key !== ' ') || ev.repeat || ev.isComposing || !ev.target.matches || !ev.target.matches('div[role="checkbox"][tabindex]')) return;
   ev.preventDefault();
-  const t = ev.target, a = ['data-habit', 'data-check', 'data-toggle'].find(x => t.hasAttribute(x)), v = a && t.getAttribute(a), o = t.getAttribute('data-opt');
+  const t = ev.target, a = ['data-habit', 'data-check', 'data-toggle', 'data-planitem-toggle', 'data-ex-toggle'].find(x => t.hasAttribute(x)), v = a && t.getAttribute(a), o = t.getAttribute('data-opt');
   t.click();
   if (!t.isConnected && a) { const n = [...document.querySelectorAll(`[${a}]`)].find(e => e.getAttribute(a) === v && e.getAttribute('data-opt') === o && e.getClientRects().length); if (n) n.focus({ preventScroll: true }); }
 });
@@ -4832,7 +4842,7 @@ function planRow(p) {
   return `<div class="lrow" data-id="${p.id}" style="${p.color?`border-left:3px solid ${colorHex(p.color)}`:''}">
     <div class="lrow-main">
       <span class="drag-handle" data-drag>⠿</span>
-      <div class="txt plan-open" data-openplan="${p.id}">
+      <div class="txt plan-open" data-openplan="${p.id}" role="button" tabindex="0">
         <div class="plan-name">${escapeHtml(p.name)}</div>
         <div class="plan-meta">${t?`${d}/${t} done`:'empty'} ${progressBar(d, t)}</div>
       </div>
@@ -4846,7 +4856,7 @@ function planItemRow(it) {
   return `<div class="lrow ${it.done?'done':''}" data-id="${it.id}" style="${it.color?`border-left:3px solid ${colorHex(it.color)}`:''}">
     <div class="lrow-main">
       <span class="drag-handle" data-drag>⠿</span>
-      <div class="check" data-planitem-toggle="${it.id}">✓</div>
+      <div class="check" data-planitem-toggle="${it.id}" role="checkbox" tabindex="0" aria-checked="${!!it.done}" aria-label="Done: ${escapeHtml(it.text)}">✓</div>
       <div class="txt" data-planitem-edit="${it.id}" ${EDIT_ATTRS}><span class="ie-t">${escapeHtml(it.text)}</span></div>
       <button class="pal" data-palette="${it.id}" title="color"${it.color?` style="background:${colorHex(it.color)};border-color:${colorHex(it.color)}"`:''}></button>
       <button class="del" data-planitem-del="${it.id}">×</button>
@@ -5037,20 +5047,23 @@ function openGym() {
 function dkey(dayId, exId) { return dayId + '/' + exId; }
 /* What you logged for this exercise the last time before this day — the number a regular
    needs in front of them to know what to lift today. */
+let _gymPast = null;
 function gymLastLog(k) {
-  const g = DB.gym(), ds = Object.keys(g).filter(d => d < gymDate).sort().reverse();
+  const raw = localStorage.getItem('dp.gym') || '';   // read once per change, not for every row: with years of workouts each read took milliseconds
+  if (!_gymPast || _gymPast.raw !== raw || _gymPast.d !== gymDate) { const all = DB.gym(); _gymPast = { raw, d: gymDate, g: all, ds: Object.keys(all).filter(d => d < gymDate).sort().reverse() }; }
+  const { g, ds } = _gymPast;
   for (const d of ds) { const v = g[d] && g[d].log && g[d].log[k]; if (v && String(v).trim()) return String(v).trim().slice(0, 40); }
   return '';
 }
 function exRow(ex) {
   const k = dkey(gymDayId, ex.id);
   const on = !!gymDraft.done[k];
-  const open = openExr.has(k);
+  const open = openExr.has(k), past = gymLastLog(k);
   const yt = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(ex.name + ' proper form tutorial');
   const anim = (typeof renderAnim === 'function') ? renderAnim(ex.anim) : '';
   return `<div class="exr ${on?'on':''} ${open?'open':''}" data-exid="${ex.id}">
     <div class="exr-main">
-      <div class="check" data-ex-toggle="${ex.id}">✓</div>
+      <div class="check" data-ex-toggle="${ex.id}" role="checkbox" tabindex="0" aria-checked="${on}" aria-label="Done: ${escapeHtml(ex.name)}">✓</div>
       <div class="exr-prev" data-ex-open="${ex.id}">${anim}</div>
       <div class="exr-info" data-ex-open="${ex.id}">
         <div class="name">${escapeHtml(ex.name)}</div>
@@ -5063,7 +5076,7 @@ function exRow(ex) {
       ${open ? `<div class="big">${anim}</div>` : ''}
       ${ex.tip ? `<div class="tip-box"><b>Form tip:</b> ${escapeHtml(ex.tip)}</div>` : ''}
       <div class="field"><label>Your reps / weight (optional)</label>
-        <input type="text" data-ex-log="${ex.id}" value="${escapeHtml(gymDraft.log[k]||'')}" placeholder="${escapeHtml(gymLastLog(k) ? 'Last time: ' + gymLastLog(k) : 'e.g. 3 × 12 @ 40kg')}"></div>
+        <input type="text" data-ex-log="${ex.id}" value="${escapeHtml(gymDraft.log[k]||'')}" placeholder="${escapeHtml(past ? 'Last time: ' + past : 'e.g. 3 × 12 @ 40kg')}"></div>
       <a class="watch-btn" target="_blank" rel="noopener" href="${yt}">▶  Watch tutorial on YouTube</a>
     </div>
   </div>`;
@@ -5306,7 +5319,12 @@ function flushGymSave() {
   clearTimeout(_gymSaveTimer); _gymPending = null;
   persistGym(true, p[0], p[1]);
 }
-document.addEventListener('change', (ev) => { if (ev.target.id === 'gym-date') { gymDate = ev.target.value; openGym(); } });
+document.addEventListener('change', (ev) => {
+  if (ev.target.id !== 'gym-date') return;
+  const v = ev.target.value;   // Android's Clear gives '': a workout saved under no date cannot be opened or deleted again
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v > todayStr()) { ev.target.value = gymDate; if (v) toast('That day is still to come', true); return; }
+  gymDate = v; openGym();
+});
 
 /* ============================================================
    GYM ▸ MUSCLE MAP  (a 3D figure coloured by training load and recovery)
@@ -6455,12 +6473,12 @@ function habitTodayToggle(k) {
   } else if (was === H_DONE) {
     delete en.habits[k]; buzz(12);
     undoToast('Unticked', () => { const e2 = JSON.parse(JSON.stringify(DB.entry(d) || { habits: {} })); e2.habits = e2.habits || {}; e2.habits[k] = 0;
-      e2.habitsAt = e2.habitsAt || {}; e2.habitsAt[k] = Date.now(); saveDraftNow(d, e2); if (logDate === d) loadDraft();
+      e2.habitsAt = e2.habitsAt || {}; e2.habitsAt[k] = Math.max(Date.now(), (+e2.habitsAt[k] || 0) + 1); saveDraftNow(d, e2); if (logDate === d) loadDraft();
       if (document.getElementById('s-habits').classList.contains('on')) renderHabits(); toast('Skipped today. Your streak is safe'); }, 'Skip today');
   }
   else if (was === H_SKIP) delete en.habits[k];
   else { en.habits[k] = true; buzz(18); }
-  en.habitsAt = en.habitsAt || {}; en.habitsAt[k] = Date.now();
+  en.habitsAt = en.habitsAt || {}; en.habitsAt[k] = Math.max(Date.now(), (+en.habitsAt[k] || 0) + 1);   // as habitTouch: newer than the last one even on a slow clock
   saveDraftNow(d, en);
   if (logDate === d) loadDraft();
   renderHabits();
@@ -15229,12 +15247,13 @@ function wipeStageHTML() {
     const e = Object.keys(DB.entries()).length;
     const lb = +localStorage.getItem('dp.lastBackup') || 0;
     const days = lb ? Math.floor((Date.now() - lb) / 86400000) : null;
+    const drv = !!(window.Drive && Drive.on()), inDrive = drv && (safeParse(localStorage.getItem('dp.drive'), null) || {}).big !== false;   // videos and recordings go to Drive as well
     return `<div id="wipe-stage" class="wipe-box">
       <div class="wipe-warn">You are about to permanently delete <b>${e} logged day${e === 1 ? '' : 's'}</b>
-        and everything else Daylog holds on this phone.</div>
+        and everything else Daylog holds on this device.</div>
       <div class="hint" style="margin:8px 0">${lb
         ? `Your last backup was <b>${days === 0 ? 'today' : days + ' day' + (days === 1 ? '' : 's') + ' ago'}</b>.`
-        : `<b>You have never exported a backup.</b>`} Anything logged since then is gone for good.${mediaTotals().videos ? ` <b>Your ${mediaTotals().videos} video${mediaTotals().videos === 1 ? '' : 's'} are in no backup</b> and go for good either way.` : ''}${recTotals().n ? ` <b>Your ${plural(recTotals().n, 'recording')} ${recTotals().n === 1 ? 'is' : 'are'} in no backup</b> and go${recTotals().n === 1 ? 'es' : ''} for good either way.` : ''}</div>
+        : `<b>You have never exported a backup.</b>`} ${drv ? '' : 'Anything logged since then is gone for good.'}${inDrive ? '' : `${mediaTotals().videos ? ` <b>Your ${mediaTotals().videos} video${mediaTotals().videos === 1 ? '' : 's'} are in no backup</b> and go for good either way.` : ''}${recTotals().n ? ` <b>Your ${plural(recTotals().n, 'recording')} ${recTotals().n === 1 ? 'is' : 'are'} in no backup</b> and go${recTotals().n === 1 ? 'es' : ''} for good either way.` : ''}`}${drv ? ' <b>What was already copied stays in your Google Drive.</b> To remove that too, first use Settings ▸ Google Drive ▸ Delete the copy in Drive.' : ''}</div>
       <div class="btn-row">
         <button class="btn btn-primary btn-sm" id="wipe-export">⬇ Export a backup first</button>
         ${back}

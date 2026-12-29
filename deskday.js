@@ -141,7 +141,7 @@
     else if ('ddLog' in x) { flush(); logDate = drawn || cur(); show('today'); }
     else if (x.ddTask) { const ts = DB.tasks(), t = ts.find(y => y.id === x.ddTask); if (t) { t.done = !t.done; t.doneDate = t.done ? todayStr() : null; DB.saveTasks(ts); syncTodayTasks(); } render(); }
     else if (x.ddSet) { flush(); const n = +x.n; edit(drawn || cur(), en => { if (+en[x.ddSet] === n) delete en[x.ddSet]; else en[x.ddSet] = n; }); render(); }
-    else if (x.ddHabit) { flush(); const k = x.ddHabit, d = drawn || cur(); edit(d, en => { const was = hVal(en, k, d), g = goalFor(k); if (g) en.habits[k] = (typeof en.habits[k] === 'number' ? en.habits[k] : en.habits[k] === true ? g.n : 0) + 1; else if (was === H_DONE) delete en.habits[k]; else en.habits[k] = true; en.habitsAt = en.habitsAt || {}; en.habitsAt[k] = Date.now(); }); render(); const f = document.querySelector(`#s-day [data-dd-habit="${CSS.escape(k)}"]`); if (f) f.focus(); }
+    else if (x.ddHabit) { flush(); const k = x.ddHabit, d = drawn || cur(); edit(d, en => { const was = hVal(en, k, d), g = goalFor(k); if (g) en.habits[k] = (typeof en.habits[k] === 'number' ? en.habits[k] : en.habits[k] === true ? g.n : 0) + 1; else if (was === H_DONE) delete en.habits[k]; else en.habits[k] = true; en.habitsAt = en.habitsAt || {}; en.habitsAt[k] = Math.max(Date.now(), (+en.habitsAt[k] || 0) + 1); }); render(); const f = document.querySelector(`#s-day [data-dd-habit="${CSS.escape(k)}"]`); if (f) f.focus(); }
   });
   let over = -1, OL = null;
   document.addEventListener('mousemove', ev => {
