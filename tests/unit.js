@@ -6139,6 +6139,14 @@
     }
   })();
 
+  // ---- open322: the public pages no longer call Google Drive "being tested" (open to everyone since v321) ----
+  (function () {
+    const read = f => { try { const x = new XMLHttpRequest(); x.open('GET', f, false); x.send(); return x.status === 200 || (x.status === 0 && x.responseText) ? x.responseText : null; } catch (e) { return null; } };
+    const t = read('llms.txt');
+    if (t == null) { ok('llms.txt: (could not be read from here, nothing to check)', true); return; }
+    ok('llms.txt: Google Drive is not "being tested", and is off until connected', /Google Drive/.test(t) && !/being tested|in testing|Labs/i.test(t.split('\n').filter(l => /Drive/.test(l)).join('\n')) && /off until connected/.test(t), t.split('\n').filter(l => /Drive/.test(l)));
+  })();
+
   // ---- hunt3: a habit named like a daily field keeps out of that field's column in Daylog's own CSV ----
   (function () {
     const eSnap = localStorage.getItem('dp.entries'), hSnap = localStorage.getItem('dp.habitcfg'), sf = window.saveFile;
