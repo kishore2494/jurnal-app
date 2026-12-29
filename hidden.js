@@ -78,6 +78,8 @@
     const night = t.y.k === 'sleep' || t.y.g === 'sleep', slept = t.x.g === 'sleep' && !t.x.how; if (t.f === 'load' || t.f === 'sway') return `When ${w}, `;
     if (slept) return t.lag ? `On the second day after ${w}, ` : `On days after ${w}, `.replace('after you', 'when you'); if (night) return t.lag > 1 ? `Two nights after a day when ${w}, ` : `When ${w}, `;
     return t.lag === 2 ? `Two days after ${w}, ` : t.lag === 1 ? `The day after ${w}, ` : `On days when ${w}, `; }
+  /* a next/night/same/two finding as half a sentence, for "Your week, told": "your mood is higher the day after you do “Gym”" */
+  const half = t => { const s = side(t), up = s ? t.mh > t.ml : t.ml > t.mh, l = lead(t, when(t.x, t.x.t === 'bin' ? null : t.cut, s)).trim().replace(/,$/, ''); return effect(t.y, up) + ' ' + l.charAt(0).toLowerCase() + l.slice(1); };
   const id = t => [t.f === 'two' || t.f === 'same' || t.f === 'night' ? 'next' : t.f, t.x2 ? [t.x.k, t.x2.k].sort().join('+') : t.f === 'week' ? 'wd' + t.w1 : t.x.k, t.y.k, t.f === 'shift' ? t.day.slice(0, 7) : ''].join('|');
   /* → { head, num, ask, opts, right, kind } */
   function say(t, T) {
@@ -102,7 +104,7 @@
       const mood = 6.35 + 0.75 * sl + (rd && away ? 1.7 : 0) + (w === 6 ? -0.95 : 0) + 0.85 * Math.cos(6.283185307 * (i - 4) / 23) + (p.ho ? 1.15 : 0) + 0.35 * run + 0.55 * G(); const gone = R() < 0.05;
       set('steps', i, Math.max(900, Math.round((6900 + 2700 * st) / 10) * 10)); set('screen', i, Math.max(0.6, 3.5 + 1.1 * ph)); set('a_l', i, Math.max(1290, Math.min(1560, Math.round(1402 + 34 * ph + 12 * G())))); z = { sl, st, ph, rd, gy, ho }; if (gone) continue;
       set('mood', i, Math.max(1, Math.min(10, Math.round(mood)))); set('sleep', i, Math.max(3.5, Math.round((7.05 + 0.85 * sl) * 4) / 4)); set('energy', i, Math.max(1, Math.min(10, Math.round(5.9 + 0.9 * sl + 0.3 * (mood - 6.3) + 0.8 * G())))); if (dw != null) set('deep', i, Math.max(0, Math.round((2.8 + 1.1 * dw) * 4) / 4)); set('hab:r', i, rd); set('hab:g', i, gy); set('hab:u', i, gu); set('per:maya', i, ho); }
-    const C = (k, l, g, t) => ({ k, l, g, t: t || 'num', v: V[k] }); return { example: true, days, cols: [C('mood', 'Mood', 'mood'), C('energy', 'Energy', 'mood'), C('sleep', 'Sleep', 'sleep'), C('deep', 'Deep work', 'work'), C('steps', 'Steps', 'body'), C('screen', 'Screen time', 'phone'), C('a_l', 'Last phone use', 'phone'), C('hab:r', 'Reading', 'habit', 'bin'), C('hab:g', 'Gym', 'habit', 'bin'), C('hab:u', 'Guitar', 'habit', 'bin'), C('per:maya', 'Maya', 'people', 'bin')] };
+    const C = (k, l, g, t) => ({ k, l, g, t: t || 'num', v: V[k] }); const said = {}; [[2, 'Walked home the long way and called Maya'], [5, 'Read two chapters with the phone in the other room'], [10, 'Made soup, burned the bread, laughed about it'], [17, 'Finally played the whole song without stopping'], [23, 'Rain all day and nowhere to be'], [31, 'Found the old photos behind the books']].forEach(([k, t]) => { said[days[n - k]] = t; }); return { example: true, lines: said, days, cols: [C('mood', 'Mood', 'mood'), C('energy', 'Energy', 'mood'), C('sleep', 'Sleep', 'sleep'), C('deep', 'Deep work', 'work'), C('steps', 'Steps', 'body'), C('screen', 'Screen time', 'phone'), C('a_l', 'Last phone use', 'phone'), C('hab:r', 'Reading', 'habit', 'bin'), C('hab:g', 'Gym', 'habit', 'bin'), C('hab:u', 'Guitar', 'habit', 'bin'), C('per:maya', 'Maya', 'people', 'bin')] };
   }
 
   /* ================= 3. the worker ================= */
@@ -256,5 +258,5 @@
 
   /* for tests: ask at once, then go to one kind of finding */
   const jump = async () => { R = await search(T); const o = order(R.found); list = o.ok; seq = o.tell; step = { i: 0, right: 3, n: 5 }; return list.map(id); }, to = f => { if (f === 'score') { step.i = 0; score(); return; } if (f === 'board') { board(); return; } const t = list.find(x => x.f === f); if (t) openRow(id(t)); };
-  window.HP = { open, close, back: goBack, isOpen: () => !!el, mine, search,  _: { jump, go: to, table, example, say, when, effect, kind, since, id, fm, noun, texts, S, put } };
+  window.HP = { open, close, back: goBack, isOpen: () => !!el, mine, search,  _: { jump, go: to, table, example, say, half, when, effect, kind, since, id, fm, noun, texts, S, put } };
 })();

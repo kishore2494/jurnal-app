@@ -18342,27 +18342,41 @@ function hidLoad() {
   const add = (tag, o) => new Promise((ok, no) => { const el = Object.assign(document.createElement(tag), o); el.onload = ok; el.onerror = () => { el.remove(); no(new Error('hidden')); }; document.head.appendChild(el); });
   return _hidP || (_hidP = Promise.all([add('link', { rel: 'stylesheet', href: 'hidden.css' + q }), add('script', { src: 'hidden-engine.js' + q }), add('script', { src: 'stage.js' + q })]).then(() => add('script', { src: 'hidden.js' + q })).catch(e => { _hidP = null; throw e; }));
 }
+/* Your week, told (week.js, week-facts.js, tell.js, week-bank.json, week.css): on together with Hidden patterns. */
+let _weekP = null;
+function weekLoad() {
+  if (window.WK) return Promise.resolve();
+  const q = '?v=' + APP_VERSION.slice(1);
+  const add = (tag, o) => new Promise((ok, no) => { const el = Object.assign(document.createElement(tag), o); el.onload = ok; el.onerror = () => { el.remove(); no(new Error('week')); }; document.head.appendChild(el); });
+  return _weekP || (_weekP = Promise.all([hidLoad(), add('link', { rel: 'stylesheet', href: 'week.css' + q }), add('script', { src: 'tell.js' + q }), add('script', { src: 'week-facts.js' + q })]).then(() => add('script', { src: 'week.js' + q })).catch(e => { _weekP = null; throw e; }));
+}
+function weekOpen() { return weekLoad().then(() => WK.open(), () => toast('Could not load it. Connect to the internet once and try again.', 'err')); }
 function hidOpen() { return hidLoad().then(() => HP.open(), () => toast('Could not load it. Connect to the internet once and try again.', 'err')); }
 function hidRowHTML() {
   const on = hidOn();
   return `<button class="set-row set-labs" id="set-hidden" ${togAria(on, 'Hidden patterns (testing)')}>
       <span class="set-ico">${icon('search', 21)}</span>
       <span class="set-txt"><span class="set-lbl">Hidden patterns (testing)</span>
-        <span class="set-sub">${on ? 'On · the door is at the top of Stats. ' : ''}Daylog asks your own days hundreds of questions, on this phone, and tells you only what holds: what goes with your better days, rhythms, the date something changed.</span></span>
+        <span class="set-sub">${on ? 'On · the doors are at the top of Stats. ' : ''}Daylog asks your own days hundreds of questions, on this phone, and tells you only what holds: what goes with your better days, rhythms, the date something changed. With it: your week, told as a short story.</span></span>
       <span class="at-tog ${on ? 'on' : ''}" aria-hidden="true"><span class="at-knob"></span></span></button>`;
 }
-/* The door on Stats. The picture is 24 beads in the colours of the last logged moods. */
+/* The two doors on Stats: 24 beads in the colours of the last logged moods, and the last seven days on a hill. */
 function hidDoorHTML() {
   if (!hidOn()) return '';
   const E = DB.entriesRO(), m = Object.keys(E).filter(d => E[d] && +E[d].mood > 0).sort().slice(-24).map(d => +E[d].mood), s = hidState(), n = Object.keys(s.seen || {}).length;
   const dots = Array.from({ length: 24 }, (_, i) => { const a = i * 2.39996, r = 6.6 * Math.sqrt(i + 0.6); return `<circle cx="${(38 + r * Math.cos(a)).toFixed(1)}" cy="${(38 + r * Math.sin(a)).toFixed(1)}" r="2.9" fill="${m[i] != null ? moodColor(m[i]) : '#3a4270'}"/>`; }).join('');
-  return `<button class="hp-door" id="hp-door" type="button" style="position:relative;display:block;width:100%;text-align:left;border:0;border-radius:20px;padding:18px 18px 18px 104px;min-height:104px;margin:0 0 14px;background:#0b1030;color:#f6f1e6;font:inherit;overflow:hidden"><svg viewBox="0 0 76 76" aria-hidden="true" style="position:absolute;left:14px;top:50%;margin-top:-38px;width:76px;height:76px">${dots}</svg>
-    <b style="display:block;font-size:18px;font-weight:700">What your days know</b><small style="display:block;margin-top:4px;font-size:14px;line-height:1.4;color:rgba(246,241,230,.8)">${n ? `${n} ${n === 1 ? 'pattern' : 'patterns'} found so far. Ask them again.` : 'Hundreds of questions, asked of your own days. See what holds, and how well you know yourself.'}</small></button>`;
+  const door = (id, pic, t, sub, bg) => `<button class="hp-door" id="${id}" type="button" style="position:relative;display:block;width:100%;text-align:left;border:0;border-radius:20px;padding:18px 18px 18px 104px;min-height:104px;margin:0 0 12px;background:${bg};color:#f6f1e6;font:inherit;overflow:hidden"><svg viewBox="0 0 76 76" aria-hidden="true" style="position:absolute;left:14px;top:50%;margin-top:-38px;width:76px;height:76px">${pic}</svg>
+    <b style="display:block;font-size:18px;font-weight:700">${t}</b><small style="display:block;margin-top:4px;font-size:14px;line-height:1.4;color:rgba(246,241,230,.82)">${sub}</small></button>`;
+  // the last seven days as beads on a hill
+  const w7 = Array.from({ length: 7 }, (_, i) => { const e = E[addDays(todayStr(), i - 7)]; return e && +e.mood > 0 ? +e.mood : null; }), y7 = w7.map(v => 52 - ((v == null ? 5 : v) - 1) * 3.6), x7 = i => 6 + i * 10.7;
+  const hill = `<path d="M0 76V${y7[0] + 6}${y7.map((y, i) => `L${x7(i).toFixed(1)} ${(y + 6).toFixed(1)}`).join('')}L76 ${y7[6] + 6}V76Z" fill="#17694a"/>` + y7.map((y, i) => `<circle cx="${x7(i).toFixed(1)}" cy="${y.toFixed(1)}" r="4.1" fill="${w7[i] == null ? '#33604f' : moodColor(w7[i])}"/>`).join('');
+  return `<div id="hp-doors">${door('hp-door', dots, 'What your days know', n ? `${n} ${n === 1 ? 'pattern' : 'patterns'} found so far. Ask them again.` : 'Hundreds of questions, asked of your own days. See what holds, and how well you know yourself.', '#0b1030')}${door('wk-door', hill, 'Your week, told', 'The last seven days as a story: by a friend, as a nature film, as a live match or as a poem.', '#07291f')}</div>`;
 }
-function hidRefresh() { const x = document.getElementById('hp-door'); if (x) { const t = document.createElement('div'); t.innerHTML = hidDoorHTML(); if (t.firstElementChild) x.replaceWith(t.firstElementChild); } }
+function hidRefresh() { const x = document.getElementById('hp-doors'); if (x) { const t = document.createElement('div'); t.innerHTML = hidDoorHTML(); if (t.firstElementChild) x.replaceWith(t.firstElementChild); } }
 document.addEventListener('click', (ev) => {
-  const t = ev.target.closest && ev.target.closest('#set-hidden, #hp-door'); if (!t) return;
+  const t = ev.target.closest && ev.target.closest('#set-hidden, #hp-door, #wk-door'); if (!t) return;
   if (t.id === 'hp-door') { hidOpen(); return; }
+  if (t.id === 'wk-door') { weekOpen(); return; }
   const on = !hidOn(), s = hidState(); buzz(12); if (on) s.on = 1; else delete s.on; safeSet('dp.hidden', JSON.stringify(s)); renderSettingsIfShown();
   if (on) hidOpen(); else toast('Hidden patterns is off. What it found stays for when you switch it on again.');
 });
@@ -28233,6 +28247,7 @@ function handleBack() {
   //    scrim — the user pressed back and nothing appeared to happen at all.
   const ssh = document.getElementById('sharesheet');
   if (ssh && ssh.classList.contains('on')) { shareSheetClose(); return; }
+  if (window.WK && WK.back()) return;   // Your week, told covers the whole screen
   if (window.HP && HP.back()) return;   // Hidden patterns covers the whole screen
   const svh = document.getElementById('savesheet');
   if (svh && svh.classList.contains('on')) { saveSheetClose(); return; }
