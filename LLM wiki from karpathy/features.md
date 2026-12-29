@@ -445,7 +445,7 @@ Words and phrases (1–4 words) that come back in the journal, with their days a
   Up to 60 things are looked at, so each gets a chance value and only those that pass Benjamini–Hochberg at 10% **and** differ enough are shown (up to 5). The rest is named as "No clear difference". Random days: at most 12 finds in 60 tries (unit test).
 - **Crisis words** within 30 days on a day of that thought: no question, no answer shown; the Lift button instead. The page never asks "why".
 
-### Understand meaning (Labs, off by default; built 2026-12-27, NOT deployed)
+### Understand meaning (Labs, off by default; live since v316, 28 December 2026)
 
 Settings ▸ Labs ▸ "Understand meaning (testing)". Code: `mind.js` (all of it), `words-worker.js`, `words.js` (the engine).
 A small language model on the phone turns each sentence into 384 numbers; close numbers mean close meaning. Model choice and
