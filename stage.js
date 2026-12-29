@@ -421,6 +421,15 @@ function make(cv, opt) {
         txt(lab, cxs[k], yBot + 22, { f: 13, mw: cw - 6, c: k === back ? GOLD : INK, a: k === back ? 1 : .8, t0: .5 });
       }
     },
+    // two round heaps: the days with it and the others. In each the gold core is how often the second thing happened too.
+    mix(b, o) {
+      const wide = b.W > b.H * 1.05, on = o.on || [], G = [[o.a || [], o.la, o.pa], [o.b || [], o.lb, o.pb]], big = Math.max(1, G[0][0].length, G[1][0].length), room = Math.min(b.W / 2 - 10, b.H - 74), used = new Set();
+      const sp = Math.min(room / 2 / Math.sqrt(big), 8.5 * U * 1.05), rr = Math.max(1.3, sp * .82), cy = b.T + (b.H - 74) / 2 + 6; void wide;
+      G.forEach((g, k) => { const cx = b.cx + (k ? 1 : -1) * Math.min(b.W / 4, room / 2 + 34), ids = g[0].slice().sort((p, q) => (on[q] > 0) - (on[p] > 0) || p - q), R = sp * Math.sqrt(ids.length) + rr;
+        ids.forEach((i, j) => { used.add(i); const a = j * 2.399963, r = sp * Math.sqrt(j + .4), y = on[i] > 0; put(i, cx + r * Math.cos(a), cy + r * Math.sin(a), rr, y ? 1 : .42, y ? 1 : 0); });
+        txt(Math.round(g[2] * 100) + '%', cx, cy + Math.max(R, 34) + 26, { c: k ? INK : GOLD, wt: 700, f: 24, t0: 1.1 + k * .15 }); txt(g[1] || '', cx, cy + Math.max(R, 34) + 48, { c: k ? INK : GOLD, wt: 600, f: 13, t0: 1.1 + k * .15 }); });
+      const other = all().filter(i => !used.has(i)); rest(other, b); order((G[1][0]).concat(G[0][0]), .8); if (o.lon) txt('gold: ' + o.lon, b.cx, b.T + 6, { c: GREY, wt: 500, f: 13, t0: .9 });
+    },
     chain(b, o) {
       const pr = (o.pairs || []).filter(p => p && p[0] >= 0 && p[0] < n && p[1] >= 0 && p[1] < n), used = new Uint8Array(n), Pp = [];
       for (const p of pr) if (!used[p[0]] && !used[p[1]] && p[0] !== p[1]) { used[p[0]] = used[p[1]] = 1; Pp.push(p); }
@@ -651,7 +660,7 @@ function make(cv, opt) {
     if (m.k === 'live') {
       const s = spiral; if (!s) return;
       const P = s.done ? s.P : s.cur, show = Math.abs(P - Math.round(P)) < .05 ? String(Math.round(P)) : P.toFixed(1);
-      if (show !== m.shown) { m.shown = show; m.s = 'one turn = ' + Math.round(show) + ' days'; }
+      if (show !== m.shown) { m.shown = show; m.s = 'one turn = ' + (mo.turn && spiral.done ? mo.turn : Math.round(show) + ' days'); }
       g.globalAlpha = e; g.font = '600 15px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
       g.fillStyle = s.done ? GOLD : INK; g.fillText(m.s || '', m.x, m.y);
       return;
@@ -764,7 +773,7 @@ function make(cv, opt) {
       g.textBaseline = 'alphabetic';
       if (o.title) { g.font = '600 ' + 26 * k + 'px ' + FONT; for (const l of wrap(g, o.title, c.width - pad * 2)) { lines.push([l, ty, g.font, INK]); ty += 32 * k; } }
       if (o.sub) { g.font = '400 ' + 15 * k + 'px ' + FONT; ty += 2 * k; for (const l of wrap(g, o.sub, c.width - pad * 2)) { lines.push([l, ty, g.font, 'rgba(246,241,230,.68)']); ty += 21 * k; } }
-      const top = lines.length ? ty + 8 * k : pad, bot = c.height - (o.brand ? 40 * k : pad), aw = c.width - pad * 2, ah = Math.max(10, bot - top);
+      const top = o.top || (lines.length ? ty + 8 * k : pad), bot = c.height - (o.bottom || (o.brand ? 40 * k : pad)), aw = c.width - pad * 2, ah = Math.max(10, bot - top);
       const s = Math.min(aw / (x1 - x0), ah / (y1 - y0), 4 * k), ox = (c.width - (x1 - x0) * s) / 2 - x0 * s, oy = top + (ah - (y1 - y0) * s) / 2 - y0 * s;
       const mx = Math.max(sprR, 2), S = palette.map(col => bead(col, mx, s, false)), Gs = bead(GOLD, mx, s, true);
       paint(g, s, ox, oy, S, Gs, null, c.width, c.height);
