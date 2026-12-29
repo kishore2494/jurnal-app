@@ -1,4 +1,4 @@
-## 2026-12-29 — v324 (branch `v324`, on top of v323, not live): audit parts 2 to 12, a calmer first day
+## 2026-12-29 — v324 (branch `v324`, on top of v323, not live): audit parts 2 to 13, a calmer first day
 
 Ajay's account read more of the code; every finding was checked in the code before it was fixed.
 
@@ -20,6 +20,7 @@ Ajay's account read more of the code; every finding was checked in the code befo
 - **Times** are rounded to whole minutes before they are split (`lensHM`): Lens could show "7h60" and "23:60", the natural-night card "6:60am", and `fmtMin` an average of 119.6 minutes as "1h00m".
 - A closed month card stays closed (`dp.freshSeen` is trimmed by date, not by name); Recurring thoughts shows the word "constructor".
 - **Sample days** no longer make a "first pattern" or a first day (`firstInsight`, `firstSeenDate`). A month film closed while its video is made is let go of. New version: habit names escaped once, dots follow days logged by hand.
+- **Focus timer:** with auto-start off every break ended with a Work block of 1 ms in the time log; the ring now follows the length the phase started with (`phaseLen`).
 - **First day** (from a study of what new people meet): no tour by itself, and no question for notifications over the first screen. See features.md, Onboarding.
 - Open, for the next Play build: five points on the Android side (private `docs/audit-2026-12/NEXT.md`).
 

@@ -1804,6 +1804,12 @@
       localStorage.setItem('dp.pomo', JSON.stringify({ cfg, run: { phase: 'focus', endsAt: Date.now() + 20 * 60000, round: 1 }, done: { d: T, n: 2 } }));
       pomoAdvance(false, true);
       ok('pomodoro: ⏭ Skip does not count a session', pomoDoneToday(pomoState()) === 2 && !safeParse(localStorage.getItem('dp.pomohist'), {})[T]);
+      // v324: a break that ends with auto-start off lands paused, and leaves no empty block behind
+      { const off = Object.assign({}, cfg, { auto: false }); localStorage.setItem('dp.timelog', '[]');
+        localStorage.setItem('dp.pomo', JSON.stringify({ cfg: off, run: { phase: 'short', endsAt: Date.now() - 1000, round: 2 }, done: { d: T, n: 1 } })); pomoAdvance();
+        ok('pomodoro: auto-start off, a break ends: paused focus, no block of nothing', pomoState().run.phase === 'focus' && pomoState().run.paused === true && DB.timelog().length === 0, DB.timelog());
+        pomoResume(); ok('pomodoro: …and Work starts with the first tap on Resume', DB.timelog().length === 1 && DB.timelog()[0].act === 'work' && DB.timelog()[0].end == null, DB.timelog()); pomoReset(); }
+      ok('pomodoro: the ring runs on the length the phase started with', phaseLen({ cfg, run: { phase: 'focus', mins: 25 } }) === 25 * 60000 && phaseLen({ cfg: Object.assign({}, cfg, { focus: 10 }), run: { phase: 'focus', mins: 25 } }) === 25 * 60000 && phaseLen({ cfg: Object.assign({}, cfg, { short: 7 }), run: { phase: 'short' } }) === 7 * 60000);
       // pomodoro: a focus end noticed a little late closes the block at the end, not now
       const endsAt = Date.now() - 3000;
       localStorage.setItem('dp.timelog', JSON.stringify([{ id: 'tA', act: 'work', start: endsAt - 25 * 60000, end: null, upd: 1 }]));

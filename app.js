@@ -9931,6 +9931,8 @@ function pomoMinutes(d, count, s) {
   return count >= n ? m + (count - n) * fb : m * count / n;
 }
 function phaseName(ph) { return ph === 'focus' ? 'Focus' : ph === 'long' ? 'Long break' : 'Short break'; }
+/* How long the running phase is, in ms: the length it started with, not the one set since. */
+function phaseLen(p) { return (+p.run.mins || phaseMin(p.cfg, p.run.phase)) * 60000; }
 function phaseMin(cfg, ph) { return ph === 'focus' ? cfg.focus : ph === 'long' ? cfg.long : cfg.short; }
 
 async function schedulePomoAlarm(endsAt, label) {
@@ -9974,7 +9976,7 @@ function pomoAdvance(silent, skipped) {
   if (wasFocus) {
     const next = (round >= p.cfg.rounds) ? 'long' : 'short';
     if (next === 'long') round = 1; else round = round + 1;
-    p.run = { phase: next, endsAt: Date.now() + phaseMin(p.cfg, next) * 60000, round };
+    p.run = { phase: next, endsAt: Date.now() + phaseMin(p.cfg, next) * 60000, round, mins: phaseMin(p.cfg, next) };
   } else {
     p.run = { phase: 'focus', endsAt: Date.now() + p.cfg.focus * 60000, round, mins: p.cfg.focus };
   }
@@ -9990,7 +9992,7 @@ function pomoAdvance(silent, skipped) {
     return;
   }
   // time-tracker link
-  if (p.cfg.act) { const r = runningSeg();
+  if (p.cfg.act && (p.cfg.auto || p.run.phase !== 'focus')) { const r = runningSeg();   // auto-start off: the focus lands paused, and a block started here was stopped again 1 ms later
     if (p.run.phase === 'focus') { if (!r || r.act !== p.cfg.act) startAct(p.cfg.act); }
     else if (r && r.act === p.cfg.act) startAct(r.act, r.pid || ''); }
   schedulePomoAlarm(p.run.endsAt, phaseName(p.run.phase));
@@ -10069,7 +10071,7 @@ function renderFocus() {
 
 function pomoHTML(p) {
   const run = p.run;
-  const total = run ? phaseMin(p.cfg, run.phase) * 60000 : p.cfg.focus * 60000;
+  const total = run ? phaseLen(p) : p.cfg.focus * 60000;
   const remain = run ? (run.paused ? (run.remain || 0) : Math.max(0, run.endsAt - Date.now())) : p.cfg.focus * 60000;
   const mm = String(Math.floor(remain / 60000)).padStart(2, '0');
   const ss = String(Math.floor(remain % 60000 / 1000)).padStart(2, '0');
@@ -10330,7 +10332,7 @@ setInterval(() => {
   const remain = Math.max(0, p.run.endsAt - Date.now());
   const el = sf.querySelector('.pomo-time');
   if (el) el.textContent = String(Math.floor(remain / 60000)).padStart(2, '0') + ':' + String(Math.floor(remain % 60000 / 1000)).padStart(2, '0');
-  const total = phaseMin(p.cfg, p.run.phase) * 60000, C = 2 * Math.PI * 120;
+  const total = phaseLen(p), C = 2 * Math.PI * 120;
   const ring = sf.querySelector('.pomo-ring circle:last-child');
   if (ring) ring.setAttribute('stroke-dashoffset', (C * (remain / total)).toFixed(1));
 }, 1000);
@@ -10875,7 +10877,7 @@ function fsHTML() {
 }
 function fsTimerPaint(F, force) {
   const p = pomoState(), run = p.run, q = s => F.el.querySelector(s);
-  const total = run ? phaseMin(p.cfg, run.phase) * 60000 : p.cfg.focus * 60000;
+  const total = run ? phaseLen(p) : p.cfg.focus * 60000;
   const remain = run ? (run.paused ? (run.remain || 0) : Math.max(0, run.endsAt - Date.now())) : total;
   q('.fs-time').textContent = String(Math.floor(remain / 60000)).padStart(2, '0') + ':' + String(Math.floor(remain % 60000 / 1000)).padStart(2, '0');
   q('.fs-prog i').style.transform = 'scaleX(' + (total ? Math.min(1, Math.max(0, 1 - remain / total)) : 0).toFixed(4) + ')';   // a transform: no layout each second
