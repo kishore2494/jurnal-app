@@ -814,7 +814,9 @@
   $('print').onclick = function () { fonts.then(function () { fillSheet(); window.print(); }); };
   window.addEventListener('beforeprint', fillSheet);   // also for Ctrl+P and the browser's own menu
 
-  function q(v) { v = String(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  // A cell that starts with = + - @ or a tab is a formula to Excel: it goes out quoted with a ' in front, as Daylog's own
+  // export writes it, and Daylog's import takes the ' off again. A negative number stays a number.
+  function q(v) { v = String(v); if (/^'*[=+\-@\t\r\n]/.test(v) && !/^-(\d+\.?\d*|\.\d+)$/.test(v)) return '"\'' + v.replace(/"/g, '""') + '"'; return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
   function csvText() {
     var t = T(), rows = [['date', 'value', 'label', 'note'].concat(t.scale ? ['mood'] : [])];
     Object.keys(t.d).filter(function (d) { return +d.slice(0, 4) === S.y; }).sort().forEach(function (d) { var i = t.leg.findIndex(function (e) { return e.i === t.d[d][0]; }), r = [d, i < 0 ? '' : i + 1, i < 0 ? '' : t.leg[i].n, t.d[d][1] || '']; if (t.scale) r.push(i < 0 ? '' : moodOf(i, t.leg.length)); rows.push(r); });
@@ -839,11 +841,13 @@
     snap(); var v = S.view; S = n; S.view = v; sel = null; brush = null; done(); toast('Loaded ' + k + (k === 1 ? ' day' : ' days'), true);
   }
   function csvRows(s) {
-    var first = s.split(/\r?\n/)[0], sep = (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : first.indexOf('\t') >= 0 ? '\t' : ',', rows = [], row = [], c = '', inq = false, i, ch;
+    var first = s.split(/\r?\n/)[0], sep = (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : first.indexOf('\t') >= 0 ? '\t' : ',', rows = [], row = [], c = '', inq = false, quoted = false, i, ch;
+    // q() writes a cell Excel would take for a formula as "'=…": the ' comes off again here.
+    function put(x) { row.push(quoted && /^'+/.test(x) && /^'*[=+\-@\t\r\n]/.test(x.slice(1)) ? x.slice(1) : x); c = ''; quoted = false; }
     for (i = 0; i < s.length; i++) { ch = s[i];
       if (inq) { if (ch === '"') { if (s[i + 1] === '"') { c += '"'; i++; } else inq = false; } else c += ch; }
-      else if (ch === '"' && !c) inq = true; else if (ch === sep) { row.push(c); c = ''; } else if (ch === '\n') { row.push(c.replace(/\r$/, '')); rows.push(row); row = []; c = ''; } else c += ch; }
-    if (c || row.length) { row.push(c.replace(/\r$/, '')); rows.push(row); }
+      else if (ch === '"' && !c) inq = quoted = true; else if (ch === sep) put(c); else if (ch === '\n') { put(c.replace(/\r$/, '')); rows.push(row); row = []; } else c += ch; }
+    if (c || row.length) { put(c.replace(/\r$/, '')); rows.push(row); }
     return rows.filter(function (r) { return r.some(function (x) { return x.trim(); }); });
   }
   function loadCsv(s) {

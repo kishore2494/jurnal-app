@@ -6007,6 +6007,146 @@
     }
   })();
 
+  // ---- open322: a cell Excel would read as a formula goes out as text and comes back as it was ----
+  (function () {
+    const vals = ['=1+1', '+44 1234', '- milk', '@home', '\tx', "'=x", 'plain', '-5', '-2.5', '=HYPERLINK("x")'];
+    const cells = vals.map(csvCell), back = csvParse(vals.map(() => 'h').join(',') + '\n' + cells.join(',') + '\n')[1];
+    ok('csv formula: no cell starts with = + @ or a tab, nor - unless it is a number', cells.every(c => !/^[=+@\t]/.test(c) && !/^-(?![\d.])/.test(c)), cells);
+    ok('csv formula: a negative number stays a number (-5, -2.5)', csvCell(-5) === '-5' && csvCell('-2.5') === '-2.5', [csvCell(-5), csvCell('-2.5')]);
+    ok('csv formula: csvParse gives back every cell exactly, a leading \' too', JSON.stringify(back) === JSON.stringify(vals), back);
+    ok('csv formula: a \' in a file that Daylog did not quote is left alone', JSON.stringify(csvParse("a,b\n'=x,'plain\n")[1]) === JSON.stringify(["'=x", "'plain"]));
+    const eSnap = localStorage.getItem('dp.entries'), sf = window.saveFile, D1 = addDays(todayStr(), -2);
+    try {
+      localStorage.setItem('dp.entries', JSON.stringify({ [D1]: { mood: 6, journal: '=cmd|calc', wentWell: '- slept well', updatedAt: '2026-01-01T00:00:00.000Z' } }));
+      let out = ''; window.saveFile = (n, c) => { out = c; }; exportCSV(); window.saveFile = sf;
+      const a = entriesFromCSV(out).days[D1] || {};
+      ok('csv formula: the export writes "\'=cmd|calc" and the import reads back =cmd|calc and - slept well', out.includes(`"'=cmd|calc"`) && a.journal === '=cmd|calc' && a.wentWell === '- slept well', [out, a]);
+    } finally {
+      window.saveFile = sf;
+      if (eSnap != null) localStorage.setItem('dp.entries', eSnap); else localStorage.removeItem('dp.entries');
+    }
+  })();
+
+  // ---- open322: a CSV saved by Excel as "Unicode text" (UTF-16 with a byte order mark) reads right ----
+  (function () {
+    const txt = 'date\tmood\tjournal\r\n2026-12-01\t7\tதமிழ் café 😀\r\n', want = JSON.stringify([['date', 'mood', 'journal'], ['2026-12-01', '7', 'தமிழ் café 😀']]);
+    const le = new Uint8Array(2 + txt.length * 2 + 4), be = new Uint8Array(le.length); le[0] = 0xff; le[1] = 0xfe;
+    let n = 2; for (const ch of txt) for (let k = 0; k < ch.length; k++) { const u = ch.charCodeAt(k); le[n] = u & 255; le[n + 1] = u >> 8; n += 2; }
+    const LE = le.slice(0, n); for (let i = 0; i < n; i += 2) { be[i] = LE[i + 1]; be[i + 1] = LE[i]; }
+    const u8 = new TextEncoder().encode('\ufeff' + txt);
+    ok('csv utf-16: little-endian with FF FE reads right', JSON.stringify(csvParse(csvDecode(LE.buffer))) === want, csvParse(csvDecode(LE.buffer)));
+    ok('csv utf-16: big-endian with FE FF reads right', JSON.stringify(csvParse(csvDecode(be.slice(0, n).buffer))) === want);
+    ok('csv utf-16: UTF-8 with and without a mark is read as before', JSON.stringify(csvParse(csvDecode(u8.buffer))) === want && JSON.stringify(csvParse(csvDecode(new TextEncoder().encode(txt).buffer))) === want);
+  })();
+
+  // ---- open322: the PDF report shows a dash alone, not "–h", for a number never logged ----
+  (function () {
+    const eSnap = localStorage.getItem('dp.entries'), jp = window.jspdf, sf = window.saveFile, said = [];
+    const fake = function () { const d = new Proxy({ internal: { pageSize: { getWidth: () => 595, getHeight: () => 842 } }, text: t => { said.push(String(t)); },
+      getTextWidth: t => String(t).length * 5, getFontSize: () => 11, getTextColor: () => '#000', output: () => new Blob(['x']) }, { get: (o, k) => k in o ? o[k] : () => d }); return d; };
+    try {
+      localStorage.setItem('dp.entries', JSON.stringify({ [addDays(todayStr(), -1)]: { mood: 6, habits: {}, updatedAt: '2026-01-01T00:00:00.000Z' } }));
+      window.jspdf = { jsPDF: fake }; window.saveFile = async () => 'cancel';
+      generatePdfReport();   // writes every line before its first await
+      const all = said.join('\n');
+      ok('pdf report: sleep and deep work never logged print "– / –", not "–h / –h"', said.includes('– / –') && !/–h/.test(all), said);
+      ok('pdf report: …and a mood that was logged still prints with its scale', said.includes('6.0 / – (of 10)'), said);
+      ok('printed report: the same rows use the unit only next to a number', !/\}h|'h \/ '|\+ 'h'/.test(downloadReport.toString()) && /fmt\(num\(dates,'sleepHours'\), 1, 'h'\)/.test(downloadReport.toString()));
+    } finally {
+      window.jspdf = jp; window.saveFile = sf;
+      if (eSnap != null) localStorage.setItem('dp.entries', eSnap); else localStorage.removeItem('dp.entries');
+    }
+  })();
+
+  // ---- open322: a page brought back by Back after "Delete everything" in another tab writes nothing back ----
+  (function () {
+    const was = localStorage.getItem('dp.wipeAt'), tw = window.tabWiped, tc = window.tabCatchUp; let wiped = 0, caught = 0;
+    const show = () => { const ev = new Event('pageshow'); Object.defineProperty(ev, 'persisted', { value: true }); window.dispatchEvent(ev); };
+    try {
+      window.tabWiped = () => { wiped++; }; window.tabCatchUp = () => { caught++; };
+      show();
+      ok('pageshow: back from the browser\'s memory with nothing wiped, the page catches up as before', wiped === 0 && caught === 1, [wiped, caught]);
+      localStorage.setItem('dp.wipeAt', String(Date.now() + 1)); show();
+      ok('pageshow: after a wipe in another tab (dp.wipeAt changed) it goes the tabWiped way and does not catch up', wiped === 1 && caught === 1, [wiped, caught]);
+      ok('pageshow: dp.wipeAt is left out of a backup', BACKUP_EXCLUDED.includes('wipeAt'));
+    } finally {
+      window.tabWiped = tw; window.tabCatchUp = tc;
+      if (was != null) localStorage.setItem('dp.wipeAt', was); else localStorage.removeItem('dp.wipeAt');
+    }
+  })();
+
+  // ---- open322: a Log drawn before a restore (or a wipe) in another tab does not save its old task count ----
+  (function () {
+    const keys = ['dp.entries', 'dp.tasks'], snap = keys.map(k => localStorage.getItem(k)), T = todayStr(), U = '2026-01-01T00:00:00.000Z';
+    const snapLog = logDate, snapDraft = draft;
+    try {
+      localStorage.setItem('dp.tasks', JSON.stringify([1, 2, 3, 4, 5].map(i => ({ id: 'o' + i, text: 'old ' + i, done: false, created: T }))));
+      localStorage.setItem('dp.entries', JSON.stringify({ [T]: { mood: 6, habits: {}, updatedAt: U } }));
+      logDate = T; loadDraft(); renderToday();
+      ok('tasks count: the Log counts 5 planned from the list', draft.tasksPlanned === 5, draft.tasksPlanned);
+      // another tab restores a backup: two tasks, the day as it was then
+      localStorage.setItem('dp.tasks', JSON.stringify([{ id: 'n1', text: 'new 1', done: false, created: T }, { id: 'n2', text: 'new 2', done: true, doneDate: T, created: T }]));
+      localStorage.setItem('dp.entries', JSON.stringify({ [T]: { mood: 4, tasksDone: 1, tasksPlanned: 2, habits: {}, updatedAt: U } }));
+      draft.energy = 7; saveDraftNow(logDate, draft);   // the old page saves a tap made before it caught up
+      const en = DB.entry(T) || {};
+      ok('tasks count: the save counts the list as it is now (2 planned, 1 done), not the 5 it drew', en.tasksPlanned === 2 && en.tasksDone === 1, en);
+      ok('tasks count: …and the restored mood stays, the tap is kept', en.mood === 4 && en.energy === 7, en);
+      localStorage.setItem('dp.tasks', '[]'); localStorage.setItem('dp.entries', '{}');
+      loadDraft(); renderToday();
+      ok('tasks count: after everything is deleted the Log counts 0 planned', draft.tasksPlanned === 0 && draft.tasksDone === 0, [draft.tasksPlanned, draft.tasksDone]);
+    } finally {
+      logDate = snapLog; draft = snapDraft;
+      keys.forEach((k, i) => { if (snap[i] != null) localStorage.setItem(k, snap[i]); else localStorage.removeItem(k); });
+    }
+  })();
+
+  // ---- open322: with reduced motion the month film shows the same pictures, standing still ----
+  (function () {
+    const ctx = () => { const log = []; return new Proxy({}, { get: (o, k) => k === 'log' ? log : k === 'measureText' ? (t => ({ width: String(t).length * 20 })) : k === 'createRadialGradient' ? ((...q) => { log.push('grad ' + q.map(Math.round)); return { addColorStop() {} }; }) : ((...q) => { log.push(k + ' ' + q.map(v => typeof v === 'number' ? Math.round(v * 100) / 100 : v).join(',')); }),
+      set: (o, k, v) => { log.push(k + '=' + (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v)); return true; } }); };
+    const fd = { month: 'December', year: '2026', cells: Array.from({ length: 31 }, (_, i) => ({ mood: i % 3 ? 6 : null, logged: true })), lead: 2, logged: 20, avgMood: 6.2,
+      best: { date: '2026-12-05', mood: 9 }, quote: 'A good day at the sea', habits: [{ emoji: '🚶', label: 'Walk', done: 10, pct: 50 }], stats: [{ v: 12, d: 0, u: 'h', l: 'deep work' }], photo: null, next: 'January' };
+    const col = { bg: [0, 0, 0], text: [255, 255, 255], dim: [200, 200, 200], accent: [100, 100, 255], display: 'a', body: 'b' };
+    const moving = still => { const F = { col, fd, scenes: filmScenes(fd), still, logo: null, img: null }; let acc = 0, n = 0;
+      F.scenes.forEach(sc => { const pics = [0.1, 0.5, 0.9].map(f => { const x = ctx(); filmDraw(x, F, acc + sc.dur * f); return x.log.join('|'); }); if (pics.some(p => p !== pics[0])) n++; acc += sc.dur; }); return n; };
+    ok('film: without reduced motion every part moves', moving(false) === filmScenes(fd).length, moving(false));
+    ok('film: with reduced motion no part moves (one picture a part)', moving(true) === 0, moving(true));
+    ok('film: the player asks the phone (prefers-reduced-motion) when it opens', /still: liftReduced\(\)/.test(filmOpen.toString()));
+  })();
+
+  // ---- open322: a habit's note opens from the keyboard too (N, or the menu key), not only by a long press ----
+  (function () {
+    const eSnap = localStorage.getItem('dp.entries'), snapLog = logDate, snapDraft = draft, T = todayStr(), plain = HABITS.filter(h => !goalFor(h.key)), h0 = plain[0], h1 = plain[1] || plain[0];
+    if (!h0) { ok('habit note: (no habit without a goal to try)', true); return; }
+    try {
+      localStorage.setItem('dp.entries', JSON.stringify({ [T]: { mood: 6, habits: {}, hnotes: { [h0.key]: 'legs, 45 min' }, updatedAt: '2026-01-01T00:00:00.000Z' } }));
+      logDate = T; show('today'); loadDraft(); renderToday();
+      const chip = k => document.querySelector(`#s-today [data-habit="${k}"][tabindex]`), c0 = chip(h0.key);
+      ok('habit note: a chip names its key (aria-keyshortcuts) and says when it has a note', !!c0 && c0.getAttribute('aria-keyshortcuts') === 'N' && /has a note/.test(c0.textContent), c0 && c0.outerHTML);
+      c0.focus(); const kd = new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true }); c0.dispatchEvent(kd);
+      ok('habit note: N on a focused habit opens its note, with the note in it, and types no n', hnoteIsOpen() && _hn && _hn.key === h0.key && document.getElementById('hn-text').value === 'legs, 45 min' && kd.defaultPrevented, _hn);
+      ok('…and the focus is to go back to the habit when it closes', _hn && _hn.back === `#s-today [data-habit="${h0.key}"]`, _hn);
+      hnoteClose();
+      const c1 = chip(h1.key), cm = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); c1.dispatchEvent(cm);
+      ok('habit note: the menu key (Shift+F10) on a habit opens its note', hnoteIsOpen() && cm.defaultPrevented, _hn); hnoteClose();
+      const tm = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); Object.defineProperty(tm, 'pointerType', { value: 'touch' }); c1.dispatchEvent(tm);
+      ok('habit note: a phone\'s own long-press menu event opens nothing by itself (the hold does)', !hnoteIsOpen() && tm.defaultPrevented);
+      const ck = new KeyboardEvent('keydown', { key: 'n', ctrlKey: true, bubbles: true, cancelable: true }); c0.dispatchEvent(ck);
+      ok('habit note: Ctrl+N is left alone', !hnoteIsOpen() && !ck.defaultPrevented);
+    } finally {
+      hnoteClose(); logDate = snapLog; draft = snapDraft;
+      if (eSnap != null) localStorage.setItem('dp.entries', eSnap); else localStorage.removeItem('dp.entries');
+    }
+  })();
+
+  // ---- open322: the public pages no longer call Google Drive "being tested" (open to everyone since v321) ----
+  (function () {
+    const read = f => { try { const x = new XMLHttpRequest(); x.open('GET', f, false); x.send(); return x.status === 200 || (x.status === 0 && x.responseText) ? x.responseText : null; } catch (e) { return null; } };
+    const t = read('llms.txt');
+    if (t == null) { ok('llms.txt: (could not be read from here, nothing to check)', true); return; }
+    ok('llms.txt: Google Drive is not "being tested", and is off until connected', /Google Drive/.test(t) && !/being tested|in testing|Labs/i.test(t.split('\n').filter(l => /Drive/.test(l)).join('\n')) && /off until connected/.test(t), t.split('\n').filter(l => /Drive/.test(l)));
+  })();
+
   // ---- hunt3: a habit named like a daily field keeps out of that field's column in Daylog's own CSV ----
   (function () {
     const eSnap = localStorage.getItem('dp.entries'), hSnap = localStorage.getItem('dp.habitcfg'), sf = window.saveFile;
@@ -9341,6 +9481,22 @@
       ok('day: a change keeps the rest of the day', e.journal === 'from the wide page' && +e.mood === 7 && e.wakeTime === '07:00' && !!e.habits);
       ok('day: what an hour held, in words, and safe', (() => { const x = T.hourText(y, [{ segs: [{ a: 540, b: 585, t: '<b>x' }] }, { name: 'Mac', cells: [], r, meta: { 'com.whatsapp': { l: 'WhatsApp' } } }], 9); return /9 am/.test(x) && x.includes('&lt;b&gt;x') && /45m/.test(x) && /Mac 50m/.test(x); })());
     } finally { KEYS.forEach((k, i) => snap[i] == null ? localStorage.removeItem(k) : localStorage.setItem(k, snap[i])); loadDraft(); show('today'); }
+  })();
+
+  /* ---------- open322: My day's hours on the two days the clocks change (deskday.js) ---------- */
+  (function () {
+    const T = DeskDay._t, len = d => (dayEndMs(d) - dayStartMs(d)) / 60000;
+    const days = Array.from({ length: 366 }, (_, i) => addDays('2026-01-01', i)), short = days.find(d => len(d) < 1440), long = days.find(d => len(d) > 1440);
+    const n = days.find(d => len(d) === 1440);
+    ok('day hours: a day of 24 hours keeps h o\'clock at h × 60 minutes', T.clockAt(n, 9) === 540 && /9 am – 10 am/.test(T.hourText(n, [{ segs: [] }], 9)), [n, T.clockAt(n, 9)]);
+    if (!short || !long) { ok('day hours: (the clocks do not change in this time zone, nothing more to try)', true); return; }
+    [short, long].forEach(d => {
+      const L = len(d), at3 = T.clockAt(d, 3), at21 = T.clockAt(d, 21), i = Math.floor(at21 / 60);
+      ok(`day hours: on ${d} (${L / 60} hours) 9 pm stands ${(L - at21) / 60} hours before the end, as by the clock`, L - at21 === 180, [L, at21]);
+      ok(`day hours: on ${d} the hour under the pointer at 9 pm is called 9 pm – 10 pm`, /9 pm – 10 pm/.test(T.hourText(d, [{ segs: [] }], i)), T.hourText(d, [{ segs: [] }], i));
+      let h = ''; try { h = T.html(d); } catch (e) {}
+      ok(`day hours: on ${d} the 3 am label is drawn at its real place`, !h || h.includes(`left:${(at3 / L * 100).toFixed(3)}%">3 am`), [at3, L]);
+    });
   })();
 
   /* ---------- Desk: the computer layout (desk.js) ---------- */

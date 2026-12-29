@@ -328,8 +328,9 @@ var DaylioStats = (function () {
   /* CSV with quoted commas, quotes and line breaks. A quote mark inside a quoted note that is not doubled is kept as text
      unless a comma or a line end follows it. `open` is the line of a quote that never closes. */
   function csv(text, sep) {
-    var s = String(text).replace(/\r\n?/g, '\n'), n = s.length, rows = [], row = [], cell = '', q = false, fresh = true, line = 1, start = 1, qLine = 0;
-    function endCell() { row.push(cell); cell = ''; fresh = true; }
+    var s = String(text).replace(/\r\n?/g, '\n'), n = s.length, rows = [], row = [], cell = '', q = false, fresh = true, line = 1, start = 1, qLine = 0, quoted = false;
+    // q() above writes a cell Excel would take for a formula as "'=…": the ' comes off again here.
+    function endCell() { row.push(quoted && /^'+/.test(cell) && /^'*[=+\-@\t\r\n]/.test(cell.slice(1)) ? cell.slice(1) : cell); cell = ''; fresh = true; quoted = false; }
     function endRow() { endCell(); if (row.some(function (c) { return c.trim() !== ''; })) rows.push({ line: start, cells: row }); row = []; }
     for (var i = 0; i < n; i++) {
       var c = s[i];
@@ -339,7 +340,7 @@ var DaylioStats = (function () {
           var j = i + 1; while (s[j] === ' ') j++;
           if (j >= n || s[j] === sep || s[j] === '\n') { q = false; i = j - 1; } else cell += c;
         } else { if (c === '\n') line++; cell += c; }
-      } else if (c === '"' && fresh) { q = true; fresh = false; qLine = line; }
+      } else if (c === '"' && fresh) { q = true; fresh = false; qLine = line; quoted = true; }
       else if (c === sep) endCell();
       else if (c === '\n') { endRow(); line++; start = line; }
       else { cell += c; fresh = false; }
@@ -536,7 +537,9 @@ var DaylioStats = (function () {
     return ds.filter(function (d) { var t = fold(d.entries.map(noteOf).join('\n')); return ws.every(function (w) { return t.indexOf(w) >= 0; }); }).reverse();
   }
 
-  function q(v) { v = String(v == null ? '' : v); return /[",\n\r;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  // A cell that starts with = + - @ or a tab is a formula to Excel: it goes out quoted with a ' in front, as Daylog's own
+  // export writes it, and Daylog's import takes the ' off again. A negative number stays a number.
+  function q(v) { v = String(v == null ? '' : v); if (/^'*[=+\-@\t\r\n]/.test(v) && !/^-(\d+\.?\d*|\.\d+)$/.test(v)) return '"\'' + v.replace(/"/g, '""') + '"'; return /[",\n\r;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
   function toCSV(rows) { return '\ufeff' + rows.map(function (r) { return r.map(q).join(','); }).join('\r\n') + '\r\n'; }
   var r2 = function (x) { return x == null ? '' : String(Math.round(x * 100) / 100); };
   function tidyCSV(ds) {
