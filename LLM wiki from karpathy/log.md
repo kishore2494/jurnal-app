@@ -1,7 +1,9 @@
-## 2026-12-29 — v322: audit part 1, bug hunt 4, every-screen test; Play title back to "Habit Tracker & Mood"
+## 2026-12-29 — v322 LIVE: audit part 1, bug hunt 4, every-screen test; Play title back to "Habit Tracker & Mood"
 
 - Kishore: "yes change the title back and deploy v322", and track whether the title helps; if not, change it again.
 - **Play title** is `Daylog: Habit Tracker & Mood` again (sent 13:55 by `play.mjs set-listing`; only the title differs from 28 December, the short and long text and the pictures stay). Title history, needed for any comparison: Habit Tracker & Mood until 21 Nov; Lifelog, Mood & Habits 21 Nov to 26 Dec; Habit Tracker & Mood 26 to 28 Dec; Mood & Year in Pixels 28 to 29 Dec. The `alternateName` on `landing.html` and `guide.html` still said the November title and now says this one: **change those two lines whenever the Play title changes.**
+- Commit `f1c083c`, tag `web-v322`, live 14:06. Every online check green; live site opened at 360 px: all 30 screens draw, no script error.
+- **Is the title better?** Script, baseline and rule are private: `~/Documents/p/daylog/docs/distribution/title-test/README.md`. First look 15 January, decision 29 January 2027. Change nothing else on the store page until then.
 - **Audit part 1** (Ajay's account read app.js lines 1 to 2958): a synced day with a broken `habits` value stopped the Log from opening that day; the deep-work picker opened on "1 h 0 m" for tracked 1 h 36 m and a change of the hour dropped the 36; dates one day out after a flight with the app open; a tick option named "constructor" was always ticked.
 - **Bug hunt 4** (Extra's account): Stats hung when a restored backup held time blocks with times as text; My day and the History day page ran out of the window with long names.
 - New test `tests/smoke-flow.mjs`: every store full, every screen, look, Settings page and safe button, at 360 and 1366 px. In CI (`screens`).

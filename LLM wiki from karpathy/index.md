@@ -2,6 +2,8 @@
 
 One-line catalog of every page. Start here.
 
+> **Running test (29 Dec 2026 to 29 Jan 2027): the Play title.** Change nothing on the store page. How to read it, the dates and the rule: `~/Documents/p/daylog/docs/distribution/title-test/README.md` (private folder). Delete this line after the decision.
+
 - **[architecture.md](architecture.md)** — how the app is built: files, storage keys, sync model, native shell, service worker, build & deploy.
 - **[features.md](features.md)** — every screen/feature, its storage key, render function, and how it flows into Stats/sync/backup.
 - **[competitors.md](competitors.md)** — teardown of 14 rival trackers: the mechanic behind each, where we already win, what we shipped from it, what NOT to copy.
