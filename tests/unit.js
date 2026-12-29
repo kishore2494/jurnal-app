@@ -10284,6 +10284,9 @@
         const h3 = habit30('ch2'); ok('Habits: added two days ago, done twice: 2 of 3 days, not 2 of 30', h3.hits === 2 && h3.denom === 3 && h3.pct === 67, h3);
         show('habits'); ok('…and its card says the same', /Done 2 of the last 3 days/.test(document.getElementById('s-habits').textContent));
       } finally { if (cfg0 != null) localStorage.setItem('dp.habitcfg', cfg0); else localStorage.removeItem('dp.habitcfg'); reloadCfg(); }
+      // the printed report counts logged days as Stats does
+      { const ts = window.toast, sf = window.saveFile, said = []; window.toast = m => said.push(m); window.saveFile = () => {}; const wo = window.open; window.open = () => null;
+        try { localStorage.setItem('dp.entries', JSON.stringify({ [T]: { intent: 'read', habits: {} } })); downloadReport(); ok('Report: a day with only an intention is no logged day', said.some(m => /Log a day or two first/.test(m)), said); } finally { window.toast = ts; window.saveFile = sf; window.open = wo; } }
       // Delete everything with Google Drive on
       if (window.Drive) {
         const on = Drive.on; _wipeStage = 1;

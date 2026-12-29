@@ -12985,7 +12985,7 @@ function pdfText(doc, text, x, y, max, step, place) {
 }
 async function generatePdfReport() {
   if (!(window.jspdf && window.jspdf.jsPDF)) { toast('PDF engine still loading — try once more', true); return; }
-  const e = DB.entries(); const dates = Object.keys(e).sort();
+  const e = DB.entries(); const dates = contentDates(e);   // as Stats counts them: a day with only an intention or an unticked habit is not a logged day
   if (!dates.length) { toast('Log a day or two first — nothing to report yet', true); return; }
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
@@ -13037,7 +13037,7 @@ async function generatePdfReport() {
 }
 function downloadReport() {
   const e = DB.entries();
-  const dates = Object.keys(e).sort();
+  const dates = contentDates(e);
   if (!dates.length) { toast('Log a day or two first — nothing to report yet', true); return; }
   const num = (arr, k) => { const v = arr.map(d => e[d][k]).filter(x => x != null && x !== '' && !isNaN(+x)); return v.length ? (v.reduce((a, b) => a + +b, 0) / v.length) : null; };
   const fmt = (v, d = 1, u = '') => v == null ? '–' : (+v).toFixed(d) + u;   // no value is a dash alone, never "–h"
