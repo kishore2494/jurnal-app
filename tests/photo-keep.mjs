@@ -17,16 +17,19 @@ const LIB = () => {
     const r = (await mediaReadAll()).concat(await recGetAll('recs')).find(x => x.id === id), m = _media.get(id) || _recs.get(id); if (!r || !m) return 'not there';
     return { mem: await rd(m.blob), disk: await rd(r.blob), thumb: await rd(m.thumb) + ' ' + await rd(r.thumb), words: r.caption || r.title || '', enc: r.enc };
   };
-  window.meta = (id, m) => DriveMedia._t.local.meta(id, m);
+  // as a scan does it: read what is here, then write onto exactly those words
+  window.meta = async (id, m, between) => { const T = DriveMedia._t, x = (await T.local.list()).find(r => r.id === id); if (between) await between(); return T.local.meta(id, m, T.sig(x.m)); };
 };
 const say = [], CASES = {
   caption: { add: () => photo(1), act: async id => { await mediaSaveCaption(id, 'Lake'); await sleep(600); }, words: 'Lake' },
   'caption, twice': { add: () => photo(1), act: async id => { await mediaSaveCaption(id, 'La'); await sleep(600); await mediaSaveCaption(id, 'Lake'); await sleep(600); }, words: 'Lake' },
   'caption from another device': { add: () => photo(1), act: async id => { const r = _media.get(id); await meta(id, { k: 'photo', d: r.day, c: r.ctx, cp: 'Lake' }); }, words: 'Lake' },
+  'caption typed here while another device’s came in': { add: () => photo(1), act: async id => { const r = _media.get(id); if (await meta(id, { k: 'photo', d: r.day, c: r.ctx, cp: 'theirs' }, async () => { await mediaSaveCaption(id, 'Lake'); await sleep(600); })) throw new Error('it was written over'); }, words: 'Lake' },
   'photo looked at for a smaller copy': { add: () => photo(1), act: async id => { _media.get(id).caption = 'Lake'; const r = Object.assign({}, _media.get(id), { enc: 77 }); if (window.mediaResave) await mediaResave(r); else await mediaWrite(s => s.put(r)); _media.set(id, r); }, words: 'Lake' },
   'recording renamed': { add: () => sound(), act: async id => { await recRename(id, 'Walk'); await sleep(200); }, words: 'Walk' },
   'recording renamed twice at once': { add: () => sound(), act: async id => { recRename(id, 'Wa'); recRename(id, 'Walk'); await sleep(900); }, words: 'Walk' },
   'recording named on another device': { add: () => sound(), act: async id => { const r = _recs.get(id); await meta(id, { k: 'rec', d: r.day, ti: 'Walk' }); }, words: 'Walk' },
+  'recording renamed here while another device’s name came in': { add: () => sound(), act: async id => { const r = _recs.get(id); if (await meta(id, { k: 'rec', d: r.day, ti: 'theirs' }, async () => { await recRename(id, 'Walk'); await sleep(200); })) throw new Error('it was written over'); }, words: 'Walk' },
   'others added and deleted': { add: async () => { const a = await photo(1); window.b = await photo(2); await photo(3); return a; }, act: async id => { const o = [..._media.keys()].filter(x => x !== id); await mediaDelete(o[0]); await photo(4); await mediaSaveCaption(o[1], 'x'); await sleep(600); }, words: '' },
 };
 for (const [name, c] of Object.entries(CASES)) {
