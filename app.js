@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v323';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v324';   // shown in More ▸ About so you can confirm the build on each device
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
@@ -2494,8 +2494,10 @@ function renderDeepSections() {
    Testers get silent web updates; this makes improvements visible so they keep
    giving feedback. Bump WHATS_NEW.v to re-show with new items. */
 const WHATS_NEW = {
-  v: 'w65',
+  v: 'w66',
   items: [
+    '🧩 <b>Another round of repairs</b> — photos you deleted stay deleted when a device connects to Google Drive again, a past day keeps its tasks after "Clear completed", and a new habit is judged only from the day you added it.',
+    '📥 <b>CSV that opens cleanly in Excel</b> — lines that start with - or = show as you wrote them, counters like glasses of water are in the file too, and Excel\'s "Unicode text" files can be imported.',
     '💻 <b>Daylog for Windows and Mac</b> — a real download now: a small program with its own window. If you say yes, it also counts how long you use each app on that computer. Get it on your computer at kishore2494.github.io/daily-pulse/landing.html',
     '🧩 <b>More small repairs</b> — Stats no longer freezes after you restore some older backups, the deep-work picker keeps the minutes you tracked, and dates stay right when you travel with the app open.',
     '☁️ <b>Google Drive, now for everyone</b> — keep a copy of your Daylog in your own Google Drive and use it on your phone and your computer. Settings ▸ Your data ▸ <b>Google Drive</b>. It stays off until you connect it, and Daylog sees only the files it made itself.',

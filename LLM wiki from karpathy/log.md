@@ -1,3 +1,24 @@
+## 2026-12-29 — v324 (branch `v324`, on top of v323, not live): audit parts 2 to 9, a calmer first day
+
+Ajay's account read more of the code; every finding was checked in the code before it was fixed.
+
+- **Drive photos, connecting again (high):** the first look after "Disconnect, connect" gave every photo the stamp "now", so photos deleted meanwhile on another device came back everywhere and older captions won. Now an item gets the oldest stamp (1) until this device has read the others (`env.joining`), as lists already did (`joinStamp`).
+  The fuzz test got the event "CONNECTS AGAIN" and found two more: two versions with one stamp were compared by the order of their fields, so two devices could keep different ones (`key` in `drive-media.js`); and words brought in from elsewhere could look like an edit made here when another device's file arrived in between (`n` in a row, and `meta(id, m, from)` writes only onto the words that were read). Old code: 26 of 300 runs wrong; new code: 0 of 1,200.
+- **Past days:** a day keeps its task text when the list has lost tasks since (`tasksKept`, the twin of `taskCountsKept`).
+- **Gym:** an empty or future date is refused; "Last time" reads the history once per change (it was twice per row). **Log:** a future date typed on a computer is refused.
+- **Streak:** an empty today no longer celebrates yesterday's run again.
+- **Stamps:** habit ticks on Habits and My day follow the rule `Math.max(Date.now(), last + 1)`.
+- **Text habits** (`"habits": "yes"` from an old Sheet pull or restore) no longer stop Stats, Habits or the import; the start cleans them.
+- **CSV:** cells a spreadsheet reads as formulas go out as text (`csvCell`; `csvParse` takes the `'` off again), UTF-16 files are read (`csvDecode`), counter habits go out and come back as numbers.
+- **`habit30`:** days before a habit was added are no misses. The Habits card uses the same function.
+- **Reports:** "days logged" counts as Stats does; a value never logged is "–", not "–h".
+- **Keyboard:** plans, plan steps and gym ticks; N or the menu key opens a habit's note.
+- **My day** on 23- and 25-hour days; the month film stands still with reduced motion; the Back button after "Delete everything" in another tab (`dp.wipeAt`).
+- **Delete everything** says that the copy in Google Drive stays and how to remove it.
+- **Reminders** are planned again as exact when "Alarms & reminders" is allowed after they were planned.
+- **First day** (from a study of what new people meet): no tour by itself, and no question for notifications over the first screen. See features.md, Onboarding.
+- Open, for the next Play build: five points on the Android side (private `docs/audit-2026-12/NEXT.md`).
+
 ## 2026-12-29 — v323 (branch `v323`, not live): the computer buttons download the real programs
 
 - **Kishore, with a screenshot of the product page:** "If they click download, it needs to download it. It cannot be like this." The buttons "Install on Windows / Mac" only showed how to install from the browser's menu. **This ends the decision of 26 December** ("computers install from the browser only"). The browser way stays as a small second choice, and for Linux.

@@ -76,17 +76,18 @@ restore door stay below. Why: 127 people had the app in December and 73 opened i
 warning and "10%". Rules:
 - The mood waits in memory (`obMood`) and is saved only at "Start logging". An entry saved earlier would make `needsOnboard()`
   false, so somebody who closes the app at step 2 would never see it again. Restoring from an old phone drops the tap.
-- The tour's first step and the ring know that today is logged ("Logged ✓ 1 of 10").
-- In a Safari tab on an iPhone the Home Screen guide comes before this screen (see iPhone below).
+- The ring knows that today is logged ("Logged ✓ 1 of 10"), and one line says "Today is logged ✓ See you tomorrow".
+- In a Safari tab on an iPhone the Home Screen guide comes before this screen (see iPhone below). "Just look around here first" opens it (`obLook`, v324).
 - Test: `tests/first-minute.mjs`.
 
 **2 steps since v262 (was 4):** (1) welcome + privacy + backup note + the restore door; (2) "Make it yours": the 4
-starter habits (tap to drop) and "Remind me to log my day" ticked at 21:00 → "Start logging". Step 2 is the only
-place onboarding asks for notification permission, so everyone who finishes passes it (`OB_LAST = 1`; an old step
-number lands on the last step). Dropped from onboarding: the style picker (Settings ▸ Style & appearance), the
+starter habits (tap to drop) → "Start logging" (`OB_LAST = 1`; an old step number lands on the last step).
+**No reminder in step 2 of the Play app since v324:** its box was ticked, so Android's "Allow notifications?" came up over a
+first day nobody had looked at yet, and Android asks only twice, ever. The Log's card "Want a nudge tomorrow?" asks once the
+day is logged (`notifAskKind`). In a browser the box is still there, not ticked.  Dropped from onboarding: the style picker (Settings ▸ Style & appearance), the
 add-your-own habit/activity rows (Log checklist add row, Settings ▸ Customize). Gated by `needsOnboard()` (no data +
 no `dp.onboarded`). Unpicked items are hidden via the same config flags.
-**Tour: 4 steps (was 8):** mood card → time tracker → Your patterns → Menu (mentions Settings for looks, reminders,
+**Tour (since v324 only from Settings ▸ Take the app tour, no longer by itself): 4 steps (was 8):** mood card → time tracker → Your patterns → Menu (mentions Settings for looks, reminders,
 backups). "Skip tour" first; every exit lands on the Log; after it, "Your turn: tap how today feels" until today
 has a mood. The card moves to the top when it would cover its target.
 
