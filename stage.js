@@ -125,7 +125,7 @@ function make(cv, opt) {
   let n = 0, items = [], colIx = [], palette = [], spr = [], gspr = null, sprR = 0, sprPx = 0;
   let X, Y, VX, VY, TX, TY, BX, BY, K, DM, DL, SZ, CS, AL, CA, LT, CL, PU, CI, A1, A2;
   let U = 1, mode = '', mo = {}, T = 0, T0 = 0, marks = [], mEnd = 0, fsign = 1, busy = false, base = 4, floorY = 0;
-  let raf = 0, last = 0, acc = 0, keep = 0, pend = null;
+  let bare = false, raf = 0, last = 0, acc = 0, keep = 0, pend = null;
   let foc = -1, fd = 1, fdT = 1, fz = 1, fzT = 1, tiltX = 0, tiltY = 0;
   const area = { top: 0, right: 0, bottom: 0, left: 0 };
   let sweep = null, spiral = null, swirl = null, cues = null, cueAt = 0;
@@ -451,7 +451,7 @@ function make(cv, opt) {
       const ly = b.T + 18, cx = b.cx;
       txt(o.la || 'this', cx - 20, ly, { al: 'right', mw: b.W / 2 - 30, t0: .3 });
       txt(o.lb || 'then this', cx + 20, ly, { al: 'left', c: GOLD, mw: b.W / 2 - 30, t0: .3 });
-      marks.push({ k: 'arc', x1: cx - 13, y1: ly - 3, x2: cx + 13, y2: ly - 3, h: 9, c: GOLD, w: 1.3, a: .9, t0: .35, d: .3 });
+      marks.push({ k: 'arc', key: 1, x1: cx - 13, y1: ly - 3, x2: cx + 13, y2: ly - 3, h: 9, c: GOLD, w: 1.3, a: .9, t0: .35, d: .3 });
     },
     twin(b, o) {
       const a = clamp(o.a == null ? n - 1 : o.a | 0, 0, n - 1), used = new Uint8Array(n); used[a] = 1;
@@ -666,11 +666,12 @@ function make(cv, opt) {
       return;
     }
     g.globalAlpha = (m.a == null ? 1 : m.a) * (m.k === 't' || m.k === 'band' ? e : 1);
+    if (bare && m.key) return;   // the arrow between two names
     if (m.k === 'l') {
       let x1 = m.x1, y1 = m.y1, x2 = m.x2, y2 = m.y2;
       if (m.trim) { const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L; x1 += ux * m.trim; y1 += uy * m.trim; x2 -= ux * m.trim2; y2 -= uy * m.trim2; }
       g.strokeStyle = m.c; g.lineWidth = m.w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 + (x2 - x1) * e, y1 + (y2 - y1) * e); g.stroke();
-    } else if (m.k === 't') {
+    } else if (m.k === 't') { if (bare) return;
       if (!m.lines) return;
       g.font = m.font; g.textAlign = m.al; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = HALO; g.fillStyle = m.c;
       for (let j = 0; j < m.lines.length; j++) { const y = m.py + j * m.lh; g.strokeText(m.lines[j], m.px, y); g.fillText(m.lines[j], m.px, y); }
@@ -761,7 +762,7 @@ function make(cv, opt) {
       const inc = (a, b, cc, d) => { if (a < x0) x0 = a; if (b < y0) y0 = b; if (cc > x1) x1 = cc; if (d > y1) y1 = d; };
       for (let i = 0; i < n; i++) if (CA[i] * fd > .15) { const r = CS[i] * 1.6; inc(X[i] - r, Y[i] - r, X[i] + r, Y[i] + r); }
       for (const m of marks) {
-        if (m.k === 't' && m.box) inc(m.box[0], m.box[1], m.box[2], m.box[3]);
+        if (m.k === 't') { if (m.box && !o.bare) inc(m.box[0], m.box[1], m.box[2], m.box[3]); }
         else if (m.k === 'l' || m.k === 'arc') { inc(Math.min(m.x1, m.x2), Math.min(m.y1, m.y2) - (m.h || 0), Math.max(m.x1, m.x2), Math.max(m.y1, m.y2)); }
         else if (m.k === 'live') inc(m.x - 90, m.y - 18, m.x + 90, m.y + 5);
         else if (m.k === 'dot') inc(m.x - m.r, m.y - m.r, m.x + m.r, m.y + m.r);
@@ -776,7 +777,7 @@ function make(cv, opt) {
       const top = o.top || (lines.length ? ty + 8 * k : pad), bot = c.height - (o.bottom || (o.brand ? 40 * k : pad)), aw = c.width - pad * 2, ah = Math.max(10, bot - top);
       const s = Math.min(aw / (x1 - x0), ah / (y1 - y0), 4 * k), ox = (c.width - (x1 - x0) * s) / 2 - x0 * s, oy = top + (ah - (y1 - y0) * s) / 2 - y0 * s;
       const mx = Math.max(sprR, 2), S = palette.map(col => bead(col, mx, s, false)), Gs = bead(GOLD, mx, s, true);
-      paint(g, s, ox, oy, S, Gs, null, c.width, c.height);
+      bare = !!o.bare; try { paint(g, s, ox, oy, S, Gs, null, c.width, c.height); } finally { bare = false; }   // bare: no label at all, they can hold names
       g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.textAlign = 'left';
       for (const l of lines) { g.font = l[2]; g.fillStyle = l[3]; g.fillText(l[0], pad, l[1]); }
       if (o.brand) { g.font = '600 ' + 14 * k + 'px ' + FONT; g.fillStyle = GOLD; g.textAlign = 'right'; g.fillText(o.brand, c.width - pad, c.height - pad); }

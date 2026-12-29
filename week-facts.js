@@ -58,11 +58,12 @@
     const apps = T.cols.filter(c => c.g === 'app').map(c => { const v = wk(c).filter(num), old = was(c); return v.length < 4 ? null : { c, s: v.reduce((p, q) => p + q, 0), base: old.length >= 7 ? mean(old) * v.length : null }; }).filter(Boolean).sort((p, q) => q.s - p.s);
     if (apps.length) { const mv = apps.filter(x => x.base > 60 && Math.abs(x.s / x.base - 1) > 0.4 && Math.abs(x.s - x.base) > 60).sort((p, q) => Math.abs(q.s - q.base) - Math.abs(p.s - p.base))[0]; if (mv) add('app', [mv.s > mv.base ? 'up' : 'down'], { app: mv.c.l, app_time: hm(mv.s) }, 1.25, W, mv.c.k); else if (apps[0].s > 150) add('app', ['top'], { app: apps[0].c.l, app_time: hm(apps[0].s) }, 0.75, W, apps[0].c.k); }
 
-    /* habits: kept, more, less, back after a while, a run */
-    const H = T.cols.filter(c => c.g === 'habit' && c.t === 'bin').map(c => { const v = wk(c), k = v.filter(x => x === 1).length, old = was(c), r = old.length >= 10 ? mean(old) * Math.max(1, v.filter(num).length) : null, before = []; for (let i = a - 1; i >= 0 && before.length < 400; i--) if (c.v[i] != null) before.push(i); const last = before.find(i => c.v[i] === 1), first = a + v.indexOf(1); let run = 0, from = b; for (let i = b - 1; i >= 0; i--) { if (c.v[i] == null) continue; if (c.v[i] !== 1) break; run++; from = i; } return { c, k, r, gap: last == null || v.indexOf(1) < 0 ? 0 : first - last, run, from, on: W.filter((d, i) => v[i] === 1) }; });
+    /* habits: kept, more, less, back after a while, a run (a day that was never logged ends a run) */
+    const gone = i => !!(o.isLogged && !o.isLogged(T.days[i]));
+    const H = T.cols.filter(c => c.g === 'habit' && c.t === 'bin').map(c => { const v = wk(c), k = v.filter(x => x === 1).length, old = was(c), r = old.length >= 10 ? mean(old) * Math.max(1, v.filter(num).length) : null, before = []; for (let i = a - 1; i >= 0 && before.length < 400; i--) if (c.v[i] != null) before.push(i); const last = before.find(i => c.v[i] === 1), first = a + v.indexOf(1); let run = 0, from = b; for (let i = b - 1; i >= 0; i--) { if (c.v[i] == null) { if (gone(i)) break; continue; } if (c.v[i] !== 1) break; run++; from = i; } return { c, k, r, gap: last == null || v.indexOf(1) < 0 ? 0 : first - last, run, from, on: W.filter((d, i) => v[i] === 1) }; });
     const daily = x => !(o.weekly && o.weekly(x.c.k)), dy = k => plural(k, 'day');
     const bk = H.filter(x => x.gap >= 14).sort((p, q) => q.gap - p.gap)[0]; if (bk) add('back', [], { back: bk.c.l, back_gap: bk.gap >= 21 ? plural(Math.round(bk.gap / 7), 'week') : dy(bk.gap) }, 1.9, bk.on, bk.c.k);
-    const rn = H.filter(x => x.run >= 7 && daily(x)).sort((p, q) => q.run - p.run)[0]; if (rn) { const old = longest(rn.c, rn.from), rec = rn.run >= 10 && old >= 3 && rn.run > old; add('run', [rec ? 'record' : 'now'], { run_habit: rn.c.l, run: dy(rn.run) }, rec ? 2 : 1.2, rn.on, rn.c.k); }
+    const rn = H.filter(x => x.run >= 7 && daily(x)).sort((p, q) => q.run - p.run)[0]; if (rn) { const old = longest(rn.c, rn.from, gone), rec = rn.run >= 10 && old >= 3 && rn.run > old; add('run', [rec ? 'record' : 'now'], { run_habit: rn.c.l, run: dy(rn.run) }, rec ? 2 : 1.2, rn.on, rn.c.k); }
     const used = new Set([bk && bk.c.k, rn && rn.c.k]), rest = H.filter(x => !used.has(x.c.k));
     const up = rest.filter(x => x.r != null && x.k - x.r >= 1.8 && x.k >= 2).sort((p, q) => q.k - q.r - p.k + p.r)[0], dn = rest.filter(x => x.r != null && x.r - x.k >= 2 && x.k >= 1).sort((p, q) => p.k - p.r - q.k + q.r)[0], kp = rest.filter(x => x.k >= 5).sort((p, q) => q.k - p.k)[0];
     if (up) add('habit', ['up'], { habit: up.c.l, habit_days: dy(up.k) }, 1.3, up.on, up.c.k); else if (kp) add('habit', ['kept'], { habit: kp.c.l, habit_days: dy(kp.k) }, 1, kp.on, kp.c.k); else if (dn) add('habit', ['down'], { habit: dn.c.l, habit_days: dy(dn.k) }, 0.7, dn.on, dn.c.k);
@@ -83,7 +84,7 @@
     return L;
   }
   /* the longest run of a yes/no column before day i */
-  function longest(c, to) { let b = 0, r = 0; for (let i = 0; i < to; i++) { if (c.v[i] == null) continue; r = c.v[i] === 1 ? r + 1 : 0; b = Math.max(b, r); } return b; }
+  function longest(c, to, gone) { let b = 0, r = 0; for (let i = 0; i < to; i++) { if (c.v[i] == null) { if (gone(i)) r = 0; continue; } r = c.v[i] === 1 ? r + 1 : 0; b = Math.max(b, r); } return b; }
 
   /* ---------- which ones to tell ---------- */
   const FAM = { mood: 'm', shape: 'm', energy: 'm', best: 'd', bestwith: 'd', low: 'd', sleep: 's', short: 's', screen: 'p', app: 'p', habit: 'h', back: 'h', run: 'h', focus: 'w', tasks: 'w', steps: 'b', gym: 'b', trip: 'b', days: 'n', words: 'n', topic: 'n', quote: 'q', person: 'l', place: 'l', first: 'l', mark: 'k', pattern: 'x', money: 'e' }, WARM = { quote: 3, mark: 2.6, pattern: 2.2, run: 2.4, back: 2.4, first: 2.3, person: 2.1, bestwith: 1.8, best: 1.4, trip: 1.2, days: 1 };

@@ -72,7 +72,7 @@
     if (!loose && (voice === 'poem' ? words < 16 || words > 75 || lines.length < 4 || lines.length > 10 : words < 22 || words > 105 || lines.length > 3)) bad.push('length ' + words + '/' + lines.length);
     CLAIM.forEach(([re, ok, free]) => { if (ok.some(k => kinds.has(k)) || (free && free.includes(voice))) return; const m = bare.match(re); if (m) bad.push('claims ' + m[0]); });
     /* the way it went: the part of the sentence around a slot must not say the opposite */
-    const parts = t.split(/(?<=[.!?;])\s+|\n+|,\s+(?=(?:and|but|while|as|with|though|yet)\b)|\s+(?=(?:while|but|though|whereas|yet)\b)/);
+    const parts = t.replace(/([.!?;])\s+/g, '$1\n').split(/\n+|,\s+(?=(?:and|but|while|as|with|though|yet)\b)|\s+(?=(?:while|but|though|whereas|yet)\b)/);
     facts.forEach(f => { const s = WAYS[f.k], way = f.a[0]; if (!s || (way !== 'up' && way !== 'down')) return;
       parts.forEach(p => { if (!s.some(x => p.includes('{' + x + '}'))) return; const others = facts.filter(g => g !== f && WAYS[g.k] && WAYS[g.k].some(x => p.includes('{' + x + '}')) && g.a[0] !== way); if (others.length) return; const q = p.replace(/\{[^}]*\}/g, ' '), u = UP.test(q), d = DOWN.test(q); if (way === 'up' ? d && !u : u && !d) bad.push('wrong way: ' + f.k); }); });
     facts.forEach(f => { if (f.a[0] !== 'same' || !WAYS[f.k]) return; parts.forEach(p => { if (WAYS[f.k].some(x => p.includes('{' + x + '}')) && !facts.some(g => g !== f && WAYS[g.k] && WAYS[g.k].some(x => p.includes('{' + x + '}')))) { const q = p.replace(/\{[^}]*\}/g, ' '); if (UP.test(q) !== DOWN.test(q) && !/\b(?:no|not|neither|nor|than)\b/i.test(q)) bad.push('not the same: ' + f.k); } }); });
