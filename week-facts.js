@@ -14,8 +14,9 @@
   const weekday = d => (new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7;
   const BACK = 28;   // "before" = the four weeks before
   /* f.no: words a sentence of this fact must not have this time. "Down" is the change; from 8 to 7 was no heavy week. */
-  const HEAVY = /\b(?:heav(?:y|ier|iest)|hard(?:er|est)?|rough(?:er)?|tough(?:er)?|difficult|low-energy|low (?:week|water|tide|ebb|ground)|weigh\w*|carry|carried|grey|gray|dark\w*|storm\w*|bleak|gloom\w*|not an easy|empty|exhaust\w*|bruis\w*|battered|ache\w*|slow, )/i, BRIGHT = /\b(?:great|bright|glor\w+|triumph\w*|high(?!er)|sunny|golden|best|wonderful|brilliant|shin\w+|shone|full|what a week|flying|on fire|roar\w*|bloom\w*)\b/i;
+  const HEAVY = /\b(?:heav(?:y|ier|iest)|hard(?:er|est)?|rough(?:er)?|tough(?:er)?|difficult|low-energy|low (?:week|water|tide|ebb|ground)|weigh\w*|carry|carried|grey|gray|dark\w*|storm\w*|bleak|gloom\w*|not an easy|empty|exhaust\w*|bruis\w*|battered|ache\w*|slow, |tank|yards?|on the ropes)/i, BRIGHT = /\b(?:great|bright|glor\w+|triumph\w*|high(?!er)|sunny|golden|best|wonderful|brilliant|shin\w+|shone|full|what a week|flying|on fire|roar\w*|bloom\w*)\b/i;
   const DAILY = /\b(?:(?:each|every) (?:single |new |passing )?(?:day|dawn|morning|step|round|sunrise)|day (?:by|after|on) day|one day after|never (?:once|looked))\b/i, AFTER = /\b(?:then|moved on|after(?:wards?)?|came back|recover\w*|since|next day|the days that followed|and it passed|the rest)\b/i;
+  const ONCE = /\b(?:keeps?|kept|again|regular|favou?rite|plenty|always|every|each|familiar|loyal|them|days|times)\b/i;   // said of one single day
   const level = (way, v) => way === 'down' && v >= 6 ? HEAVY : way === 'up' && v < 5.5 ? BRIGHT : null;
 
   /* → [{ k, a, s, w: how much it is worth telling, on: [days it is about], c: column }]
@@ -27,7 +28,7 @@
     const cmp = (c, need) => { const now = wk(c).filter(num), old = was(c); if (now.length < (need || 3)) return null; const m = mean(now); if (old.length < 7) return { m, now, alone: true }; const p = mean(old), s = Math.max(sd(old), Math.abs(p) * 0.04, 1e-6), d = (m - p) / s; return { m, p, d, now, old, way: d > 0 ? 'up' : 'down', n: now.length }; };
     const logged = W.filter((d, i) => o.isLogged ? o.isLogged(d) : T.cols.some(c => ['mood', 'sleep', 'energy'].includes(c.k) && num(c.v[a + i]))).length;
     if (!logged) return L;
-    add('days', [logged >= W.length ? 'all' : logged >= 5 ? 'most' : logged >= 3 ? 'some' : 'few'], { days: plural(logged, 'day') }, logged >= W.length ? 0.75 : logged < 3 ? 1.6 : 0.2);
+    add('days', [logged >= W.length ? 'all' : logged >= 5 ? 'most' : logged >= 3 ? 'some' : 'few'], { days: plural(logged, 'day') }, logged >= W.length ? 0.75 : logged < 3 ? 1.6 : 0.2, W, null, logged === 1 ? ONCE : null);
 
     /* mood: how high, what shape, the best and the hardest day */
     const M = col('mood');
@@ -76,7 +77,7 @@
 
     /* people (only when it goes well with them), places, what they wrote about */
     const md = M ? wk(M) : [], avg = ds => { const q = ds.map(d => md[W.indexOf(d)]).filter(num); return q.length ? mean(q) : null; }, all = M ? md.filter(num) : [], onDays = c => W.filter((d, i) => c.v[a + i] === 1);
-    const ppl = T.cols.filter(c => c.g === 'people').map(c => ({ c, on: onDays(c), old: was(c) })).filter(x => x.on.length && (avg(x.on) == null || !all.length || avg(x.on) >= mean(all) - 0.2)).sort((p, q) => q.on.length - p.on.length)[0]; if (ppl) add('person', [], { person: ppl.c.l, person_days: dy(ppl.on.length) }, 1.35, ppl.on, ppl.c.k);
+    const ppl = T.cols.filter(c => c.g === 'people').map(c => ({ c, on: onDays(c), old: was(c) })).filter(x => x.on.length && (avg(x.on) == null || !all.length || avg(x.on) >= mean(all) - 0.2)).sort((p, q) => q.on.length - p.on.length)[0]; if (ppl) add('person', [], { person: ppl.c.l, person_days: dy(ppl.on.length) }, ppl.on.length > 1 ? 1.35 : 1.05, ppl.on, ppl.c.k, ppl.on.length > 1 ? null : ONCE);
     const pla = T.cols.filter(c => c.g === 'place' && onDays(c).length).sort((p, q) => mean(was(p).concat(0)) - mean(was(q).concat(0)))[0]; if (pla) { const f = pla.v.indexOf(1); if (f >= a && a > 45) add('first', [], { first: `your first time at ${pla.l} in this diary` }, 1.8, onDays(pla), pla.k); else add('place', [], { place: pla.l }, 1.0, onDays(pla), pla.k); }
     const top = T.cols.filter(c => c.g === 'topic').map(c => ({ c, on: onDays(c), r: was(c).length > 6 ? mean(was(c)) * 7 : 0 })).filter(x => x.on.length >= 3).sort((p, q) => q.on.length - q.r - p.on.length + p.r)[0]; if (top) add('topic', [], { topic: top.c.l, topic_days: dy(top.on.length) }, 0.9, top.on, top.c.k);
 
