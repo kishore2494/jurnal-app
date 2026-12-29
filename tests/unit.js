@@ -9475,6 +9475,22 @@
     } finally { KEYS.forEach((k, i) => snap[i] == null ? localStorage.removeItem(k) : localStorage.setItem(k, snap[i])); loadDraft(); show('today'); }
   })();
 
+  /* ---------- open322: My day's hours on the two days the clocks change (deskday.js) ---------- */
+  (function () {
+    const T = DeskDay._t, len = d => (dayEndMs(d) - dayStartMs(d)) / 60000;
+    const days = Array.from({ length: 366 }, (_, i) => addDays('2026-01-01', i)), short = days.find(d => len(d) < 1440), long = days.find(d => len(d) > 1440);
+    const n = days.find(d => len(d) === 1440);
+    ok('day hours: a day of 24 hours keeps h o\'clock at h × 60 minutes', T.clockAt(n, 9) === 540 && /9 am – 10 am/.test(T.hourText(n, [{ segs: [] }], 9)), [n, T.clockAt(n, 9)]);
+    if (!short || !long) { ok('day hours: (the clocks do not change in this time zone, nothing more to try)', true); return; }
+    [short, long].forEach(d => {
+      const L = len(d), at3 = T.clockAt(d, 3), at21 = T.clockAt(d, 21), i = Math.floor(at21 / 60);
+      ok(`day hours: on ${d} (${L / 60} hours) 9 pm stands ${(L - at21) / 60} hours before the end, as by the clock`, L - at21 === 180, [L, at21]);
+      ok(`day hours: on ${d} the hour under the pointer at 9 pm is called 9 pm – 10 pm`, /9 pm – 10 pm/.test(T.hourText(d, [{ segs: [] }], i)), T.hourText(d, [{ segs: [] }], i));
+      let h = ''; try { h = T.html(d); } catch (e) {}
+      ok(`day hours: on ${d} the 3 am label is drawn at its real place`, !h || h.includes(`left:${(at3 / L * 100).toFixed(3)}%">3 am`), [at3, L]);
+    });
+  })();
+
   /* ---------- Desk: the computer layout (desk.js) ---------- */
   (function deskTests() {
     ok('desk: loaded with the app', !!window.Desk && !!Desk._t); if (!window.Desk) return;

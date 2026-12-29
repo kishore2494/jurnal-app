@@ -12,6 +12,12 @@
   const cur = () => day || todayStr();
   const mins = m => fmtMin(Math.round(m)) || '0m';
   const at = s => { const m = /^(\d{1,2}):(\d\d)/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : null; };
+  /* The line is laid out in real minutes from midnight. On the two days the clocks change the day is 23 or 25 hours long,
+     so a clock hour is not h × 60 minutes in: clockAt says where h o'clock stands (an hour the clocks skip stands where the
+     next one does), and hourAt which clock hour a minute of the line is in. */
+  const lenOf = d => (dayEndMs(d) - dayStartMs(d)) / 60000;
+  const clockAt = (d, h) => { const [y, mo, dd] = d.split('-').map(Number); return Math.max(0, Math.min(lenOf(d), (new Date(y, mo - 1, dd, h).getTime() - dayStartMs(d)) / 60000)); };
+  const hourAt = (d, m) => new Date(dayStartMs(d) + m * 60000).getHours();
 
   /* Change one thing of a day the way the Log does: what is still being typed there first, then this on top of it. */
   function edit(d, f) {
@@ -30,8 +36,9 @@
   function lanes(d) {
     const d0 = dayStartMs(d), len = (dayEndMs(d) - d0) / 60000, m = ms => Math.max(0, Math.min(len, (ms - d0) / 60000)), en = DB.entry(d) || {}, next = DB.entry(addDays(d, 1)) || {}, out = [];
     const segs = [], bed = at(en.bedTime), wake = at(en.wakeTime), bed2 = at(next.bedTime);
-    if (wake != null && bed != null && wake > 0) segs.push({ a: bed < wake ? bed : 0, b: wake, c: '#7c83d8', t: 'Sleep' });
-    if (bed2 != null && bed2 >= 18 * 60) segs.push({ a: bed2, b: len, c: '#7c83d8', t: 'Sleep' });
+    const wall = v => Math.min(len, clockAt(d, Math.floor(v / 60)) + v % 60);   // bed and wake times are by the clock
+    if (wake != null && bed != null && wake > 0) segs.push({ a: bed < wake ? wall(bed) : 0, b: wall(wake), c: '#7c83d8', t: 'Sleep' });
+    if (bed2 != null && bed2 >= 18 * 60) segs.push({ a: wall(bed2), b: len, c: '#7c83d8', t: 'Sleep' });
     const did = segsForDay(d).map(x => { const a = actById(x.seg.act) || {}; return { a: m(x.a), b: m(x.b), c: a.color || 'var(--accent)', t: a.name || 'Time', s: /sleep/i.test(a.name || '') }; });
     const sl = did.some(x => x.s);
     out.push({ k: 'did', name: 'Your day', ico: 'clock', segs: (sl ? [] : segs).concat(did) });
@@ -44,21 +51,22 @@
   const moments = d => mediaList('log', d).filter(r => r.ts >= dayStartMs(d) && r.ts < dayEndMs(d));
   /* How tall a full bar is: the busiest hour of the day on any device, at least half an hour. One scale for every device, so they compare. */
   const topOf = L => Math.max(30, ...L.filter(l => l.cells).map(l => Math.max(0, ...l.cells.map(o => Object.keys(o).reduce((s, c) => s + o[c], 0)))));
-  function laneHTML(l, len, top) {
+  function laneHTML(l, len, top, d) {
     const p = v => (v / len * 100).toFixed(3) + '%';
-    const body = l.cells ? `<div class="dd-cells">${l.cells.map(o => `<span>${ST_STACK.filter(c => o[c] > 0.4).map(c => `<i class="st-c-${c}" style="height:${(Math.min(top, o[c]) / top * 100).toFixed(1)}%"></i>`).join('')}</span>`).join('')}</div>`
+    const cols = l.cells && len !== 1440 ? ` style="grid-template-columns:${l.cells.map((_, h) => p(clockAt(d, h + 1) - clockAt(d, h))).join(' ')}"` : '';   // a device's hours are clock hours
+    const body = l.cells ? `<div class="dd-cells"${cols}>${l.cells.map(o => `<span>${ST_STACK.filter(c => o[c] > 0.4).map(c => `<i class="st-c-${c}" style="height:${(Math.min(top, o[c]) / top * 100).toFixed(1)}%"></i>`).join('')}</span>`).join('')}</div>`
       : l.segs.map(s => `<span class="dd-seg" style="left:${p(s.a)};width:${p(Math.max(2, s.b - s.a))};--c:${escapeHtml(s.c)}">${(s.b - s.a) / len > 0.045 ? `<b>${escapeHtml(s.t)}</b>` : ''}</span>`).join('');
     return `<div class="dd-lane dd-${l.k}"><div class="dd-ln">${icon(l.ico, 16)}<span>${escapeHtml(l.name)}</span>${l.total ? `<em>${escapeHtml(stMins(l.total))}</em>` : ''}</div><div class="dd-lt">${body}</div></div>`;
   }
-  /* What one hour held, in words. */
+  /* What one hour held, in words: the i-th hour of the line, from its real start (hours of a device by the clock). */
   function hourText(d, L, i) {
-    const a = i * 60, b = a + 60, bits = [];
+    const a = i * 60, b = Math.min(lenOf(d), a + 60), hc = hourAt(d, a), bits = [];
     L.forEach(l => {
       if (l.segs) { const by = {}; l.segs.forEach(s => { const m = Math.min(b, s.b) - Math.max(a, s.a); if (m > 0) by[s.t] = (by[s.t] || 0) + m; }); Object.keys(by).sort((x, y) => by[y] - by[x]).slice(0, 2).forEach(t => bits.push(`<b>${escapeHtml(t)}</b> ${mins(by[t])}`)); return; }
-      const apps = Object.keys(l.r.a).map(p => [p, l.r.a[p][2] ? stHourDec(l.r.a[p][2])[i] : 0]).filter(x => x[1] >= 1).sort((x, y) => y[1] - x[1]).slice(0, 2), t = (l.r.hs || stHourDec(l.r.h))[i];
+      const apps = Object.keys(l.r.a).map(p => [p, l.r.a[p][2] ? stHourDec(l.r.a[p][2])[hc] : 0]).filter(x => x[1] >= 1).sort((x, y) => y[1] - x[1]).slice(0, 2), t = (l.r.hs || stHourDec(l.r.h))[hc];
       if (t >= 1) bits.push(`${escapeHtml(l.name)} ${mins(t)}${apps.length ? ' <span>(' + apps.map(x => escapeHtml(stName(x[0], l.meta)) + ' ' + mins(x[1])).join(', ') + ')</span>' : ''}`);
     });
-    return `<em>${stHourLbl(i)} – ${stHourLbl(i + 1)}</em> ${bits.length ? bits.join(' · ') : 'Nothing recorded'}`;
+    return `<em>${stHourLbl(hc)} – ${stHourLbl(hourAt(d, b))}</em> ${bits.length ? bits.join(' · ') : 'Nothing recorded'}`;
   }
 
   /* ---------- the parts ---------- */
@@ -100,8 +108,8 @@
     return `<header class="dd-top"><div class="dd-when"><h1>${escapeHtml(d === t ? 'Today' : d === addDays(t, -1) ? 'Yesterday' : weekdayLong(d))}</h1><p>${escapeHtml(longDate(d))}</p></div>
         <div class="dd-nav"><button type="button" class="dd-ar" data-dd-step="-1" aria-label="The day before">${icon('chevL', 19)}</button><div class="dd-strip">${strip(d)}</div><button type="button" class="dd-ar" data-dd-step="1" aria-label="The day after" ${d >= t ? 'disabled' : ''}>${icon('chevR', 19)}</button></div></header>
       <section class="card dd-line" aria-label="The day, hour by hour"><div class="dd-facts">${facts(d, en)}</div>
-        <div class="dd-map"><div class="dd-ax" aria-hidden="true"><span></span><div>${[0, 3, 6, 9, 12, 15, 18, 21].map(h => `<i style="left:${h / 24 * 100}%">${stHourLbl(h)}</i>`).join('')}</div></div>
-          ${L.map(l => laneHTML(l, len, topOf(L))).join('')}
+        <div class="dd-map"><div class="dd-ax" aria-hidden="true"><span></span><div>${[0, 3, 6, 9, 12, 15, 18, 21].map(h => `<i style="left:${(clockAt(d, h) / len * 100).toFixed(3)}%">${stHourLbl(h)}</i>`).join('')}</div></div>
+          ${L.map(l => laneHTML(l, len, topOf(L), d)).join('')}
           ${ph.length ? `<div class="dd-lane dd-ph"><div class="dd-ln">${icon('image', 16)}<span>Photos</span></div><div class="dd-lt">${ph.filter(mediaVisual).map(r => `<i style="left:${((r.ts - dayStartMs(d)) / 60000 / len * 100).toFixed(2)}%"><img src="${mediaUrl(r)}" alt="" loading="lazy"></i>`).join('')}</div></div>` : ''}
           <div class="dd-over" data-dd-over>${now != null ? `<u class="dd-now" style="left:${now.toFixed(2)}%"></u>` : ''}<u class="dd-cross" hidden></u></div></div>
         <div class="dd-read" id="dd-read" aria-live="off">${empty ? 'Nothing recorded for this day yet.' : 'Point at an hour to see what it held.'}</div></section>
@@ -138,9 +146,9 @@
   let over = -1, OL = null;
   document.addEventListener('mousemove', ev => {
     const m = ev.target.closest && ev.target.closest('#s-day .dd-map'), o = m && m.querySelector('[data-dd-over]'), read = $('dd-read'); if (!read) return;
-    const r = o && o.getBoundingClientRect(), i = r && ev.clientX >= r.left && ev.clientX < r.right ? Math.floor((ev.clientX - r.left) / r.width * 24) : -1; if (i === over && i >= 0) return;
+    const r = o && o.getBoundingClientRect(), len = lenOf(cur()), i = r && ev.clientX >= r.left && ev.clientX < r.right ? Math.floor((ev.clientX - r.left) / r.width * len / 60) : -1; if (i === over && i >= 0) return;   // the i-th real hour
     const c = document.querySelector('.dd-cross'); if (i < 0) { if (over >= 0 && c) { c.hidden = true; read.textContent = 'Point at an hour to see what it held.'; } over = -1; OL = null; return; }
-    if (!OL || OL.d !== cur()) OL = { d: cur(), l: lanes(cur()) }; over = i; c.hidden = false; c.style.left = (i / 24 * 100) + '%'; read.innerHTML = hourText(cur(), OL.l, i);
+    if (!OL || OL.d !== cur()) OL = { d: cur(), l: lanes(cur()) }; over = i; c.hidden = false; c.style.left = (i * 60 / len * 100) + '%'; c.style.width = (Math.min(60, len - i * 60) / len * 100) + '%'; read.innerHTML = hourText(cur(), OL.l, i);
   }, { passive: true });
   document.addEventListener('keydown', ev => {
     if (ev.target.id === 'dd-task' && ev.key === 'Enter' && !ev.isComposing) { const v = ev.target.value.trim(); if (!v) return; const ts = DB.tasks(); ts.unshift({ id: 't' + Date.now(), text: v, done: false, created: todayStr(), color: '' }); DB.saveTasks(ts); syncTodayTasks(); render(); const i = $('dd-task'); if (i) i.focus({ preventScroll: true }); return; }
@@ -150,5 +158,5 @@
   setInterval(() => { const s = $('s-day'); if (s && s.classList.contains('on') && !document.hidden && !saveT && !s.contains(document.activeElement)) render(); }, 60000);
   // a window made narrow gets the Log for the same day, not an empty page
   try { matchMedia('(min-width: 1180px)').addEventListener('change', () => { const s = $('s-day'); if (s && s.classList.contains('on') && !full()) { flush(); logDate = cur(); show('today'); } }); } catch (e) {}
-  window.DeskDay = { render, reset: () => { flush(); day = null; allH = false; }, go, full, day: cur, flush, _t: { hoursOf, lanes, hourText, edit } };
+  window.DeskDay = { render, reset: () => { flush(); day = null; allH = false; }, go, full, day: cur, flush, _t: { hoursOf, lanes, hourText, edit, clockAt, hourAt, html } };
 })();
