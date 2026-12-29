@@ -6,7 +6,7 @@ import path from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import * as pw from 'playwright';
+const pw = await import(process.env.PLAYWRIGHT || 'playwright');
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), SEED = readFileSync(path.join(ROOT, 'tools/seed-store-data.js'), 'utf8');
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', woff2: 'font/woff2', webmanifest: 'application/manifest+json', json: 'application/json' };
 const srv = http.createServer(async (q, r) => {
@@ -43,7 +43,10 @@ await p.click('#side [data-side=dash]'); await w(700); s=await shape(1920,1080);
 await p.click('#side [data-side=settings]'); await w(600); ok('Settings has Install', await p.locator('#set-install').count()===1||eng==='x'); ok('says this computer', await ev(()=>/this computer/.test(document.querySelector('.set-about').textContent)&&!/this phone/.test(document.querySelector('.set-about').textContent)));
 await ev(()=>navigateTo('today')); await w(600); { const t=await ev(()=>{ const c=document.querySelector('#s-today .media-card'); return c?c.textContent:''; }); ok('Log photo card: one device, this computer, in its title and its text', /this computer/.test(t)&&!/this phone/.test(t), t.replace(/\s+/g,' ').slice(0,200)); }
 await p.click('#side [data-side=settings]'); await w(600);
-await ev(()=>{ window.__asked=0; const e=new Event('beforeinstallprompt',{cancelable:true}); e.prompt=()=>{window.__asked++;}; e.userChoice=Promise.resolve({outcome:'accepted'}); window.dispatchEvent(e); }); await w(200); await p.click('#set-install'); await w(200); ok('Install asks the browser when it offers', await ev(()=>window.__asked===1)); await p.click('#set-install'); await w(300); ok('…else shows the steps for this browser', await ev(()=>!!document.querySelector('#dk-sheet.on .dk-how'))); console.log('     steps: '+await ev(()=>document.querySelector('.dk-how').textContent)); await p.click('[data-dk-x]');
+await ev(()=>{ window.__asked=0; const e=new Event('beforeinstallprompt',{cancelable:true}); e.prompt=()=>{window.__asked++;}; e.userChoice=Promise.resolve({outcome:'accepted'}); window.dispatchEvent(e); }); await w(200);
+// on Windows and Mac (Safari's engine says Mac, also on Linux) the program comes first, the browser's own way is one button further
+const browserWay = async () => { await p.click('#set-install'); await w(300); if (await ev(()=>!!Desk._t.programOf(navigator.userAgent, navigator.maxTouchPoints))) { ok('Install offers the program for this computer first', await ev(()=>/\/Daylog\.(exe|dmg)$/.test((document.querySelector('#dk-sheet.on [data-dk-get]')||{}).href||''))); await p.click('#dk-web'); await w(300); } };
+await browserWay(); ok('Install asks the browser when it offers', await ev(()=>window.__asked===1)); ok('…and nothing of ours stays open behind that', await ev(()=>!document.querySelector('#dk-sheet.on'))); await browserWay(); ok('…else shows the steps for this browser', await ev(()=>!!document.querySelector('#dk-sheet.on .dk-how'))); console.log('     steps: '+await ev(()=>document.querySelector('.dk-how').textContent)); await p.click('[data-dk-x]');
 await p.click('#side [data-side=focus]'); await w(1200); const f=await ev(()=>{ const r=document.querySelector('.fspace').getBoundingClientRect(); return [r.left,r.right,innerWidth]; }); ok('Focus space sits beside the sidebar', f[0]===248&&f[1]===f[2],f); await p.click('#side [data-side=today]'); await w(500); ok('and leaves when you go', await ev(()=>!document.querySelector('.fspace')));
 ok('no page errors', !errs.length, errs.slice(0,3)); ok('no crash pop-up', await p.locator('#crash-reload').count()===0);
 
