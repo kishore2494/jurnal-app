@@ -52,6 +52,8 @@ Files: `tell.js` (the kinds of facts and the guard, global `Tell`), `week-facts.
 
 **Voices:** a friend, a nature film, a live match, a poem; each has its own drawn world and font. Every value can be touched: the seven beads then show the days behind it. "Listen" uses only a voice that lives on the device (`localService`); the Android app has none (the WebView has no speech), so the button is not there.
 
+**Where it is met:** the door on Stats, and on the first two days of a week a card on Today, "Your week is ready" (`weekTodayHTML` in `app.js`, in the `fresh` part of the Log, both designs). It needs four logged days of the last seven, and once opened or closed it is gone until the next week (`dp.hidden.wkAt`).
+
 **Care:** a week with crisis words is told only in the friend's voice, with only gentle facts, and that day is never quoted or pointed at. Pictures and videos leave out names of people and places, topics, patterns and own lines (`open_`).
 
 **Tests:** `tests/week-test.mjs` (facts, guard, every sentence of the bank, hundreds of whole texts; in the `checks` workflow), `tests/hidden-flow.mjs` and `tests/week-flow.mjs` (real browser; in `computer layout`).
