@@ -9389,6 +9389,21 @@
   })();
 
 
+  /* ---------- A restored backup is cleaned before it is written (v323) ---------- */
+  (function () {
+    const good = { entries: { '2026-12-01': { mood: 7, sleepHours: '', water: 2.5, journal: '12', habits: { workout: true }, hnotes: { workout: 'leg day' }, updatedAt: '2026-12-01T20:00:00.000Z' } }, timelog: [{ id: 'a', act: 'work', start: 1766000000000, end: 1766003600000, upd: 1766003600000 }, { id: 'b', act: 'sleep', start: 1766010000000, end: null }] };
+    const was = JSON.stringify(good);
+    ok('backupClean: a file Daylog wrote comes out as it went in', backupClean(good) === 0 && JSON.stringify(good) === was, good);
+    const all = backupBlob().data, before = JSON.stringify(all);
+    ok('backupClean: …also everything the tests stored so far', backupClean(all) === 0 && JSON.stringify(all) === before);
+    const odd = { deepcfg: [{ id: 'x', nums: [{ key: 'pushups', label: 'Push-ups' }] }, null], entries: { '2026-12-01': { mood: '7', water: ' 2.5 ', pushups: '30', journal: '12', habits: 'yes', hnotes: [1] }, '2026-12-02': null, 'x': { mood: 3 }, '2026-12-03': { mood: 'good' } },
+      timelog: [{ id: 'a', act: 'work', start: '1766000000000', end: '1766003600000', upd: '5' }, { id: 'b', act: 'work', start: '2026-12-01T10:00:00Z', end: '2026-12-01T11:00:00Z' }, { id: 'c', act: 'work', start: 'soon' }, null, { id: 'd', act: 'work', end: 5 }, { id: 'e', act: 'work', start: 1766000000000, end: 'later' }] };
+    const lost = backupClean(odd), e = odd.entries['2026-12-01'], t = odd.timelog;
+    ok('backupClean: numbers saved as text become numbers, own fields too; a journal of digits stays text', e.mood === 7 && e.water === 2.5 && e.pushups === 30 && e.journal === '12', e);
+    ok('backupClean: habits that are no list go, a word where a number belongs is left alone', !('habits' in e) && !('hnotes' in e) && odd.entries['2026-12-03'].mood === 'good');
+    ok('backupClean: time blocks with text times are read, blocks without a time are dropped and counted', t.length === 2 && t[0].start === 1766000000000 && t[0].end === 1766003600000 && t[0].upd === 5 && t[1].end - t[1].start === 3600000 && Object.keys(odd.entries).join() === '2026-12-01,2026-12-03' && lost === 6, [lost, t]);
+  })();
+
   /* ---------- Audit of 28 December 2026, part 1 ---------- */
   (function () {
     ok('a day whose habits is a text reads as nothing done', hBase({ habits: 'yes' }, 'workout') === H_MISS && hFrac({ habits: 'yes' }, 'workout') === 0 && hBase({ habits: ['workout'] }, 'workout') === H_MISS);

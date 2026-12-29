@@ -15377,6 +15377,31 @@ function validateBackup(d) {
   }
   return { ok: true, reason: '', keys: keys.filter(k => !bad.includes(k)) };
 }
+/* A backup edited by hand or made by another program can hold a number as text ("7.5", a time
+   "1766…"), a day that is no day, a time block without a start. Written as it was, it broke the
+   screen that read it on every visit: Stats never ended on text times. Put right here, by the
+   rules a synced day goes through (applyRemoteState). A file Daylog wrote comes out as it went in.
+   Returns how many days and time blocks could not be used, so that the person is told. */
+function backupClean(d) {
+  let lost = 0;
+  const num = v => typeof v === 'string' && v.trim() !== '' && isFinite(+v) ? +v : v;
+  const time = v => { const n = num(v); return typeof n === 'string' ? Date.parse(n) : n; };   // "2026-12-01T10:00" is a time too
+  const list = x => Array.isArray(x) ? x : [], keys = DEFAULT_CORE_FIELDS.filter(f => f.type === 'num' || f.type === 'scale').map(f => f.key);
+  list(DEFAULT_DEEP_SECTIONS).concat(deepCfg(), list(d.deepcfg)).forEach(sec => { if (isPlain(sec)) list(sec.scales).concat(list(sec.nums)).forEach(f => { if (isPlain(f)) keys.push(f.key); }); });
+  if (isPlain(d.entries)) Object.keys(d.entries).forEach(k => {
+    const e = d.entries[k];
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isPlain(e)) { delete d.entries[k]; lost++; return; }
+    ['habits', 'habitsAt', 'hnotes', 'hnotesAt'].forEach(f => { if (e[f] != null && !isPlain(e[f])) delete e[f]; });
+    keys.forEach(f => { if (Object.prototype.hasOwnProperty.call(e, f)) e[f] = num(e[f]); });
+  });
+  if (Array.isArray(d.timelog)) d.timelog = d.timelog.filter(b => {
+    if (!isPlain(b)) { lost++; return false; }
+    b.start = time(b.start); if (b.end != null) b.end = time(b.end); if (b.upd != null) b.upd = num(b.upd);
+    if (Number.isFinite(b.start) && b.start > 0 && (b.end == null || Number.isFinite(b.end))) return true;
+    lost++; return false;
+  });
+  return lost;
+}
 /* A restore replaces lists whose items this phone has change stamps and delete records for.
    An item the restore brings back (deleted here, or never here) is stamped now and its delete
    record dropped: bringing things back is what a restore is often for, and otherwise the delete
@@ -15486,6 +15511,7 @@ function importData(file, after, back) {
       if (!check.ok) { toast(check.reason, true); done(false); return; }
       // Restoring REPLACES what is on this device. Ask first — this is destructive, and the file picker cannot tell this
       // week's backup from last year's. What is here now is kept for 30 days (Settings ▸ Backup & restore ▸ Kept copies).
+      const lost = backupClean(d);
       const nMedia = Array.isArray(d._media) ? d._media.length : 0;
       const have = !!window.Drive && Drive.hasData(), keeps = have ? ' A copy of what is here now is kept for 30 days, in case you want to go back.' : '';
       if (!confirm(back ? `Go back to what was here on ${back.when}?\n\nWhat you wrote since then leaves this device.${keeps}`
@@ -15531,6 +15557,7 @@ function importData(file, after, back) {
       refreshStreak(); setupReminders(); if (restoredUrl) pullState(); show('dash');
       if (!wrote) toast(`Nothing was restored — all ${failed} section(s) failed to write. Free up storage and try again.`, true);
       else if (failed) toast(`Restored ${wrote} section(s); ${failed} could not be written — free up storage and import again`, true);
+      else if (lost) toast(`Backup restored, but ${plural(lost, 'record')} in the file could not be read`, true);
       else if (!nMedia) toast(back ? `Back to ${back.when}` : have ? 'Backup restored. To go back: Settings ▸ Backup & restore' : 'Backup restored');
       done(wrote > 0 && !failed);   // a partial restore is not a restore: onboarding stays for another try
       // Pictures go after the sections, and report separately: they are big, slow on a cheap
