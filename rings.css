@@ -34,8 +34,10 @@ html.rg-open { overflow: hidden; }
 .rg-b.sq { width: 48px; min-height: 48px; padding: 0; } .rg-b:disabled { opacity: .35; }
 .rg-b:active { transform: scale(.98); }
 .rg button:focus-visible, .rg-disc:focus-visible { outline: 2.5px solid #ffb719; outline-offset: 3px; }
-.rg-pic { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; background: rgba(9, 13, 38, .96); }
-.rg-pic img { max-width: 100%; max-height: 66vh; border-radius: 14px; -webkit-touch-callout: default; }
+.rg-pic { position: fixed; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; background: rgba(9, 13, 38, .96); }
+.rg-pic h3 { font-size: 22px; font-weight: 700; letter-spacing: -.015em; } .rg-pic p { font-size: 15px; color: var(--dim) !important; text-align: center; }
+.rg-pic img, .rg-pic video, .rg-vid canvas { display: block; max-width: 100%; max-height: 54vh; max-height: 54dvh; border-radius: 14px; -webkit-touch-callout: default; } .rg-vid canvas { height: 54vh; height: 54dvh; width: auto; }
+.rg-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; max-width: 420px; } .rg-row .rg-b { width: auto; flex: 1 1 auto; font-size: 15px; padding: 0 16px; }
 @media (max-width: 350px) { .rg-seg button { padding: 0 12px; font-size: 14px; } .rg-nav { gap: 6px; } }
 /* a wide window or a phone on its side: the disc on the left, the words beside it */
 @media (min-width: 900px) and (min-height: 520px), (min-width: 620px) and (orientation: landscape) {

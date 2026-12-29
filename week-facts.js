@@ -94,7 +94,7 @@
   }
 
   /* ---------- the sentences ---------- */
-  const key = f => [f.k].concat(f.a).join('.'), STOP = new Set('a an and are as at be been but by for from had has have in into is it its of off on one or own over so than that the their them then there they this through to up was were while with you your yours week days day'.split(' '));
+  const key = f => [f.k].concat(f.a).join('.'), pair = (f, g) => [f, g].map(x => key(x).replace(/\.(?:little|big|clear)$/, '')).join('+'), STOP = new Set('a an and are as at be been but by for from had has have in into is it its of off on one or own over so than that the their them then there they this through to up was were while with you your yours week days day'.split(' '));
   const stems = t => (t.replace(/\{[^}]*\}/g, ' ').toLowerCase().match(/[a-z']+/g) || []).filter(w => w.length > 2 && !STOP.has(w)).map(w => w.replace(/(?:ing|ed|es|s|ly)$/, '').slice(0, 7)), wc = t => (t.match(/[A-Za-z{][^\s]*/g) || []).length;
   /* how well some sentences go together: no word twice, no two that start alike, not all of one length */
   function flow(P) {
@@ -103,7 +103,7 @@
   /* → { parts: [{ t, f: [facts] }], voice } or null. The most telling fact opens, a warm one closes. */
   function compose(F, voice, bank, seed, tries) {
     const B = bank && bank[voice]; if (!B || !F.length) return null; const R = rng(hash(voice) ^ seed), take = a => a[Math.floor(R() * a.length)], has = (f, p) => B[key(f)] && B[key(f)][p] && B[key(f)][p].length;
-    const can = F.filter(f => has(f, 'M') || has(f, 'O')); if (!can.length) return null; const pairs = []; can.forEach((f, i) => can.forEach((g, j) => { if (i !== j) { const x = B[key(f) + '+' + key(g)]; if (x && x.P && x.P.length) pairs.push([f, g, x.P]); } })); let best = null;
+    const can = F.filter(f => has(f, 'M') || has(f, 'O')); if (!can.length) return null; const pairs = []; can.forEach((f, i) => can.forEach((g, j) => { if (i !== j) { const x = B[pair(f, g)]; if (x && x.P && x.P.length) pairs.push([f, g, x.P]); } })); let best = null;
     for (let i = 0; i < (tries || 260); i++) {
       const left = can.slice().sort((p, q) => q.w - p.w), P = []; const warm = left.filter(f => WARM[f.k] && has(f, 'E')).sort((p, q) => WARM[q.k] * (0.8 + 0.4 * R()) - WARM[p.k] * (0.8 + 0.4 * R()))[0], end = left.length > 2 ? warm : null, body = left.filter(f => f !== end), k = Math.floor(R() * Math.min(2.4, body.length)); let open = body[k]; if (!has(open, 'O')) open = body.find(f => has(f, 'O')) || body[0];
       const pr = pairs.filter(p => p[0] !== end && p[1] !== end), use = pr.length && R() < 0.75 ? take(pr) : null; let mid = body.filter(f => f !== open);
@@ -115,5 +115,5 @@
     return { parts: best.P, voice, s: best.s };
   }
   const text = (c, sep) => c.parts.map(p => p.t).join(sep || (c.voice === 'poem' ? '\n' : ' '));
-  root.Week = { facts, pick, compose, flow, text, key, hash, rng, DAYS, hm, FAM };
+  root.Week = { facts, pick, compose, flow, text, key, pair, hash, rng, DAYS, hm, FAM };
 })(typeof window !== 'undefined' ? window : typeof self !== 'undefined' ? self : globalThis);
