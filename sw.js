@@ -2,7 +2,7 @@
    Strategy: NETWORK-FIRST for the app's own files (so you ALWAYS get the latest
    when online), with cache fallback so it still works fully offline, and a time limit
    (NET_WAIT_MS) so a silent network never leaves a white screen. */
-const CACHE = 'daily-pulse-v326';
+const CACHE = 'daily-pulse-v327';
 const ASSETS = [
   './', './index.html', './styles.css', './app.js',
   './workout-anims.js', './workout-plan.js',
@@ -10,6 +10,7 @@ const ASSETS = [
   './dial.js', './dial.css', './fonts/self/unbounded.woff2',   // test design no. 2 (Settings ▸ Labs)
   './desk.js', './desk.css', './deskday.js',   // the computer layout
   './addhome.js',   // iPhone: the install guide and what an iPhone can do
+  './auto.js',   // the day that fills itself in
   './devices.js', './drive.js', './drive-media.js',   // Google Drive sync (Labs)
   './mind.js', './words.js', './words-worker.js',   // Understand meaning (Labs); the model file itself is not here
   './hidden.js', './hidden.css', './hidden-engine.js', './hidden-worker.js', './stage.js',   // Hidden patterns (Labs)

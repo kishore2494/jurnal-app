@@ -570,6 +570,9 @@ Code: app.js `TRIPS` block (between Recordings-era code and CUSTOM GOALS); nativ
   Android Auto Backup copies WebView storage, so `dp.trips` is in Google's device backup like the rest of the journal
   (the native trip files are excluded).
 
+## Time screen fills itself in (v327)
+Sleep, trips, travel, workouts, computer and phone time as striped blocks in time left empty. `auto.js` (`window.Auto`), `autoEditHTML`, `autoCardHTML`, `autoHelloHTML` in app.js; stores `dp.autosrc`, `dp.autocfg`, `dp.autono`. Shown wherever `segsForDay()` is read; `ownSegsForDay()` is the person's own log. Rules: [auto-time.md](auto-time.md).
+
 ## Screen time by app (built 2026-12-08, NOT deployed; native build 126)
 
 Kishore, 2026-12-08: "record exactly which apps people use, categorize them (social, productive, …), we need the exact

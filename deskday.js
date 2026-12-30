@@ -39,7 +39,7 @@
     const wall = v => Math.min(len, clockAt(d, Math.floor(v / 60)) + v % 60);   // bed and wake times are by the clock
     if (wake != null && bed != null && wake > 0) segs.push({ a: bed < wake ? wall(bed) : 0, b: wall(wake), c: '#7c83d8', t: 'Sleep' });
     if (bed2 != null && bed2 >= 18 * 60) segs.push({ a: wall(bed2), b: len, c: '#7c83d8', t: 'Sleep' });
-    const did = segsForDay(d).map(x => { const a = actById(x.seg.act) || {}; return { a: m(x.a), b: m(x.b), c: a.color || 'var(--accent)', t: a.name || 'Time', s: /sleep/i.test(a.name || '') }; });
+    const did = segsForDay(d).map(x => { const a = actById(x.seg.act) || {}; return { a: m(x.a), b: m(x.b), c: a.color || 'var(--accent)', t: a.name || 'Time', s: /sleep/i.test(a.name || ''), au: !!x.seg.auto }; });
     const sl = did.some(x => x.s);
     out.push({ k: 'did', name: 'Your day', ico: 'clock', segs: (sl ? [] : segs).concat(did) });
     tripsOn(d).filter(t => t.end > t.start).forEach(t => { let l = out.find(x => x.k === 'out'); if (!l) out.push(l = { k: 'out', name: 'Out', ico: 'route', segs: [] }); l.segs.push({ a: m(t.start), b: m(t.end), c: 'var(--st-health, #22a06b)', t: 'Trip' }); });
@@ -55,7 +55,7 @@
     const p = v => (v / len * 100).toFixed(3) + '%';
     const cols = l.cells && len !== 1440 ? ` style="grid-template-columns:${l.cells.map((_, h) => p(clockAt(d, h + 1) - clockAt(d, h))).join(' ')}"` : '';   // a device's hours are clock hours
     const body = l.cells ? `<div class="dd-cells"${cols}>${l.cells.map(o => `<span>${ST_STACK.filter(c => o[c] > 0.4).map(c => `<i class="st-c-${c}" style="height:${(Math.min(top, o[c]) / top * 100).toFixed(1)}%"></i>`).join('')}</span>`).join('')}</div>`
-      : l.segs.map(s => `<span class="dd-seg" style="left:${p(s.a)};width:${p(Math.max(2, s.b - s.a))};--c:${escapeHtml(s.c)}">${(s.b - s.a) / len > 0.045 ? `<b>${escapeHtml(s.t)}</b>` : ''}</span>`).join('');
+      : l.segs.map(s => `<span class="dd-seg${s.au ? ' au' : ''}" style="left:${p(s.a)};width:${p(Math.max(2, s.b - s.a))};--c:${escapeHtml(s.c)}">${(s.b - s.a) / len > 0.045 ? `<b>${escapeHtml(s.t)}</b>` : ''}</span>`).join('');
     return `<div class="dd-lane dd-${l.k}"><div class="dd-ln">${icon(l.ico, 16)}<span>${escapeHtml(l.name)}</span>${l.total ? `<em>${escapeHtml(stMins(l.total))}</em>` : ''}</div><div class="dd-lt">${body}</div></div>`;
   }
   /* What one hour held, in words: the i-th hour of the line, from its real start (hours of a device by the clock). */

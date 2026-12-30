@@ -122,6 +122,7 @@ html.desk[data-scr="day"] .topbar { display: none; } #s-day { padding-top: calc(
 .dd-out .dd-seg { top: 6px; bottom: 6px; }
 #dd-task { width: 100%; box-sizing: border-box; margin-top: 6px; }
 .dd-seg { position: absolute; top: 7px; bottom: 7px; border-radius: 7px; background: var(--c); background: color-mix(in srgb, var(--c) 34%, var(--bg-card)); box-shadow: inset 3px 0 0 var(--c); overflow: hidden; display: flex; align-items: center; }
+.dd-seg.au { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 34%, var(--bg-card)) 0 5px, color-mix(in srgb, var(--c) 22%, var(--bg-card)) 5px 10px); }   /* filled in by Daylog (auto.js) */
 .dd-seg b { padding: 0 8px 0 11px; font: 600 12.5px/1.2 var(--font-ui); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dd-cells { position: absolute; inset: 5px 0 0; display: grid; grid-template-columns: repeat(24, 1fr); } .dd-cells span { display: flex; flex-direction: column-reverse; padding: 0 2px; min-width: 0; }
 .dd-cells i { display: block; background: var(--cat); flex: none; } .dd-cells i:last-child { border-radius: 3px 3px 0 0; }

@@ -53,7 +53,7 @@ window.Dial = (function () {
      first; without a tracked sleep, the night comes from the Log's bed and wake times. */
   function blocks(day, en, log) {
     const t0 = new Date(day + 'T00:00:00').getTime(), t1 = new Date(addDays(day, 1) + 'T00:00:00').getTime(), now = Date.now(), out = [];
-    (log || DB.timelog()).forEach(s => {
+    (log || DB.timelog()).concat(window.Auto ? Auto.segs(day) : []).forEach(s => {
       if (!s || !s.start) return;
       const a = Math.max(s.start, t0), b = Math.min(s.end == null ? now : s.end, t1); if (b - a < 60000) return;
       const act = actById(s.act) || {};

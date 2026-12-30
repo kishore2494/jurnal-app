@@ -38,7 +38,7 @@ grep -oE '(href|src)="(styles\.css|app\.js|workout-[a-z]+\.js)\?v=[0-9]+"' index
 fail=0
 grep -q "APP_VERSION = 'v$NEW'" app.js || { echo "!! bump: app.js APP_VERSION was NOT updated"; fail=1; }
 grep -q "daily-pulse-v$NEW" sw.js     || { echo "!! bump: sw.js CACHE was NOT updated — offline users would stay on the old shell"; fail=1; }
-for f in styles.css app.js workout-anims.js workout-plan.js dial.css dial.js desk.css desk.js deskday.js devices.js drive.js drive-media.js mind.js addhome.js; do
+for f in styles.css app.js workout-anims.js workout-plan.js dial.css dial.js desk.css desk.js deskday.js auto.js devices.js drive.js drive-media.js mind.js addhome.js; do
   grep -q "$f?v=$NEW" index.html || { echo "!! bump: index.html still lacks $f?v=$NEW"; fail=1; }
 done
 [ "$fail" = 0 ] || { echo "!! bump FAILED — do not deploy this build"; exit 1; }

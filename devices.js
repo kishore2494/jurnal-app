@@ -52,6 +52,7 @@
       if (typeof r.h === 'string' && HRS.test(r.h)) q.h = r.h;
       [['u', 5000], ['f', 1440], ['l', 1680]].forEach(([k, m]) => { if (r[k] != null && num(r[k], m)) q[k] = Math.round(+r[k]); });
       if (r.us === 'k' || r.us === 's') q.us = r.us;
+      if (Array.isArray(r.s) && r.s.length <= 400 && r.s.length % 2 === 0 && r.s.every((v, i) => num(v, 1500) && (!i || v >= r.s[i - 1]))) q.s = r.s.map(v => Math.round(+v));   // exact stretches (build 135)
       out.d[d] = q;
     });
     if (isO(p.m)) Object.keys(p.m).slice(0, 2000).forEach(id => { const v = p.m[id]; if (stPkgOk(id) && Array.isArray(v)) out.m[id] = [typeof v[0] === 'string' ? v[0].slice(0, 80) : null, typeof v[1] === 'string' ? v[1].slice(0, 30) : null]; });
@@ -68,6 +69,7 @@
       Object.keys(r.a).sort((a, b) => r.a[b][0] - r.a[a][0]).forEach((id, i) => { const v = r.a[id];
         if (i < TOP) { q.a[id] = x >= hrs ? v : v.slice(0, 2); const n = meta[id]; if (n && (n.l || n.c)) m[id] = [n.l || null, n.c || null]; } else { o[0] += v[0]; o[1] += v[1]; o[2]++; } });
       if (o[2]) q.o = o; ['h', 'u', 'us', 'f', 'l'].forEach(k => { if (r[k] != null) q[k] = r[k]; });
+      if (Array.isArray(r.s) && x >= hrs) q.s = r.s;
       d[x] = q;
     });
     return { app: 'daylog-apps', fmt: FMT, k: kind(), d, m, c: { at: +localStorage.getItem(CAT_AT) || 0, o: stOver() } };

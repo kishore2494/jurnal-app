@@ -1,0 +1,35 @@
+# The day that fills itself in (auto.js, v327)
+
+Asked by Kishore on 2026-12-30: "we are collecting data … we need to show that in the time tracking, instead of user manually doing that everything … automatically capture when we are traveling … sleeping data from the bands … think long term, think universally, just not for me."
+
+## The three layers
+| Layer | What | Where |
+|---|---|---|
+| 1. Facts | what a device saw, one store per kind, written only by that device | app time `dp.apps` / `dp.devapps`, trips `dp.trips`, nights + workouts + noticed travel `dp.autosrc` |
+| 2. The plan | facts → blocks, only in time that is still empty | `Auto._.plan()`, pure, worked out when a page needs it, **never stored** |
+| 3. Your log | what the person logged | `dp.timelog`; nothing writes here by itself |
+
+A tap makes a block the person's own (`Auto.keep`): only then is it in the log, in goals, streaks and the Google Sheet. So a wrong guess can never spoil what somebody logged, and a better rule tomorrow repairs all old days.
+
+**A new source needs:** one entry in `KINDS`, one line in `facts()`, an activity in `DEF`. The Time screen, Stats, My day, the Dial and the rings follow without a change, because they all read `segsForDay()` (own + filled in). What must count only the person's own work reads `ownSegsForDay()`: goals that fill from the timer, the best-day record, the calendar dot.
+
+## Who gets the time
+Own blocks, then sleep, trips, noticed travel, workouts, computer, phone. A later one gets what is left; pieces shorter than the kind's `min` are dropped (sleep 60, trip 3, travel 5, workout 5, computer and phone 10 minutes).
+
+- **Sleep:** typed bed and wake times, else a band or watch (exact times from Android build 135), else the phone lying still. A phone lying still is a guess (`~`): the band's length is put in the middle of it, and hours at a computer are cut off.
+- **Travel:** vehicle to vehicle within 12 minutes is one way (a bus waits, you change trains). A walk needs 8 minutes, or every way to the kitchen would be one.
+- **Phone and computer:** today only minutes per hour are known, so `fromHours()` makes a block from hours with 35 minutes or more and reads the ends off the hours before and after. The block is about as long as the real use. Build 135 gives the exact stretches (`rec.s`); looks less than 5 minutes apart are one.
+- **What it counts as:** social, video and games on the phone = Scrolling; work apps on a computer = Work; anything else = Phone or Computer, two activities only Daylog uses. "Always count … like this" changes it for all days (`dp.autocfg.as`).
+
+## What leaves the phone
+Nothing new. App time already reaches the person's other devices through their own Drive, after a yes. **Sleep, workouts, noticed travel and trips stay on the phone**: Daylog promises that Health Connect readings and trips never leave it. So the phone shows the full day; a computer shows its own use and the phone's. `dp.autosrc` is in the backup *file* only. Sending it through Drive would need a new yes from the person and a change of the Play Data safety form.
+
+## Android build 135 (what auto.js waits for)
+- `hc.day` also gives `sleepSessions: [[startMs, endMs]]` and `exerciseSessions: [[type, startMs, endMs]]`.
+- `screenTimeApps` also gives `spans: [from, to, …]`, minutes of the day.
+- Plugin `DaylogMove`: `state()`, `enable()` → `{ on, supported }`, `disable()`, `spans({ from })` → `{ spans: [['walk' | 'run' | 'cycle' | 'vehicle', startMs, endMs]] }`. Android's activity recognition; needs "Physical activity", never the location.
+
+Older builds keep working: every field is optional.
+
+## Tests
+`tests/auto-flow.mjs` (in `computer layout`, three browser engines): 3,000 random days where no two blocks may overlap or touch an own block, hours → blocks, a made-up day, every button, travel, the rings, 320 and 1366 px, speed.

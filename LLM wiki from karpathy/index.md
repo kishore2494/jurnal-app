@@ -18,6 +18,7 @@ One-line catalog of every page. Start here.
 - **[small-ai-models.md](small-ai-models.md)** — how a model file reaches phones by itself, what a new model changes, going back, the off switch.
 - **[on-device-ai-plan.md](on-device-ai-plan.md)** — the first plan (26 Dec). Step 1 is replaced by the three pages above; step 2, a small writer, became "Your week, told" ([hidden-patterns.md](hidden-patterns.md)).
 - **[hidden-patterns.md](hidden-patterns.md)** — "What your days know" and "Your week, told" (Labs, v326): how patterns are found and kept honest, the numbers, how a week becomes a text.
+- **[auto-time.md](auto-time.md)** — the Time screen that fills itself in (v327): the three layers, who gets the time, what stays on the phone, how to add a source, what Android build 135 adds.
 - **[schema.md](schema.md)** — the rules this wiki follows (ingest / query / lint).
 - **[log.md](log.md)** — reverse-chronological timeline of changes and decisions.
 

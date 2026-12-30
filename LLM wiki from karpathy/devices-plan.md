@@ -34,7 +34,7 @@ the download adds app time. It follows the rule in architecture.md ▸ "Every ap
 | Product | Proof | What people come for | Daylog |
 |---|---|---|---|
 | Bevel | $10M Series A, Oct 2025 (General Catalyst) | sleep, body and training explained together | has the data (band, Health Connect) and Patterns |
-| Time Atlas | €1.8M, Sept 2025; made by the founder of Moves | a diary that writes itself: places, movement, photos; imports Day One and Google Timeline | **missing: the day that fills itself in** |
+| Time Atlas | €1.8M, Sept 2025; made by the founder of Moves | a diary that writes itself: places, movement, photos; imports Day One and Google Timeline | the day that fills itself in: v327, [auto-time.md](auto-time.md); places are missing |
 | Limitless / Rewind | over $33M raised; bought by Meta, Dec 2025; Rewind for computers was closed | "what was I doing?" on a computer | **missing**; its users lost their app |
 | Opal | $4.3M seed; $99.99 a year | limits and blocks for apps | missing: limits |
 | Rize | sells teams at $29.99–39.99 a seat a month; no round found | computer time without a timer, focus, breaks | **missing: computer time** |

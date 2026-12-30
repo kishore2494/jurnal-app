@@ -1,3 +1,12 @@
+## 2026-12-30 — v327: the day that fills itself in
+
+- Kishore: what Daylog collects (phone, computers, travel, sleep from bands) must show in the time tracking by itself, built "long term, universally". Design and rules: [auto-time.md](auto-time.md).
+- Now: sleep, recorded trips, workouts, phone and computer time stand on the Time screen as striped blocks, only in time left empty. Never written to the log by themselves; a tap makes one the person's own.
+- `segsForDay()` = own + filled in, for pages; `ownSegsForDay()` = own only, for goals, records and the calendar dot.
+- Noticing travel by itself, exact nights and exact phone times need Android build 135. The web part is ready for it.
+- First design sent sleep and travel to the other devices through Drive. Taken out: Daylog promises that Health Connect readings and trips never leave the phone.
+- v326 went live the same day at 12:58 (commit `fb7c356`).
+
 ## 2026-12-30 — v326 built: Hidden patterns and "Your week, told" (Labs, not live)
 
 - Kishore: "build the weekly summary model too … find things that they didn't know … same for the UI". Built in one night, both behind one Labs switch. How it works, all numbers and weak spots: [hidden-patterns.md](hidden-patterns.md).

@@ -18,7 +18,7 @@ window.Rings = (() => {
 
   /* ---------- the days: [{ d, mood, logged, bed, wake, segs: [{ a, b, act, sleep }] }], oldest first ---------- */
   function read() {
-    const ents = DB.entriesRO(), log = DB.timelog(), by = {}, now = Date.now(), today = todayStr(), days = {};
+    const ents = DB.entriesRO(), log = DB.timelog().concat(window.Auto ? Auto.nights() : []), by = {}, now = Date.now(), today = todayStr(), days = {};
     (log || []).forEach(s => {
       if (!s || !s.start || s.sample) return; const end = s.end == null ? now : s.end;
       for (let d = todayStr(new Date(s.start)), i = 0; i < 4 && d <= today; d = addDays(d, 1), i++) {

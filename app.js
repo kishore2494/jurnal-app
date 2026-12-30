@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v326';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v327';   // shown in More ▸ About so you can confirm the build on each device
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
@@ -351,7 +351,8 @@ function listMeta(store) { const v = safeParse(localStorage.getItem(store), {});
    store, the copy changed later; see applyRemoteState. */
 const CFG_SYNC = [['habitcfg', 'dp.habitcfg'], ['actcfg', 'dp.actcfg'], ['deepcfg', 'dp.deepcfg'], ['gymcfg', 'dp.gymcfg'], ['corecfg', 'dp.corecfg'], ['daycfg', 'dp.daycfg'], ['gymgroups', 'dp.gymgroups'], ['navcfg', 'dp.navcfg'], ['projectnames', 'dp.pjnames'],
   ['finbudget', 'dp.finbudget'], ['fincats', 'dp.fincats'], ['finset', 'dp.finset'],
-  ['intentcfg', 'dp.intentcfg']];   // the morning intention's switch, and whether its offer was answered
+  ['intentcfg', 'dp.intentcfg'],   // the morning intention's switch, and whether its offer was answered
+  ['autocfg', 'dp.autocfg']];      // the day that fills itself in (auto.js): switches, what counts as what, blocks sent away
 function cfgSave(store, value) {
   const prev = localStorage.getItem(store), next = JSON.stringify(value), ok = safeSet(store, next);
   const key = (CFG_SYNC.find(x => x[1] === store) || [])[0];
@@ -1672,6 +1673,7 @@ function syncState(touched) {
     finbudget: finBudgets(), fincats: safeParse(localStorage.getItem('dp.fincats'), []), finset: finSet(),
     meals: mealPlan(), meallib: mealLib(), mealshop: mealShop(), thoughts: rtList(),
     intentcfg: safeParse(localStorage.getItem('dp.intentcfg'), null) || undefined,   // absent until set here: a phone that never chose has no say
+    autocfg: safeParse(localStorage.getItem('dp.autocfg'), null) || undefined,   // the same: absent until something was set here
     gapskip: safeParse(localStorage.getItem('dp.gapskip'), {}),
     awards: safeParse(localStorage.getItem('dp.awards'), {}),
     timelogDel: timelogDels(), listAt: listMeta('dp.listAt'), listDel: listMeta('dp.listDel'), gymAt: listMeta('dp.gymAt'), cfgAt: listMeta('dp.cfgAt') };
@@ -2365,7 +2367,7 @@ let trackedInfo = { sleep: null, work: null };
 function trackedHours(date, actId) {
   // ENDED segments only — a still-running timer would freeze a partial mid-day value
   // into the entry on the next autosave (e.g. deep-work stuck at 0.5h of an eventual 6h).
-  const ms = coveredMs(segsForDay(date).filter(x => x.seg.act === actId && x.seg.end != null));   // overlaps once
+  const ms = coveredMs(ownSegsForDay(date).filter(x => x.seg.act === actId && x.seg.end != null));   // overlaps once
   return ms >= 60000 ? +(ms / 3600000).toFixed(2) : null;   // ignore sub-minute noise
 }
 // Sleep is special: "last night's sleep" = the FULL sleep segments that END on this date
@@ -2508,8 +2510,9 @@ function renderDeepSections() {
    Testers get silent web updates; this makes improvements visible so they keep
    giving feedback. Bump WHATS_NEW.v to re-show with new items. */
 const WHATS_NEW = {
-  v: 'w67',
+  v: 'w68',
   items: [
+    '⏱️ <b>The Time screen fills itself in</b> — sleep, trips, phone and computer time now stand in your day by themselves, only where you left it empty. Striped blocks are Daylog\'s: tap one to change it, say "always count this as", or send it away. The switches are at the foot of the Time screen. Sleep and trips stay on your phone.',
     '🔎 <b>What your days know</b> (testing) — Daylog asks your own days hundreds of questions, on your phone, and tells you only what holds: what goes with your better days, a rhythm, the date something changed. First you guess, then your days answer. Settings ▸ Labs ▸ <b>Hidden patterns</b> switches it on and off.<br><button type="button" class="btn btn-primary btn-sm wn-try" data-wn-try>Try it now</button>',
     '🎬 <b>Your week, told</b> (testing) — the last seven days as a short story: by a friend, as a nature film, as a live match or as a poem. Touch any number to see the days behind it, and share it as a picture or a video without names. It comes with Hidden patterns, at the top of Stats.',
     '🌳 <b>Your days as rings</b> (testing) — every day one ring, like a tree: noon at the top, midnight at the bottom. See your nights move through a whole year, slide a finger to bring one day out, and share it as a picture or a short video. At the top of Stats with Hidden patterns, and in the Dial design under All days.',
@@ -5751,6 +5754,7 @@ function actById(id) {
   }
   const live = TIME_ACTS_ALL.concat(DB.timeacts()).find(a => a.id === id);
   if (live) return live;
+  const au = window.Auto && Auto.ACTS.find(a => a.id === id); if (au) return au;   // Phone, Computer, Walk: what Daylog fills in by itself
   const gone = (safeParse(localStorage.getItem('dp.actnames'), {}) || {})[id];
   return gone ? { id, emoji: gone.emoji || '⏱️', name: gone.name || id, color: gone.color || '#64748b', gone: true } : { id, emoji: '⏱️', name: id, color: '#64748b' };
 }
@@ -5879,13 +5883,18 @@ function timelogForget(ids) {
   Object.keys(del).forEach(id => { if (now - del[id] > 90 * 864e5) delete del[id]; });
   safeSet('dp.timelogDel', JSON.stringify(del));
 }
-function segsForDay(dateStr) {
+function ownSegsForDay(dateStr) {   // only what the person logged: for records, streaks and fields that fill from the timer
   const d0 = dayStartMs(dateStr), d1 = dayEndMs(dateStr);
   const now = Date.now();
   return DB.timelogRO()
     .map(s => ({ seg: s, a: Math.max(s.start, d0), b: Math.min(s.end == null ? now : s.end, d1) }))
     .filter(x => x.b > x.a)
     .sort((x, y) => x.a - y.a);
+}
+/* The day as pages show it: what the person logged, and in the time still empty what Daylog knows by itself (auto.js, seg.auto). */
+function segsForDay(dateStr) {
+  const own = ownSegsForDay(dateStr), au = window.Auto ? Auto.clips(dateStr) : [];
+  return au.length ? own.concat(au).sort((x, y) => x.a - y.a) : own;
 }
 /* Time covered by clips ({a, b} ms), each moment once, clamped to [lo, hi]. Blocks can overlap
    (two phones tracking the same hour, a hand-edited time) and summing them made a day 130%
@@ -5912,7 +5921,7 @@ function timelineHTML(dateStr) {
   const blocks = clips.map(({ seg, a, b }) => {
     const act = actById(seg.act);
     const run = seg.end == null;
-    return `<div class="tl-seg ${run ? 'run' : ''} ${ttSelSeg === seg.id ? 'sel' : ''}" data-seg="${seg.id}"
+    return `<div class="tl-seg ${run ? 'run' : ''} ${seg.auto ? 'au' : ''} ${ttSelSeg === seg.id ? 'sel' : ''}" data-seg="${seg.id}"
       style="left:${px(a)};width:${((b - a) / dl * 100).toFixed(2)}%;background:${act.color}"
       title="${escapeHtml(act.name)} ${fmtClock(a)}–${run ? 'now' : fmtClock(b)}"></div>`;
   }).join('');
@@ -5928,9 +5937,9 @@ function timelineHTML(dateStr) {
 function segListHTML(dateStr) {
   const clips = segsForDay(dateStr); if (!clips.length) return '';
   const rows = clips.map(({ seg, a, b }) => { const act = actById(seg.act), run = seg.end == null;
-    return `<button type="button" class="seg-li${ttSelSeg === seg.id ? ' sel' : ''}" data-seg="${seg.id}">
-      <span class="dot" style="background:${act.color}"></span><span class="seg-li-t">${fmtClock(a)}–${run ? 'now' : fmtClock(b)}</span>
-      <span class="seg-li-n">${act.emoji || ''} ${escapeHtml(act.name)}</span><span class="seg-li-d">${fmtDur(b - a, true)}</span></button>`; }).join('');
+    return `<button type="button" class="seg-li${seg.auto ? ' au' : ''}${ttSelSeg === seg.id ? ' sel' : ''}" data-seg="${seg.id}">
+      <span class="dot" style="background:${act.color}"></span><span class="seg-li-t">${seg.est ? '~' : ''}${fmtClock(a)}–${run ? 'now' : fmtClock(b)}</span>
+      <span class="seg-li-n">${act.emoji || ''} ${escapeHtml(act.name)}${seg.auto && (seg.auto === 'ph' || seg.auto === 'pc' || seg.act === 'travel' || seg.act === 'gymt') && seg.t ? ` <small>${escapeHtml(seg.t)}</small>` : ''}</span><span class="seg-li-d">${fmtDur(b - a, true)}</span></button>`; }).join('');
   return `<details class="seg-list"${ttSelSeg ? ' open' : ''}><summary>All blocks (${clips.length})</summary>${rows}</details>`;
 }
 function timeTotalsHTML(dateStr) {
@@ -5948,8 +5957,64 @@ function timeTotalsHTML(dateStr) {
   return rows + `<div class="hint" style="margin-top:8px">Tracked <b>${fmtDur(tracked)}</b> · untracked ${fmtDur(Math.max(0, elapsed - coveredMs(clips, dayStart, dayStart + elapsed)))}</div>`;
 }
 
+/* A block Daylog filled in. Touching it makes it the person's own; "This is wrong" sends it away for good. */
+function autoEditHTML(seg) {
+  const act = actById(seg.act), acts = allActs(); if (!acts.some(a => a.id === act.id)) acts.unshift(act);
+  return `<div class="card au-card" style="border-color:${act.color}">
+    <h2>${act.emoji} ${escapeHtml(act.name)} <span class="hint">${fmtDur(seg.end - seg.start, true)} · filled in by Daylog</span></h2>
+    <div class="hint">${escapeHtml(Auto.why(seg))}.</div>
+    <div class="row2">
+      <div class="field"><label>Started</label><input type="time" data-segt="start" value="${fmtClock(seg.start)}"></div>
+      <div class="field"><label>Ended</label><input type="time" data-segt="end" value="${fmtClock(seg.end)}"></div>
+    </div>
+    <div class="field"><label for="au-act">Count it as</label><select id="au-act">${acts.map(a => `<option value="${escapeHtml(a.id)}"${a.id === act.id ? ' selected' : ''}>${a.emoji} ${escapeHtml(a.name)}</option>`).join('')}${
+      pjAll().filter(x => x.status !== 'done').map(x => `<option value="${PJ_ACT}${x.id}">🗂️ ${escapeHtml(x.name)}</option>`).join('')}</select></div>
+    <div class="btn-row">
+      <button class="btn btn-primary btn-sm" id="au-keep">Save this block</button>
+      <button class="btn btn-ghost btn-sm" id="au-always" title="Every block like this one, also the ones to come">Always count ${escapeHtml(Auto.keyName(seg))} like this</button>
+      <button class="btn btn-ghost btn-sm" id="au-not">This is wrong</button>
+      <button class="btn btn-ghost btn-sm" id="seg-close">Close</button>
+    </div>
+  </div>`;
+}
+/* The switches, at the foot of the Time screen: what Daylog may fill in, and where each kind comes from. */
+function autoStatus(k) {
+  const back = n => Array.from({ length: n }, (_, i) => addDays(todayStr(), -i)), has = n => back(n).filter(d => Auto.segs(d).some(s => s.auto === k)).length, of = (n, w) => `${n} of the last 7 ${w}`;
+  const n = has(7), at = autoTrackCfg(), nat = !!hcPlugin();
+  if (k === 'sleep') return n ? of(Math.min(7, n), 'days') : nat ? (at.on && at.sleep ? 'Read when you open Daylog in the morning' : 'Sleep is switched off in Settings ▸ Auto-tracking') : 'From bed and wake times in the Log, or a band with the Android app';
+  if (k === 'trip') return n ? of(n, 'days') : 'From trips you record under Menu ▸ Trips';
+  if (k === 'move') return Auto.mover() ? 'When you walk, cycle or ride. Never where: Daylog asks for "Physical activity", not for your location' : nativeShell() ? 'Comes with the next Daylog update from Google Play' : 'Only the Android app can notice this';
+  if (k === 'ex') return n ? of(n, 'days') : nat ? 'From a band, watch or fitness app that writes to Health Connect' : 'From a band or watch, with the Android app';
+  if (k === 'pc') return n ? of(n, 'days') : 'Needs Daylog for Windows or Mac';
+  return n ? of(n, 'days') : stPlugin() || stHasData() ? 'From 10 minutes in one go' : nat ? 'Switch on Screen time by app first' : 'Needs the Android app';
+}
+let _autoOpen = false;
+function autoCardHTML() {
+  if (!window.Auto) return '';
+  const all = Auto.on(), row = (k, l, sub, v) => `<div class="at-row ${all || !k ? '' : 'at-dim'}"><div class="at-txt"><div class="at-lbl">${l}</div><div class="at-sub">${escapeHtml(sub)}</div></div>
+    <button class="at-tog ${v ? 'on' : ''}" ${togAria(v, l)} data-auto="${k}" ${!all && k ? 'disabled' : ''}><span class="at-knob"></span></button></div>`;
+  return `<details class="card au-set" ${_autoOpen ? 'open' : ''}><summary><b>Filled in by Daylog</b> <span class="hint">${all ? 'on' : 'off'}</span></summary>
+    ${row('', '<b>Fill my day in by itself</b>', 'Only time you left empty. What you log always comes first', all)}
+    ${Auto.KINDS.filter(x => x.k !== 'move' || nativeShell()).map(x => row(x.k, x.l, autoStatus(x.k), x.k === 'move' ? all && !!Auto.mover() && localStorage.getItem('dp.moveOn') === '1' : Auto.on(x.k))).join('')}
+    <div class="hint" style="margin-top:8px">It is worked out on this device from what Daylog already has. Striped blocks are Daylog's; tap one to change it. They are not in your Google Sheet.</div></details>`;
+}
+/* Said once, the first time a striped block is there. */
+function autoHelloHTML() {
+  if (!window.Auto || localStorage.getItem('dp.autoSeen') || !Auto.segs(ttDate).length) return '';
+  return `<div class="card au-hello"><h2>Daylog fills this in for you now</h2><div class="hint">Sleep, trips, phone and computer time come from what Daylog already knows. Striped blocks are its own, and only where you left the day empty. Tap one to change it.</div>
+    <div class="btn-row"><button class="btn btn-primary btn-sm" id="au-ok">Good</button><button class="btn btn-ghost btn-sm" id="au-off">Switch it off</button></div></div>`;
+}
+async function moveSwitch() {   // "Travel": Android's own question first, and only after this tap
+  const p = window.Auto && Auto.mover(); if (!p) { toast('The next Daylog update from Google Play brings this', true); return; }
+  if (localStorage.getItem('dp.moveOn') === '1') { try { await p.disable(); } catch (e) {} safeSet('dp.moveOn', '0'); renderTime(); toast('Daylog no longer notices travel'); return; }
+  let r = null; try { r = await p.enable(); } catch (e) {}
+  if (r && r.on) { safeSet('dp.moveOn', '1'); if (!Auto.on('move')) Auto.flip('move'); renderTime(); toast('On. Your next walk or ride appears here by itself'); }
+  else toast(r && r.supported === false ? 'This phone has no Google Play services, so it cannot notice travel' : 'Android did not allow "Physical activity". Allow it in the app’s settings, then try again', true);
+}
+
 function segEditHTML() {
   if (!ttSelSeg) return '';
+  if (window.Auto && String(ttSelSeg).startsWith('au:')) { const au = Auto.find(ttSelSeg); if (au) return autoEditHTML(au); ttSelSeg = null; return ''; }
   const seg = DB.timelog().find(s => s.id === ttSelSeg);
   if (!seg) { ttSelSeg = null; return ''; }
   const act = actById(seg.act);
@@ -6034,9 +6099,10 @@ function renderTime() {
         <button class="btn btn-ghost btn-sm" id="tt-newact-add">Add</button>
       </div>
     </div>
+    ${autoHelloHTML()}
     <div class="card">
       <h2>📊 Your day on a 24h scale
-        <span class="hint">tap a block to fix or delete it</span></h2>
+        <span class="hint">tap a block to fix or delete it${window.Auto && Auto.segs(ttDate).length ? ' · striped = filled in by Daylog' : ''}</span></h2>
       <div class="field"><label for="tt-date">Date</label><input type="date" id="tt-date" value="${ttDate}" max="${todayStr()}"></div>
       ${timelineHTML(ttDate)}
       <div class="tl-legend">${[...new Set(segsForDay(ttDate).map(x => x.seg.act))].map(id => { const a = actById(id); return `<span><span class="dot" style="background:${a.color}"></span>${a.emoji} ${escapeHtml(a.name)}</span>`; }).join('') || '<span class="hint">empty day</span>'}</div>
@@ -6052,6 +6118,7 @@ function renderTime() {
       <h2>⏳ Where the ${isToday ? 'day is going' : 'day went'} <span class="hint">${prettyDate(ttDate)}</span></h2>
       ${timeTotalsHTML(ttDate)}
     </div>
+    ${autoCardHTML()}
     <div style="height:14px"></div>`;
 }
 
@@ -6337,6 +6404,15 @@ document.addEventListener('click', (ev) => {
     if (best) { ttSelSeg = best.dataset.seg; renderTime(); }
     return; }
   if (ev.target.id === 'seg-close') { ttSelSeg = null; renderTime(); return; }
+  if (ev.target.id === 'au-ok' || ev.target.id === 'au-off') { safeSet('dp.autoSeen', '1'); if (ev.target.id === 'au-off') { Auto.flip(''); toast('Off. The switch is at the foot of this page'); } renderTime(); return; }
+  const ag = ev.target.closest('[data-auto]');
+  if (ag) { _autoOpen = true; if (ag.dataset.auto === 'move') { moveSwitch(); return; } Auto.flip(ag.dataset.auto); buzz(8); renderTime(); return; }
+  if (['au-keep', 'au-always', 'au-not'].includes(ev.target.id)) {
+    const seg = Auto.find(ttSelSeg), act = document.getElementById('au-act').value; if (!seg) { ttSelSeg = null; renderTime(); return; }
+    if (ev.target.id === 'au-not') { const ok = Auto.not(seg.id); ttSelSeg = null; renderTime(); savedToast(ok, 'Gone. Daylog will not fill that in again'); return; }
+    if (ev.target.id === 'au-always') { const ok = Auto.always(seg.key, act); renderTime(); savedToast(ok, `From now on ${Auto.keyName(seg)} count as ${actById(act).name}`); return; }
+    const id = Auto.keep(seg.id, { act }); ttSelSeg = null; renderTime(); savedToast(!!id, 'Saved as your own block'); return;
+  }
   if (ev.target.id === 'seg-del') {
     timelogForget(ttSelSeg);
     DB.saveTimelog(DB.timelog().filter(s => s.id !== ttSelSeg));
@@ -6388,6 +6464,9 @@ document.addEventListener('change', (ev) => {
     ttDate = ev.target.value; ttSelSeg = null; renderTime(); return; }
   const te = ev.target.closest('[data-segt]');
   if (te && ttSelSeg) {
+    if (window.Auto && String(ttSelSeg).startsWith('au:')) {   // a fixed time makes the block the person's own, with the activity chosen next to it
+      const sel = document.getElementById('au-act'), id = ev.target.value ? Auto.keep(ttSelSeg, sel ? { act: sel.value } : {}) : null; if (!id) { renderTime(); return; } ttSelSeg = id;
+    }
     const log = DB.timelog(); const seg = log.find(s => s.id === ttSelSeg); if (!seg || !ev.target.value) return;
     const [h, m] = ev.target.value.split(':').map(Number);
     const isStart = te.dataset.segt === 'start', now = Date.now();
@@ -6696,7 +6775,7 @@ function computePatterns() {
 
   // 4 — natural bed → wake time + consistency (from ended sleep segments)
   const wakes = [], beds = [];
-  DB.timelog().forEach(s => { if (s.act !== 'sleep' || s.end == null) return; const a = +s.start, b = +s.end, dur = b - a; if (!(dur >= 3 * 3.6e6 && dur <= 14 * 3.6e6)) return;   // +: an old restore could leave times as text
+  DB.timelog().concat(window.Auto ? Auto.nights() : []).forEach(s => { if (s.act !== 'sleep' || s.end == null) return; const a = +s.start, b = +s.end, dur = b - a; if (!(dur >= 3 * 3.6e6 && dur <= 14 * 3.6e6)) return;   // +: an old restore could leave times as text
     const wd = new Date(b); wakes.push(wd.getHours() * 60 + wd.getMinutes());
     const bd = new Date(a); let bm = bd.getHours() * 60 + bd.getMinutes(); if (bm < 720) bm += 1440; beds.push(bm); });
   if (wakes.length >= 4) {
@@ -7812,7 +7891,7 @@ function renderDash() {
   const bMood = bestOf(d => e[d] && e[d].mood);
   const bFocus = bestOf(d => e[d] && e[d].deepWorkHours);
   const bSteps = bestOf(d => hFor(d).steps);
-  const bTracked = bestOf(d => { const ms = coveredMs(segsForDay(d)); return ms > 0 ? ms : null; });
+  const bTracked = bestOf(d => { const ms = coveredMs(ownSegsForDay(d)); return ms > 0 ? ms : null; });
   const bestRow = (label, best, fmt) => best ? `<div class="wow-row"><span class="name">${label}</span><span class="wow-vals">${fmt(best.v)}</span><span class="hint">${whenDate(best.d)}</span></div>` : '';
   const bestDaysCard = (bMood || bFocus || bSteps || bTracked) ? `<div class="card">
       <h2>🏅 Best days <span class="hint">${perLab}</span></h2>
@@ -11926,7 +12005,7 @@ function renderCal() {
     else if (entryHasContent(en)) bg = 'background:rgba(109,140,255,.18)';       // logged, no mood yet (v281: not an empty ghost day)
     const dots =
       (gym[ds] && Object.values(gym[ds].done || {}).some(Boolean) ? '<i style="background:#f87171"></i>' : '') +
-      (segsForDay(ds).length ? '<i style="background:#4ad6c0"></i>' : '') +
+      (ownSegsForDay(ds).length ? '<i style="background:#4ad6c0"></i>' : '') +
       (eventsOn(ds).length ? '<i style="background:#fbbf24"></i>' : '');
     cells += `<button class="cal-cell ${ds === today ? 'today' : ''} ${ds === calSel ? 'sel' : ''} ${future ? 'future' : ''}"
       data-calday="${ds}" style="${bg}"><span class="d">${n}</span><span class="cal-dots">${dots}</span></button>`;
@@ -12018,7 +12097,7 @@ document.addEventListener('click', (ev) => {
 const STORE_GROUPS = [
   { k: 'logs',   l: 'Daily logs',           c: '#fbbf24', keys: ['dp.entries'] },
   { k: 'health', l: 'Health & screen time', c: '#f87171', keys: ['dp.health', 'dp.apps', 'dp.appmeta', 'dp.appcat', 'dp.appicons', 'dp.devapps'] },
-  { k: 'time',   l: 'Time tracking',        c: '#a78bfa', keys: ['dp.timelog', 'dp.timeacts', 'dp.timebox', 'dp.pomo'] },
+  { k: 'time',   l: 'Time tracking',        c: '#a78bfa', keys: ['dp.timelog', 'dp.timeacts', 'dp.timebox', 'dp.pomo', 'dp.autosrc', 'dp.autocfg', 'dp.autono'] },
   { k: 'money',  l: 'Money',                c: '#34d399', pre: 'dp.fin' },
   { k: 'notes',  l: 'Notes, tasks & plans', c: '#f472b6', keys: ['dp.notes', 'dp.tasks', 'dp.plans', 'dp.projects', 'dp.docs', 'dp.events', 'dp.reminders'] },
   { k: 'gym',    l: 'Workouts',             c: '#fb923c', keys: ['dp.gym', 'dp.exercises'] },
@@ -15172,6 +15251,7 @@ const BACKUP_KEYS = ['entries', 'tasks', 'notes', 'plans', 'projects', 'pjnames'
   'letters',                        // v270: sealed letters to future you (their photos/voice ride the media section)
   'brain',                          // Brain gym: best score per game per day
   'intentcfg',                      // the morning intention: on/off, and that its offer was answered
+  'autosrc', 'autocfg', 'autono',   // the day that fills itself in (auto.js): nights, travel and workouts the phone saw (Android forgets them after a week), its settings, blocks sent away
   'focusspace',                     // Focus space: last scene, sound mixes, volume (Your photo rides the media section)
   'pomomin',                        // focus minutes per day, from each session's own length (pomohist keeps the counts)
   'trips',                          // GPS trips (Play build 125+ or a browser): in the backup file, never in the Sheet sync
@@ -15223,6 +15303,7 @@ const BACKUP_EXCLUDED = [
   'lastBackup',                        // when this device last exported; restoring it misreports
   'quotaWarn',                         // storage-pressure warning state
   'sampleMeta',                        // marks which rows are seeded demo data on this install
+  'autoSeen', 'moveOn',             // the time log's "Daylog fills this in" was read; this phone notices travel (Android's permission is per phone)
   'devapps', 'appsShare', 'appcatAt', // app time of your other devices (read again from your Drive), this device's yes to sharing its own, when a category last changed here
   'drive', 'driveTok', 'driveClient', 'labsDrive', 'driveWas', 'copies', 'sheetHas', 'linkWas',   // Google Drive sync: this device's connection and its one-hour pass (never in a file)
   'mind',                              // Understand meaning (Labs): which model file this device has (never in a file: the numbers are rebuilt here)
@@ -16987,13 +17068,15 @@ async function syncHealth(opts) {
       if (!t0) continue;
       const t = { steps: sane(t0.steps, 0, 200000), distanceMeters: sane(t0.distanceMeters, 0, 500000), caloriesKcal: sane(t0.caloriesKcal, 0, 20000),
         sleepMinutes: sane(t0.sleepMinutes, 0, DAY_MIN), exerciseMinutes: sane(t0.exerciseMinutes, 0, DAY_MIN), heartRateAvg: sane(t0.heartRateAvg, 20, 250) };
-      let scr = null, idle = null;
+      let scr = null, idle = null, still = null;
       if (at.screentime || at.sleep) {
         try {
           const r = perDay ? await hc.screenTimeForDay({ date: d }) : (hc.screenTimeToday ? await hc.screenTimeToday() : null);
-          if (r) { scr = sane(r.screenTimeMinutes, 0, DAY_MIN); idle = sane(r.idleSleepMinutes, 0, DAY_MIN); }
+          if (r) { scr = sane(r.screenTimeMinutes, 0, DAY_MIN); idle = sane(r.idleSleepMinutes, 0, DAY_MIN); if (idle != null && r.idleSleepStart > 0) still = [r.idleSleepStart, r.idleSleepEnd]; }
         } catch (_) {}
       }
+      // when, not only how long: the night and the workouts for the time log (auto.js); sessions with times come from build 135 on
+      if (window.Auto) Auto.take(d, { sleep: at.sleep ? t0.sleepSessions : null, idle: at.sleep ? still : null, band: t.sleepMinutes, ex: at.workouts ? t0.exerciseSessions : null });
       const steps = at.steps ? (t.steps ?? null) : null;
       let dist = at.steps && t.distanceMeters != null ? +(t.distanceMeters / 1000).toFixed(2) : null, distEst = false;
       // No app writes distance to Health Connect on many phones: estimate it from steps (0.76 m a step).
@@ -17020,6 +17103,7 @@ async function syncHealth(opts) {
       if (d === key) { store[key] = rec; continue; }
       if (['steps', 'calories', 'sleepMin', 'screenMin'].concat(HEALTH_EXTRA_KEYS).some(k => rec[k] != null)) store[d] = rec;
     }
+    if (window.Auto) Auto.moves().then(ch => { if (ch && isOn('time')) renderTime(); });
     if (!store[key]) return null;
     // don't store an all-null day (e.g. silent sync before Usage access is granted)
     const hasAny = ['steps', 'distanceKm', 'calories', 'sleepMin', 'exerciseMin', 'hr', 'screenMin'].concat(HEALTH_EXTRA_KEYS).some(k => store[key][k] != null);
@@ -20875,6 +20959,8 @@ function stIngest(raw, now) {
     } else { o[0] += Math.round(a.ms / 1000); o[1] += a.opens; o[2]++; }
   });
   if (o[2]) rec.o = o;
+  // build 135: the exact stretches the screen was in use, [from, to, from, to, …] in minutes of the day
+  if (Array.isArray(raw.spans)) { const s = raw.spans.map(v => Math.round(+v)); if (s.length % 2 === 0 && s.length <= 400 && s.every((v, i) => v >= 0 && v <= 1500 && (!i || v >= s[i - 1]))) rec.s = s; }
   const u = Math.round(+raw.unlocks);
   if (u >= 0 && u < 5000) { rec.u = u; rec.us = raw.unlockSource === 'keyguard' ? 'k' : 's'; }
   const f = Math.round(+raw.firstUseMin), l = Math.round(+raw.lastUseMin);
@@ -21024,7 +21110,7 @@ function stStore() { const v = safeParse(localStorage.getItem('dp.apps'), {}); r
 function stSave(s) {
   // the per-app hour strings of old days go (the app page looks back 30 days); the minutes stay
   const cut = addDays(todayStr(), -ST_HOURS_KEEP_DAYS);
-  Object.keys(s).forEach(d => { if (d < cut && s[d] && s[d].a) Object.keys(s[d].a).forEach(p => { const v = s[d].a[p]; if (Array.isArray(v) && v.length > 2) s[d].a[p] = v.slice(0, 2); }); });
+  Object.keys(s).forEach(d => { if (d < cut && s[d]) delete s[d].s; if (d < cut && s[d] && s[d].a) Object.keys(s[d].a).forEach(p => { const v = s[d].a[p]; if (Array.isArray(v) && v.length > 2) s[d].a[p] = v.slice(0, 2); }); });
   return safeSet('dp.apps', JSON.stringify(s));
 }
 function stMeta() { return objOf(safeParse(localStorage.getItem('dp.appmeta'), {})); }
