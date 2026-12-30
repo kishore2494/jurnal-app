@@ -22,7 +22,10 @@
 - 135 is saved as an unpublished production draft (release 15). The box only shows with the draft's link:
   `app-content/health?releaseId=15&trackId=4697540632186847677`. Without `trackId` the form looks complete.
 - `play.mjs upload --draft` now sends the live release back next to the draft, so it is never left out.
-- Next, after Kishore's yes to the form: fill the box, Next, Save, then `play.mjs upload` to production again.
+- Kishore said yes to the form too. Box filled (7/7, 19 answers in all), saved, then 135 committed to production by API
+  with full rollout. Both went to Google together (Publishing overview: "Changes in review").
+- `play.mjs upload` now uses the bundle Play already holds when it is the exact same file (SHA-256), because Play refuses
+  the same versionCode twice. So "draft first, form, then upload again" works with one command.
 
 ## 2026-12-30 — v326 built: Hidden patterns and "Your week, told" (Labs, not live)
 
