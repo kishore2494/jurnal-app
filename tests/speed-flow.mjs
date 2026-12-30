@@ -31,6 +31,7 @@ await p.addInitScript(() => { const C = window.__sp = { parse: 0, bar: null };
   const jp = JSON.parse; JSON.parse = function (s, r) { if (raw && s === raw) C.parse++; return jp.call(this, s, r); };
   const d = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
   Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get() { if (C.bar === null && this.classList && this.classList.contains('topbar')) { const l = document.getElementById('s-today'); C.bar = l ? l.childElementCount : -1; } return d.get.call(this); } }); });
+{ const t = new Date(); if (t.getMinutes() === 59 && t.getSeconds() > 30) await p.waitForTimeout((61 - t.getSeconds()) * 1000); }   // Stats is rightly built again when the hour turns: not in the middle of this test
 await p.goto(B + '/index.html'); await p.waitForFunction(() => !document.getElementById('splash') && document.querySelector('#s-today.on [data-habit]'), null, { timeout: 30000 });
 await p.waitForTimeout(1500);
 const ev = (f, a) => p.evaluate(f, a), parses = () => ev(() => window.__sp.parse);
