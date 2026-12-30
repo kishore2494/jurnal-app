@@ -3,7 +3,7 @@
 Kishore asked: when he speaks a recording for his journal, turn it into text on the phone, in the background is fine, and let
 Hidden patterns use it. Off until switched on: ☰ ▸ Recordings ▸ **Write down what I say**.
 
-**State:** app side built and tested with a stand-in recognizer. The real engine is not in the app yet, and its accuracy and
+**State:** built, not live. Tested with a stand-in recognizer. The real engine is in the app, but its accuracy and
 speed have not been measured by us. Numbers below marked "theirs" are the makers' own.
 
 ## The recognizer: TinyASR
