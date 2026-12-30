@@ -130,6 +130,10 @@
   /* how it was spoken: words, seconds of speech, seconds of pauses (half a second or longer; over ten seconds is not a pause, that is being away) */
   function how(w) { const a = w.filter(x => /[\p{L}\p{N}]/u.test(x[0])); let talk = 0, rest = 0, last = null; a.forEach(x => { const gap = last == null ? 0 : x[1] - last; if (gap >= .5) { if (gap <= 10) rest += gap; } else if (gap > 0) talk += gap; talk += Math.max(0, x[2] - x[1]); last = Math.max(last || 0, x[2]); }); return [a.length, +talk.toFixed(1), +rest.toFixed(1)]; }
   const voice = () => { const v = safeParse(localStorage.getItem('dp.voice'), {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
+  function moved(id, day) {   // a recording went to another day, or (no day) was deleted: its numbers go with it, and it is no longer waited for
+    const v = voice(), at = Object.keys(v).find(d => v[d] && v[d][id]); if (at && at !== day) { const x = v[at][id]; delete v[at][id]; if (!Object.keys(v[at]).length) delete v[at]; if (day) (v[day] = v[day] || {})[id] = x; safeSet('dp.voice', JSON.stringify(v)); }
+    if (!day && on()) { if (queue().includes(id)) leave(id); tx('readwrite', s => s.delete(span(id))).catch(() => {}); }
+  }
   /* per day for Lens and Hidden patterns: words a minute and the share of pauses, in the language you mostly speak (others are counted differently) */
   function days() {
     const v = voice(), by = {}, out = { vpace: {}, vpause: {} }; Object.values(v).forEach(d => Object.values(d || {}).forEach(x => { if (Array.isArray(x)) by[x[3]] = (by[x[3]] || 0) + (+x[1] || 0); })); const main = Object.keys(by).sort((a, b) => by[b] - by[a])[0];
@@ -175,5 +179,5 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden && on()) { check(); run(); } });
   window.addEventListener('online', () => { if (on() && !ready()) check(); });
   function start() { if (on()) setTimeout(() => { check(); run(); }, 5000); }
-  window.Speech = { on, ready, can, set, start, added, check, run, forget, cardHTML, rowHTML, actHTML, days, state: () => ({ note, why, now, busy, s: S() }), _: { join, how, names, langs, older, sub, L, typing } };
+  window.Speech = { on, ready, can, set, start, added, moved, check, run, forget, cardHTML, rowHTML, actHTML, days, state: () => ({ note, why, now, busy, s: S() }), _: { join, how, names, langs, older, sub, L, typing } };
 })();

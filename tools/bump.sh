@@ -30,7 +30,7 @@ for f in app.js workout-anims.js workout-plan.js; do
   perl -pi -e "s/(src=\"$f)(\?v=[0-9]+)?\"/\${1}?v=$NEW\"/" index.html
 done
 # dial.* (test design, inside an inline script string), desk.* (computer layout), drive.js (Google Drive sync)
-perl -pi -e "s/((?:dial|desk|deskday|devices|drive|drive-media|mind|speech|speech-audio|addhome)\.(?:css|js))\?v=[0-9]+/\${1}?v=$NEW/g" index.html
+perl -pi -e "s/((?:dial|desk|deskday|auto|devices|drive|drive-media|mind|speech|speech-audio|addhome)\.(?:css|js))\?v=[0-9]+/\${1}?v=$NEW/g" index.html
 echo "--- index.html now references ---"
 grep -oE '(href|src)="(styles\.css|app\.js|workout-[a-z]+\.js)\?v=[0-9]+"' index.html
 # Verify every substitution actually landed. A bump that silently does nothing is worse than

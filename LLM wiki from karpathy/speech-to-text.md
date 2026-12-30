@@ -50,3 +50,5 @@ speed have not been measured by us. Numbers below marked "theirs" are the makers
 `speech.json` on the daylog-models page: `{ api, off, vad, para, lid, packs }`. `api` is the file version the engine reads (10):
 a new engine needs a new app version first. `"off": true` pauses it for everybody. Every piece is checked by SHA-256.
 GitHub Pages allows 1 GB per site; all 22 packs plus the word model take about 0.8 GB.
+The page is put together by a workflow (draft: `~/Documents/p/daylog/ai-lab/engine/speech-pages.yml`, waits for Kishore's yes):
+it fetches the language files at the pinned revision, so they are never stored in git.

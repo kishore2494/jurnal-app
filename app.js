@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v327';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v328';   // shown in More ▸ About so you can confirm the build on each device
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
@@ -13420,7 +13420,7 @@ async function mediaDelete(ids) {
   const tell = mediaShared(ids);
   try { await mediaWrite(s => ids.forEach(id => s.delete(id))); }
   catch (e) { toast('Could not delete it — try again', true); return false; }
-  ids.forEach(id => { if (_play && _play.id === id) voiceHalt(); clearTimeout(_capTimers.get(id)); _capTimers.delete(id); mediaRevoke(id); _media.delete(id); });
+  ids.forEach(id => { if (_play && _play.id === id) voiceHalt(); clearTimeout(_capTimers.get(id)); _capTimers.delete(id); mediaRevoke(id); _media.delete(id); speechMoved(id); });
   if (tell.length) window.DriveMedia.removed(tell);
   return true;
 }
@@ -14373,6 +14373,7 @@ function recRecoverPlan(meta, chunks) {
    Saved again after an edit, it replaces the paragraph it added last time (if that is still
    there word for word) instead of adding a second copy; emptied, it takes that paragraph out. */
 const REC_HEAD = /^🎙️ .*$/gmu;   // that name line is Daylog's, not the person's words: whatever reads a journal for its words leaves it out
+function speechMoved(id, day) { try { if (window.Speech) Speech.moved(id, day); } catch (e) {} }   // no day: it is deleted
 function speechNew(id) { try { if (window.Speech) Speech.added(id); } catch (e) {} }   // written down by itself when that is on (speech.js)
 function recTrBlock(r, text) { text = String(text || '').trim(); return text ? '🎙️ ' + recTitle(r) + '\n' + text : ''; }
 function recJournalMerge(journal, oldBlock, newBlock) {
@@ -14861,6 +14862,7 @@ async function recMove(id, day) {
   if (moveTr) n.trDay = n.day;
   try { await recPut(n); } catch (e) { toast('Could not move it — try again', true); return false; }
   if (moveTr) { recJournalSet(r.day, r.trBlock, ''); recJournalSet(n.day, '', r.trBlock); }
+  speechMoved(id, n.day);
   toast('Moved to ' + (n.day === todayStr() ? 'today' : prettyDate(n.day)));
   recRefresh();
   return true;
@@ -14901,6 +14903,7 @@ async function recHardDelete(id, synced) {   // synced: another device deleted i
     }
   }
   if (_rp && _rp.id === id) recPlayHalt();
+  speechMoved(id);
   await recForget(id);
   await recDropChunks(id);
   if (tell.length) window.DriveMedia.removed(tell);
