@@ -45,6 +45,21 @@ speed have not been measured by us. Numbers below marked "theirs" are the makers
   15 seconds, in the language spoken most, because languages are counted differently.
 - A pause is a gap of 0.5 to 10 seconds. No feelings are read out of the voice.
 
+## Next: also with the app closed (Android, AG-702, not started)
+
+On the web and in the Play app the work happens while Daylog is open. Closed in the middle, it goes on at the next opening.
+For "closed" the Android shell needs its own copy of the engine. Decide after the engine is measured on a real phone, and only
+after build 135 is through review.
+
+- Engine: the same pinned source built for arm64 as a native library (about 1 MB), started by WorkManager with "battery not low",
+  one job at a time, and never while the recorder runs.
+- Sound: `MediaExtractor` and `MediaCodec` give 16 kHz sound in small steps, so long recordings need little memory.
+- Files: the web side already has the language file in its own store, which native code cannot read. So the plugin fetches and
+  checks its own copy from the same `speech.json`, and the web copy is deleted when the plugin says it is ready.
+- Result: the plugin only writes `<id>.words.json` next to the recording. `speech.js` picks it up in `one()` in place of the
+  worker, so the journal, the queue, the undo and the numbers stay in one place.
+- No new permission. Works without a notification, because WorkManager jobs of this length do not need one.
+
 ## Changing the language files
 
 `speech.json` on the daylog-models page: `{ api, off, vad, para, lid, packs }`. `api` is the file version the engine reads (10):
