@@ -191,7 +191,8 @@
   const mover = () => { const p = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.DaylogMove; return p && typeof p.spans === 'function' ? p : null; };
   async function moves() {   // after every health sync and when Daylog opens: what was noticed since
     const p = mover(); if (!p || !on('move')) return false;
-    try { const t = todayStr(), r = await p.spans({ from: dayStartMs(addDays(t, -6)) }); let ch = false; if (!r || !Array.isArray(r.spans)) return false;
+    try { if (typeof p.state === 'function' && localStorage.getItem('dp.moveOn') === '1') { const q = await p.state(); if (q && q.on === false) safeSet('dp.moveOn', '0'); }   // the permission was taken back in Android's settings
+      const t = todayStr(), r = await p.spans({ from: dayStartMs(addDays(t, -6)) }); let ch = false; if (!r || !Array.isArray(r.spans)) return false;
       const by = {}; r.spans.forEach(v => { const d = todayStr(new Date(v[1])); (by[d] = by[d] || []).push(v); }); Object.keys(by).forEach(d => { if (take(d, { mv: by[d] })) ch = true; }); return ch; } catch (e) { return false; }
   }
 

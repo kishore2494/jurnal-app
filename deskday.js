@@ -40,8 +40,8 @@
     if (wake != null && bed != null && wake > 0) segs.push({ a: bed < wake ? wall(bed) : 0, b: wall(wake), c: '#7c83d8', t: 'Sleep' });
     if (bed2 != null && bed2 >= 18 * 60) segs.push({ a: wall(bed2), b: len, c: '#7c83d8', t: 'Sleep' });
     const did = segsForDay(d).map(x => { const a = actById(x.seg.act) || {}; return { a: m(x.a), b: m(x.b), c: a.color || 'var(--accent)', t: a.name || 'Time', s: /sleep/i.test(a.name || ''), au: !!x.seg.auto }; });
-    const sl = did.some(x => x.s);
-    out.push({ k: 'did', name: 'Your day', ico: 'clock', segs: (sl ? [] : segs).concat(did) });
+    const typed = segs.filter(g => !did.some(x => x.s && x.a < g.b && x.b > g.a));   // a typed bed time counts only where no sleep stands already
+    out.push({ k: 'did', name: 'Your day', ico: 'clock', segs: typed.concat(did).sort((x, y) => x.a - y.a) });
     tripsOn(d).filter(t => t.end > t.start).forEach(t => { let l = out.find(x => x.k === 'out'); if (!l) out.push(l = { k: 'out', name: 'Out', ico: 'route', segs: [] }); l.segs.push({ a: m(t.start), b: m(t.end), c: 'var(--st-health, #22a06b)', t: 'Trip' }); });
     const over = stOver(), D = window.Devices, L = D ? D._t.list() : [], all = D ? D._t.all() : {};
     (D ? D._t.rows(d) : []).filter(x => x.r.h).forEach(({ id, r }) => { const x = L.find(y => y.id === id), k = x ? x.k : D.kind(), o = {}; const mt = x ? all[id].m : null; if (mt) Object.keys(mt).forEach(p => { o[p] = { l: mt[p][0], c: mt[p][1] }; });
