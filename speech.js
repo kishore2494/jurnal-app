@@ -107,8 +107,8 @@
     if (_recs.has(id)) return recSaveTranscript(id, text, true); const m = vnote(id); if (!m) return true;
     if (m.ctx === 'log' && recJournalSet(m.day, '', recTrBlock({ title: 'Voice note · ' + recClock(m.ts) }, text)) === false) return false; await mark(id, { transcript: text }); return true;
   }
-  /* S().x: how many times faster than talking this device is. A phone of 2021 with 2 GB needs 1.6 minutes for a minute of English, a computer a few seconds. */
-  const speed = () => +S().x || 0, piece = () => Math.round(Math.min(300, Math.max(45, (speed() || 1) * 45)));
+  /* S().x: how many times faster than talking this device is. A phone of 2021 with 2 GB needs 1.6 minutes for a minute of English and 4 for Tamil, a computer a few seconds. */
+  const speed = () => +S().x || 0, piece = () => Math.round(Math.min(300, Math.max(20, (speed() || 1) * 45)));
   async function one(id) {   // true done, false no room
     const r = item(id); if (!r || r.del || r.missing || r.cloud || (r.state && r.state !== 'done') || r.transcript) return true;
     const blob = r.src === 'native' ? await fetch(recFileSrc(r.uri)).then(x => { if (!x.ok) throw new Error('file ' + x.status); return x.blob(); }) : r.blob; if (!blob) return true;

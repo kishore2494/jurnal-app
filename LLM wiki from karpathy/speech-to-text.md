@@ -21,7 +21,8 @@ Common Voice). Read sentences in quiet rooms: free talk in a noisy place will be
 - Tamil's wrong words are mostly endings and joined or split words. It also ended 26 of 30 texts with a stray `'`; `tidy()` takes it out.
 - A 5-minute recording as the phone saves it (m4a) was in the journal after 14 seconds on the Mac.
 - **realme C11 2021** (2 GB memory, one of the slowest phones in use): English 0.6 times as fast as talking, about 20 seconds
-  to load, 267 MB of memory at most. So a minute of talk takes about 1.6 minutes there.
+  to load. Tamil 0.24 times. So a minute of talk takes about 1.6 minutes there in English and 4 in Tamil. At most 301 MB of
+  memory; opening a 5-minute m4a takes 3.5 seconds.
 - That led to short pieces on slow devices (`piece()`: about 45 seconds of work, from the measured speed in `dp.speech.x`) and to going
   on inside a recording without opening its beginning again (`pieces(blob, ms, from, len)`).
 - Tried and dropped: the quickest search (beam 1). English 25% faster but 8.9% wrong, Tamil no faster and worse.
@@ -43,7 +44,7 @@ Common Voice). Read sentences in quiet rooms: free talk in a noisy place will be
 | File | Job |
 |---|---|
 | `speech.js` | switch, language files, queue, text into the journal, the screen; global `Speech` |
-| `speech-audio.js` | any recording as pieces of sound of 45 seconds to 5 minutes, cut where it is quiet; global `DaylogSound` |
+| `speech-audio.js` | any recording as pieces of sound of 20 seconds to 5 minutes, cut where it is quiet; global `DaylogSound` |
 | `speech-worker.js` | runs the engine away from the screen; ended after a quiet minute |
 | `speech-engine.wasm`, `-relaxed.wasm` | the engine; built by `.github/workflows/speech-engine.yml` from source, put in by `tools/speech-engine.mjs` |
 | `tools/speech-packs.mjs`, `.json` | fetch the 22 language files (785 MB), check them, cut them, write `speech.json` for the daylog-models page |
