@@ -28,6 +28,9 @@
   const can = () => recSupported() && typeof Worker === 'function' && typeof caches !== 'undefined' && !!(self.crypto && crypto.subtle) && typeof DecompressionStream === 'function' && !!(self.OfflineAudioContext || self.webkitOfflineAudioContext) && simd();
   const on = () => !!S().on, langs = () => { const a = (S().langs || []).filter(c => L[c]).slice(0, 2); if (a.length) return a; const n = String(navigator.language || 'en').toLowerCase(); return [L[n] ? n : /^zh-(tw|hk|mo|hant)/.test(n) ? 'zh-hant' : L[n.split('-')[0]] ? n.split('-')[0] : 'en']; };
   const packsOf = a => [...new Set(a.map(c => L[c][1]))], have = () => S().files || {}, ready = () => { const h = have(); return on() && !S().off && !!h.engine && !!h.vad && packsOf(langs()).every(p => h[p]) && (langs().length < 2 || !!h.lid); };
+  /* The switch is offered only when the language files are really there: the small list on Daylog's own site says so. Asked when the Recordings screen opens, at most every three hours. */
+  let looking = false; const open = () => on() || !!S().open;
+  async function look() { if (looking || !navigator.onLine || Date.now() - (S().looked || 0) < 3 * 36e5) return; looking = true; try { const r = await fetch(BASE + 'speech.json', { cache: 'no-cache' }), j = r.ok ? await r.json() : null, was = open(); put({ looked: Date.now(), open: j && !j.off && j.api === API ? 1 : null }); if (open() !== was) redraw(); } catch (e) {} looking = false; }
   let note = '', now = null, busy = false;   // now: { id, at } the recording being written down
 
   /* ---------- the files ---------- */
@@ -150,7 +153,7 @@
     const q = queue().length; return now && now.id ? `Writing down ${q > 1 ? '1 of ' + q + ' recordings' : 'your recording'}: ${Math.round(now.at * 100)}%` : q ? `${q === 1 ? '1 recording waits' : q + ' recordings wait'}${why ? '. ' + why : ''}.` : 'On. New recordings are written down while Daylog is open. Names and quiet words can come out wrong, so read it once.';
   }
   function cardHTML() {
-    if (!can()) return ''; const a = langs(), opt = (c, s) => `<option value="${c}"${c === s ? ' selected' : ''}>${E(L[c][0])}</option>`, all = s => Object.keys(L).sort((x, y) => L[x][0] < L[y][0] ? -1 : 1).map(c => opt(c, s)).join(''), old = on() && _recReady ? older().length : 0;
+    if (!can()) return ''; if (!on()) look(); if (!open()) return ''; const a = langs(), opt = (c, s) => `<option value="${c}"${c === s ? ' selected' : ''}>${E(L[c][0])}</option>`, all = s => Object.keys(L).sort((x, y) => L[x][0] < L[y][0] ? -1 : 1).map(c => opt(c, s)).join(''), old = on() && _recReady ? older().length : 0;
     return `<div class="card sp-card"><button type="button" class="set-row" id="sp-set" ${togAria(on(), 'Write down what I say')}><span class="set-ico">${icon('note', 21)}</span><span class="set-txt"><span class="set-lbl">Write down what I say</span><span class="set-sub" id="sp-sub" aria-live="polite">${sub()}</span></span><span class="at-tog ${on() ? 'on' : ''}" aria-hidden="true"><span class="at-knob"></span></span></button>
       <div class="sp-langs"><label>I speak<select data-sp-lang="0">${all(a[0])}</select></label><label>and also<select data-sp-lang="1"><option value="">nothing else</option>${all(a[1])}</select></label></div>
       ${old ? `<button type="button" class="btn btn-ghost btn-sm sp-old" data-sp-old>Write down ${old === 1 ? 'the older recording' : 'the ' + old + ' older recordings'} too</button>` : ''}</div>`;
@@ -167,7 +170,7 @@
   async function forget() { end(); clearTimeout(again); note = why = ''; try { (await db()).close(); } catch (e) {} dbP = null; try { indexedDB.deleteDatabase(DBN); } catch (e) {} try { await caches.delete(CACHE); } catch (e) {} return true; }
   async function set(v) {
     if (v) { put({ on: 1, langs: langs() }); redraw(); recRefresh(); toast('On. It fetches the language file once.'); try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {} await check(true); }
-    else { const keep = S().langs; localStorage.removeItem('dp.speech'); if (keep) put({ langs: keep }); await forget(); toast('Off. The language file is deleted. What is written down stays.'); }
+    else { const { langs: l, open: o, looked } = S(); localStorage.removeItem('dp.speech'); put({ langs: l, open: o || 1, looked }); await forget(); toast('Off. The language file is deleted. What is written down stays.'); }
     redraw(); recRefresh();
   }
   document.addEventListener('click', ev => {

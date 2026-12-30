@@ -2510,10 +2510,8 @@ function renderDeepSections() {
    Testers get silent web updates; this makes improvements visible so they keep
    giving feedback. Bump WHATS_NEW.v to re-show with new items. */
 const WHATS_NEW = {
-  v: 'w69',
+  v: 'w68',
   items: [
-    '🎙️ <b>Talk, and it writes your journal</b> — a recording becomes text in the journal of its day, by itself, on your phone. Your voice is sent nowhere. More than 40 languages, also Tamil, Hindi, Telugu, Malayalam and Kannada mixed with English. Names can come out wrong, so read it once. Switch it on under ☰ ▸ Recordings ▸ <b>Write down what I say</b> (one download of about 40 MB).',
-    '🔎 <b>Hidden patterns listens too</b> (testing) — what you say in a recording now counts like what you type, and so does how you say it: how fast you talk and how much of it is pauses, next to your sleep, mood and days.',
     '⏱️ <b>The Time screen fills itself in</b> — sleep, trips, phone and computer time now stand in your day by themselves, only where you left it empty. Striped blocks are Daylog\'s: tap one to change it, say "always count this as", or send it away. The switches are at the foot of the Time screen. Sleep and trips stay on your phone.',
     '🔎 <b>What your days know</b> (testing) — Daylog asks your own days hundreds of questions, on your phone, and tells you only what holds: what goes with your better days, a rhythm, the date something changed. First you guess, then your days answer. Settings ▸ Labs ▸ <b>Hidden patterns</b> switches it on and off.<br><button type="button" class="btn btn-primary btn-sm wn-try" data-wn-try>Try it now</button>',
     '🎬 <b>Your week, told</b> (testing) — the last seven days as a short story: by a friend, as a nature film, as a live match or as a poem. Touch any number to see the days behind it, and share it as a picture or a video without names. It comes with Hidden patterns, at the top of Stats.',

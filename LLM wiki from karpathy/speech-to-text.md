@@ -28,6 +28,12 @@ speed have not been measured by us. Numbers below marked "theirs" are the makers
 | `tools/speech-packs.mjs`, `.json` | fetch the 22 language files (785 MB), check them, cut them, write `speech.json` for the daylog-models page |
 | `tests/speech-flow.mjs` | the whole path in three browsers, with a stand-in recognizer |
 
+## When the switch shows
+
+Only when `speech.json` is on the daylog-models page (right `api`, not `off`): `look()` in `speech.js`, asked when Recordings opens,
+at most every three hours. So v328 can be live before the files are: nobody sees a switch that cannot work, and publishing the
+files switches the offer on without another deploy. The What's new lines for it are not in v328; add them in the version after.
+
 ## What happens to a recording
 
 1. Saved: it joins the queue in `dp.speech` (only on the device that recorded it; a copy from Drive waits for a tap).
