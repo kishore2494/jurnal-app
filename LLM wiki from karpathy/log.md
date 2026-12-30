@@ -14,6 +14,16 @@
 - First design sent sleep and travel to the other devices through Drive. Taken out: Daylog promises that Health Connect readings and trips never leave the phone.
 - v326 went live the same day at 12:58 (commit `fb7c356`).
 
+## 2026-12-30 — Build 135: Play wants one more answer in the Health apps form
+
+- Kishore said yes to production. The API upload was refused: 403 "You must complete the health declaration". 134 stays live.
+- Cause: `ACTIVITY_RECOGNITION` has its own box in App content > Health apps, step 2 ("6/7 permissions completed"). The 18
+  Health Connect answers are complete. Answer text: `store/PASTE-11-health-activity-recognition-135.txt`.
+- 135 is saved as an unpublished production draft (release 15). The box only shows with the draft's link:
+  `app-content/health?releaseId=15&trackId=4697540632186847677`. Without `trackId` the form looks complete.
+- `play.mjs upload --draft` now sends the live release back next to the draft, so it is never left out.
+- Next, after Kishore's yes to the form: fill the box, Next, Save, then `play.mjs upload` to production again.
+
 ## 2026-12-30 — v326 built: Hidden patterns and "Your week, told" (Labs, not live)
 
 - Kishore: "build the weekly summary model too … find things that they didn't know … same for the UI". Built in one night, both behind one Labs switch. How it works, all numbers and weak spots: [hidden-patterns.md](hidden-patterns.md).

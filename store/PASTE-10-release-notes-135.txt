@@ -1,5 +1,5 @@
 Your day fills itself in: sleep, trips, phone and computer time now stand on the Time screen, only where you left it empty. Tap a striped block to change it.
 
-New, if you switch it on: Daylog notices when you walk, cycle or ride, without your location. Everything stays on your phone.
+New, if you switch it on: Daylog notices when you walk, cycle or ride, without your location. What it notices stays on your phone.
 
 Also: Snooze always rings again, reminders follow you to another time zone, and exact alarms work as soon as you allow them.
