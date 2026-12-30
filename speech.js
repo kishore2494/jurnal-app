@@ -1,0 +1,179 @@
+/* Written down by itself (Recordings ▸ "Write down what I say", off until switched on): a recording becomes text in the journal of
+   its day, on this device. The recognizer (speech-worker.js, speech-engine.wasm) and one language file, about 40 MB together, are
+   fetched once; no sound and no word is ever sent.
+   How a recording (or a voice note) is handled: it joins a queue when it is saved (added()); the queue works through it while Daylog is open, never
+   while you record, never below 20% battery, and goes on where it stopped (each piece of about five minutes is kept in the
+   database daylog-speech until the recording is done). The text goes the way a pasted transcript always went (recSaveTranscript).
+   Only the device that recorded it writes it down by itself: a copy that came through Google Drive waits for a tap.
+   What is kept: dp.speech (on this device only: the switch, languages, queue, which files are here), on each recording `said`
+   (words, language), and dp.voice, per day how it was spoken: { day: { id: [words, seconds of speech, seconds of pauses, language] } }.
+   dp.voice is in the backup file and nowhere else. Files: speech.json next to the language model's list, see small-ai-models.md. */
+(() => {
+  'use strict';
+  const CACHE = 'daylog-speech-1', DBN = 'daylog-speech', DAY = 864e5, API = 10;   // API: the version of the files this engine reads
+  const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const BASE = new URL((local && localStorage.getItem('dp.speechBase')) || '../daylog-models/', document.baseURI).href;
+  const ENGINE = { 'speech-engine.wasm': [0, ''], 'speech-engine-relaxed.wasm': [0, ''] };   // bytes, sha256: tools/speech-engine.mjs writes them
+  const L = { en: ['English', 'en-ru-uk'], hi: ['Hindi + English', 'hi-mr-ur'], ta: ['Tamil + English', 'ta-te-kn-ml'], te: ['Telugu + English', 'ta-te-kn-ml'], ml: ['Malayalam + English', 'ta-te-kn-ml'], kn: ['Kannada + English', 'ta-te-kn-ml'],
+    bn: ['Bengali', 'gu-bn-pa-si-or-as'], mr: ['Marathi', 'hi-mr-ur'], gu: ['Gujarati', 'gu-bn-pa-si-or-as'], pa: ['Punjabi', 'gu-bn-pa-si-or-as'], ur: ['Urdu', 'hi-mr-ur'], or: ['Odia', 'gu-bn-pa-si-or-as'], as: ['Assamese', 'gu-bn-pa-si-or-as'], si: ['Sinhala', 'gu-bn-pa-si-or-as'],
+    es: ['Spanish', 'en-es-it-pt'], pt: ['Portuguese', 'en-es-it-pt'], it: ['Italian', 'en-es-it-pt'], fr: ['French', 'fr-de'], de: ['German', 'fr-de'], nl: ['Dutch', 'nl-sv-no-da-is-af'], sv: ['Swedish', 'nl-sv-no-da-is-af'], no: ['Norwegian', 'nl-sv-no-da-is-af', 'no-Bokmål'], da: ['Danish', 'nl-sv-no-da-is-af'], is: ['Icelandic', 'nl-sv-no-da-is-af'], af: ['Afrikaans', 'nl-sv-no-da-is-af'],
+    ru: ['Russian', 'en-ru-uk'], uk: ['Ukrainian', 'en-ru-uk'], pl: ['Polish', 'pl-cs-sk'], cs: ['Czech', 'pl-cs-sk'], sk: ['Slovak', 'pl-cs-sk'], hu: ['Hungarian', 'hu-fi-et'], fi: ['Finnish', 'hu-fi-et'], et: ['Estonian', 'hu-fi-et'], ro: ['Romanian', 'ro-sq'], sq: ['Albanian', 'ro-sq'], el: ['Greek', 'el'],
+    ar: ['Arabic', 'ar'], fa: ['Persian', 'fa'], he: ['Hebrew', 'he'], tr: ['Turkish', 'tr-az'], az: ['Azerbaijani', 'tr-az'], id: ['Indonesian', 'id-ms'], ms: ['Malay', 'id-ms'], vi: ['Vietnamese', 'vi'], th: ['Thai', 'th-lo'], lo: ['Lao', 'th-lo'], my: ['Burmese', 'my'],
+    ja: ['Japanese', 'ja'], ko: ['Korean', 'ko'], zh: ['Chinese, simplified', 'zh', 'zh-Hans'], 'zh-hant': ['Chinese, traditional', 'zh', 'zh-Hant'] };
+  const E = s => escapeHtml(String(s)), nap = ms => new Promise(r => setTimeout(r, ms));
+  const S = () => { const v = safeParse(localStorage.getItem('dp.speech'), {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
+  const put = o => { const s = Object.assign(S(), o); Object.keys(s).forEach(k => s[k] == null && delete s[k]); safeSet('dp.speech', JSON.stringify(s)); };
+  const valid = b => { try { return WebAssembly.validate(new Uint8Array(b)); } catch (e) { return false; } }, W0 = [0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10];
+  const simd = () => typeof WebAssembly === 'object' && valid(W0.concat([10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])), relaxed = () => valid(W0.concat([15, 1, 13, 0, 65, 1, 253, 15, 65, 2, 253, 15, 253, 128, 2, 11]));
+  const can = () => recSupported() && typeof Worker === 'function' && typeof caches !== 'undefined' && !!(self.crypto && crypto.subtle) && typeof DecompressionStream === 'function' && !!(self.OfflineAudioContext || self.webkitOfflineAudioContext) && simd();
+  const on = () => !!S().on, langs = () => { const a = (S().langs || []).filter(c => L[c]).slice(0, 2); if (a.length) return a; const n = String(navigator.language || 'en').toLowerCase(); return [L[n] ? n : /^zh-(tw|hk|mo|hant)/.test(n) ? 'zh-hant' : L[n.split('-')[0]] ? n.split('-')[0] : 'en']; };
+  const packsOf = a => [...new Set(a.map(c => L[c][1]))], have = () => S().files || {}, ready = () => { const h = have(); return on() && !S().off && !!h.engine && !!h.vad && packsOf(langs()).every(p => h[p]) && (langs().length < 2 || !!h.lid); };
+  let note = '', now = null, busy = false;   // now: { id, at } the recording being written down
+
+  /* ---------- the files ---------- */
+  const wifi = () => { const c = navigator.connection; return !c || (!c.saveData && c.type !== 'cellular'); }, hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  const say = t => { note = t; paint(); };
+  async function check(tapped) {   // what is needed for the languages chosen, and once a day whether there is something newer
+    if (!on() || busy || !navigator.onLine) { if (tapped && on() && !navigator.onLine) say('Waiting for the internet to fetch the language file.'); return; }
+    if (!tapped && (ready() ? Date.now() - (S().seen || 0) < DAY : !wifi())) return;
+    busy = true;
+    try {
+      const r = await fetch(BASE + 'speech.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('list ' + r.status); const j = await r.json();
+      put({ seen: Date.now(), off: j.off ? 1 : null }); if (j.off) return; if (j.api !== API) { if (!ready()) say('A newer Daylog is needed for this. Close and open the app once.'); return; }
+      const en = relaxed() ? 'speech-engine-relaxed.wasm' : 'speech-engine.wasm', want = { engine: { f: new URL(en, document.baseURI).href, parts: [ENGINE[en]], whole: 1 }, vad: j.vad, para: j.para }; if (langs().length > 1) want.lid = j.lid; packsOf(langs()).forEach(p => { want[p] = j.packs[p]; });
+      if (Object.values(want).some(x => !x)) throw new Error('not in the list');
+      const keys = x => x.parts.map((p, i) => (x.whole ? x.f : new URL(x.f, BASE).href + '.' + i) + '?' + p[1].slice(0, 12)), c = await caches.open(CACHE), next = {}, all = []; Object.keys(want).forEach(n => { next[n] = keys(want[n]); want[n].parts.forEach((p, i) => all.push([next[n][i], p])); });
+      const miss = []; for (const x of all) if (!(await c.match(x[0]))) miss.push(x); const total = miss.reduce((s, x) => s + x[1][0], 0); let got = 0; if (miss.length && !tapped && !wifi()) return;
+      for (const [k, [size, sha]] of miss) {
+        let buf; for (let n = 0; ; n++) try { const q = await fetch(k, { cache: 'no-store' }); if (!q.ok) throw new Error('part ' + q.status); buf = await q.arrayBuffer(); if (hex(await crypto.subtle.digest('SHA-256', buf)) !== sha) throw new Error('damaged'); break; } catch (e) { if (n > 1 || !on()) throw e; await nap(1500 * (n + 1)); }
+        if (!on()) return; await c.put(k, new Response(buf)); got += size; say(`Fetching the language file: ${Math.round(got / 1e6)} of ${Math.round(total / 1e6)} MB`);
+      }
+      if (JSON.stringify(next) !== JSON.stringify(have())) { end(); put({ files: next }); const keep = new Set(Object.values(next).flat()); for (const q of await c.keys()) if (!keep.has(q.url)) await c.delete(q); }
+      say('');
+    } catch (e) { say(ready() ? '' : /quota/i.test(e.name + e.message) ? 'There is no room for the language file on this device.' : 'Could not fetch the language file. It tries again when you are online.'); } finally { busy = false; paint(); }
+    run();
+  }
+
+  /* ---------- the worker, ended after a quiet minute ---------- */
+  let wk = null, up = null, n = 0, t0 = 0; const wait = new Map();
+  function end() { clearTimeout(t0); if (wk) wk.terminate(); wk = up = null; wait.forEach(x => x[1](new Error('stopped'))); wait.clear(); }
+  function ask(o, tr, onAt) {
+    clearTimeout(t0); if (!wk) { wk = new Worker('speech-worker.js?v=' + APP_VERSION.slice(1)); wk.onerror = e => { if (e.preventDefault) e.preventDefault(); end(); };
+      wk.onmessage = e => { const d = e.data, x = wait.get(d.k); if (!x) return; if (d.at != null) { if (x[2]) x[2](d.at); return; } wait.delete(d.k); if (!wait.size) t0 = setTimeout(end, 60000); d.err ? x[1](new Error(d.err)) : x[0](d); }; }
+    return new Promise((ok, no) => { const k = ++n; wait.set(k, [ok, no, onAt]); wk.postMessage(Object.assign({ k }, o), tr || []); });
+  }
+  function engine() { if (up) return up; const h = have(), packs = {}; packsOf(langs()).forEach(p => { packs[p] = h[p]; }); up = ask({ load: { cache: CACHE, engine: h.engine[0], vad: h.vad, para: h.para, lid: langs().length > 1 ? h.lid : null, packs } }); up.catch(() => end()); return up; }
+  async function lost() { end(); const again = Date.now() - (S().lost || 0) < DAY; put({ files: null, lost: Date.now() }); try { await caches.delete(CACHE); } catch (e) {} if (!again) check(true); }   // the browser cleared the files
+
+  /* ---------- pieces already written down, kept until the recording is done ---------- */
+  let dbP = null;
+  const db = () => dbP || (dbP = new Promise((ok, no) => { const r = indexedDB.open(DBN, 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); dbP = null; }; ok(r.result); }; r.onerror = () => { dbP = null; no(r.error); }; }));
+  const tx = async (m, f) => { const d = await db(); return new Promise((ok, no) => { const t = d.transaction('p', m), r = f(t.objectStore('p')); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => no(t.error); }); };
+  const span = id => IDBKeyRange.bound(id + '|', id + '|\uffff');
+
+  /* ---------- the queue ---------- */
+  const queue = () => (S().q || []).filter(x => typeof x === 'string'), leave = id => put({ q: queue().filter(x => x !== id) });
+  function added(id) { if (!on() || !id || queue().includes(id)) return; put({ q: [id].concat(queue()) }); setTimeout(run, 1500); }
+  const older = () => [..._recs.values()].filter(r => r.state === 'done' && !r.del && !r.missing && !r.cloud && !r.transcript && !r.said && !queue().includes(r.id));
+  async function lowBattery() { try { const b = await navigator.getBattery(); return !b.charging && b.level < .2; } catch (e) { return false; } }
+  const typing = () => { const a = document.activeElement; return !document.hidden && !!a && (a.isContentEditable || a.matches('textarea, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button])')); };
+  async function hold() { return _lr || _lrStarting || _rec ? 'Waits until you stop recording' : await lowBattery() ? 'Waits until the battery is above 20%' : ''; }
+  let again = 0, why = '';
+  const later = (t, ms) => { why = t; clearTimeout(again); again = setTimeout(run, ms || 30000); paint(); };
+  async function run() {
+    if (now || !ready() || !queue().length) return; if (!_mediaReady) return later('', 4000); await recBoot(); if (now) return; const h = await hold(); if (h) return later(h); if (now) return;
+    now = { id: '', at: 0 }; why = '';
+    const work = async () => {
+      for (let id; ready() && (id = queue()[0]);) {
+        const h = await hold(); if (h) { later(h); break; }
+        now = { id, at: 0 }; paint();
+        try { if (await one(id) === false) { later('Waits for room on this device', 3e5); break; } leave(id); }
+        catch (e) {
+          if (e.message === 'held') { later(await hold() || ''); break; } if (e.message === 'stopped' || !on()) break; if (e.message === 'missing') { lost(); break; }
+          const bad = Object.assign({}, S().bad); bad[id] = (bad[id] || 0) + 1; end(); if (bad[id] < 2) { put({ bad }); later('Tries again in a moment', 60000); break; }
+          delete bad[id]; put({ bad }); leave(id); await tx('readwrite', s => s.delete(span(id))).catch(() => {}); await mark(id, { said: { err: 1 } }).catch(() => {}); try { logErr('speech', e); } catch (x) {}
+        }
+      }
+    };
+    try { if (navigator.locks && navigator.locks.request) await navigator.locks.request('daylog-speech', { ifAvailable: true }, l => l ? work() : later('', 60000)); else await work(); } finally { now = null; paint(); }
+  }
+  /* a recording, or a voice note (Photos & voice on the Log, notes, memories); a sealed letter is left alone */
+  const vnote = id => { const r = _media.get(id); return r && r.kind === 'voice' && String(r.ctx).indexOf('letter:') !== 0 ? r : null; }, item = id => _recs.get(id) || vnote(id);
+  async function mark(id, o) { const r = _recs.get(id); if (r) { await recPut(Object.assign({}, r, o)); return; } const m = vnote(id); if (m) { Object.assign(m, o); await mediaResave(m); refreshMediaSlots(); } }
+  async function store(id, text) {   // false: no room
+    if (_recs.has(id)) return recSaveTranscript(id, text, true); const m = vnote(id); if (!m) return true;
+    if (m.ctx === 'log' && recJournalSet(m.day, '', recTrBlock({ title: 'Voice note · ' + recClock(m.ts) }, text)) === false) return false; await mark(id, { transcript: text }); return true;
+  }
+  async function one(id) {   // true done, false no room
+    const r = item(id); if (!r || r.del || r.missing || r.cloud || (r.state && r.state !== 'done') || r.transcript) return true;
+    const blob = r.src === 'native' ? await fetch(recFileSrc(r.uri)).then(x => { if (!x.ok) throw new Error('file ' + x.status); return x.blob(); }) : r.blob; if (!blob) return true;
+    const code = langs().map(c => [L[c][2] || c, L[c][1]]), sig = code.join() + '|' + blob.size, total = (r.dur || 0) / 1000 || 1, words = []; let from = 0, i = 0, lang = code[0][0]; await engine();
+    for await (const pcm of DaylogSound.pieces(blob, r.dur)) {
+      const sec = pcm.length / DaylogSound.RATE, key = id + '|' + String(i++).padStart(4, '0'), at0 = from; let p = await tx('readonly', s => s.get(key)).catch(() => null);
+      if (!p || p.sig !== sig || p.n !== pcm.length) {
+        if (await hold()) throw new Error('held'); if (!on() || !queue().includes(id)) throw new Error('stopped');
+        const n0 = pcm.length, d = await ask({ hear: { pcm, langs: code, names: names() } }, [pcm.buffer], a => { if (now) { now.at = Math.min(.99, (at0 + a * sec) / total); paint(1); } });
+        p = { sig, n: n0, w: d.words, l: d.lang }; await tx('readwrite', s => s.put(p, key)).catch(() => {});
+      }
+      if (words.length && p.w.length && p.w[0][0] !== '\n') words.push(['\n', from, from, 1]); p.w.forEach(w => words.push([w[0], w[1] + from, w[2] + from, w[3]])); lang = p.l; from += sec;
+    }
+    while (typing()) await nap(2000);   // the Log is drawn anew when its journal changes: never under somebody's fingers
+    const f = item(id); if (!on() || !f || f.del || f.transcript) { await tx('readwrite', s => s.delete(span(id))).catch(() => {}); return true; }
+    const text = join(words), count = words.filter(w => /[\p{L}\p{N}]/u.test(w[0])).length; if (text && await store(id, text) === false) return false;
+    await mark(id, { said: { n: count, l: lang } }).catch(() => {}); if (count) { const v = voice(), d = f.day; (v[d] = v[d] || {})[id] = how(words).concat(lang); safeSet('dp.voice', JSON.stringify(v)); }
+    await tx('readwrite', s => s.delete(span(id))).catch(() => {}); recRefresh();
+    if (!document.hidden) toast(!text ? 'No words found in that recording' : f.kind && f.ctx !== 'log' ? 'Your voice note is written down, under it' : `Your ${f.kind ? 'voice note' : 'recording'} is written down, in ${f.day === todayStr() ? 'today’s journal' : 'the journal of ' + prettyDate(f.day)}`);
+    return true;
+  }
+  /* the words as text; a line break comes as a word of its own */
+  function join(w) { let s = ''; w.forEach(x => { if (/^\n+$/.test(x[0])) s = s.replace(/ +$/, '') + '\n'; else s += (s && !/\n$/.test(s) && !x[3] ? ' ' : '') + x[0]; }); return s.replace(/\n{2,}/g, '\n').trim(); }
+  /* how it was spoken: words, seconds of speech, seconds of pauses (half a second or longer; over ten seconds is not a pause, that is being away) */
+  function how(w) { const a = w.filter(x => /[\p{L}\p{N}]/u.test(x[0])); let talk = 0, rest = 0, last = null; a.forEach(x => { const gap = last == null ? 0 : x[1] - last; if (gap >= .5) { if (gap <= 10) rest += gap; } else if (gap > 0) talk += gap; talk += Math.max(0, x[2] - x[1]); last = Math.max(last || 0, x[2]); }); return [a.length, +talk.toFixed(1), +rest.toFixed(1)]; }
+  const voice = () => { const v = safeParse(localStorage.getItem('dp.voice'), {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
+  /* per day for Lens and Hidden patterns: words a minute and the share of pauses, in the language you mostly speak (others are counted differently) */
+  function days() {
+    const v = voice(), by = {}, out = { vpace: {}, vpause: {} }; Object.values(v).forEach(d => Object.values(d || {}).forEach(x => { if (Array.isArray(x)) by[x[3]] = (by[x[3]] || 0) + (+x[1] || 0); })); const main = Object.keys(by).sort((a, b) => by[b] - by[a])[0];
+    Object.keys(v).forEach(d => { let w = 0, s = 0, p = 0; Object.values(v[d] || {}).forEach(x => { if (Array.isArray(x) && x[3] === main) { w += +x[0] || 0; s += +x[1] || 0; p += +x[2] || 0; } }); if (w >= 40 && s >= 15) { out.vpace[d] = Math.round(w / s * 60); out.vpause[d] = Math.round(p / (s + p) * 100); } }); return out;
+  }
+  /* names it could not know how to spell: people and places of your memories, your habits */
+  function names() { const s = new Set(); try { memList().forEach(m => { memArr(m.people).forEach(p => s.add(String(p).trim())); if (m.place) s.add(String(m.place).trim()); }); (habitCfg() || []).forEach(h => h && !h.hidden && s.add(stripLeadEmoji(String(h.label || '')).trim())); } catch (e) {} return [...s].filter(x => x.length > 2 && x.length < 40).slice(0, 80).join(', '); }
+
+  /* ---------- the screen ---------- */
+  const size = () => { const h = have(); return packsOf(langs()).every(p => h[p]) ? 0 : 40; };
+  function sub() {
+    if (!on()) return 'Every recording becomes text in the journal of its day, by itself. It happens on this device: your voice is sent nowhere. One download of about 40 MB.';
+    if (S().off) return 'Paused for now by a version check. Your recordings are safe.'; if (note) return note; if (!ready()) return 'Waiting to fetch the language file' + (wifi() ? '.' : ' on Wi-Fi. <button type="button" class="sp-now" data-sp-fetch>Fetch it now</button>');
+    const q = queue().length; return now && now.id ? `Writing down ${q > 1 ? '1 of ' + q + ' recordings' : 'your recording'}: ${Math.round(now.at * 100)}%` : q ? `${q === 1 ? '1 recording waits' : q + ' recordings wait'}${why ? '. ' + why : ''}.` : 'On. New recordings are written down while Daylog is open. Names and quiet words can come out wrong, so read it once.';
+  }
+  function cardHTML() {
+    if (!can()) return ''; const a = langs(), opt = (c, s) => `<option value="${c}"${c === s ? ' selected' : ''}>${E(L[c][0])}</option>`, all = s => Object.keys(L).sort((x, y) => L[x][0] < L[y][0] ? -1 : 1).map(c => opt(c, s)).join(''), old = on() && _recReady ? older().length : 0;
+    return `<div class="card sp-card"><button type="button" class="set-row" id="sp-set" ${togAria(on(), 'Write down what I say')}><span class="set-ico">${icon('note', 21)}</span><span class="set-txt"><span class="set-lbl">Write down what I say</span><span class="set-sub" id="sp-sub" aria-live="polite">${sub()}</span></span><span class="at-tog ${on() ? 'on' : ''}" aria-hidden="true"><span class="at-knob"></span></span></button>
+      <div class="sp-langs"><label>I speak<select data-sp-lang="0">${all(a[0])}</select></label><label>and also<select data-sp-lang="1"><option value="">nothing else</option>${all(a[1])}</select></label></div>
+      ${old ? `<button type="button" class="btn btn-ghost btn-sm sp-old" data-sp-old>Write down ${old === 1 ? 'the older recording' : 'the ' + old + ' older recordings'} too</button>` : ''}</div>`;
+  }
+  /* under one recording */
+  function rowHTML(r) {
+    if (!on() || r.missing || r.cloud) return ''; if (now && now.id === r.id) return `<div class="sp-row" data-sp-at="${r.id}">Writing it down: ${Math.round(now.at * 100)}%</div>`; if (queue().includes(r.id)) return '<div class="sp-row">Waits to be written down</div>';
+    return r.transcript ? '' : r.said && r.said.err ? `<div class="sp-row">This one could not be written down. <button type="button" class="sp-now" data-sp-one="${r.id}">Try again</button></div>` : r.said && !r.said.n ? `<div class="sp-row">No words found. <button type="button" class="sp-now" data-sp-one="${r.id}">Try again</button></div>` : '';
+  }
+  const actHTML = r => on() && !r.missing && !r.cloud && !r.transcript && !r.said && !queue().includes(r.id) ? `<button type="button" class="rec-act" data-sp-one="${r.id}">${icon('note', 16)} Write it down</button>` : '';
+  let pT = 0;
+  function paint(light) { if (pT && light) return; clearTimeout(pT); pT = setTimeout(() => { pT = 0; const s = document.getElementById('sp-sub'); if (s && s.innerHTML !== sub()) s.innerHTML = sub(); const at = now && document.querySelector(`[data-sp-at="${CSS.escape(now.id)}"]`); if (at) at.textContent = `Writing it down: ${Math.round(now.at * 100)}%`; else if (!light) recRefresh(); }, light ? 250 : 0); }
+  const redraw = () => { const c = document.getElementById('rec-words'); if (c) c.innerHTML = cardHTML(); };
+  async function forget() { end(); clearTimeout(again); note = why = ''; try { (await db()).close(); } catch (e) {} dbP = null; try { indexedDB.deleteDatabase(DBN); } catch (e) {} try { await caches.delete(CACHE); } catch (e) {} return true; }
+  async function set(v) {
+    if (v) { put({ on: 1, langs: langs() }); redraw(); recRefresh(); toast('On. It fetches the language file once.'); try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {} await check(true); }
+    else { const keep = S().langs; localStorage.removeItem('dp.speech'); if (keep) put({ langs: keep }); await forget(); toast('Off. The language file is deleted. What is written down stays.'); }
+    redraw(); recRefresh();
+  }
+  document.addEventListener('click', ev => {
+    const t = ev.target.closest && ev.target.closest('[data-sp-fetch],[data-sp-old],[data-sp-one],#sp-set'); if (!t) return; ev.stopPropagation(); if (ev.target.closest('[data-sp-fetch]')) { check(true); return; }
+    if (t.id === 'sp-set') { buzz(12); set(!on()); return; } if (t.dataset.spOne) { const id = t.dataset.spOne; mark(id, { said: null }).catch(() => {}).then(() => { added(id); recRefresh(); }); return; }
+    put({ q: queue().concat(older().sort((a, b) => b.ts - a.ts).map(r => r.id)) }); redraw(); recRefresh(); run();
+  });
+  document.addEventListener('change', ev => { const t = ev.target; if (!t || !t.dataset || t.dataset.spLang == null) return; const a = langs(); if (t.dataset.spLang === '0') a[0] = t.value; else if (t.value) a[1] = t.value; else a.length = 1; put({ langs: [...new Set(a.filter(Boolean))] }); end(); redraw(); if (on()) check(true); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && on()) { check(); run(); } });
+  window.addEventListener('online', () => { if (on() && !ready()) check(); });
+  function start() { if (on()) setTimeout(() => { check(); run(); }, 5000); }
+  window.Speech = { on, ready, can, set, start, added, check, run, forget, cardHTML, rowHTML, actHTML, days, state: () => ({ note, why, now, busy, s: S() }), _: { join, how, names, langs, older, sub, L, typing } };
+})();

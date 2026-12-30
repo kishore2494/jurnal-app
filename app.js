@@ -2510,8 +2510,10 @@ function renderDeepSections() {
    Testers get silent web updates; this makes improvements visible so they keep
    giving feedback. Bump WHATS_NEW.v to re-show with new items. */
 const WHATS_NEW = {
-  v: 'w68',
+  v: 'w69',
   items: [
+    '🎙️ <b>Talk, and it writes your journal</b> — a recording becomes text in the journal of its day, by itself, on your phone. Your voice is sent nowhere. More than 40 languages, also Tamil, Hindi, Telugu, Malayalam and Kannada mixed with English. Names can come out wrong, so read it once. Switch it on under ☰ ▸ Recordings ▸ <b>Write down what I say</b> (one download of about 40 MB).',
+    '🔎 <b>Hidden patterns listens too</b> (testing) — what you say in a recording now counts like what you type, and so does how you say it: how fast you talk and how much of it is pauses, next to your sleep, mood and days.',
     '⏱️ <b>The Time screen fills itself in</b> — sleep, trips, phone and computer time now stand in your day by themselves, only where you left it empty. Striped blocks are Daylog\'s: tap one to change it, say "always count this as", or send it away. The switches are at the foot of the Time screen. Sleep and trips stay on your phone.',
     '🔎 <b>What your days know</b> (testing) — Daylog asks your own days hundreds of questions, on your phone, and tells you only what holds: what goes with your better days, a rhythm, the date something changed. First you guess, then your days answer. Settings ▸ Labs ▸ <b>Hidden patterns</b> switches it on and off.<br><button type="button" class="btn btn-primary btn-sm wn-try" data-wn-try>Try it now</button>',
     '🎬 <b>Your week, told</b> (testing) — the last seven days as a short story: by a friend, as a nature film, as a live match or as a poem. Touch any number to see the days behind it, and share it as a picture or a video without names. It comes with Hidden patterns, at the top of Stats.',
@@ -13028,7 +13030,7 @@ document.addEventListener('click', async (ev) => {
     // The photo database must really go too. A flag survives the reload so a delete that was
     // blocked or slow is finished at the next start; the time limit means the reload always comes.
     try { localStorage.setItem('dp.mediaWipe', '1'); } catch (e) {}
-    const wiped = Promise.all([mediaWipe(), recWipe(), tripWipe(), window.DriveMedia && DriveMedia.wipe ? DriveMedia.wipe() : true, window.Drive ? Drive.copyForget() : true, window.Mind ? Mind.forget() : true]).then(([ok, ok2]) => { if (ok && ok2) localStorage.removeItem('dp.mediaWipe'); });
+    const wiped = Promise.all([mediaWipe(), recWipe(), tripWipe(), window.DriveMedia && DriveMedia.wipe ? DriveMedia.wipe() : true, window.Drive ? Drive.copyForget() : true, window.Mind ? Mind.forget() : true, window.Speech ? Speech.forget() : true]).then(([ok, ok2]) => { if (ok && ok2) localStorage.removeItem('dp.mediaWipe'); });
     Promise.all([Promise.race([wiped, new Promise(r => setTimeout(r, 5000))]), new Promise(r => setTimeout(r, 900))])
       .then(() => location.reload());
     return;
@@ -13834,6 +13836,7 @@ async function voiceSave(r) {
   const ok = await mediaAdd({ id: mediaId(), kind: 'voice', mime: r.mime, blob, day: r.day, ctx: newNote ? 'note:' + newNote : r.ctx,
     ts: r.t0, dur: r.dur, size: blob.size });
   if (ok && newNote) { mediaCommitNote(newNote); mediaAfterNote(); }
+  if (ok) { const rec = [..._media.values()].find(x => x.ts === r.t0 && x.kind === 'voice'); if (rec) speechNew(rec.id); }
   if (ok && r.ctx.indexOf('doc:') === 0) { const rec = [..._media.values()].find(x => x.ts === r.t0 && x.ctx === r.ctx && x.kind === 'voice'); if (rec) docMediaBlock(r.ctx.slice(4), rec); }
   refreshMediaSlots();
   if (!ok) return;
@@ -13919,7 +13922,7 @@ function voiceRowHTML(r, canDelete) {
       <div class="vmid"><div class="vbar"><span></span></div>
         <div class="vmeta"><span class="vtime">${fmtClipLen(r.dur)}</span><span>${escapeHtml(mediaWhen(r.ts))}</span></div></div>
       ${canDelete ? `<button class="vdel" data-mdel="${r.id}" aria-label="Delete voice note">${icon('trash', 17)}</button>` : ''}
-    </div>`;
+    </div>${window.Speech ? Speech.rowHTML(r) : ''}${r.transcript ? `<div class="rec-tr v-tr">${escapeHtml(r.transcript)}</div>` : ''}`;
 }
 function refreshMediaSlots() {
   histDayRefresh();
@@ -14369,6 +14372,8 @@ function recRecoverPlan(meta, chunks) {
 /* The transcript goes into the day's journal as its own paragraph, under the recording's name.
    Saved again after an edit, it replaces the paragraph it added last time (if that is still
    there word for word) instead of adding a second copy; emptied, it takes that paragraph out. */
+const REC_HEAD = /^🎙️ .*$/gmu;   // that name line is Daylog's, not the person's words: whatever reads a journal for its words leaves it out
+function speechNew(id) { try { if (window.Speech) Speech.added(id); } catch (e) {} }   // written down by itself when that is on (speech.js)
 function recTrBlock(r, text) { text = String(text || '').trim(); return text ? '🎙️ ' + recTitle(r) + '\n' + text : ''; }
 function recJournalMerge(journal, oldBlock, newBlock) {
   const j = String(journal || '');
@@ -14492,7 +14497,7 @@ async function recRecover() {
     if (!plan.keep) { try { await recForget(m.id); } catch (e) {} continue; }
     const blob = new Blob(plan.parts, { type: m.mime || 'audio/webm' });
     const done = Object.assign({}, m, { state: 'done', blob, dur: plan.dur, size: blob.size, cut: true });
-    try { await recPut(done); saved = done; } catch (e) { continue; }   // a full disk: the slices stay for next time
+    try { await recPut(done); saved = done; speechNew(m.id); } catch (e) { continue; }   // a full disk: the slices stay for next time
   }
   // Slices nobody needs any more: of a finished recording (its cleanup was cut off) or of none.
   const dead = chunks.filter(c => { if (!c || held.has(c.rid)) return false; const r = _recs.get(c.rid); return !r || r.state === 'done'; }).map(c => c.k);
@@ -14547,7 +14552,7 @@ async function recNativeAttach() {
     const f = byId.get(m.id);
     try {
       if (m.state === 'live') {
-        if (f && +f.bytes > 0) await recPut(Object.assign({}, m, { state: 'done', uri: f.uri || m.uri, size: +f.bytes, dur: m.dur || 0, mime: f.mime || m.mime }));
+        if (f && +f.bytes > 0) await recPut(Object.assign({}, m, { state: 'done', uri: f.uri || m.uri, size: +f.bytes, dur: m.dur || 0, mime: f.mime || m.mime })), speechNew(m.id);
         else if (knowsLive) await recForget(m.id);
       } else if (!f) {
         // Finished, but its file is not on this phone (a restore onto a new phone, or deleted outside
@@ -14563,7 +14568,7 @@ async function recNativeAttach() {
   for (const f of files) {
     if (_recs.has(f.id) || !(+f.bytes > 0) || _recFinishing.has(f.id)) continue;
     const ts = +f.modifiedAt || Date.now();
-    try { await recPut({ id: f.id, src: 'native', state: 'done', ts, day: todayStr(new Date(ts)), uri: f.uri, size: +f.bytes, dur: 0, mime: f.mime }); } catch (e) {}
+    try { await recPut({ id: f.id, src: 'native', state: 'done', ts, day: todayStr(new Date(ts)), uri: f.uri, size: +f.bytes, dur: 0, mime: f.mime }); speechNew(f.id); } catch (e) {}
   }
 }
 function recNativeLive(st) {
@@ -14607,6 +14612,7 @@ async function recNativeFinish(id, res) {
     if (res.mime) done.mime = res.mime;
     if (res.reason === 'recovered') done.cut = true;
     try { await recPut(done); } catch (e) { _recs.set(id, done); }   // the file is safe; the list shows it either way
+    speechNew(id);
     buzz(8);
     toast(_lrCapped === id || res.reason === 'cap' ? 'Recording stopped at 3 hours. Saved · ' + fmtRecLen(dur)
       : res.reason === 'recovered' ? 'A recording that was cut off is saved · ' + fmtRecLen(dur)
@@ -14741,6 +14747,7 @@ async function recWebFinish(lr) {
       { state: 'done', blob, dur, size: blob.size, mime: lr.mime });
     try { await recPut(done); }
     catch (e) { toast(mediaQuotaMsg(e) + '. What you said is kept and is saved the next time Daylog opens', true); return; }
+    speechNew(lr.id);
     await recDropChunks(lr.id);
     buzz(8);
     if (lr.an && lr.peak < 0.02) toast('Saved, but it sounds silent — check the microphone is not blocked or covered', true);
@@ -14923,14 +14930,14 @@ function recTranscriptToDay(r, text) {
   if (res === false) return { ok: false };
   return { ok: true, text, block: newBlock, day, changed: !!res };
 }
-async function recSaveTranscript(id, text) {
+async function recSaveTranscript(id, text, quiet) {   // quiet: written down by the phone itself (speech.js), which says so in its own words
   const r = _recs.get(id); if (!r) return false;
   const res = recTranscriptToDay(r, text);
   if (!res.ok) return false;   // safeSet has said the phone is full
   const n = Object.assign({}, r, { transcript: res.text || undefined, trBlock: res.block || undefined, trDay: res.block ? res.day : undefined });
   Object.keys(n).forEach(k => { if (n[k] === undefined) delete n[k]; });
   try { await recPut(n); } catch (e) { _recs.set(id, n); }
-  toast(res.text ? (res.day === todayStr() ? 'Added to today’s journal' : 'Added to the journal of ' + prettyDate(res.day)) : 'Transcript taken out of the journal');
+  if (!quiet) toast(res.text ? (res.day === todayStr() ? 'Added to today’s journal' : 'Added to the journal of ' + prettyDate(res.day)) : 'Transcript taken out of the journal');
   return true;
 }
 
@@ -15131,9 +15138,10 @@ function recItemHTML(r) {
           <button class="rec-act" data-rec-rename="${r.id}">${icon('pencil', 16)} Rename</button>
           <label class="rec-act rec-day-pick"><span>Day</span><input type="date" data-rec-day="${r.id}" value="${r.day}" max="${todayStr()}" aria-label="Which day it belongs to"></label>
           ${r.missing ? '' : `<button class="rec-act" data-rec-share="${r.id}">${icon('share', 16)} Share</button>`}
-          <button class="rec-act" data-rec-tr="${r.id}">${icon('note', 16)} ${r.transcript ? 'Edit transcript' : 'Add transcript'}</button>
+          ${window.Speech ? Speech.actHTML(r) : ''}<button class="rec-act" data-rec-tr="${r.id}">${icon('note', 16)} ${r.transcript ? 'Edit transcript' : 'Add transcript'}</button>
           <button class="rec-act danger" data-rec-del="${r.id}">${icon('trash', 16)} Delete</button>
         </div>` : ''}
+      ${window.Speech ? Speech.rowHTML(r) : ''}
       ${trEd || (r.transcript ? `<div class="rec-tr">${escapeHtml(r.transcript)}</div>` : '')}
     </div>`;
 }
@@ -15155,7 +15163,7 @@ function renderRecordings() {
   document.getElementById('screen-title').textContent = 'Recordings';
   document.getElementById('screen-sub').textContent = _lr ? (_lr.state === 'paused' ? 'Paused' : 'Recording now') : 'Talk instead of typing';
   const sc = document.getElementById('s-recordings'); if (!sc) return;
-  sc.innerHTML = `<div id="rec-top">${recTopHTML()}</div><div id="rec-list">${recListHTML()}</div>`;
+  sc.innerHTML = `<div id="rec-top">${recTopHTML()}</div><div id="rec-words">${window.Speech ? Speech.cardHTML() : ''}</div><div id="rec-list">${recListHTML()}</div>`;
   if (_recReady) recPlayPaint();
   if (!_recBootP) recBoot();
 }
@@ -15269,6 +15277,7 @@ const BACKUP_KEYS = ['entries', 'tasks', 'notes', 'plans', 'projects', 'pjnames'
   'letters',                        // v270: sealed letters to future you (their photos/voice ride the media section)
   'brain',                          // Brain gym: best score per game per day
   'intentcfg',                      // the morning intention: on/off, and that its offer was answered
+  'voice',                          // how recordings were spoken, per day: words, seconds of speech and of pauses (speech.js); in the backup file, never in a sync
   'autosrc', 'autocfg', 'autono',   // the day that fills itself in (auto.js): nights, travel and workouts the phone saw (Android forgets them after a week), its settings, blocks sent away
   'focusspace',                     // Focus space: last scene, sound mixes, volume (Your photo rides the media section)
   'pomomin',                        // focus minutes per day, from each session's own length (pomohist keeps the counts)
@@ -15324,6 +15333,7 @@ const BACKUP_EXCLUDED = [
   'autoSeen', 'moveOn',             // the time log's "Daylog fills this in" was read; this phone notices travel (Android's permission is per phone)
   'devapps', 'appsShare', 'appcatAt', // app time of your other devices (read again from your Drive), this device's yes to sharing its own, when a category last changed here
   'drive', 'driveTok', 'driveClient', 'labsDrive', 'driveWas', 'copies', 'sheetHas', 'linkWas',   // Google Drive sync: this device's connection and its one-hour pass (never in a file)
+  'speech',                            // Write down what I say (speech.js): the switch, languages, queue and which files this device has
   'mind',                              // Understand meaning (Labs): which model file this device has (never in a file: the numbers are rebuilt here)
   'hidden',                            // Hidden patterns (Labs): on/off, what was shown and guessed on this device; the findings are worked out again from the entries
   'touched', 'pausedAct', 'pausedPid', 'timelogDel', 'listAt', 'listDel', 'gymAt', 'cfgAt',
@@ -16728,6 +16738,8 @@ function lensExtraDefs() {
     { k: 'a_u', src: 'a', key: 'u', l: 'Phone unlocks', f: LENS_FMT.n, low: true },
     { k: 'a_f', src: 'a', key: 'f', l: 'First phone use', f: LENS_FMT.clock, nd: true },
     { k: 'a_l', src: 'a', key: 'l', l: 'Last phone use', f: LENS_FMT.clock, low: true },
+    { k: 'v_pace', src: 'x', key: 'vpace', l: 'Words a minute, spoken', f: LENS_FMT.n, nd: true },
+    { k: 'v_pause', src: 'x', key: 'vpause', l: 'Pauses while talking', f: LENS_FMT.pct, nd: true },
     { k: 'x_time', src: 'x', key: 'time', l: 'Time tracked', f: LENS_FMT.min },
     { k: 'x_focus', src: 'x', key: 'focus', l: 'Focus sessions', f: LENS_FMT.n },
     { k: 'x_tasks', src: 'x', key: 'tasks', l: 'Tasks ticked off', f: LENS_FMT.n },
@@ -16741,7 +16753,7 @@ function lensExtraDefs() {
 }
 /* Per-day totals from the app's other stores, keyed by day. Read-only. */
 function lensExtStores(today, n) {
-  const from = addDays(today, -(n || 365)), x = { time: {}, focus: {}, tasks: {}, gym: {}, trip: {}, spend: {}, bmath: {}, brecall: {}, bclash: {} }, add = (m, d, v) => { if (d && d >= from && d <= today && isFinite(v)) m[d] = (m[d] || 0) + v; };
+  const from = addDays(today, -(n || 365)), x = Object.assign({ time: {}, focus: {}, tasks: {}, gym: {}, trip: {}, spend: {}, bmath: {}, brecall: {}, bclash: {} }, window.Speech ? Speech.days() : {}), add = (m, d, v) => { if (d && d >= from && d <= today && isFinite(v)) m[d] = (m[d] || 0) + v; };
   // a block across midnight counts on each day it covers, as on the Time tab (it all went on the day it started)
   try { DB.timelog().forEach(s => { if (s && s.end != null && s.start) for (let a = s.start, k = 0; a < s.end && k < 400; k++) { const d = todayStr(new Date(a)), b = Math.min(s.end, dayEndMs(d)); add(x.time, d, (b - a) / 60000); a = b; } }); } catch (e) {}
   try { const ph = safeParse(localStorage.getItem('dp.pomohist'), {}) || {}; Object.keys(ph).forEach(d => add(x.focus, d, +ph[d] || 0)); } catch (e) {}
@@ -16873,6 +16885,7 @@ function rtWords(text) {
   const t = String(text || ''), blank = m => m.replace(/[^\n]/g, '.');
   const c = t.replace(/(^|\n[ \t]*\n)[ \t]*From my old sheets:[\s\S]*?(?=\n[ \t]*\n|$)/g, blank)
     .replace(/^[ \t]*Activities:.*$/gm, blank)
+    .replace(REC_HEAD, blank)
     .replace(RT_HARD, blank)
     .replace(/(?:https?:\/\/|www\.)\S+/gi, blank)
     .replace(/#[\p{L}\p{M}\p{N}_-]+/gu, blank)
@@ -22082,7 +22095,7 @@ function yrYears() {
 /* The part of a journal the person wrote: a CSV import made from old sheets keeps the cells it had
    no field for under "From my old sheets:", which is not a quote anyone wants back. */
 function yrOwnText(j) {
-  const p = String(j || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
+  const p = String(j || '').replace(REC_HEAD, '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
   const own = p.filter(x => !/^From my old sheets:/.test(x));
   return own.join(' ');
 }
@@ -29320,7 +29333,7 @@ refreshStreak();
 if (localStorage.getItem('dp.tlDirty')) syncTimelog();   // days a time-log change left un-summed when the app was killed
 // A delete-everything whose photo database did not finish going is finished first.
 if (localStorage.getItem('dp.mediaWipe') === '1' && mediaSupported()) {
-  Promise.race([Promise.all([mediaWipe(), recWipe(), window.DriveMedia && DriveMedia.wipe ? DriveMedia.wipe() : true, window.Drive ? Drive.copyForget() : true, window.Mind ? Mind.forget() : true]).then(([ok, ok2]) => { if (ok && ok2) localStorage.removeItem('dp.mediaWipe'); }), new Promise(r => setTimeout(r, 5000))])
+  Promise.race([Promise.all([mediaWipe(), recWipe(), window.DriveMedia && DriveMedia.wipe ? DriveMedia.wipe() : true, window.Drive ? Drive.copyForget() : true, window.Mind ? Mind.forget() : true, window.Speech ? Speech.forget() : true]).then(([ok, ok2]) => { if (ok && ok2) localStorage.removeItem('dp.mediaWipe'); }), new Promise(r => setTimeout(r, 5000))])
     .then(() => { mediaLoad(); recBoot(); });
 } else { mediaLoad(); recBoot(); }   // recBoot: reattach to a recording that kept going while the app was closed
 // Returning from the standalone How-to guide (index.html?go=settings) lands on Settings, not home.
@@ -29410,6 +29423,7 @@ setTimeout(() => {
 hbInit();
 pullState((ok, why) => { if (why === 'full') toast(syncFailMsg(why), true); });   // multi-device: pull latest from your Sheet on open
 if (window.Drive) Drive.start();   // …or from Google Drive (drive.js)
+if (window.Speech) Speech.start(); // Recordings ▸ Write down what I say (speech.js); does nothing while it is off
 if (window.Mind) Mind.start();     // Settings ▸ Labs ▸ Understand meaning (mind.js); does nothing while it is off
 setTimeout(discMaybe, 6000);   // "Have you tried…": after the logo screen and the first look at the day
 if ('serviceWorker' in navigator) {

@@ -49,7 +49,7 @@
 
   /* ---------- your words, cut into sentences ---------- */
   function pieces(text) {
-    const t = String(text || '').replace(/(^|\n[ \t]*\n)[ \t]*From my old sheets:[\s\S]*?(?=\n[ \t]*\n|$)/g, '\n').replace(/^[ \t]*Activities:.*$/gm, '').replace(/(?:https?:\/\/|www\.)\S+/gi, ' ')
+    const t = String(text || '').replace(REC_HEAD, '').replace(/(^|\n[ \t]*\n)[ \t]*From my old sheets:[\s\S]*?(?=\n[ \t]*\n|$)/g, '\n').replace(/^[ \t]*Activities:.*$/gm, '').replace(/(?:https?:\/\/|www\.)\S+/gi, ' ')
       .replace(/^[ \t]*(?:[-•*][ \t]*)?(?:[\p{L}\p{M}\p{N}'’]+[ \t]+){0,3}[\p{L}\p{M}\p{N}'’]+[ \t]*:(?!\d)/gmu, ' ');
     const out = [];
     for (const line of t.split(/\n+/)) { let first = out.length; for (let s of line.match(/[^.!?।…]+[.!?।…]*/g) || []) {

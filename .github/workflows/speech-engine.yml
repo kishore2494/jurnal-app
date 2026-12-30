@@ -1,0 +1,35 @@
+name: speech engine
+
+# Builds the recognizer of "Write down what I say" from its source at one pinned commit (Apache 2.0, github.com/dkaraush/tinyasr).
+# It has no dependencies of its own. The result is taken from the run with tools/speech-engine.mjs, looked at and committed.
+on:
+  push:
+    branches: [speech-engine]
+  workflow_dispatch:
+
+permissions: { contents: read }
+env:
+  COMMIT: c2e03f26
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: source at the pinned commit
+        run: |
+          git clone -q https://github.com/dkaraush/tinyasr src && cd src && git checkout -q $COMMIT && git log -1 --format='%H %ad'
+          test "$(grep -c . LICENSE)" -gt 100 && grep -q 'Apache License' LICENSE
+          ! grep -A20 '^\[dependencies\]' Cargo.toml | grep -E '^[a-z].*=' 
+      - run: rustup toolchain install 1.92.0 --profile minimal --target wasm32-unknown-unknown && rustup default 1.92.0
+      - name: build both
+        run: |
+          mkdir out; cd src/web/wasm
+          RUSTFLAGS="-C target-feature=+simd128 --remap-path-prefix=$GITHUB_WORKSPACE=/ --remap-path-prefix=$HOME=/" cargo build --release --target wasm32-unknown-unknown --target-dir ../../../a &
+          RUSTFLAGS="-C target-feature=+simd128,+relaxed-simd --remap-path-prefix=$GITHUB_WORKSPACE=/ --remap-path-prefix=$HOME=/" cargo build --release --target wasm32-unknown-unknown --target-dir ../../../b & wait
+          cd ../../..; cp a/wasm32-unknown-unknown/release/tinyasr_web.wasm out/speech-engine.wasm; cp b/wasm32-unknown-unknown/release/tinyasr_web.wasm out/speech-engine-relaxed.wasm
+          cp src/LICENSE out/speech-engine-LICENSE.txt; ls -l out; sha256sum out/*
+      - name: what it asks the page for, and what it offers
+        run: |
+          for f in out/*.wasm; do node -e "const m=new WebAssembly.Module(require('fs').readFileSync('$f'));console.log('$f','imports',JSON.stringify(WebAssembly.Module.imports(m)),'exports',WebAssembly.Module.exports(m).map(x=>x.name).join(' '))"; done
+      - uses: actions/upload-artifact@v4
+        with: { name: speech-engine, path: out, retention-days: 30 }

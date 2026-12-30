@@ -58,6 +58,7 @@ if [ "$SKIP" = 1 ]; then echo "   the checks passed for this commit on another m
 node tools/run-unit-tests.mjs || { echo "!! unit tests failed — refusing to deploy"; exit 1; }
 node tools/check-release.mjs || { echo "!! release check failed — refusing to deploy"; exit 1; }
 node tools/check-backup-keys.mjs || { echo "!! a stored key is neither backed up nor excluded — refusing to deploy"; exit 1; }
+node tools/speech-engine.mjs --check || { echo "!! the speech engine files are not the ones speech.js names — refusing to deploy"; exit 1; }
 node tools/check-readme.mjs || { echo "!! README and tools/ disagree — refusing to deploy"; exit 1; }
 node tools/check-import.mjs || { echo "!! the backup-import validator does not reject bad files — refusing to deploy"; exit 1; }
 node tools/gen-sitemap.mjs --check || { echo "!! sitemap.xml does not match the pages on disk — refusing to deploy"; exit 1; }

@@ -4465,6 +4465,9 @@ html:not(.lh-top) .lh-in::before { animation-play-state: paused; }
   font-size: 14px; line-height: 1.45; color: var(--text-dim); white-space: pre-wrap; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .rec-item.on .rec-tr { display: block; -webkit-line-clamp: unset; }
+.sp-card { padding: 4px 0 14px; } .sp-card .set-row { border-bottom: 0; } .sp-now { padding: 8px 4px; margin: -8px 0; border: 0; background: none; color: var(--accent-ink); font: inherit; font-weight: 650; text-decoration: underline; cursor: pointer; }
+.sp-langs { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 16px; } .sp-langs label { flex: 1 1 140px; min-width: 0; font-size: 13px; color: var(--text-dim); } .sp-langs select { display: block; width: 100%; min-height: 44px; margin-top: 4px; padding-left: 12px; font-size: 15px; text-overflow: ellipsis; }
+.sp-old { margin: 12px 16px 0; white-space: normal; } .sp-row { padding: 6px 2px 0; font-size: 13px; color: var(--text-dim); } .v-tr { display: block; -webkit-line-clamp: unset; margin-bottom: 8px; }
 .rec-empty { display: flex; flex-direction: column; gap: 4px; align-items: center; text-align: center; padding: 26px 16px 10px; color: var(--text-dim); font-size: 14px; }
 .rec-empty b { color: var(--text); font: 650 15.5px/1.3 var(--font-display); }
 .rec-foot { margin: 14px 8px 8px; text-align: center; font-size: 12.5px; line-height: 1.5; color: var(--text-faint); }
