@@ -129,7 +129,9 @@
     return true;
   }
   /* the words as text; a line break comes as a word of its own */
-  function join(w) { let s = ''; w.forEach(x => { if (/^\n+$/.test(x[0])) s = s.replace(/ +$/, '') + '\n'; else s += (s && !/\n$/.test(s) && !x[3] ? ' ' : '') + x[0]; }); return s.replace(/\n{2,}/g, '\n').trim(); }
+  function join(w) { let s = ''; w.forEach(x => { if (/^\n+$/.test(x[0])) s = s.replace(/ +$/, '') + '\n'; else s += (s && !/\n$/.test(s) && !x[3] ? ' ' : '') + x[0]; }); return tidy(s.replace(/\n{2,}/g, '\n').trim()); }
+  /* the Tamil file likes to end a sentence with .' although no quote was opened (26 of 30 test texts): that mark goes */
+  function tidy(s) { return s.replace(/([.?!…])'\.?(?=\s|$)/g, (m, e, at) => /(^|[\s(])'\S/.test(s.slice(s.lastIndexOf('\n', at) + 1, at)) ? m : e); }
   /* how it was spoken: words, seconds of speech, seconds of pauses (half a second or longer; over ten seconds is not a pause, that is being away) */
   function how(w) { const a = w.filter(x => /[\p{L}\p{N}]/u.test(x[0])); let talk = 0, rest = 0, last = null; a.forEach(x => { const gap = last == null ? 0 : x[1] - last; if (gap >= .5) { if (gap <= 10) rest += gap; } else if (gap > 0) talk += gap; talk += Math.max(0, x[2] - x[1]); last = Math.max(last || 0, x[2]); }); return [a.length, +talk.toFixed(1), +rest.toFixed(1)]; }
   const voice = () => { const v = safeParse(localStorage.getItem('dp.voice'), {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
