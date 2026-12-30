@@ -32,6 +32,7 @@ const focused = p => p.evaluate(() => { const e = document.activeElement; return
     const d = await p.evaluate(s => { const r = document.querySelector(s), x = r && (r.matches('[role=dialog]') ? r : r.querySelector('[role=dialog]')); return { inside: !!(r && r.contains(document.activeElement)), name: x ? x.getAttribute('aria-label') || '' : null }; }, sel);
     ok(`${name}: a dialog with a name, and the focus is in it`, d.inside && !!d.name, d);
     let out = 0; for (let i = 0; i < 14; i++) { await p.keyboard.press('Tab'); if (!await p.evaluate(s => document.querySelector(s).contains(document.activeElement), sel)) out++; }
+    if (name === 'the share card') { const kept = await p.evaluate(() => { const b = document.querySelector('#sharesheet [data-card-ratio]:not(.on)'); b.focus(); const k = b.dataset.cardRatio; b.click(); const a = document.activeElement; return a !== b && a.dataset.cardRatio === k; }); ok('the share card: drawn again, the focus stays on the same button', kept); await w(p, 1500); }
     ok(`${name}: Tab stays inside`, out === 0, out);
     await p.keyboard.press('Escape'); await w(p, 450);
     const gone = await p.evaluate(s => { const e = document.querySelector(s); return !e || !(e.classList.contains('on') || e.id === 'wn-pop'); }, sel), back = await p.evaluate(s => document.activeElement === document.querySelector(s), opener);

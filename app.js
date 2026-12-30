@@ -4197,6 +4197,8 @@ document.addEventListener('click', async (ev) => {
       const st = tipState(); st.gave = true; tipSave(st);   // never ask this person again
       toast('Thank you — genuinely 🙏');
       buzz(20);
+    } else if (r && r.status === 'pending') {   // Android build 135: a slow way of paying; no money has moved yet
+      toast('Google Play is still working on the payment. Nothing more to do here');
     } else if (r && r.status === 'failed') {
       toast('That did not go through' + (r.reason ? ' — ' + r.reason : ''), true);
     }
@@ -23868,6 +23870,7 @@ function shareSheetClose() {
 function shareSheetRender() {
   const el = document.getElementById('sharesheet');
   if (!el) return;
+  const f = el.contains(document.activeElement) ? document.activeElement : null, key = f && (f.dataset.cardKind ? `[data-card-kind="${f.dataset.cardKind}"]` : f.dataset.cardRatio ? `[data-card-ratio="${f.dataset.cardRatio}"]` : f.id ? '#' + f.id : '');
   el.innerHTML = `<div class="ss-inner">
     <div class="ss-head">
       <span>Share card</span>
@@ -23899,6 +23902,7 @@ function shareSheetRender() {
       : cardState.kind === 'photos' ? '<b>This card shows your own photos.</b> Look through it before you share it.'
       : 'Only the picture is shared, never your entries.'}</div>
   </div>`;
+  const again = key && el.querySelector(key); if (again && !again.disabled) again.focus({ preventScroll: true });   // drawn again under the keyboard: stay on the same button
 }
 
 /* Monotonic token. The old `if (cardState.busy) return` DROPPED the newest request instead
