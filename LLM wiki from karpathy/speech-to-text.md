@@ -3,8 +3,29 @@
 Kishore asked: when he speaks a recording for his journal, turn it into text on the phone, in the background is fine, and let
 Hidden patterns use it. Off until switched on: ☰ ▸ Recordings ▸ **Write down what I say**.
 
-**State:** in v328 (live 31 Dec), but its switch is hidden until the language files are published. Tested with a stand-in recognizer. The real engine is in the app, but its accuracy and
-speed have not been measured by us. Numbers below marked "theirs" are the makers' own.
+**State:** in v328 (live 31 Dec) with its switch hidden, because the language files are not published yet. v329 has the fixes from
+the measurement below and the What's new lines.
+
+## Measured (31 Dec 2026)
+
+`tests/speech-real.mjs`: the app, its own engine, 30 public recordings of real people per language (FLEURS; Indian English from
+Common Voice). Read sentences in quiet rooms: free talk in a noisy place will be worse. No recording of Kishore's was used.
+
+| Language | Words wrong | Letters wrong | Speed on the Mac |
+|---|---|---|---|
+| English, Indian speakers | 7.0% | 2.3% | 23 times as fast as talking |
+| English, US | 7.6% | 3.7% | 26 |
+| Hindi | 10.0% | 5.8% | 15 |
+| Tamil | 22.9% | 6.5% | 11 |
+
+- Tamil's wrong words are mostly endings and joined or split words. It also ended 26 of 30 texts with a stray `'`; `tidy()` takes it out.
+- A 5-minute recording as the phone saves it (m4a) was in the journal after 14 seconds on the Mac.
+- **realme C11 2021** (2 GB memory, one of the slowest phones in use): English 0.6 times as fast as talking, about 20 seconds
+  to load, 267 MB of memory at most. So a minute of talk takes about 1.6 minutes there.
+- That led to short pieces on slow devices (`piece()`: about 45 seconds of work, from the measured speed in `dp.speech.x`) and to going
+  on inside a recording without opening its beginning again (`pieces(blob, ms, from, len)`).
+- Tried and dropped: the quickest search (beam 1). English 25% faster but 8.9% wrong, Tamil no faster and worse.
+- A computer voice is a bad test: Apple's "Aman" babbled for 3 seconds at the start of one file and the engine wrote that down.
 
 ## The recognizer: TinyASR
 
@@ -22,23 +43,24 @@ speed have not been measured by us. Numbers below marked "theirs" are the makers
 | File | Job |
 |---|---|
 | `speech.js` | switch, language files, queue, text into the journal, the screen; global `Speech` |
-| `speech-audio.js` | any recording as pieces of sound of about 5 minutes, cut where it is quiet; global `DaylogSound` |
+| `speech-audio.js` | any recording as pieces of sound of 45 seconds to 5 minutes, cut where it is quiet; global `DaylogSound` |
 | `speech-worker.js` | runs the engine away from the screen; ended after a quiet minute |
 | `speech-engine.wasm`, `-relaxed.wasm` | the engine; built by `.github/workflows/speech-engine.yml` from source, put in by `tools/speech-engine.mjs` |
 | `tools/speech-packs.mjs`, `.json` | fetch the 22 language files (785 MB), check them, cut them, write `speech.json` for the daylog-models page |
 | `tests/speech-flow.mjs` | the whole path in three browsers, with a stand-in recognizer |
+| `tests/speech-real.mjs` | how well it hears: real engine, real recordings; by hand, not in CI |
 
 ## When the switch shows
 
 Only when `speech.json` is on the daylog-models page (right `api`, not `off`): `look()` in `speech.js`, asked when Recordings opens,
 at most every three hours. So v328 can be live before the files are: nobody sees a switch that cannot work, and publishing the
-files switches the offer on without another deploy. The What's new lines for it are not in v328; add them in the version after.
+files switches the offer on without another deploy. The What's new lines for it are in v329.
 
 ## What happens to a recording
 
 1. Saved: it joins the queue in `dp.speech` (only on the device that recorded it; a copy from Drive waits for a tap).
 2. It waits while somebody records, and below 20% battery without a charger. It works only while Daylog is open.
-3. Each piece's words are kept in the database `daylog-speech`, so closing the app loses at most one piece.
+3. Each piece's words are kept in the database `daylog-speech`, so closing the app loses at most one piece (about 45 seconds of work).
 4. The text goes through `recSaveTranscript` into that day's journal, below its line "🎙️ title". While somebody types, it waits.
 5. Voice notes: the Log's go into the journal, those of notes and memories show under the player, a sealed letter is not read.
 6. Older recordings are only offered with a button. A text taken out by hand stays out.
