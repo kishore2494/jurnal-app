@@ -956,6 +956,9 @@ img, svg, table, pre, .chart { max-width: 100%; }
 /* ---------- v64: universal export copy-modal ---------- */
 .copy-modal { position: fixed; inset: 0; z-index: 70; display: none; align-items: center; justify-content: center;
   background: rgba(0,0,0,.55); padding: 20px; }
+#usage-disc .copy-box, #move-disc .copy-box { overflow-y: auto; }
+#usage-disc .copy-box > *, #move-disc .copy-box > * { flex: none; }   /* long words on a small phone: the box scrolls, its buttons stay inside */
+#usage-disc .h2-icon, #move-disc .h2-icon { margin-bottom: 0; }
 .copy-modal.on { display: flex; }
 .copy-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; color: var(--text);
   width: min(94vw, 460px); max-height: 82vh; display: flex; flex-direction: column; padding: 16px; gap: 10px; }

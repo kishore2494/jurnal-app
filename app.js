@@ -5962,7 +5962,7 @@ function autoEditHTML(seg) {
   const act = actById(seg.act), acts = allActs(); if (!acts.some(a => a.id === act.id)) acts.unshift(act);
   return `<div class="card au-card" style="border-color:${act.color}">
     <h2>${act.emoji} ${escapeHtml(act.name)} <span class="hint">${fmtDur(seg.end - seg.start, true)} · filled in by Daylog</span></h2>
-    <div class="hint">${escapeHtml(Auto.why(seg))}.</div>
+    <div class="hint">${escapeHtml(Auto.why(seg))}. Saved, it is a block of your own log and goes where your log goes.</div>
     <div class="row2">
       <div class="field"><label>Started</label><input type="time" data-segt="start" value="${fmtClock(seg.start)}"></div>
       <div class="field"><label>Ended</label><input type="time" data-segt="end" value="${fmtClock(seg.end)}"></div>
@@ -6004,9 +6004,25 @@ function autoHelloHTML() {
   return `<div class="card au-hello"><h2>Daylog fills this in for you now</h2><div class="hint">Sleep, trips, phone and computer time come from what Daylog already knows. Striped blocks are its own, and only where you left the day empty. Tap one to change it.</div>
     <div class="btn-row"><button class="btn btn-primary btn-sm" id="au-ok">Good</button><button class="btn btn-ghost btn-sm" id="au-off">Switch it off</button></div></div>`;
 }
+/* Play policy (health data in the sense of ACTIVITY_RECOGNITION): what is read and why, and a yes, before Android's own question. */
+function moveDisclosure() {
+  return new Promise(res => {
+    const old = document.getElementById('move-disc'); if (old) old.remove();
+    const m = document.createElement('div'); m.id = 'move-disc'; m.className = 'copy-modal on';
+    m.innerHTML = `<div class="copy-box"><h2 class="h2-icon">${hicon('route')}<span>Notice travel by itself?</span></h2>
+      <p class="hint" style="line-height:1.6">Daylog reads your <b>physical activity</b>: when you walk, run, cycle or ride in a vehicle, also while Daylog is closed. It uses that to fill in travel on your Time screen, and for nothing else.</p>
+      <div class="wn-item">📍 <b>Never where you are.</b> It works with the phone's motion sensors, without your location.</div>
+      <div class="wn-item">🔒 It is stored <b>only on this phone</b> (and in backup files you make). It is never uploaded, shared or sold.</div>
+      <div class="wn-item">↩️ Switch it off here any time: what the phone noticed and Daylog has not shown yet is deleted.</div>
+      <div class="copy-actions" style="justify-content:flex-end;margin-top:8px"><button class="btn btn-ghost btn-sm" data-md="0">Not now</button><button class="btn btn-primary btn-sm" data-md="1">Continue</button></div></div>`;
+    m.addEventListener('click', ev => { const b = ev.target.closest('[data-md]'); if (!b && ev.target !== m) return; m.remove(); res(!!b && b.dataset.md === '1'); });
+    document.body.appendChild(m);
+  });
+}
 async function moveSwitch() {   // "Travel": Android's own question first, and only after this tap
   const p = window.Auto && Auto.mover(); if (!p) { toast('The next Daylog update from Google Play brings this', true); return; }
   if (localStorage.getItem('dp.moveOn') === '1') { try { await p.disable(); } catch (e) {} safeSet('dp.moveOn', '0'); renderTime(); toast('Daylog no longer notices travel'); return; }
+  if (!await moveDisclosure()) { toast('Travel stays off'); return; }
   let r = null; try { r = await p.enable(); } catch (e) {}
   if (r && r.on) { safeSet('dp.moveOn', '1'); if (!Auto.on('move')) Auto.flip('move'); renderTime(); toast('On. Your next walk or ride appears here by itself'); }
   else toast(r && r.supported === false ? 'This phone has no Google Play services, so it cannot notice travel' : 'Android did not allow "Physical activity". Allow it in the app’s settings, then try again', true);
@@ -15954,10 +15970,10 @@ function showUsageDisclosure(onAccept) {
     <p class="hint" style="line-height:1.6">To show your daily screen time, Daylog needs Android's <b>Usage access</b> permission. Here's exactly what that means:</p>
     ${apps ? `<div class="wn-item">📱 It reads <b>which apps you used, for how long and when</b>, and how often you unlocked the phone — never what you do inside an app.</div>
     <div class="wn-item">🔒 It is stored <b>only on this phone</b> (and in backup files you make). It is never uploaded, shared or sold, and not sent to your Google Sheet.</div>
-    <div class="wn-item">📊 It's used solely to show your screen time by app and category, and compare it with your mood.</div>`
+    <div class="wn-item">📊 It's used solely to show your screen time by app and category, compare it with your mood, and fill in phone time on your Time screen.</div>`
     : `<div class="wn-item">📱 It reads <b>how long your phone was in use today</b> — nothing else.</div>
     <div class="wn-item">🔒 The number is stored <b>only on this phone</b>. It is never uploaded, shared or sold.</div>
-    <div class="wn-item">📊 It's used solely to show your screen time and compare it with your mood.</div>`}
+    <div class="wn-item">📊 It's used solely to show your screen time, compare it with your mood, and fill in phone time on your Time screen.</div>`}
     <div class="wn-item">↩️ You can turn it off any time in <b>Settings ▸ Auto-tracking</b>, or revoke it in Android settings.</div>
     <div class="copy-actions" style="justify-content:flex-end;margin-top:8px">
       <button class="btn btn-ghost btn-sm" id="usage-no">Not now</button>

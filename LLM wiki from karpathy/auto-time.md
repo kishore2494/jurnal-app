@@ -31,5 +31,7 @@ Nothing new. App time already reaches the person's other devices through their o
 
 Older builds keep working: every field is optional.
 
+**Play's rules for `ACTIVITY_RECOGNITION`** (read 2026-12-30): it counts as health-related sensitive data (support.google.com/googleplay/android-developer/answer/13996367). So before Android's own question the app must say what is read and why and get a yes: `moveDisclosure()`. The privacy policy names it. The Health apps declaration must be there (it is, since Health Connect); there is no separate form for this permission. Data that never leaves the phone is not "collected" in the Data safety form, so that form stays as it is.
+
 ## Tests
 `tests/auto-flow.mjs` (in `computer layout`, three browser engines): 3,000 random days where no two blocks may overlap or touch an own block, hours → blocks, a made-up day, every button, travel, the rings, 320 and 1366 px, speed.
