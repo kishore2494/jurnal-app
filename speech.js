@@ -2,8 +2,8 @@
    its day, on this device. The recognizer (speech-worker.js, speech-engine.wasm) and one language file, about 40 MB together, are
    fetched once; no sound and no word is ever sent.
    How a recording (or a voice note) is handled: it joins a queue when it is saved (added()); the queue works through it while Daylog is open, never
-   while you record, never below 20% battery, and goes on where it stopped (each piece of about five minutes is kept in the
-   database daylog-speech until the recording is done). The text goes the way a pasted transcript always went (recSaveTranscript).
+   while you record, never below 20% battery, and goes on where it stopped (each piece is kept in the database
+   daylog-speech until the recording is done; a piece is about 45 seconds of work, so a slow phone gets short ones). The text goes the way a pasted transcript always went (recSaveTranscript).
    Only the device that recorded it writes it down by itself: a copy that came through Google Drive waits for a tap.
    What is kept: dp.speech (on this device only: the switch, languages, queue, which files are here), on each recording `said`
    (words, language), and dp.voice, per day how it was spoken: { day: { id: [words, seconds of speech, seconds of pauses, language] } }.
@@ -107,18 +107,20 @@
     if (_recs.has(id)) return recSaveTranscript(id, text, true); const m = vnote(id); if (!m) return true;
     if (m.ctx === 'log' && recJournalSet(m.day, '', recTrBlock({ title: 'Voice note · ' + recClock(m.ts) }, text)) === false) return false; await mark(id, { transcript: text }); return true;
   }
+  /* S().x: how many times faster than talking this device is. A phone of 2021 with 2 GB needs 1.6 minutes for a minute of English, a computer a few seconds. */
+  const speed = () => +S().x || 0, piece = () => Math.round(Math.min(300, Math.max(45, (speed() || 1) * 45)));
   async function one(id) {   // true done, false no room
     const r = item(id); if (!r || r.del || r.missing || r.cloud || (r.state && r.state !== 'done') || r.transcript) return true;
     const blob = r.src === 'native' ? await fetch(recFileSrc(r.uri)).then(x => { if (!x.ok) throw new Error('file ' + x.status); return x.blob(); }) : r.blob; if (!blob) return true;
-    const code = langs().map(c => [L[c][2] || c, L[c][1]]), sig = code.join() + '|' + blob.size, total = (r.dur || 0) / 1000 || 1, words = []; let from = 0, i = 0, lang = code[0][0]; await engine();
-    for await (const pcm of DaylogSound.pieces(blob, r.dur)) {
-      const sec = pcm.length / DaylogSound.RATE, key = id + '|' + String(i++).padStart(4, '0'), at0 = from; let p = await tx('readonly', s => s.get(key)).catch(() => null);
-      if (!p || p.sig !== sig || p.n !== pcm.length) {
-        if (await hold()) throw new Error('held'); if (!on() || !queue().includes(id)) throw new Error('stopped');
-        const n0 = pcm.length, d = await ask({ hear: { pcm, langs: code, names: names() } }, [pcm.buffer], a => { if (now) { now.at = Math.min(.99, (at0 + a * sec) / total); paint(1); } });
-        p = { sig, n: n0, w: d.words, l: d.lang }; await tx('readwrite', s => s.put(p, key)).catch(() => {});
-      }
-      if (words.length && p.w.length && p.w[0][0] !== '\n') words.push(['\n', from, from, 1]); p.w.forEach(w => words.push([w[0], w[1] + from, w[2] + from, w[3]])); lang = p.l; from += sec;
+    const code = langs().map(c => [L[c][2] || c, L[c][1]]), sig = code.join() + '|' + blob.size, RATE = DaylogSound.RATE, total = (r.dur || 0) / 1000 || 1, words = []; let from = 0, i = 0, lang = code[0][0], said = null;   // from: samples done; said: when the last word ended
+    const add = p => { const at = from / RATE; if (said != null && p.w.length && p.w[0][0] !== '\n' && at + p.w[0][1] - said >= 1.5) words.push(['\n', at, at, 1]); p.w.forEach(w => { words.push([w[0], w[1] + at, w[2] + at, w[3]]); if (/\S/.test(w[0])) said = w[2] + at; }); lang = p.l; from += p.n; i++; };
+    const kept = await tx('readonly', s => s.getAll(span(id))).catch(() => []) || []; if (kept.every(p => p.sig === sig)) kept.forEach(add); else await tx('readwrite', s => s.delete(span(id))).catch(() => {});
+    if (now) now.at = Math.min(.99, from / RATE / total); await engine();
+    for await (const pcm of DaylogSound.pieces(blob, r.dur, from, piece())) {
+      if (await hold()) throw new Error('held'); if (!on() || !queue().includes(id)) throw new Error('stopped');
+      const n0 = pcm.length, sec = n0 / RATE, at0 = from / RATE, t = performance.now(), d = await ask({ hear: { pcm, langs: code, names: names() } }, [pcm.buffer], a => { if (now) { now.at = Math.min(.99, (at0 + a * sec) / total); paint(1); } });
+      const x = sec / Math.max(.05, (performance.now() - t) / 1000); if (sec > 4) put({ x: +(speed() ? speed() * .6 + x * .4 : x).toFixed(1) || .1 });
+      const p = { sig, n: n0, w: d.words, l: d.lang }; await tx('readwrite', s => s.put(p, id + '|' + String(i).padStart(4, '0'))).catch(() => {}); add(p);
     }
     while (typing()) await nap(2000);   // the Log is drawn anew when its journal changes: never under somebody's fingers
     const f = item(id); if (!on() || !f || f.del || f.transcript) { await tx('readwrite', s => s.delete(span(id))).catch(() => {}); return true; }
@@ -152,7 +154,7 @@
   function sub() {
     if (!on()) return 'Every recording becomes text in the journal of its day, by itself. It happens on this device: your voice is sent nowhere. One download of about 40 MB.';
     if (S().off) return 'Paused for now by a version check. Your recordings are safe.'; if (note) return note; if (!ready()) return 'Waiting to fetch the language file' + (wifi() ? '.' : ' on Wi-Fi. <button type="button" class="sp-now" data-sp-fetch>Fetch it now</button>');
-    const q = queue().length; return now && now.id ? `Writing down ${q > 1 ? '1 of ' + q + ' recordings' : 'your recording'}: ${Math.round(now.at * 100)}%` : q ? `${q === 1 ? '1 recording waits' : q + ' recordings wait'}${why ? '. ' + why : ''}.` : 'On. New recordings are written down while Daylog is open. Names and quiet words can come out wrong, so read it once.';
+    const q = queue().length; return now && now.id ? `Writing down ${q > 1 ? '1 of ' + q + ' recordings' : 'your recording'}: ${Math.round(now.at * 100)}%` : q ? `${q === 1 ? '1 recording waits' : q + ' recordings wait'}${why ? '. ' + why : ''}.` : `On. New recordings are written down while Daylog is open.${speed() && speed() < 1.5 ? ' This device needs about ' + (speed() > .8 ? 'a minute' : Math.round(1 / speed()) + ' minutes') + ' for every minute you talk.' : ''} Names and quiet words can come out wrong, so read it once.`;
   }
   function cardHTML() {
     if (!can()) return ''; if (!on()) look(); if (!open()) return ''; const a = langs(), opt = (c, s) => `<option value="${c}"${c === s ? ' selected' : ''}>${E(L[c][0])}</option>`, all = s => Object.keys(L).sort((x, y) => L[x][0] < L[y][0] ? -1 : 1).map(c => opt(c, s)).join(''), old = on() && _recReady ? older().length : 0;
@@ -172,7 +174,7 @@
   async function forget() { end(); clearTimeout(again); note = why = ''; try { (await db()).close(); } catch (e) {} dbP = null; try { indexedDB.deleteDatabase(DBN); } catch (e) {} try { await caches.delete(CACHE); } catch (e) {} return true; }
   async function set(v) {
     if (v) { put({ on: 1, langs: langs() }); redraw(); recRefresh(); toast('On. It fetches the language file once.'); try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {} await check(true); }
-    else { const { langs: l, open: o, looked } = S(); localStorage.removeItem('dp.speech'); put({ langs: l, open: o || 1, looked }); await forget(); toast('Off. The language file is deleted. What is written down stays.'); }
+    else { const { langs: l, open: o, looked, x } = S(); localStorage.removeItem('dp.speech'); put({ langs: l, open: o || 1, looked, x }); await forget(); toast('Off. The language file is deleted. What is written down stays.'); }
     redraw(); recRefresh();
   }
   document.addEventListener('click', ev => {
@@ -184,5 +186,5 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden && on()) { check(); run(); } });
   window.addEventListener('online', () => { if (on() && !ready()) check(); });
   function start() { if (on()) setTimeout(() => { check(); run(); }, 5000); }
-  window.Speech = { on, ready, can, set, start, added, moved, check, run, forget, cardHTML, rowHTML, actHTML, days, state: () => ({ note, why, now, busy, s: S() }), _: { join, how, names, langs, older, sub, L, typing } };
+  window.Speech = { on, ready, can, set, start, added, moved, check, run, forget, cardHTML, rowHTML, actHTML, days, state: () => ({ note, why, now, busy, s: S() }), _: { join, how, names, langs, older, sub, L, typing, piece } };
 })();

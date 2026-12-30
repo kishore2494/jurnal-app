@@ -1,10 +1,10 @@
-/* A recording as pieces of plain sound (16 kHz, one channel), about five minutes each, so that three hours never have to fit in
-   memory at once. The browser does the decoding; here a file is only cut where it can be cut:
+/* A recording as pieces of plain sound (16 kHz, one channel), at most five minutes each, so that three hours never have to fit in
+   memory at once. It can start anywhere (from), without opening what lies before. The browser does the decoding; here a file is only cut where it can be cut:
      .m4a / .aac from the Android recorder → AAC frames in ADTS wrapping   ·   .webm from a browser → whole clusters
    Any other file, and a short one, is decoded in one go. Used by speech.js; global DaylogSound. */
 (() => {
   'use strict';
-  const RATE = 16000, PIECE = 300, WHOLE = 12 * 60e3;   // seconds a piece; ms up to which a file is decoded at once
+  const RATE = 16000, PIECE = 120, WHOLE = 4 * 60e3;   // seconds opened at a time; ms up to which a file is opened at once
   async function pcm(buf) {
     const C = self.OfflineAudioContext || self.webkitOfflineAudioContext, a = await new C(1, 1, RATE).decodeAudioData(buf);
     const n = a.numberOfChannels, x = a.getChannelData(0); if (n < 2) return x;
@@ -33,12 +33,12 @@
     }
     return null;
   }
-  async function* aac(u, t) {   // each piece starts two frames early: a frame needs the one before it, those two are cut off again
-    const per = Math.floor(PIECE * t.rate / 1024);
-    for (let i = 0; i < t.f.length; i += per) {
+  async function* aac(u, t, from) {   // each piece starts two frames early: a frame needs the one before it, those two are cut off again
+    const per = Math.floor(PIECE * t.rate / 1024), at = i => Math.round(i * 1024 * RATE / t.rate), i0 = Math.floor(from / at(per)) * per;
+    for (let i = i0; i < t.f.length; i += per) {
       const a = Math.max(0, i - 2), fr = t.f.slice(a, i + per), o = new Uint8Array(fr.reduce((s, x) => s + x[1] + (t.head ? 7 : 0), 0)); let p = 0;
       fr.forEach(([at, len]) => { if (t.head) { o.set(adts(len, t.head[0], t.head[1]), p); p += 7; } o.set(u.subarray(at, at + len), p); p += len; });
-      const x = await pcm(o.buffer); yield i ? x.subarray(Math.round((i - a) * 1024 * RATE / t.rate)) : x;
+      const x = await pcm(o.buffer); yield x.subarray(at(i - a) + (i === i0 ? from - at(i) : 0));
     }
   }
   /* ---------- WebM: header, then clusters; a cluster may not say how long it is ---------- */
@@ -52,22 +52,23 @@
       if (z[0] < 0) break; p = body + z[0]; }
     return at.length > 1 ? { at, ms } : null;
   }
-  async function* webm(u, c) {
-    const head = u.subarray(0, c.at[0]); let a = 0;
-    for (let i = 1; i <= c.at.length; i++) if (i === c.at.length || c.ms[i] - c.ms[a] >= PIECE * 1000) { yield await pcm(await new Blob([head, u.subarray(c.at[a], i < c.at.length ? c.at[i] : u.length)]).arrayBuffer()); a = i; }
+  async function* webm(u, c, from) {
+    const head = u.subarray(0, c.at[0]), t = i => (c.ms[i] - c.ms[0]) * RATE / 1000; let a = 0; while (a + 1 < c.at.length && t(a + 1) <= from) a++; let skip = Math.round(from - t(a));
+    for (let i = a + 1; i <= c.at.length; i++) if (i === c.at.length || c.ms[i] - c.ms[a] >= PIECE * 1000) { const x = await pcm(await new Blob([head, u.subarray(c.at[a], i < c.at.length ? c.at[i] : u.length)]).arrayBuffer()); yield x.subarray(skip); skip = 0; a = i; }
   }
-  /* → pieces of sound, one after the other, each ending in the quietest moment of its last 20 seconds, so no word is cut in two */
-  async function* pieces(blob, ms) {
+  /* → pieces of sound of at most `len` seconds, one after the other, each ending in the quietest moment of its last 20 seconds (15 in short ones), so no
+     word is cut in two. from: samples (16 kHz) that were handed out before. */
+  async function* pieces(blob, ms, from = 0, len = 300) {
     const buf = await blob.arrayBuffer(), u = new Uint8Array(buf); let src = null;
-    if (!(ms > 0 && ms <= WHOLE)) { const m = u.length > 8 && String.fromCharCode(u[4], u[5], u[6], u[7]) === 'ftyp' ? mp4Frames(u) : u[0] === 0xff ? adtsFrames(u) : null, c = m ? null : clusters(u); src = m ? aac(u, m) : c ? webm(u, c) : null; }
-    if (!src) src = (async function* () { yield await pcm(buf); })();
+    if (!(ms > 0 && ms <= WHOLE)) { const m = u.length > 8 && String.fromCharCode(u[4], u[5], u[6], u[7]) === 'ftyp' ? mp4Frames(u) : u[0] === 0xff ? adtsFrames(u) : null, c = m ? null : clusters(u); src = m ? aac(u, m, from) : c ? webm(u, c, from) : null; }
+    if (!src) src = (async function* () { yield (await pcm(buf)).subarray(from); })();
     let rest = new Float32Array(0);
     for await (const x of src) {
       const all = new Float32Array(rest.length + x.length); all.set(rest); all.set(x, rest.length); rest = all;
-      while (rest.length > PIECE * 1.2 * RATE) { const cut = quiet(rest, PIECE * RATE); yield rest.slice(0, cut); rest = rest.slice(cut); }
+      while (rest.length > len * 1.2 * RATE) { const cut = quiet(rest, len * RATE, Math.min(20, len / 3)); yield rest.slice(0, cut); rest = rest.slice(cut); }
     }
     if (rest.length) yield rest;
   }
-  function quiet(x, end) { const W = 4800, H = 1600; let best = Infinity, at = end; for (let i = Math.max(0, end - 20 * RATE); i + W <= end; i += H) { let s = 0; for (let j = i; j < i + W; j += 4) s += Math.abs(x[j]); if (s < best) { best = s; at = i + W / 2; } } return at; }
+  function quiet(x, end, back = 20) { const W = 4800, H = 1600; let best = Infinity, at = end; for (let i = Math.max(0, end - back * RATE); i + W <= end; i += H) { let s = 0; for (let j = i; j < i + W; j += 4) s += Math.abs(x[j]); if (s < best) { best = s; at = i + W / 2; } } return at; }
   self.DaylogSound = { pieces, RATE, _: { adtsFrames, mp4Frames, clusters, quiet, adts } };
 })();
