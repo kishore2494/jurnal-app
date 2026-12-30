@@ -1,10 +1,18 @@
-## 2026-12-31 — Built, not live: recordings become text on the device
+## 2026-12-31 — v328 LIVE: repairs since v327; speech to text is in it, but hidden
+
+- **v328 live 02:49**, commit `f4f2857`, tag `web-v328`, on Kishore's "deploy v328 once all the checks are green". Seventeen live files
+  equal the commit; opened in a phone-sized browser without errors.
+- Users get the repairs of 30 December (share card keeps the keyboard focus, a pending tip and a silent Play services say so).
+- "Write down what I say" shows no switch yet: its language files are not on the daylog-models page. Publishing them switches
+  the offer on by itself. Not done: Kishore's yes for that page, and a measurement of the real engine.
+
+## 2026-12-31 — Built: recordings become text on the device
 
 - Kishore's idea (AG-697): what he says in a recording should become text by itself, in the background, and feed Hidden patterns.
 - Recognizer chosen: TinyASR (Apache 2.0). Everything about it: [speech-to-text.md](speech-to-text.md).
-- `tests/speech-flow.mjs`: 41 of 41 in Chromium with a stand-in recognizer. The engine is built from source (two files, 0.9 MB; it asks the page only for the time) and is in the app. It has not been measured yet.
-- Before it can go live: a measurement with real speech, and Kishore's yes for putting the
-  language files on the public daylog-models page and for the deploy.
+- `tests/speech-flow.mjs`: 45 of 45 in Chromium, green in Firefox and WebKit too, with a stand-in recognizer. The engine is built from source (two files, 0.9 MB; it asks the page only for the time) and is in the app. It has not been measured yet.
+- Before the switch can show: a measurement with real speech, and Kishore's yes for putting the language files on the
+  public daylog-models page.
 - Android build 135 went into Google's review with the Health apps form (seen 31 Dec 01:56).
 
 ## 2026-12-30 — v327 LIVE: the day that fills itself in; Android build 135 built
