@@ -1,6 +1,6 @@
 // Write down what I say (speech.js, speech-audio.js): switch, files, queue, journal, voice notes, resume, languages, how you spoke, off.
 //   node tests/speech-flow.mjs [chromium|firefox|webkit]      PLAYWRIGHT=path, SHOTS=dir for pictures.
-//   The recognizer is a stand-in here (it "hears" fixed words); the real one is tested by tools/speech-check.mjs. SOUND=dir with long.m4a, long.aac: also cuts real files.
+//   The recognizer is a stand-in here: it "hears" fixed words. SOUND=dir with long.m4a, long.aac: also cuts real files.
 import http from 'node:http'; import path from 'node:path'; import crypto from 'node:crypto'; import { readFile } from 'node:fs/promises'; import { existsSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
 const pw = await import(process.env.PLAYWRIGHT || 'playwright'), eng = process.argv[2] || 'chromium', ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), OUT = process.env.SHOTS, SOUND = process.env.SOUND;
 const T = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', svg: 'image/svg+xml', json: 'application/json' }, sha = b => crypto.createHash('sha256').update(b).digest('hex');

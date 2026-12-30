@@ -19,8 +19,9 @@ jobs:
         run: |
           git clone -q https://github.com/dkaraush/tinyasr src && cd src && git checkout -q $COMMIT && git log -1 --format='%H %ad'
           test "$(grep -c . LICENSE)" -gt 100 && grep -q 'Apache License' LICENSE
-          ! grep -A20 '^\[dependencies\]' Cargo.toml | grep -E '^[a-z].*=' 
       - run: rustup toolchain install 1.92.0 --profile minimal --target wasm32-unknown-unknown && rustup default 1.92.0
+      - name: nothing else gets in
+        run: cd src/web/wasm && cargo tree -e no-dev --prefix none && test "$(cargo tree -e no-dev --prefix none | grep -c .)" = 2
       - name: build both
         run: |
           mkdir out; cd src/web/wasm

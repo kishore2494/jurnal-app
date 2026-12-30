@@ -1,3 +1,12 @@
+## 2026-12-31 — Built, not live: recordings become text on the device
+
+- Kishore's idea (AG-697): what he says in a recording should become text by itself, in the background, and feed Hidden patterns.
+- Recognizer chosen: TinyASR (Apache 2.0). Everything about it: [speech-to-text.md](speech-to-text.md).
+- `tests/speech-flow.mjs`: 41 of 41 in Chromium with a stand-in recognizer. The real engine has not been measured yet.
+- Before it can go live: the built engine in the app, a measurement with real speech, and Kishore's yes for putting the
+  language files on the public daylog-models page and for the deploy.
+- Android build 135 went into Google's review with the Health apps form (seen 31 Dec 01:56).
+
 ## 2026-12-30 — v327 LIVE: the day that fills itself in; Android build 135 built
 
 - **v327 live 13:52**, commit `0f056b7`, tag `web-v327`, with Kishore's "architect it properly and deploy. Don't ask for me to deploy". Fifteen live files equal the commit.

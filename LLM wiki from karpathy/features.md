@@ -233,6 +233,7 @@ Kishore, 2026-11-21: "I need to journal a lot but can't type it." Long voice ent
 come back, stop; share one as an audio file (he gives it to Claude to transcribe) and paste the text back.
 Contract with the Android side: `RECORDER-SPEC.md`. Code: app.js `SCREEN: RECORDINGS` block.
 
+- **Text by itself (v328, off by default):** "Write down what I say" on this screen, see [speech-to-text.md](speech-to-text.md).
 - **Where:** ☰ Menu ▸ Your tabs ▸ Recordings (always there, like Lift; not a navcfg tab) and the **Recordings** button
   beside 🎤 Speak under the journal. From a past day's Log, a new recording is saved on that day (`_recFor`).
 - **Engines:** `recNative()` = `Capacitor.Plugins.LongRecorder` (build 123+): records with the screen off; at start-up
