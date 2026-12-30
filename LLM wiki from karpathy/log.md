@@ -1,4 +1,11 @@
-## 2026-12-30 — v327: the day that fills itself in
+## 2026-12-30 — v327 LIVE: the day that fills itself in; Android build 135 built
+
+- **v327 live 13:52**, commit `0f056b7`, tag `web-v327`, with Kishore's "architect it properly and deploy. Don't ask for me to deploy". Fifteen live files equal the commit.
+- **Android build 135** (`builds/Daylog-135.aab` and `.apk`, version name 95, **not uploaded: needs Kishore's yes**): notices travel by itself, exact nights, workouts and phone stretches, and the five repairs from the December audit (a snooze was cancelled when Daylog planned its alarms; alarms become exact as soon as they are allowed; reminders keep their clock time in another time zone; screen time on clock-change days; tips paid while the app was closed). One new permission: `ACTIVITY_RECOGNITION`. Release text: `store/PASTE-10-release-notes-135.txt`.
+- Built and tested on GitHub, signed on the Mac (auto-time.md ▸ Building without the Mac): 23 unit tests, 2 device tests with real Play services and Health Connect, and the shrunk release opened on an Android 14 emulator. **Not tested: a real walk or ride with a real phone.**
+- The emulator showed that Play services drop a connection while they update themselves: the plugin tries three times.
+- Next web version (branch `v328`, not live): the share card keeps the keyboard focus when it is drawn again, a pending tip and a silent Play services say so.
+
 
 - Kishore: what Daylog collects (phone, computers, travel, sleep from bands) must show in the time tracking by itself, built "long term, universally". Design and rules: [auto-time.md](auto-time.md).
 - Now: sleep, recorded trips, workouts, phone and computer time stand on the Time screen as striped blocks, only in time left empty. Never written to the log by themselves; a tap makes one the person's own.
