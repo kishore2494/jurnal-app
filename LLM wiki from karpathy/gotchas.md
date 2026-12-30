@@ -733,3 +733,13 @@ reminder question and the tour. Keep answers in memory until the finish.
 - **A screen that holds a draft must rebase it before saving** (`draftRebase` for the Log, `gymRebase` for the Gym): another tab may have saved since.
 - **Compare text in NFC.** Tamil ொ and Hindi क़ exist as one character and as two. In a test, write such a letter as `\u0958`, or the editor may store the split form and the test proves nothing.
 - A fix's own test must fail without the fix. The second reader found one that did not, and two real holes, only by reading what calls the changed functions.
+
+## Tests that fail by the clock (31 Dec 2026)
+
+- `speed-flow.mjs` failed once in WebKit with "the first Stats is not built a second time": the page was opened at 20:59:58 and
+  Stats at 21:00:00. `dashSig()` holds the hour on purpose. Before hunting a bug in a one-off failure, compare the log's
+  times with a full hour or midnight. The test now waits past the change of the hour.
+- WebKit's private window keeps no recordings or photos (storing them fails with an empty error). Tests that store sound use a real
+  profile: `launchPersistentContext`, as in `speech-flow.mjs`, `mind-flow.mjs`, `photo-keep.mjs`.
+- `tools/bump.sh` names every script twice: in the line that replaces the version and in the loop that checks it. A new file goes
+  into both (`auto.js` was only in the second until v328).
