@@ -6027,7 +6027,7 @@ async function moveSwitch() {   // "Travel": Android's own question first, and o
   if (!await moveDisclosure()) { toast('Travel stays off'); return; }
   let r = null; try { r = await p.enable(); } catch (e) {}
   if (r && r.on) { safeSet('dp.moveOn', '1'); if (!Auto.on('move')) Auto.flip('move'); renderTime(); toast('On. Your next walk or ride appears here by itself'); }
-  else toast(r && r.supported === false ? 'This phone has no Google Play services, so it cannot notice travel' : 'Android did not allow "Physical activity". Allow it in the app’s settings, then try again', true);
+  else toast(r && r.supported === false ? 'This phone has no Google Play services, so it cannot notice travel' : r && r.allowed ? 'Google Play services did not answer. Try again in a moment' : 'Android did not allow "Physical activity". Allow it in the app’s settings, then try again', true);
 }
 
 function segEditHTML() {
