@@ -1,3 +1,13 @@
+## 2026-12-31 — Built: v333, "Your words" and the privacy comparison (AG-744, AG-748)
+
+- **Your words** behind Hidden patterns: how you talk, how you think, twenty questions about yourself: [your-words.md](your-words.md).
+- **A chat assistant that knows Kishore is not a test.** ChatGPT left Daylog out of its five habit apps, praised it once he named it, and said itself that it knew it
+  from his chats and does not bring it up for others. Test only in a temporary chat. Three searches the same day did not show Daylog either, not even by name.
+- So: a comparison page nobody else has (28 apps, facts from Google Play), a README for people instead of an old note, and pings to search engines:
+  [distribution.md](distribution.md).
+- **A new list in `LIST_SYNC` needs three things:** a place in the sync payload, a save that calls `pushState()`, and its line in the savers map of `tests/unit.js`.
+  `mirror` had only the first line, and the unit suite and the Drive test caught it.
+
 ## 2026-12-31 — LIVE: v332; build 136 uploaded to production, in review (AG-741)
 
 - v332 live 18:08 (`web-v332`, commit `4cf1392`) and `Daylog-136.aab` uploaded about 18:15 to production, full rollout, on Kishore's "yes deploy v332,

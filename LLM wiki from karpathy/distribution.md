@@ -104,6 +104,10 @@ to "Ads and referrals".
     When SHOW_SYNC goes back to `true`, the pitch can come back, as two-way sync (it was never one-way).
   - A habit count ("10-habit checklist", "up to ten habits"): there are 4 starter habits and no cap.
   - Lock-screen habit logging (does not exist; the widget is on the home screen).
+- **The privacy comparison (v333):** `private-habit-trackers.html`, 28 Android apps by what Google Play shows about them. `node tools/play-facts.mjs` reads
+  Play again (3 seconds) and writes the table, `data/habit-app-privacy.csv` and `.json`; `--check` runs in every deploy. Refresh it every month: it prints which app
+  changed. The order is a rule in the tool (no internet access, then shares nothing, then fewer kinds); Daylog stands where the rule puts it. Never move it up by hand.
+- **Search engines:** `node tools/ping-search.mjs --send` after a deploy tells Bing and others (IndexNow) about changed pages. Google reads the sitemap.
 - **Lint grep before shipping SEO copy** (all must find nothing in `*.html llms.txt`,
   except sheets-setup.html / privacy.html / photo-voice-journal.html's "not sent to the Sheet"):
   `"operatingSystem":"[^"]*iOS`, `Android, iOS`, `one-way sync`, `optional Google Sheet sync`,

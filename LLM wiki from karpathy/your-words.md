@@ -38,11 +38,33 @@ reminder to see a professional ([policy](https://support.google.com/googleplay/a
   (voice without a word between two word times): possible later, not built.
 - Pace and pauses come from the word times and are already kept per recording (`dp.voice`).
 
-## The plan
+## Padding words: how right the rules are
 
-1. **How you talk** (v333): pace, pauses, padding words, long sentences, how varied; always against the person's own usual. One thing to practise,
-   and the exercise: tell it again in less time.
-2. **How you think** (v333): looking back or ahead, reasons, always and never, I or we, on good days and on low days; one own sentence worth a second look, with a question.
-3. **The 20 questions** and what the days say to each answer.
-4. **Talk it through:** one sentence, a few questions one at a time, and what speaks for and against it from the person's own days (`mind.js` finds them).
-5. A bigger writing model as an optional download, only if a test on made-up entries shows it asks better questions than written ones.
+Checked against 2,750 publicly marked transcripts (60,181 words, `ai-lab/talk/marked.json`; "right" = of what we mark, how much people marked too):
+
+| Word | Right | Found |
+|---|---|---|
+| you know | 99% | 98% |
+| well | 100% | 97% |
+| like | 58% | 64% (the marks themselves are uneven) |
+| so | 21%, so it is **not** counted | |
+
+In those recorded phone calls people use 3.26 of them per 100 words: the "about 3" on the screen is that number, not a goal.
+Sentences worth a second look: of 3,671 sentences from ordinary public diaries the rules pick 8; of letters to therapists they pick 260 of 1,597 with a
+marked trap and 38 of 933 without. On made-up days without any pattern at most 5 of 40 runs show a finding.
+
+## What is built (v333, behind Hidden patterns)
+
+- **Door:** Stats ▸ Your words (`#yw-door`), and "See how you talk" on the Recordings card. Files: `mirror-facts.js` (counts, pure), `mirror.js` (screens),
+  `mirror.css`; loaded when opened. Everything is worked out on the device; nothing is downloaded for it.
+- **Talking:** pace, pauses, padding words, long sentences, against the person's own usual. The exercise "Tell it again, shorter" (60, 45, 30 seconds):
+  `Speech.once` turns the sound into words and forgets it; only the numbers are kept.
+- **Thinking:** back or ahead, reasons, always and never, I or we; low days (about the lowest third) against good days. A difference is told only with
+  8 days and 40 sentences on both sides, a day-level shuffle test (1,500 times) and Holm's correction.
+- **Talk it through:** one own sentence, six questions one at a time, with what speaks for and against it. The question steps are written, not generated.
+  Sentences about violence, abuse, death or illness (`Mirror.HURT`) are never questioned; crisis words go to Lift.
+- **You:** the 20 Mini-IPIP questions; the days are laid next to each answer. Never a guess from the words.
+- **Kept in** `dp.mirror`, a list synced item by item and in the backup: `b:` answers, `t:` a thought talked through, `p:` exercise numbers, `n:` do not show again.
+- Tests: `tests/words-test.mjs` (62), `tests/words-flow.mjs` (61, three engines), two in `tests/speech-flow.mjs`.
+
+**Later:** a bigger writing model as an optional download, only if a test on made-up entries shows it asks better questions than the written ones.

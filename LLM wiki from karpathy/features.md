@@ -18,6 +18,7 @@ Nav = **5 pinned tabs + a More overflow grid** (v56). `dp.navcfg` items carry `p
 | Write | write | renderWrite | dp.docs | block editor: heading/text/checklist/bullet, dictation, drag; photo/video/voice blocks (v254); lists articles only |
 | Memories | memories | renderMemories | dp.docs (`kind:'memory'`) | v254 (unreleased): pages with date/place/people/tags, `[[links]]` + backlinks, timeline, bulk import, videos |
 | Meals | meals | renderMeals | dp.meals, dp.meallib, dp.mealshop | unreleased (2026-11-15): weekly planner, shopping list, Today's meals on the Log — see ▸ Meals |
+| Your words (v333, needs Hidden patterns on) | (sheet over Stats) | `Words.open` in mirror.js | dp.mirror | how you talk, how you think, 20 questions about you: [your-words.md](your-words.md) |
 | History | history | renderHistory | dp.entries | (hidden from nav by default; reachable via More) |
 | More | settings | renderSettings | dp.settings | sync, reminders, ntfy, data backup, feedback, **Customize** (renderCustom → `#s-custom`), guide link |
 

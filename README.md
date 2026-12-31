@@ -1,88 +1,58 @@
-# Daylog — your life tracker app
+# Daylog: a private habit tracker, mood journal and life log
 
-A fast, offline, installable app version of your **Daylog** Google Form.
-One tap to log mood, energy, habits, journal + tasks. Saves on your device and
-(optionally) syncs every entry to a Google Sheet.
+Habits, mood, sleep, screen time, a journal and your time, side by side on your phone. Daylog shows
+which of them go together with your good days. Free, no account, no ads, works offline.
 
-Works on **phone + desktop** as an installable app (PWA). No app store needed.
+**[Get it on Google Play](https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&referrer=utm_source%3Dgithub%26utm_medium%3Dweb%26utm_campaign%3Dreadme)** · **[Open it in your browser](https://kishore2494.github.io/daily-pulse/)** · [What it looks like](https://kishore2494.github.io/daily-pulse/landing.html) · [iPhone](https://kishore2494.github.io/daily-pulse/iphone.html) · [Windows and Mac](https://kishore2494.github.io/daily-pulse/landing.html#computer)
 
-## What's inside
-- `index.html`, `styles.css`, `app.js` — the app
-- `manifest.webmanifest`, `sw.js`, `icons/` — makes it installable + offline
-- `google-apps-script/Code.gs` — the Google Sheet sync backend
+<p>
+<img src="site/img/s3-habits.webp" width="24%" alt="Habits with streaks and a strength score">
+<img src="site/img/s4-patterns.webp" width="24%" alt="Patterns: what goes together with good days">
+<img src="site/img/s5-time.webp" width="24%" alt="A day as a coloured timeline">
+<img src="site/img/s10-year.webp" width="24%" alt="A year in pixels">
+</p>
+
+## What it does
+
+- **Habits:** a daily checklist, streaks that survive a skip day, times-a-week habits, counted habits and a strength score from 0 to 100.
+- **Mood and journal:** mood and energy in one tap, a journal with search and #tags, photos, voice notes. Recordings can be written down as text on the phone itself.
+- **Measured by itself on Android:** screen time, and steps, sleep, workouts and heart rate from Health Connect. Each one has its own switch.
+- **Patterns:** what your better days have in common, with a minimum number of days and the size of the difference. Worked out on the phone.
+- **Time, focus, gym, money, meals, tasks and plans,** for those who want them. Hide what you don't use.
+- **Looking back:** year in pixels, On this day, a weekly story, a month in review.
+
+## Where your data is
+
+On your device. There is no Daylog server, no sign-up, no analytics, no ads and no tracker.
+It leaves the device only if you switch one of these on: a copy in **your own** Google Drive or Google Sheet,
+or background reminders through ntfy.sh (the reminder's name and time). Health Connect readings and the routes
+of your walks are never sent at all. The [privacy policy](https://kishore2494.github.io/daily-pulse/privacy.html) lists every switch.
+
+You can take everything with you at any time: a backup file, or CSV for Excel.
+
+How does that compare? [28 Android habit, mood and journal apps by what they declare on Google Play](https://kishore2494.github.io/daily-pulse/private-habit-trackers.html)
+(the data is in [`data/habit-app-privacy.csv`](data/habit-app-privacy.csv), free to use).
+
+## Free tools without the app
+
+[Year in pixels](https://kishore2494.github.io/daily-pulse/year-in-pixels.html) · [My year in 12 squares](https://kishore2494.github.io/daily-pulse/year.html) · [Does screen time affect your mood? A 14-day test](https://kishore2494.github.io/daily-pulse/screen-time-and-mood.html) · [Daylio CSV viewer](https://kishore2494.github.io/daily-pulse/daylio-csv-viewer.html)
 
 ---
 
-## 1) Try it on your Mac right now
+# For developers
+
+Plain JavaScript, no framework and no build step. `index.html`, `styles.css` and `app.js` are the app,
+`sw.js` keeps it offline, larger parts (`hidden.js`, `speech.js`, `mirror.js`, …) load when they are opened.
+Data is in `localStorage` under `dp.*`; photos, recordings and downloaded files are in IndexedDB and the cache.
+
 ```bash
-cd "/Users/kishore/Documents/p/daylog/daily-pulse-app"
-python3 -m http.server 8077
+python3 -m http.server 8077        # then open http://127.0.0.1:8077
+node tools/run-unit-tests.mjs      # the unit suite in four timezones (npm ci first)
 ```
-Open <http://127.0.0.1:8077> in Chrome. To install as a desktop app:
-Chrome menu ▸ **Cast, save & share ▸ Install page as app**.
 
-## 2) Put it on your phone (the real goal)
-A phone needs the app on an **https link**, not a file. Easiest free options:
-
-**Option A — GitHub Pages / Netlify / Vercel (recommended).** Upload this folder;
-you get a link like `https://yourname.github.io/daily-pulse`. Open it on your
-phone ▸ Share ▸ **Add to Home Screen**. Now it opens like a native app, offline.
-
-> Ask me ("deploy it") and I'll set this up for you.
-
-## 3) Connect your Google Sheet (optional but nice)
-1. Open a Google Sheet ▸ **Extensions ▸ Apps Script**.
-2. Paste everything from `google-apps-script/Code.gs`, **Save**.
-3. **Deploy ▸ New deployment ▸ Web app** → Execute as *Me*, Access *Anyone* →
-   **Deploy**, authorize, and **copy the Web App URL**.
-4. In the app: **More ▸ Google Sheet sync** ▸ paste the URL ▸ **Save link**.
-
-Every saved day now appends/updates a row in a `Log` tab. Hit **Push all to
-Sheet** to back-fill everything you've logged so far.
-
----
-
-## Features
-- **Log** — your full Daylog: mood, energy, sleep, deep-work, tasks done/planned,
-  10-habit checklist, "went well / improve / journal", + a **Deep log** organised into
-  collapsible sections (🧠 Mind & Focus · 😌 Wellbeing · 🩺 Health · 💼 Work · 📚 Learning ·
-  💰 Finance · 📱 Digital · 🌱 Growth) — the bridge to your full 255-field Life Intelligence
-  Tracker. Sunday adds a weekly-review block automatically.
-- **Gym** — your real **Fitness Zone** plan (8 groups · 42 exercises: Cardio, Core, Chest,
-  Triceps, Shoulder, Biceps, Back, Legs). Pick a group, tick each move off, tap any exercise
-  for its **animated how-to demo + form tip + YouTube tutorial**, and log reps/weight.
-  Per-day with a 💪 gym streak. Saves locally + folds a workout summary into the day's Sheet row.
-  Edit the plan in `workout-plan.js`; animations live in `workout-anims.js`.
-- **Tasks** — quick add, check off, carried-over tasks are flagged.
-- **Habits** — per-habit streaks 🔥 and 90-day consistency heatmaps.
-- **Stats** — streak, days logged, avg mood/energy, gym streak, workouts/30d; mood/energy &
-  sleep/deep-work trend charts; 30-day habit completion bars.
-- **Photos & voice** (v251) — a Log card to add photos (camera or gallery) and record voice notes
-  for the day; Notes can be a photo or a voice clip too, and any note can take more (v253); Write
-  articles take photo blocks (v253). Kept in IndexedDB (`daylog-media`), never
-  in localStorage and never sent to the Sheet; carried in the backup file as `_media`.
-  "On this day" shows old photos, and History has a Photos tab. Since v252 photos are saved as
-  1280px WebP (about 44% of v251's size) and voice notes at 24 kbps mono.
-- **History** — every past day; tapping one opens a read-only page for that day (mood, journal,
-  photos and voice, checklist, time, workout, money, notes, deep log), with Edit to open the Log.
-  Calendar, year in pixels, personal bests, Search and On this day open the same page.
-  A Photos tab shows every Log photo by month.
-- **Settings** — grouped pages: Make it yours · Reminders & tracking · Your data (backup includes
-  photos and voice notes; Storage shows what Daylog takes on the phone and can shrink older
-  photos) · Help · Support (Tell a friend, optional tips).
-
-## Notes
-- Data is stored locally in your browser (localStorage). **Export a backup** from
-  *More* periodically, or connect the Sheet so you always have a cloud copy.
-- Reminders fire while the app is open/installed. For alarms that ring with the app
-  **closed and the phone locked**, turn on *ntfy* in More → Background alarms — that has
-  shipped, and no notification server of our own was needed. Note what it costs: while it
-  is on, each reminder's name and time go to ntfy.sh, a third party. The switch says so,
-  and so does `privacy.html`. It is off until you turn it on.
-- The **Deep log** fields are the bridge to your full *Life Intelligence Tracker*
-  (255-field spec). Add more fields in `DEEP_*` arrays in `app.js` and the matching
-  `COLUMNS` in `Code.gs` — the form and Sheet pick them up automatically.
-
+- `google-apps-script/Code.gs` is the older copy to a Google Sheet; the setup is in `sheets-setup.html`.
+- `node tools/play-facts.mjs` reads Google Play again and refreshes the privacy comparison (page, CSV, JSON). `--check` runs in every release.
+- `node tools/ping-search.mjs` tells search engines about changed pages after a release (`--send`).
 
 ## Releasing a version
 

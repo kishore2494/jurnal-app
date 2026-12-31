@@ -35,6 +35,8 @@ jobs:
           node tests/hidden-eval.mjs 60 1 --gate --days=240 & B=$!
           node tests/hidden-eval.mjs 60 1 --gate --days=365 & C=$!
           wait $A && wait $B && wait $C
+      - name: the privacy comparison says what was read
+        run: node tools/play-facts.mjs --check
       - name: the weekly story says only what the week holds
         run: node tests/week-test.mjs
 

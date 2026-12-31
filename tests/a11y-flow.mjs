@@ -118,7 +118,7 @@ else {
       await p.evaluate(() => navigateTo('today')); await w(p, 250); await p.evaluate(f); await w(p, lbl === 'share' ? 1500 : 500); bad.push(...await run(p, lbl)); await p.evaluate(close); await w(p, 200);
     }
     await c.close();
-    if (wd === 390) for (const pg of ['landing.html', 'iphone.html', 'year-in-pixels.html', 'year.html', 'screen-time-and-mood.html', 'daylio-csv-viewer.html']) {
+    if (wd === 390) for (const pg of ['landing.html', 'iphone.html', 'year-in-pixels.html', 'year.html', 'screen-time-and-mood.html', 'daylio-csv-viewer.html', 'private-habit-trackers.html']) {
       const c2 = await b.newContext({ viewport: { width: wd, height: ht }, serviceWorkers: 'block', colorScheme: scheme }), p2 = await c2.newPage(); await p2.goto(B + pg); await w(p2, 700); bad.push(...await run(p2, pg)); await c2.close();
     }
     ok(`axe at ${wd} px, ${scheme}: no serious or critical finding on the main screens, pop-ups${wd === 390 ? ' and pages' : ''}`, !bad.length, bad.slice(0, 8));

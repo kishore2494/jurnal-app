@@ -1,0 +1,2641 @@
+{
+ "day": "2026-12-31",
+ "source": "Google Play, US store, English: data safety form, permission list, store page",
+ "apps": [
+  {
+   "name": "Grooveday",
+   "id": "app.grooveday",
+   "title": "Grooveday: Habit Tracker",
+   "installs": "1K+",
+   "stars": "4.5",
+   "updated": "Dec 6, 2026",
+   "ads": false,
+   "purchases": true,
+   "online": false,
+   "collected": [],
+   "shared": [],
+   "encrypted": false,
+   "deletable": false,
+   "permissions": [
+    "Google Play license check",
+    "control vibration",
+    "prevent device from sleeping",
+    "run at startup",
+    "view network connections"
+   ]
+  },
+  {
+   "name": "Loop Habit Tracker",
+   "id": "org.isoron.uhabits",
+   "title": "Loop Habit Tracker",
+   "installs": "5M+",
+   "stars": "4.7",
+   "updated": "Dec 20, 2026",
+   "ads": false,
+   "purchases": false,
+   "online": false,
+   "collected": [],
+   "shared": [],
+   "encrypted": false,
+   "deletable": false,
+   "permissions": [
+    "control vibration",
+    "run at startup"
+   ]
+  },
+  {
+   "name": "HeyBit",
+   "id": "com.app.heybit",
+   "title": "HeyBit: Habit Tracker, Journal",
+   "installs": "10K+",
+   "stars": "3.9",
+   "updated": "Nov 28, 2026",
+   "ads": false,
+   "purchases": true,
+   "online": true,
+   "collected": [],
+   "shared": [],
+   "encrypted": true,
+   "deletable": true,
+   "permissions": [
+    "Google Play license check",
+    "control vibration",
+    "full network access",
+    "prevent device from sleeping",
+    "read Google service configuration",
+    "receive data from Internet",
+    "record audio",
+    "run at startup",
+    "take pictures and videos",
+    "view network connections"
+   ]
+  },
+  {
+   "name": "Moodpress",
+   "id": "com.selfcare.diary.mood.tracker.moodpress",
+   "title": "Moodpress - Mood Diary Tracker",
+   "installs": "1M+",
+   "stars": "4.5",
+   "updated": "Dec 29, 2026",
+   "ads": true,
+   "purchases": true,
+   "online": true,
+   "collected": [],
+   "shared": [],
+   "encrypted": false,
+   "deletable": false,
+   "permissions": [
+    "body sensors (like heart rate monitors)",
+    "control vibration",
+    "full network access",
+    "prevent device from sleeping",
+    "receive data from Internet",
+    "record audio",
+    "run at startup",
+    "take pictures and videos",
+    "view network connections"
+   ]
+  },
+  {
+   "name": "OpenHabitTracker",
+   "id": "net.openhabittracker",
+   "title": "OpenHabitTracker",
+   "installs": "1K+",
+   "stars": "4.1",
+   "updated": "Dec 28, 2026",
+   "ads": false,
+   "purchases": false,
+   "online": true,
+   "collected": [],
+   "shared": [],
+   "encrypted": false,
+   "deletable": false,
+   "permissions": [
+    "full network access",
+    "run at startup",
+    "view network connections"
+   ]
+  },
+  {
+   "name": "Quiet Habit",
+   "id": "com.quiethabit.app",
+   "title": "Quiet Habit Tracker & Widgets",
+   "installs": "100+",
+   "stars": "",
+   "updated": "Dec 11, 2026",
+   "ads": false,
+   "purchases": true,
+   "online": true,
+   "collected": [],
+   "shared": [],
+   "encrypted": false,
+   "deletable": false,
+   "permissions": [
+    "Google Play license check",
+    "control vibration",
+    "full network access",
+    "prevent device from sleeping",
+    "run at startup",
+    "view network connections"
+   ]
+  },
+  {
+   "name": "Pixels",
+   "id": "ar.teovogel.yip",
+   "title": "Mood Tracker & Journal: Pixels",
+   "installs": "1M+",
+   "stars": "4.6",
+   "updated": "Dec 20, 2026",
+   "ads": true,
+   "purchases": true,
+   "online": true,
+   "collected": [
+    {
+     "type": "Email address",
+     "group": "Personal info",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    }
+   ],
+   "shared": [],
+   "encrypted": true,
+   "deletable": true,
+   "permissions": [
+    "control vibration",
+    "full network access",
+    "modify or delete the contents of your USB storage",
+    "prevent device from sleeping",
+    "read the contents of your USB storage",
+    "run at startup",
+    "view network connections"
+   ]
+  },
+  {
+   "name": "Daylio",
+   "id": "net.daylio",
+   "title": "Daylio Journal - Mood Tracker",
+   "installs": "10M+",
+   "stars": "4.7",
+   "updated": "Dec 22, 2026",
+   "ads": true,
+   "purchases": true,
+   "online": true,
+   "collected": [
+    {
+     "type": "App interactions",
+     "group": "App activity",
+     "optional": true,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Device or other IDs",
+     "group": "Device or other IDs",
+     "optional": true,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Crash logs",
+     "group": "App info and performance",
+     "optional": true,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Diagnostics",
+     "group": "App info and performance",
+     "optional": true,
+     "why": [
+      "Analytics"
+     ]
+    }
+   ],
+   "shared": [],
+   "encrypted": true,
+   "deletable": false,
+   "permissions": [
+    "add or remove accounts",
+    "control vibration",
+    "full network access",
+    "modify or delete the contents of your USB storage",
+    "prevent device from sleeping",
+    "read the contents of your USB storage",
+    "record audio",
+    "run at startup",
+    "use accounts on the device",
+    "view network connections"
+   ]
+  },
+  {
+   "name": "Daylog",
+   "id": "io.github.kishore2494.dailypulse",
+   "title": "Daylog: Habit Tracker & Mood",
+   "installs": "100+",
+   "stars": "",
+   "updated": "Dec 31, 2026",
+   "ads": false,
+   "purchases": true,
+   "online": true,
+   "collected": [
+    {
+     "type": "Purchase history",
+     "group": "Financial info",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Other financial info",
+     "group": "Financial info",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Photos",
+     "group": "Photos and videos",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Videos",
+     "group": "Photos and videos",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Health info",
+     "group": "Health and fitness",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Fitness info",
+     "group": "Health and fitness",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Voice or sound recordings",
+     "group": "Audio",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Installed apps",
+     "group": "App activity",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Other user-generated content",
+     "group": "App activity",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Other actions",
+     "group": "App activity",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Device or other IDs",
+     "group": "Device or other IDs",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Name",
+     "group": "Personal info",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Other info",
+     "group": "Personal info",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Calendar events",
+     "group": "Calendar",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    }
+   ],
+   "shared": [],
+   "encrypted": true,
+   "deletable": true,
+   "permissions": [
+    "Google Play license check",
+    "approximate location (network-based)",
+    "change your audio settings",
+    "control vibration",
+    "full network access",
+    "precise location (GPS and network-based)",
+    "prevent device from sleeping",
+    "record audio",
+    "run at startup",
+    "update component usage statistics",
+    "view network connections"
+   ]
+  },
+  {
+   "name": "everyday",
+   "id": "com.everydaycheckmobile",
+   "title": "everyday Habit Tracker",
+   "installs": "100K+",
+   "stars": "4.5",
+   "updated": "Dec 3, 2026",
+   "ads": false,
+   "purchases": true,
+   "online": true,
+   "collected": [
+    {
+     "type": "Name",
+     "group": "Personal info",
+     "optional": false,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Email address",
+     "group": "Personal info",
+     "optional": false,
+     "why": [
+      "App functionality"
+     ]
+    }
+   ],
+   "shared": [],
+   "encrypted": true,
+   "deletable": true,
+   "permissions": [
+    "control vibration",
+    "full network access",
+    "modify or delete the contents of your USB storage",
+    "prevent device from sleeping",
+    "read phone status and identity",
+    "read the contents of your USB storage",
+    "receive data from Internet",
+    "run at startup",
+    "view network connections"
+   ]
+  },
+  {
+   "name": "Avocation",
+   "id": "app.avocation.avocation",
+   "title": "Avocation Goal & Habit Tracker",
+   "installs": "1M+",
+   "stars": "4.2",
+   "updated": "Dec 30, 2026",
+   "ads": false,
+   "purchases": true,
+   "online": true,
+   "collected": [
+    {
+     "type": "App interactions",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Device or other IDs",
+     "group": "Device or other IDs",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Purchase history",
+     "group": "Financial info",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Analytics"
+     ]
+    }
+   ],
+   "shared": [],
+   "encrypted": true,
+   "deletable": true,
+   "permissions": [
+    "control vibration",
+    "draw over other apps",
+    "full network access",
+    "modify or delete the contents of your USB storage",
+    "prevent device from sleeping",
+    "read the contents of your USB storage",
+    "receive data from Internet",
+    "run at startup",
+    "view network connections"
+   ]
+  },
+  {
+   "name": "Diarium",
+   "id": "partl.Diarium",
+   "title": "Diarium: Journal & Diary",
+   "installs": "500K+",
+   "stars": "4.8",
+   "updated": "Dec 13, 2026",
+   "ads": false,
+   "purchases": true,
+   "online": true,
+   "collected": [
+    {
+     "type": "Crash logs",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Diagnostics",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Other app performance data",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "App interactions",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    }
+   ],
+   "shared": [],
+   "encrypted": true,
+   "deletable": true,
+   "permissions": [
+    "Google Play license check",
+    "approximate location (network-based)",
+    "full network access",
+    "precise location (GPS and network-based)",
+    "prevent device from sleeping",
+    "read calendar events plus confidential information",
+    "read the contents of your USB storage",
+    "record audio",
+    "run at startup",
+    "view network connections"
+   ]
+  },
+  {
+   "name": "HabitNow",
+   "id": "com.habitnow",
+   "title": "HabitNow Daily Routine Planner",
+   "installs": "5M+",
+   "stars": "4.8",
+   "updated": "Nov 6, 2026",
+   "ads": false,
+   "purchases": true,
+   "online": true,
+   "collected": [
+    {
+     "type": "Crash logs",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Diagnostics",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Device or other IDs",
+     "group": "Device or other IDs",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Email address",
+     "group": "Personal info",
+     "optional": true,
+     "why": [
+      "App functionality",
+      "Account management"
+     ]
+    },
+    {
+     "type": "User IDs",
+     "group": "Personal info",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Calendar events",
+     "group": "Calendar",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "App interactions",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    }
+   ],
+   "shared": [],
+   "encrypted": true,
+   "deletable": true,
+   "permissions": [
+    "Google Play license check",
+    "control vibration",
+    "disable your screen lock",
+    "full network access",
+    "prevent device from sleeping",
+    "read Google service configuration",
+    "run at startup",
+    "view Wi-Fi connections",
+    "view network connections"
+   ]
+  },
+  {
+   "name": "Day One",
+   "id": "com.dayoneapp.dayone",
+   "title": "Day One Diary: Daily Journal",
+   "installs": "1M+",
+   "stars": "4.6",
+   "updated": "Dec 4, 2026",
+   "ads": false,
+   "purchases": true,
+   "online": true,
+   "collected": [
+    {
+     "type": "Purchase history",
+     "group": "Financial info",
+     "optional": false,
+     "why": [
+      "Analytics",
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "App interactions",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Analytics",
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "Photos",
+     "group": "Photos and videos",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Videos",
+     "group": "Photos and videos",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Crash logs",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Voice or sound recordings",
+     "group": "Audio",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Music files",
+     "group": "Audio",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Approximate location",
+     "group": "Location",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Precise location",
+     "group": "Location",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Name",
+     "group": "Personal info",
+     "optional": true,
+     "why": [
+      "Account management"
+     ]
+    },
+    {
+     "type": "Email address",
+     "group": "Personal info",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Analytics",
+      "Account management"
+     ]
+    },
+    {
+     "type": "User IDs",
+     "group": "Personal info",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Account management"
+     ]
+    }
+   ],
+   "shared": [],
+   "encrypted": true,
+   "deletable": true,
+   "permissions": [
+    "approximate location (network-based)",
+    "control Near Field Communication",
+    "control vibration",
+    "full network access",
+    "modify or delete the contents of your USB storage",
+    "pair with Bluetooth devices",
+    "precise location (GPS and network-based)",
+    "prevent device from sleeping",
+    "read Google service configuration",
+    "read calendar events plus confidential information",
+    "read the contents of your USB storage",
+    "receive data from Internet",
+    "record audio",
+    "run at startup",
+    "take pictures and videos",
+    "view Wi-Fi connections",
+    "view network connections"
+   ]
+  },
+  {
+   "name": "Habitify",
+   "id": "co.unstatic.habitify",
+   "title": "Habitify: Daily Habit Tracker",
+   "installs": "500K+",
+   "stars": "4.2",
+   "updated": "Dec 28, 2026",
+   "ads": false,
+   "purchases": true,
+   "online": true,
+   "collected": [
+    {
+     "type": "App interactions",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Crash logs",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Diagnostics",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Other app performance data",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Name",
+     "group": "Personal info",
+     "optional": false,
+     "why": [
+      "Developer communications"
+     ]
+    },
+    {
+     "type": "Email address",
+     "group": "Personal info",
+     "optional": false,
+     "why": [
+      "Developer communications"
+     ]
+    }
+   ],
+   "shared": [],
+   "encrypted": true,
+   "deletable": true,
+   "permissions": [
+    "Google Play license check",
+    "approximate location (network-based)",
+    "close other apps",
+    "control Near Field Communication",
+    "control vibration",
+    "draw over other apps",
+    "full network access",
+    "modify or delete the contents of your USB storage",
+    "precise location (GPS and network-based)",
+    "prevent device from sleeping",
+    "read Google service configuration",
+    "read calendar events plus confidential information",
+    "read phone status and identity",
+    "read the contents of your USB storage",
+    "read your contacts",
+    "receive data from Internet",
+    "reorder running apps",
+    "run at startup",
+    "take pictures and videos",
+    "update component usage statistics",
+    "view Wi-Fi connections",
+    "view network connections"
+   ]
+  },
+  {
+   "name": "Way of Life",
+   "id": "com.wayoflife.app",
+   "title": "Way of Life: habit tracker",
+   "installs": "500K+",
+   "stars": "3.6",
+   "updated": "Aug 7, 2025",
+   "ads": false,
+   "purchases": true,
+   "online": true,
+   "collected": [
+    {
+     "type": "Device or other IDs",
+     "group": "Device or other IDs",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "App interactions",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Other actions",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Crash logs",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Diagnostics",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Purchase history",
+     "group": "Financial info",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Analytics",
+      "Fraud prevention, security, and compliance"
+     ]
+    }
+   ],
+   "shared": [],
+   "encrypted": true,
+   "deletable": true,
+   "permissions": [
+    "Google Play license check",
+    "full network access",
+    "modify or delete the contents of your USB storage",
+    "prevent device from sleeping",
+    "read the contents of your USB storage",
+    "receive data from Internet",
+    "run at startup",
+    "view network connections"
+   ]
+  },
+  {
+   "name": "TickTick",
+   "id": "com.ticktick.task",
+   "title": "TickTick:To Do List & Calendar",
+   "installs": "10M+",
+   "stars": "4.6",
+   "updated": "Dec 17, 2026",
+   "ads": false,
+   "purchases": true,
+   "online": true,
+   "collected": [
+    {
+     "type": "Device or other IDs",
+     "group": "Device or other IDs",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Fraud prevention, security, and compliance"
+     ]
+    },
+    {
+     "type": "Precise location",
+     "group": "Location",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Photos",
+     "group": "Photos and videos",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Videos",
+     "group": "Photos and videos",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Diagnostics",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Other app performance data",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Calendar events",
+     "group": "Calendar",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Purchase history",
+     "group": "Financial info",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Files and docs",
+     "group": "Files and docs",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "App interactions",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Installed apps",
+     "group": "App activity",
+     "optional": true,
+     "why": [
+      "App functionality",
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Other user-generated content",
+     "group": "App activity",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Other actions",
+     "group": "App activity",
+     "optional": true,
+     "why": [
+      "App functionality",
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Name",
+     "group": "Personal info",
+     "optional": true,
+     "why": [
+      "App functionality",
+      "Account management"
+     ]
+    },
+    {
+     "type": "Email address",
+     "group": "Personal info",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Analytics",
+      "Developer communications",
+      "Fraud prevention, security, and compliance",
+      "Account management"
+     ]
+    },
+    {
+     "type": "User IDs",
+     "group": "Personal info",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Analytics",
+      "Developer communications",
+      "Account management"
+     ]
+    }
+   ],
+   "shared": [],
+   "encrypted": true,
+   "deletable": true,
+   "permissions": [
+    "add or modify calendar events and send email to guests without owners' knowledge",
+    "add or remove accounts",
+    "approximate location (network-based)",
+    "control vibration",
+    "draw over other apps",
+    "find accounts on the device",
+    "full network access",
+    "install shortcuts",
+    "modify or delete the contents of your USB storage",
+    "precise location (GPS and network-based)",
+    "prevent device from sleeping",
+    "read Google service configuration",
+    "read calendar events plus confidential information",
+    "read the contents of your USB storage",
+    "read your contacts",
+    "receive data from Internet",
+    "record audio",
+    "retrieve running apps",
+    "run at startup",
+    "take pictures and videos",
+    "update component usage statistics",
+    "use accounts on the device",
+    "view Wi-Fi connections",
+    "view network connections"
+   ]
+  },
+  {
+   "name": "Atoms",
+   "id": "app.getatoms.android",
+   "title": "Atoms - from Atomic Habits",
+   "installs": "100K+",
+   "stars": "3.1",
+   "updated": "Oct 20, 2026",
+   "ads": false,
+   "purchases": true,
+   "online": true,
+   "collected": [],
+   "shared": [
+    {
+     "type": "Diagnostics",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Analytics",
+      "Developer communications"
+     ]
+    },
+    {
+     "type": "Other app performance data",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Analytics",
+      "Developer communications"
+     ]
+    }
+   ],
+   "encrypted": true,
+   "deletable": true,
+   "permissions": [
+    "change network connectivity",
+    "connect and disconnect from Wi-Fi",
+    "control vibration",
+    "full network access",
+    "prevent device from sleeping",
+    "read Google service configuration",
+    "receive data from Internet",
+    "run at startup",
+    "set an alarm",
+    "take pictures and videos",
+    "view Wi-Fi connections",
+    "view network connections"
+   ]
+  },
+  {
+   "name": "How We Feel",
+   "id": "org.howwefeel.moodmeter",
+   "title": "How We Feel",
+   "installs": "500K+",
+   "stars": "4.2",
+   "updated": "Dec 16, 2026",
+   "ads": false,
+   "purchases": false,
+   "online": true,
+   "collected": [
+    {
+     "type": "Voice or sound recordings",
+     "group": "Audio",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Crash logs",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Photos",
+     "group": "Photos and videos",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Device or other IDs",
+     "group": "Device or other IDs",
+     "optional": true,
+     "why": [
+      "Developer communications"
+     ]
+    },
+    {
+     "type": "Fitness info",
+     "group": "Health and fitness",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    }
+   ],
+   "shared": [
+    {
+     "type": "Approximate location",
+     "group": "Location",
+     "optional": false,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Precise location",
+     "group": "Location",
+     "optional": false,
+     "why": [
+      "App functionality"
+     ]
+    }
+   ],
+   "encrypted": true,
+   "deletable": false,
+   "permissions": [
+    "Google Play license check",
+    "approximate location (network-based)",
+    "control vibration",
+    "full network access",
+    "modify or delete the contents of your USB storage",
+    "precise location (GPS and network-based)",
+    "prevent device from sleeping",
+    "read Google service configuration",
+    "read the contents of your USB storage",
+    "receive data from Internet",
+    "record audio",
+    "run at startup",
+    "take pictures and videos",
+    "view network connections"
+   ]
+  },
+  {
+   "name": "HabitKit",
+   "id": "com.roehl.habitkit",
+   "title": "Habit Tracker - HabitKit",
+   "installs": "500K+",
+   "stars": "4.6",
+   "updated": "Dec 9, 2026",
+   "ads": false,
+   "purchases": true,
+   "online": true,
+   "collected": [
+    {
+     "type": "Approximate location",
+     "group": "Location",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "App interactions",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Device or other IDs",
+     "group": "Device or other IDs",
+     "optional": true,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Purchase history",
+     "group": "Financial info",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Analytics"
+     ]
+    }
+   ],
+   "shared": [
+    {
+     "type": "Crash logs",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Diagnostics",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    }
+   ],
+   "encrypted": true,
+   "deletable": false,
+   "permissions": [
+    "control vibration",
+    "full network access",
+    "prevent device from sleeping",
+    "receive data from Internet",
+    "run at startup",
+    "view network connections"
+   ]
+  },
+  {
+   "name": "stoic.",
+   "id": "com.stoicroutine.stoic",
+   "title": "stoic. journal & habit tracker",
+   "installs": "100K+",
+   "stars": "4.6",
+   "updated": "Dec 23, 2026",
+   "ads": false,
+   "purchases": true,
+   "online": true,
+   "collected": [],
+   "shared": [
+    {
+     "type": "App interactions",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Fitness info",
+     "group": "Health and fitness",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Crash logs",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Diagnostics",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Other app performance data",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "User IDs",
+     "group": "Personal info",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Device or other IDs",
+     "group": "Device or other IDs",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    }
+   ],
+   "encrypted": false,
+   "deletable": false,
+   "permissions": [
+    "Google Play license check",
+    "full network access",
+    "modify or delete the contents of your USB storage",
+    "prevent device from sleeping",
+    "read phone status and identity",
+    "read the contents of your USB storage",
+    "reorder running apps",
+    "run at startup",
+    "view network connections"
+   ]
+  },
+  {
+   "name": "Habitica",
+   "id": "com.habitrpg.android.habitica",
+   "title": "Habitica: Gamify Your Tasks",
+   "installs": "5M+",
+   "stars": "4.6",
+   "updated": "Dec 3, 2026",
+   "ads": true,
+   "purchases": true,
+   "online": true,
+   "collected": [
+    {
+     "type": "Email address",
+     "group": "Personal info",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Developer communications",
+      "Account management"
+     ]
+    },
+    {
+     "type": "User IDs",
+     "group": "Personal info",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Analytics",
+      "Developer communications",
+      "Account management"
+     ]
+    },
+    {
+     "type": "Crash logs",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Diagnostics",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Device or other IDs",
+     "group": "Device or other IDs",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Analytics"
+     ]
+    }
+   ],
+   "shared": [
+    {
+     "type": "User IDs",
+     "group": "Personal info",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Crash logs",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Diagnostics",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    }
+   ],
+   "encrypted": true,
+   "deletable": true,
+   "permissions": [
+    "control vibration",
+    "full network access",
+    "prevent device from sleeping",
+    "receive data from Internet",
+    "run at startup",
+    "view network connections"
+   ]
+  },
+  {
+   "name": "Journey",
+   "id": "com.journey.app",
+   "title": "Journey: Diary, Journal",
+   "installs": "5M+",
+   "stars": "4.3",
+   "updated": "Dec 11, 2026",
+   "ads": true,
+   "purchases": true,
+   "online": true,
+   "collected": [
+    {
+     "type": "Voice or sound recordings",
+     "group": "Audio",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Other audio files",
+     "group": "Audio",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "App interactions",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Device or other IDs",
+     "group": "Device or other IDs",
+     "optional": false,
+     "why": [
+      "Analytics",
+      "Developer communications",
+      "Advertising or marketing",
+      "Personalization"
+     ]
+    },
+    {
+     "type": "Crash logs",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Diagnostics",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Other app performance data",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Photos",
+     "group": "Photos and videos",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Videos",
+     "group": "Photos and videos",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Approximate location",
+     "group": "Location",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Precise location",
+     "group": "Location",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Name",
+     "group": "Personal info",
+     "optional": true,
+     "why": [
+      "Account management"
+     ]
+    },
+    {
+     "type": "Email address",
+     "group": "Personal info",
+     "optional": true,
+     "why": [
+      "Account management"
+     ]
+    },
+    {
+     "type": "User IDs",
+     "group": "Personal info",
+     "optional": true,
+     "why": [
+      "Account management"
+     ]
+    }
+   ],
+   "shared": [
+    {
+     "type": "App interactions",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Device or other IDs",
+     "group": "Device or other IDs",
+     "optional": false,
+     "why": [
+      "Analytics",
+      "Developer communications",
+      "Advertising or marketing",
+      "Personalization"
+     ]
+    }
+   ],
+   "encrypted": true,
+   "deletable": true,
+   "permissions": [
+    "approximate location (network-based)",
+    "control vibration",
+    "full network access",
+    "modify or delete the contents of your USB storage",
+    "precise location (GPS and network-based)",
+    "prevent device from sleeping",
+    "read Google service configuration",
+    "read the contents of your USB storage",
+    "receive data from Internet",
+    "record audio",
+    "run at startup",
+    "view Wi-Fi connections",
+    "view network connections"
+   ]
+  },
+  {
+   "name": "Fabulous",
+   "id": "co.thefabulous.app",
+   "title": "Fabulous Daily Routine Planner",
+   "installs": "10M+",
+   "stars": "3.8",
+   "updated": "Dec 22, 2026",
+   "ads": false,
+   "purchases": true,
+   "online": true,
+   "collected": [
+    {
+     "type": "Crash logs",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Diagnostics",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Name",
+     "group": "Personal info",
+     "optional": true,
+     "why": [
+      "App functionality",
+      "Developer communications",
+      "Advertising or marketing",
+      "Personalization",
+      "Account management"
+     ]
+    },
+    {
+     "type": "Email address",
+     "group": "Personal info",
+     "optional": true,
+     "why": [
+      "App functionality",
+      "Advertising or marketing",
+      "Personalization",
+      "Account management"
+     ]
+    },
+    {
+     "type": "User IDs",
+     "group": "Personal info",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Other info",
+     "group": "Personal info",
+     "optional": true,
+     "why": [
+      "App functionality",
+      "Analytics",
+      "Advertising or marketing",
+      "Personalization"
+     ]
+    },
+    {
+     "type": "App interactions",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Analytics",
+      "Advertising or marketing",
+      "Personalization"
+     ]
+    },
+    {
+     "type": "Photos",
+     "group": "Photos and videos",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Device or other IDs",
+     "group": "Device or other IDs",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Analytics"
+     ]
+    },
+    {
+     "type": "User payment info",
+     "group": "Financial info",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    }
+   ],
+   "shared": [
+    {
+     "type": "Crash logs",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Diagnostics",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "App interactions",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Analytics",
+      "Advertising or marketing",
+      "Personalization"
+     ]
+    },
+    {
+     "type": "Device or other IDs",
+     "group": "Device or other IDs",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Analytics"
+     ]
+    }
+   ],
+   "encrypted": true,
+   "deletable": true,
+   "permissions": [
+    "Google Play license check",
+    "add or modify calendar events and send email to guests without owners' knowledge",
+    "change your audio settings",
+    "control vibration",
+    "create accounts and set passwords",
+    "draw over other apps",
+    "full network access",
+    "prevent device from sleeping",
+    "read Google service configuration",
+    "read calendar events plus confidential information",
+    "receive data from Internet",
+    "record audio",
+    "run at startup",
+    "take pictures and videos",
+    "update component usage statistics",
+    "view network connections"
+   ]
+  },
+  {
+   "name": "Bearable",
+   "id": "com.bearable",
+   "title": "Symptom, Mood & Period Tracker",
+   "installs": "500K+",
+   "stars": "4.6",
+   "updated": "Dec 17, 2026",
+   "ads": false,
+   "purchases": true,
+   "online": true,
+   "collected": [
+    {
+     "type": "Purchase history",
+     "group": "Financial info",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Analytics",
+      "Developer communications",
+      "Account management"
+     ]
+    },
+    {
+     "type": "App interactions",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Other actions",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Device or other IDs",
+     "group": "Device or other IDs",
+     "optional": false,
+     "why": [
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "Health info",
+     "group": "Health and fitness",
+     "optional": false,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Fitness info",
+     "group": "Health and fitness",
+     "optional": false,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Email address",
+     "group": "Personal info",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Analytics",
+      "Developer communications",
+      "Fraud prevention, security, and compliance",
+      "Account management"
+     ]
+    },
+    {
+     "type": "User IDs",
+     "group": "Personal info",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Analytics",
+      "Advertising or marketing",
+      "Account management"
+     ]
+    },
+    {
+     "type": "Crash logs",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Diagnostics",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Approximate location",
+     "group": "Location",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    }
+   ],
+   "shared": [
+    {
+     "type": "Purchase history",
+     "group": "Financial info",
+     "optional": false,
+     "why": [
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "Device or other IDs",
+     "group": "Device or other IDs",
+     "optional": false,
+     "why": [
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "User IDs",
+     "group": "Personal info",
+     "optional": false,
+     "why": [
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "Approximate location",
+     "group": "Location",
+     "optional": false,
+     "why": [
+      "Advertising or marketing"
+     ]
+    }
+   ],
+   "encrypted": true,
+   "deletable": true,
+   "permissions": [
+    "control vibration",
+    "full network access",
+    "modify or delete the contents of your USB storage",
+    "prevent device from sleeping",
+    "read Google service configuration",
+    "read the contents of your USB storage",
+    "receive data from Internet",
+    "run at startup",
+    "view Wi-Fi connections",
+    "view network connections"
+   ]
+  },
+  {
+   "name": "Finch",
+   "id": "com.finch.finch",
+   "title": "Finch: Self-Care Pet",
+   "installs": "10M+",
+   "stars": "4.9",
+   "updated": "Dec 22, 2026",
+   "ads": false,
+   "purchases": true,
+   "online": true,
+   "collected": [
+    {
+     "type": "Crash logs",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Diagnostics",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Other app performance data",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "App interactions",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Analytics",
+      "Advertising or marketing",
+      "Personalization"
+     ]
+    },
+    {
+     "type": "Other actions",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Personalization",
+      "Account management"
+     ]
+    },
+    {
+     "type": "Device or other IDs",
+     "group": "Device or other IDs",
+     "optional": false,
+     "why": [
+      "Analytics",
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "Photos",
+     "group": "Photos and videos",
+     "optional": true,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Email address",
+     "group": "Personal info",
+     "optional": true,
+     "why": [
+      "App functionality",
+      "Analytics",
+      "Fraud prevention, security, and compliance",
+      "Account management"
+     ]
+    },
+    {
+     "type": "User IDs",
+     "group": "Personal info",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Analytics",
+      "Advertising or marketing",
+      "Personalization"
+     ]
+    },
+    {
+     "type": "Other info",
+     "group": "Personal info",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Analytics",
+      "Advertising or marketing",
+      "Personalization"
+     ]
+    }
+   ],
+   "shared": [
+    {
+     "type": "Crash logs",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Diagnostics",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Other app performance data",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "App interactions",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Analytics",
+      "Advertising or marketing",
+      "Personalization"
+     ]
+    },
+    {
+     "type": "Device or other IDs",
+     "group": "Device or other IDs",
+     "optional": false,
+     "why": [
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "Purchase history",
+     "group": "Financial info",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Analytics"
+     ]
+    },
+    {
+     "type": "User IDs",
+     "group": "Personal info",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Analytics",
+      "Advertising or marketing"
+     ]
+    }
+   ],
+   "encrypted": true,
+   "deletable": true,
+   "permissions": [
+    "control vibration",
+    "draw over other apps",
+    "full network access",
+    "modify your contacts",
+    "prevent device from sleeping",
+    "read Google service configuration",
+    "read the contents of your USB storage",
+    "read your contacts",
+    "receive data from Internet",
+    "run at startup",
+    "take pictures and videos",
+    "update component usage statistics",
+    "view Wi-Fi connections",
+    "view network connections"
+   ]
+  },
+  {
+   "name": "Routinery",
+   "id": "com.alt.goodmorning",
+   "title": "Routine Planner, Habit Tracker",
+   "installs": "1M+",
+   "stars": "4.4",
+   "updated": "Dec 24, 2026",
+   "ads": false,
+   "purchases": true,
+   "online": true,
+   "collected": [
+    {
+     "type": "Emails",
+     "group": "Messages",
+     "optional": true,
+     "why": [
+      "App functionality",
+      "Account management"
+     ]
+    },
+    {
+     "type": "App interactions",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Analytics",
+      "Personalization"
+     ]
+    },
+    {
+     "type": "In-app search history",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Analytics",
+      "Personalization"
+     ]
+    },
+    {
+     "type": "Other user-generated content",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Other actions",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Name",
+     "group": "Personal info",
+     "optional": true,
+     "why": [
+      "App functionality",
+      "Account management"
+     ]
+    },
+    {
+     "type": "Email address",
+     "group": "Personal info",
+     "optional": true,
+     "why": [
+      "Developer communications",
+      "Account management"
+     ]
+    },
+    {
+     "type": "User IDs",
+     "group": "Personal info",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Developer communications",
+      "Personalization",
+      "Account management"
+     ]
+    },
+    {
+     "type": "Other info",
+     "group": "Personal info",
+     "optional": true,
+     "why": [
+      "App functionality",
+      "Analytics",
+      "Account management"
+     ]
+    },
+    {
+     "type": "Crash logs",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "App functionality",
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Diagnostics",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Other app performance data",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Precise location",
+     "group": "Location",
+     "optional": false,
+     "why": [
+      "App functionality"
+     ]
+    },
+    {
+     "type": "Device or other IDs",
+     "group": "Device or other IDs",
+     "optional": false,
+     "why": [
+      "Analytics",
+      "Advertising or marketing"
+     ]
+    }
+   ],
+   "shared": [
+    {
+     "type": "Purchase history",
+     "group": "Financial info",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "App interactions",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Analytics",
+      "Personalization"
+     ]
+    },
+    {
+     "type": "Installed apps",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Analytics",
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "Other user-generated content",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Other actions",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Crash logs",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Diagnostics",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Other app performance data",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Device or other IDs",
+     "group": "Device or other IDs",
+     "optional": false,
+     "why": [
+      "Analytics",
+      "Advertising or marketing"
+     ]
+    }
+   ],
+   "encrypted": false,
+   "deletable": true,
+   "permissions": [
+    "Google Play license check",
+    "add or modify calendar events and send email to guests without owners' knowledge",
+    "approximate location (network-based)",
+    "control vibration",
+    "draw over other apps",
+    "full network access",
+    "modify or delete the contents of your USB storage",
+    "precise location (GPS and network-based)",
+    "prevent device from sleeping",
+    "read Google service configuration",
+    "read calendar events plus confidential information",
+    "read the contents of your USB storage",
+    "receive data from Internet",
+    "run at startup",
+    "set an alarm",
+    "take pictures and videos",
+    "view Wi-Fi connections",
+    "view network connections"
+   ]
+  },
+  {
+   "name": "HabitBull",
+   "id": "com.oristats.habitbull",
+   "title": "Habit Tracker",
+   "installs": "1M+",
+   "stars": "4.3",
+   "updated": "Dec 1, 2026",
+   "ads": false,
+   "purchases": true,
+   "online": true,
+   "collected": [
+    {
+     "type": "Device or other IDs",
+     "group": "Device or other IDs",
+     "optional": false,
+     "why": [
+      "Analytics",
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "Email address",
+     "group": "Personal info",
+     "optional": false,
+     "why": [
+      "Analytics",
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "User IDs",
+     "group": "Personal info",
+     "optional": false,
+     "why": [
+      "Analytics",
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "Other info",
+     "group": "Personal info",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "App interactions",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Analytics",
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "In-app search history",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Analytics",
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "Other actions",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "Crash logs",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Diagnostics",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics",
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "Other app performance data",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "Approximate location",
+     "group": "Location",
+     "optional": false,
+     "why": [
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "Precise location",
+     "group": "Location",
+     "optional": false,
+     "why": [
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "Purchase history",
+     "group": "Financial info",
+     "optional": false,
+     "why": [
+      "Advertising or marketing"
+     ]
+    }
+   ],
+   "shared": [
+    {
+     "type": "Device or other IDs",
+     "group": "Device or other IDs",
+     "optional": false,
+     "why": [
+      "Analytics",
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "Email address",
+     "group": "Personal info",
+     "optional": false,
+     "why": [
+      "Analytics",
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "User IDs",
+     "group": "Personal info",
+     "optional": false,
+     "why": [
+      "Analytics",
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "App interactions",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Analytics",
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "In-app search history",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Analytics",
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "Other actions",
+     "group": "App activity",
+     "optional": false,
+     "why": [
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "Crash logs",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics"
+     ]
+    },
+    {
+     "type": "Diagnostics",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Analytics",
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "Other app performance data",
+     "group": "App info and performance",
+     "optional": false,
+     "why": [
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "Approximate location",
+     "group": "Location",
+     "optional": false,
+     "why": [
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "Precise location",
+     "group": "Location",
+     "optional": false,
+     "why": [
+      "Advertising or marketing"
+     ]
+    },
+    {
+     "type": "Purchase history",
+     "group": "Financial info",
+     "optional": false,
+     "why": [
+      "Advertising or marketing"
+     ]
+    }
+   ],
+   "encrypted": true,
+   "deletable": true,
+   "permissions": [
+    "control vibration",
+    "full network access",
+    "prevent device from sleeping",
+    "receive data from Internet",
+    "run at startup",
+    "view network connections"
+   ]
+  }
+ ]
+}

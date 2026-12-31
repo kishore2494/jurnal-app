@@ -98,6 +98,11 @@ language file fetched and handed over in 71 seconds, 0.9 times as fast as talkin
 An 11-second recording was in the journal after 23 seconds, most of it loading. 140 seconds of talk took 178 seconds with Daylog closed
 (only the process `:speech` left); the text was in the journal, every sentence once, six seconds after opening Daylog.
 
+## A sound that is kept nowhere (v333)
+
+`Speech.once(blob, ms, onProgress)` gives `{ text, how: [words, talking s, pauses s], lang }` for one sound and leaves no trace: no recording, no journal text,
+no numbers in `dp.voice`. In a browser it uses the same worker; in the Android app the id `once` is dropped on the phone before and after. Used by the exercise in "Your words".
+
 ## Changing the language files
 
 `speech.json` on the daylog-models page: `{ api, off, vad, para, lid, packs }`. `api` is the file version the engine reads (10):

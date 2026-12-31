@@ -33,6 +33,7 @@ Daylog is free on Google Play and also runs in a browser as an installable web a
 - [Weekly review](https://kishore2494.github.io/daily-pulse/weekly-review.html): the automatic summary, the comparison with the week before, weekly goals.
 - [Workout log](https://kishore2494.github.io/daily-pulse/workout-log.html): the 6-day plan, "last time" notes, muscle recovery times.
 - [Daylog compared with Daylio](https://kishore2494.github.io/daily-pulse/daily-pulse-vs-daylio.html)
+- [Which habit trackers keep your data on your phone?](https://kishore2494.github.io/daily-pulse/private-habit-trackers.html): 28 Android habit, mood and journal apps by what they declare on Google Play (network access, data collected, data shared, email, ads), sorted by a fixed rule, with the date of the check. The same table as [CSV](https://kishore2494.github.io/daily-pulse/data/habit-app-privacy.csv).
 
 ## Free web tools (no account, nothing is uploaded)
 - [Does screen time affect your mood? A 14-day test](https://kishore2494.github.io/daily-pulse/screen-time-and-mood.html): a randomised test on one person. The page draws light and normal phone days, takes one mood number a day, and shows the difference with how often chance alone would give the same.
