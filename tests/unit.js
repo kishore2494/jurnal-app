@@ -1726,7 +1726,8 @@
       ok('audit4 otd: a ghost day a week ago is not shown as "A week ago"', !/A week ago/.test(throwbackHTML()));
       // Year in pixels: a year left behind (its moods gone in a restore) does not trap the card
       ypYear = 2019;
-      ok('audit4 yp: a year with no moods any more falls back to this one', new RegExp(new Date().getFullYear() + ' in pixels').test(yearPixelsHTML()), yearPixelsHTML().slice(0, 200));
+      // on 1 January, before the first mood, "this one" is still last year's picture (ypDefault)
+      ok('audit4 yp: a year with no moods any more falls back to this one', new RegExp(ypDefault() + ' in pixels').test(yearPixelsHTML()) && ypYear === null && ypDefault() >= new Date().getFullYear() - 1, yearPixelsHTML().slice(0, 200));
       ypYear = null;
       // opening a year outside the Log's offer window (Stats, any time of year) does not use up the December offer
       localStorage.removeItem('dp.yrSeen'); yrOpen('2019'); yrClose();
