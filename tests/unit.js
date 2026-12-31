@@ -5189,7 +5189,7 @@
       ok('a 200-day-old time-block delete record is dropped in the merge, a young one kept', !('old' in td) && !('older' in td) && td.young === now - day, td);
       ok('…without a push to put it back', !sent.some(x => x.type === 'state'), sent.length);
       const savers = { tasks: DB.saveTasks, notes: DB.saveNotes, plans: DB.savePlans, projects: DB.saveProjects, reminders: DB.saveReminders, exercises: DB.saveExercises, timeacts: DB.saveTimeacts, events: DB.saveEvents, docs: DB.saveDocs, timebox: DB.saveTimebox, goals: saveGoals, finaccts: finSaveAccts, fintx: finSaveTx, finmarks: finSaveMarks,
-        meals: mealSavePlan, meallib: mealSaveLib, mealshop: mealSaveShop, chapters: chSave, thoughts: rtSave };
+        meals: mealSavePlan, meallib: mealSaveLib, mealshop: mealSaveShop, chapters: chSave, thoughts: rtSave, mirror: mirrorSave };
       ok('every list in the sync is saved through listSave', LIST_SYNC.every(k => savers[k] && savers[k].toString().includes("listSave('dp." + k + "'")), LIST_SYNC.filter(k => !(savers[k] && savers[k].toString().includes("listSave('dp." + k + "'"))));
     } finally {
       window.fetch = fSnap; window.toast = tSnap; clearTimeout(pushTimer); _pushPending = null;

@@ -9,8 +9,8 @@
 window.Words = (() => {
   'use strict';
   const M = window.Mirror, E = s => escapeHtml(String(s)), $ = s => el && el.querySelector(s), calm = () => bmReduced(), nap = ms => new Promise(r => setTimeout(r, ms));
-  const list = () => { const v = safeParse(localStorage.getItem('dp.mirror'), []); return Array.isArray(v) ? v.filter(x => x && x.id) : []; }, uid = k => k + ':' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-  const keep = (x, drop) => listSave('dp.mirror', list().filter(y => y.id !== (drop || x.id)).concat([x])), r0 = v => Math.round(v), r1 = v => (Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/, ''), many = (n, a, b) => n + ' ' + (n === 1 ? a : b || a + 's');
+  const list = () => mirrorList(), uid = k => k + ':' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  const keep = x => mirrorSave(list().filter(y => y.id !== x.id).concat([x])), r0 = v => Math.round(v), r1 = v => (Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/, ''), many = (n, a, b) => n + ' ' + (n === 1 ? a : b || a + 's');
   let el = null, tab = 'talk', T = null, H = null, back = null, sheet = null, at = 0, seen = 0, again = null, busy = 0;
 
   /* ---------- what there is to read ---------- */

@@ -1672,7 +1672,7 @@ function syncState(touched) {
     projectnames: safeParse(localStorage.getItem('dp.pjnames'), {}),
     finaccts: finAccts(), fintx: finTx(), finmarks: finMarks(),
     finbudget: finBudgets(), fincats: safeParse(localStorage.getItem('dp.fincats'), []), finset: finSet(),
-    meals: mealPlan(), meallib: mealLib(), mealshop: mealShop(), thoughts: rtList(),
+    meals: mealPlan(), meallib: mealLib(), mealshop: mealShop(), thoughts: rtList(), mirror: mirrorList(),
     intentcfg: safeParse(localStorage.getItem('dp.intentcfg'), null) || undefined,   // absent until set here: a phone that never chose has no say
     autocfg: safeParse(localStorage.getItem('dp.autocfg'), null) || undefined,   // the same: absent until something was set here
     gapskip: safeParse(localStorage.getItem('dp.gapskip'), {}),
@@ -18553,6 +18553,9 @@ function ringsOpen() {
   if (!window.Rings && !_ringP) _ringP = Promise.all([add('link', { rel: 'stylesheet', href: 'rings.css' + q }), add('script', { src: 'rings.js' + q })]);
   return (_ringP || Promise.resolve()).then(() => Rings.open(), () => { _ringP = null; toast('Could not load it. Connect to the internet once and try again.', 'err'); });
 }
+/* What Your words keeps (mirror.js): dp.mirror, a flat list that syncs item by item. b: the twenty answers, t: a thought talked through, p: an exercise (numbers only), n: a sentence not to bring back. */
+function mirrorList() { const v = safeParse(localStorage.getItem('dp.mirror'), []); return Array.isArray(v) ? v.filter(x => x && x.id) : []; }
+function mirrorSave(list) { const ok = listSave('dp.mirror', list); pushState(); return ok; }
 /* Your words (mirror-facts.js, mirror.js, mirror.css): how you talk, how you think, twenty questions. A door on Stats with Hidden patterns. */
 let _wordP = null;
 function wordsOpen(tab) {
