@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v330';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v331';   // shown in More ▸ About so you can confirm the build on each device
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
@@ -1183,8 +1183,8 @@ async function dictateInto(sel, btn) {   // hidden on an iPhone (html.apple): th
     const el = liveTa(); el.value = startText + all; el.dispatchEvent(new Event('input', { bubbles: true }));
   };
   _recog.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('Allow microphone in Settings › Apps › Daylog › Permissions', true); };
-  _recog.onend = () => { _recogOn = false; if (_recogBtn) _recogBtn.classList.remove('rec'); _recog = null; if (!_userStopped) toast('Mic paused — tap 🎤 to continue'); };
-  try { _recog.start(); toast('🎙️ Listening — tap 🎤 to stop'); }
+  _recog.onend = () => { _recogOn = false; if (_recogBtn) _recogBtn.classList.remove('rec'); _recog = null; if (!_userStopped) toast('It stopped listening. Tap the microphone to go on'); };
+  try { _recog.start(); toast('🎙️ Listening — tap again to stop'); }
   catch (e) { _recogOn = false; btn.classList.remove('rec'); _recog = null; }
 }
 /* Dictating into the Log belongs to the day it started on. liveTa() re-finds the field after a
@@ -1216,7 +1216,7 @@ async function dictateNative(sp, ta, btn, sel) {
     // user tapped stop while start() was still resolving → shut the mic down for real
     if (_userStopped) { try { sp.stop && sp.stop(); sp.removeAllListeners && sp.removeAllListeners(); } catch (_) {}
       _recogOn = false; _natSR = false; btn.classList.remove('rec'); return; }
-    toast('🎙️ Listening — tap 🎤 to stop');
+    toast('🎙️ Listening — tap again to stop');
   } catch (e) { _recogOn = false; _natSR = false; btn.classList.remove('rec'); toast("Couldn't start voice typing", true); }
 }
 document.addEventListener('click', (ev) => { const m = ev.target.closest('[data-mic]'); if (m) { ev.preventDefault(); dictateInto(m.dataset.mic, m); } });
@@ -2510,9 +2510,11 @@ function renderDeepSections() {
    Testers get silent web updates; this makes improvements visible so they keep
    giving feedback. Bump WHATS_NEW.v to re-show with new items. */
 const WHATS_NEW = {
-  v: 'w69',
+  v: 'w70',
   items: [
-    '🎙️ <b>Talk, and it writes your journal</b> — a recording becomes text in the journal of its day, by itself, on your phone. Your voice is sent nowhere. More than 40 languages, also Tamil, Hindi, Telugu, Malayalam and Kannada mixed with English. Some words come out wrong, names most of all, so read it once. Switch it on under ☰ ▸ Recordings ▸ <b>Write down what I say</b> (one download of about 40 MB).',
+    '🎙️ <b>One Talk button on the Log</b> — tap it, talk, tap Done, and your words stand in the journal of that day. It records right there, shows how far the writing is, and the first tap asks what you want: written down for you, typed while you speak, or just the sound. You can change that under the button.',
+    '✨ <b>Clearer screens</b> — empty screens say in one line what belongs there, with examples to tap. Settings pages have one way back and less to read, the Time screen steps through days with arrows, and Stats always shows the tab you are on.',
+    '🎙️ <b>Talk, and it writes your journal</b> — a recording becomes text in the journal of its day, by itself, on your phone. Your voice is sent nowhere. More than 40 languages, also Tamil, Hindi, Telugu, Malayalam and Kannada mixed with English. Some words come out wrong, names most of all, so read it once. Tap <b>Talk</b> on the Log and pick <b>Write it down for me</b> (one download of about 40 MB).',
     '🔎 <b>Hidden patterns listens too</b> (testing) — what you say in a recording now counts like what you type, and so does how you say it: how fast you talk and how much of it is pauses, next to your sleep, mood and days.',
     '⏱️ <b>The Time screen fills itself in</b> — sleep, trips, phone and computer time now stand in your day by themselves, only where you left it empty. Striped blocks are Daylog\'s: tap one to change it, say "always count this as", or send it away. The switches are at the foot of the Time screen. Sleep and trips stay on your phone.',
     '🔎 <b>What your days know</b> (testing) — Daylog asks your own days hundreds of questions, on your phone, and tells you only what holds: what goes with your better days, a rhythm, the date something changed. First you guess, then your days answer. Settings ▸ Labs ▸ <b>Hidden patterns</b> switches it on and off.<br><button type="button" class="btn btn-primary btn-sm wn-try" data-wn-try>Try it now</button>',
@@ -3779,7 +3781,7 @@ function renderToday() {
   const reflect = core.filter(f => f.type === 'text').map(f => `<div class="field"><label>${escapeHtml(f.label)}</label>
       <textarea data-txt="${f.key}" placeholder="Write a line or two…">${escapeHtml(draft[f.key] || '')}</textarea></div>`).join('');
   const journalF = core.find(f => f.type === 'journal');
-  const journalHtml = journalF ? `<div class="field"><label>${escapeHtml(journalF.label)} <span class="hint">type or speak · use #tags to link</span></label>
+  const journalHtml = journalF ? `<div class="field"><label>${escapeHtml(journalF.label)} <span class="hint">#tags link your days</span></label>
       <div class="jt-row">
         <button type="button" class="jt-chip" data-jt="gratitude">🙏 Gratitude</button>
         <button type="button" class="jt-chip" data-jt="braindump">🌙 Brain dump</button>
@@ -3787,7 +3789,7 @@ function renderToday() {
         <button type="button" class="jt-chip" data-jt="idea">💡 Idea</button>
       </div>
       <textarea data-txt="journal" placeholder="How was your day?" style="min-height:110px">${escapeHtml(draft.journal || '')}</textarea>
-      <div class="jr-acts"><button type="button" class="mic-btn" data-mic="[data-txt=journal]">🎤 Speak</button>${recLogBtnHTML()}</div><div data-rt-back="${logDate}">${rtBackHTML(draft.journal, logDate)}</div><div data-mind-line>${window.Mind ? Mind.line(draft.journal || '') : ''}</div></div>` : '';
+      <div class="talk-box" data-talk-box>${talkHTML()}</div><div data-rt-back="${logDate}">${rtBackHTML(draft.journal, logDate)}</div><div data-mind-line>${window.Mind ? Mind.line(draft.journal || '') : ''}</div></div>` : '';
 
   // Each Log card is a named section; the user controls order and visibility
   // (Customize ▸ Log screen sections). Build them as a map, then emit in their order.
@@ -4684,13 +4686,13 @@ function renderTasks() {
 
   document.getElementById('s-tasks').innerHTML = `
     <div class="card">
-      <h2>To-do <span class="hint">drag ⠿ priority · tap text to edit · ◌ to color</span></h2>
-      <div id="task-list">${open.length ? open.map(t=>taskRow(t,true)).join('') : '<div class="empty">No open tasks. Add one below 👇</div>'}</div>
       <div class="task-add">
         <input type="text" id="task-input" placeholder="Add a task…" autocomplete="off">
-        <button class="mic-ic" data-mic="#task-input" title="speak">🎤</button>
+        <button class="mic-ic" data-mic="#task-input" aria-label="Speak" title="Speak">${icon('mic', 19)}</button>
         <button class="btn btn-primary btn-sm" id="task-add-btn">Add</button>
       </div>
+      <div id="task-list">${open.length ? open.map(t=>taskRow(t,true)).join('') : done.length ? emptyHTML('check', 'All done', 'Nothing is open.') : emptyHTML('check', 'No tasks yet', 'What you add here also shows on your Log.', ['Call home', 'Pay the bill', 'Book the dentist'], 'task-input')}</div>
+      ${open.length > 1 && open.length < 5 ? '<div class="hint es-tip">Hold ⠿ to move a task. Tap its text to change it.</div>' : ''}
     </div>
     ${done.length ? `<div class="card"><h2>Done <span class="hint">${done.length}</span></h2>${done.map(t=>taskRow(t,false)).join('')}
       <div style="margin-top:12px"><button class="btn btn-ghost btn-sm" id="clear-done">Clear completed</button></div></div>` : ''}
@@ -4817,7 +4819,7 @@ function renderNotes() {
     <div class="card">
       <div class="task-add">
         <input type="text" id="note-input" placeholder="Add a note…" autocomplete="off">
-        <button class="mic-ic" data-mic="#note-input" title="speak">🎤</button>
+        <button class="mic-ic" data-mic="#note-input" aria-label="Speak" title="Speak">${icon('mic', 19)}</button>
         <button class="btn btn-primary btn-sm" id="note-add-btn">Add</button>
       </div>
       ${mediaSupported() ? `<div class="media-acts note-acts">
@@ -4826,10 +4828,10 @@ function renderNotes() {
         <button class="m-act" data-mrec data-mctx="note:new" data-mday="${todayStr()}">${icon('mic', 20)}<span>Voice</span></button>
       </div>
       ${mediaSlot('note:new', todayStr(), { compact: true })}` : ''}
-      <div class="hint" style="margin-top:8px">Drag ⠿ to reorder · tap ◌ to color · 🎤 to speak. Photo and Voice save a new note, with anything you typed as its text${media ? '. To add to a note you already have, tap its camera' : ''}.</div>
+      ${notes.length > 1 && notes.length < 5 ? `<div class="hint es-tip">Hold ⠿ to move a note.${media ? ' Tap its camera to add a photo or your voice.' : ''}</div>` : ''}
     </div>
     <div class="card" id="note-list" style="padding:4px 16px">
-      ${notes.length ? notes.map(item).join('') : '<div class="empty">No notes yet. Add one above 👆</div>'}
+      ${notes.length ? notes.map(item).join('') : emptyHTML('note', 'No notes yet', 'A thought, a number, a photo.', ['Gift ideas', 'Books to read', 'Things to ask'], 'note-input')}
     </div>
     ${orphanHTML}`;
   // auto-size textareas
@@ -4902,13 +4904,13 @@ function renderPlans() {
       <div class="card">
         <div class="task-add">
           <input type="text" id="plan-input" placeholder="New plan, e.g. Goa trip" autocomplete="off">
-          <button class="mic-ic" data-mic="#plan-input" title="speak">🎤</button>
+          <button class="mic-ic" data-mic="#plan-input" aria-label="Speak" title="Speak">${icon('mic', 19)}</button>
           <button class="btn btn-primary btn-sm" id="plan-add-btn">Add</button>
         </div>
-        <div class="hint" style="margin-top:8px">Each plan holds its own checklist. Tap a plan to open it · drag ⠿ to reorder · tap ◌ to color</div>
+        ${plans.length > 1 && plans.length < 4 ? '<div class="hint es-tip">Tap a plan to open its steps. Hold ⠿ to move it.</div>' : ''}
       </div>
       <div class="card" id="plan-list" style="padding:4px 16px">
-        ${plans.length ? plans.map(planRow).join('') : '<div class="empty">No plans yet. Add one above 👆</div>'}
+        ${plans.length ? plans.map(planRow).join('') : emptyHTML('list', 'No plans yet', 'Each plan has its own list of steps.', ['Goa trip', 'Move house', 'Birthday party'], 'plan-input')}
       </div>`;
     enableDrag(document.getElementById('plan-list'), ids => {
       const ps = DB.plans(); DB.savePlans(ids.map(id => ps.find(p => p.id === id)).filter(Boolean)); renderPlans();
@@ -4930,10 +4932,10 @@ function renderPlans() {
     </div>
     <div class="card">
       <h2>Checklist <span class="hint">drag ⠿ · tap text to edit · ◌ to color</span></h2>
-      <div id="plan-item-list">${items.length ? items.map(planItemRow).join('') : '<div class="empty">No steps yet. Add one below 👇</div>'}</div>
+      <div id="plan-item-list">${items.length ? items.map(planItemRow).join('') : emptyHTML('list', 'No steps yet', 'What is the first small thing to do?')}</div>
       <div class="task-add">
         <input type="text" id="plan-item-input" placeholder="Add a step…" autocomplete="off">
-        <button class="mic-ic" data-mic="#plan-item-input" title="speak">🎤</button>
+        <button class="mic-ic" data-mic="#plan-item-input" aria-label="Speak" title="Speak">${icon('mic', 19)}</button>
         <button class="btn btn-primary btn-sm" id="plan-item-add-btn">Add</button>
       </div>
       ${items.some(i => i.done) ? '<div style="margin-top:12px"><button class="btn btn-ghost btn-sm" id="plan-clear-done">Clear completed</button></div>' : ''}
@@ -6063,7 +6065,7 @@ function openTime() { ttDate = todayStr(); ttSelSeg = null; renderTime(); }
 function renderTime() {
   document.getElementById('screen-title').textContent = 'Time';
   const run = runningSeg();
-  document.getElementById('screen-sub').textContent = run ? `⏱ ${actById(run.act).name} running` : '24-hour activity tracker';
+  document.getElementById('screen-sub').textContent = run ? `⏱ ${actById(run.act).name} running` : 'Where your hours go';
 
   const nowCard = run ? (() => { const act = actById(run.act); return `
     <div class="card tt-now" style="border-color:${act.color}">
@@ -6078,7 +6080,7 @@ function renderTime() {
     <div class="card tt-now idle">
       <div class="tt-now-emoji">⏱️</div>
       <div class="tt-now-info"><div class="tt-now-name">Nothing running</div>
-      <div class="hint">Tap an activity below to start tracking 👇</div></div>
+      <div class="hint">Tap an activity to start</div></div>
     </div>`;
 
   const chips = allActs().map(a => {
@@ -6123,7 +6125,9 @@ function renderTime() {
     <div class="card">
       <h2>📊 Your day on a 24h scale
         <span class="hint">tap a block to fix or delete it${window.Auto && Auto.segs(ttDate).length ? ' · striped = filled in by Daylog' : ''}</span></h2>
-      <div class="field"><label for="tt-date">Date</label><input type="date" id="tt-date" value="${ttDate}" max="${todayStr()}"></div>
+      <div class="day-step"><button type="button" data-tt-step="-1" aria-label="The day before">${icon('chevL', 20)}</button>
+        <label class="day-step-d"><b>${isToday ? 'Today' : relDay(ttDate) === 'Yesterday' ? 'Yesterday' : prettyDate(ttDate)}</b><input type="date" id="tt-date" aria-label="Date" value="${ttDate}" max="${todayStr()}"></label>
+        <button type="button" data-tt-step="1" aria-label="The day after"${isToday ? ' disabled' : ''}>${icon('chevR', 20)}</button></div>
       ${timelineHTML(ttDate)}
       <div class="tl-legend">${[...new Set(segsForDay(ttDate).map(x => x.seg.act))].map(id => { const a = actById(id); return `<span><span class="dot" style="background:${a.color}"></span>${a.emoji} ${escapeHtml(a.name)}</span>`; }).join('') || '<span class="hint">empty day</span>'}</div>
       ${segListHTML(ttDate)}
@@ -6476,6 +6480,11 @@ document.addEventListener('click', (ev) => {
     const em = emojiSplit(name); acts.push({ id: 'ta' + Date.now(), emoji: em.emoji, name: em.name, color: CUSTOM_ACT_COLORS[acts.length % CUSTOM_ACT_COLORS.length] });
     DB.saveTimeacts(acts); renderTime(); toast(`"${name}" added`); return;
   }
+});
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest && ev.target.closest('[data-tt-step]'); if (!b) return;
+  const d = addDays(ttDate, +b.dataset.ttStep); if (d > todayStr()) return;
+  ttDate = d; ttSelSeg = null; renderTime(); const n = document.querySelector(`[data-tt-step="${b.dataset.ttStep}"]`); if (n) n.focus({ preventScroll: true });
 });
 document.addEventListener('change', (ev) => {
   if (ev.target.id === 'tt-date') {
@@ -7477,7 +7486,8 @@ function csviCardHTML() {
   }
   return `<div class="card">
       <h2>📥 Import days from a CSV <span class="hint">Daylio or a spreadsheet</span></h2>
-      <p class="hint">Moving from Daylio? Export your entries from Daylio as a CSV file and pick it here. A sheet works too: one row per day, a <b>date</b> column, and any of mood (1–10), energy, sleep, notes, a column named after one of your habits, or any of your daily fields by name (stress, focus, weight, expenses…). Days you already logged keep what they have.</p>
+      <p class="hint">Export your entries from Daylio, or use any sheet with one row per day. Days you already logged keep what they have.</p>
+      <details class="sync-what"><summary>What a sheet needs</summary><div class="hint"><p>A <b>date</b> column, and any of: mood (1–10), energy, sleep, notes, a column named after one of your habits, or any of your daily fields by name (stress, focus, weight, expenses…).</p></div></details>
       ${p && !p.error ? '' : '<div class="btn-row"><button class="btn btn-ghost btn-sm" id="csvi-pick">Choose a CSV file</button></div>'}
       <input type="file" id="csvi-file" accept=".csv,text/csv,text/plain" style="display:none">
       ${body}
@@ -8183,6 +8193,8 @@ function renderDash() {
     ${dashTab === 'overview' || dashTab === 'lens' ? hidDoorHTML() : ''}
     ${body}`;
   if (dashTab === 'screen') renderScreen();
+  const tabs = document.querySelector('#s-dash .seg-row'), tabOn = tabs && tabs.querySelector('.seg-btn.on');   // the open tab in view: Health and Screen lay half outside
+  if (tabOn && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = tabOn.offsetLeft - tabs.offsetLeft - (tabs.clientWidth - tabOn.offsetWidth) / 2;
   // 'toggle' does not bubble, so the delegated click handlers cannot see it. Remember the fold
   // so changing the Range (which re-renders) does not snap "More stats" shut under the reader.
   const more = document.getElementById('dash-more');
@@ -8213,17 +8225,21 @@ function dashSigSame() {
    Each result deep-links to its home screen.
    ============================================================ */
 let searchQ = '';
+function searchTags() {   // the tags used most in the last three months, as examples to tap
+  const n = {}, from = addDays(todayStr(), -90), e = DB.entries(); Object.keys(e).forEach(d => { if (d >= from) (String((e[d] || {}).journal || '').match(/#[\p{L}\p{N}_]{2,24}/gu) || []).forEach(t => { t = t.toLowerCase(); n[t] = (n[t] || 0) + 1; }); });
+  return Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 5);
+}
 function renderSearch() {
   document.getElementById('screen-title').textContent = 'Search';
   document.getElementById('screen-sub').textContent = 'find anything you wrote';
   document.getElementById('s-search').innerHTML = sampleBannerHTML('these results') + `
     <div class="card">
       <div class="task-add">
-        <input type="text" id="search-q" inputmode="search" enterkeyhint="search" placeholder="Search journals, notes, memories… or #tag" autocomplete="off" value="${escapeHtml(searchQ)}">
+        <input type="text" id="search-q" inputmode="search" enterkeyhint="search" placeholder="A word or a #tag" aria-label="Search" autocomplete="off" value="${escapeHtml(searchQ)}">
         <button type="button" class="btn btn-ghost search-x" id="search-clear" aria-label="Clear search"${searchQ ? '' : ' hidden'}>✕</button>
       </div>
     </div>
-    <div id="search-results">${searchQ ? runSearch(searchQ) : '<div class="empty">Type at least 2 characters. Tip: search a <b>#tag</b> to see every day you mentioned it.</div>'}</div>`;
+    <div id="search-results">${searchQ ? runSearch(searchQ) : emptyHTML('search', 'Find anything you wrote', 'Journal, notes, tasks, memories, plans.', searchTags(), 'search-q')}</div>`;
   const inp = document.getElementById('search-q');
   if (inp && !searchQ) setTimeout(() => inp.focus(), 50);
   if (window.Mind) Mind.onSearch(searchQ);
@@ -8725,7 +8741,7 @@ function docRerender() { if (docHost() === 'memories') renderMemories(); else re
 function blockRow(b, ph) {
   if (isMediaBlk(b)) return mediaBlockRow(b);
   const ta = `<textarea class="blk blk-${b.t}" data-blk="${b.id}" rows="1"
-    placeholder="${escapeHtml(ph || (b.t === 'h' ? 'Heading…' : b.t === 'c' ? 'To-do…' : b.t === 'b' ? 'Point…' : 'Write… (or tap 🎤 and speak)'))}">${escapeHtml(b.text || '')}</textarea>`;
+    placeholder="${escapeHtml(ph || (b.t === 'h' ? 'Heading…' : b.t === 'c' ? 'To-do…' : b.t === 'b' ? 'Point…' : 'Write, or tap the microphone…'))}">${escapeHtml(b.text || '')}</textarea>`;
   return `<div class="blk-row ${b.t === 'c' && b.done ? 'done' : ''}" data-id="${b.id}">
     <span class="drag-handle" data-drag>⠿</span>
     ${b.t === 'c' ? `<div class="check" data-blkcheck="${b.id}">✓</div>` : b.t === 'b' ? '<span class="blk-bullet">•</span>' : ''}
@@ -8761,9 +8777,8 @@ function renderWrite() {
     document.getElementById('s-write').innerHTML = `
       <div class="card">
         <button class="btn btn-primary" id="doc-new">＋ New article</button>
-        <div class="hint" style="margin-top:8px;text-align:center">Your inner blog — headings, writing, voice notes, checklists.</div>
       </div>
-      <div class="card" style="padding:6px 16px">${items || '<div class="empty">Nothing written yet. Start your first article 👆</div>'}</div>`;
+      <div class="card" style="padding:6px 16px">${items || emptyHTML('pencil', 'Nothing written yet', 'For longer pieces: headings, photos, voice notes and checklists.')}</div>`;
     return;
   }
 
@@ -8781,7 +8796,7 @@ function renderWrite() {
         <button data-addblk="p">¶ Text</button>
         <button data-addblk="c">☑ Check</button>
         <button data-addblk="b">• Bullet</button>
-        <button data-mic="#blk-focus-target" id="doc-mic">🎤</button>
+        <button data-mic="#blk-focus-target" id="doc-mic" aria-label="Speak">${icon('mic', 18)}</button>
       </div>
       ${docMediaActsHTML(d, todayStr())}
       <div class="btn-row" style="margin-top:12px">
@@ -9065,7 +9080,7 @@ function memCardHTML(m, attr) {
 function memSorted(list) { return list.slice().sort((a, b) => memDate(b).localeCompare(memDate(a)) || String(b.updated || '').localeCompare(String(a.updated || ''))); }
 function memResultsHTML() {
   const all = memList();
-  if (!all.length) return `<div class="empty">No memories yet. Start one with <b>New memory</b>, or <b>Import</b> a batch of photos and videos — they are grouped into one memory per day they were taken.</div>`;
+  if (!all.length) return emptyHTML('image', 'No memories yet', 'A page for a moment worth keeping: the story, who was there, photos and videos. <b>Import</b> makes one page per day from photos you already have.');
   const list = memSorted(all.filter(m => memMatches(m, memQ, memFilter)));
   let otd = '';
   if (!memQ && !memFilter) {
@@ -9080,7 +9095,7 @@ function memResultsHTML() {
     `<h3 class="mem-month-h">${escapeHtml(monthLong(ym))}</h3><div class="mem-grid">${ms.map(m => memCardHTML(m)).join('')}</div>`).join('')}</section>`).join('');
 }
 function memListHTML() {
-  const fc = memFacets(memList());
+  const fc = memFacets(memList()); fc.n = memList().length;
   const chips = (k, arr, ico) => arr.slice(0, 10).map(x => `<button class="mem-chip${memFilter && memFilter.k === k && memFilter.v.toLowerCase() === x.v.toLowerCase() ? ' on' : ''}" data-memf="${k}" data-memv="${escapeHtml(x.v)}">${icon(ico, 14)}${escapeHtml(x.v)}</button>`).join('');
   const facets = chips('person', fc.person, 'users') + chips('place', fc.place, 'pin') + chips('tag', fc.tag, 'tag');
   return `<div class="card mem-top">
@@ -9088,7 +9103,7 @@ function memListHTML() {
         <button class="btn btn-primary" data-mem-new>＋ New memory</button>
         ${mediaSupported() ? `<button class="btn btn-ghost" data-mem-import>${icon('image', 18)} Import</button>` : ''}
       </div>
-      <div class="hint" style="margin-top:8px">A page for each moment worth keeping: the story, who was there and where, with its photos, videos and voice notes. Link pages with <b>[[</b>title<b>]]</b>.</div>
+      ${fc.n && fc.n < 4 ? '<div class="hint es-tip">Write <b>[[</b>title<b>]]</b> in one memory to link another.</div>' : ''}
     </div>
     ${memList().length ? `<div class="mem-search"><input type="text" inputmode="search" enterkeyhint="search" autocomplete="off" id="mem-q" placeholder="Search memories, people, places…" value="${escapeHtml(memQ)}" aria-label="Search memories"></div>
     ${facets ? `<div class="mem-chips">${memFilter ? `<button class="mem-chip clear" data-memf-clear aria-label="Clear the filter">${icon('x', 14)}${escapeHtml(memFilter.v)}</button>` : ''}${facets}</div>` : ''}` : ''}
@@ -9211,7 +9226,7 @@ function memEditHTML(m) {
       <button data-addblk="p">¶ Text</button>
       <button data-addblk="c">☑ Check</button>
       <button data-addblk="b">• Bullet</button>
-      <button data-mic="#blk-focus-target" id="mem-mic" aria-label="Dictate">🎤</button>
+      <button data-mic="#blk-focus-target" id="mem-mic" aria-label="Speak">${icon('mic', 18)}</button>
       <button data-memlinkbtn aria-expanded="${memLinkOpen ? 'true' : 'false'}">${icon('link', 16)} Link</button>
     </div>
     ${memLinkOpen ? `<div class="mem-linkpick"><input type="text" inputmode="search" autocomplete="off" id="mem-link-q" placeholder="Find a memory or article…" value="${escapeHtml(memLinkQ)}" aria-label="Find a page to link"><div class="mem-linkpick-list" id="mem-link-list">${memLinkPickerHTML(m)}</div></div>` : ''}
@@ -9711,6 +9726,7 @@ function cfgSectionHTML(page) {
 }
 function renderCustom() {
   const el = document.getElementById('s-custom');
+  navBackPaint();
   if (!customPage) {
     document.getElementById('screen-title').textContent = 'Customize';
     document.getElementById('screen-sub').textContent = 'Make Daylog yours';
@@ -12072,7 +12088,7 @@ function renderCal() {
       ${evRows}
       <div class="task-add">
         <input type="time" id="ev-new-time" style="max-width:110px">
-        <input type="text" id="ev-new-label" placeholder="Event… (e.g. Dentist)" autocomplete="off">
+        <input type="text" id="ev-new-label" placeholder="Dentist…" aria-label="Event" autocomplete="off">
         <button class="btn btn-primary btn-sm" id="ev-add">Add</button>
       </div>
       <label class="ev-alarm-row"><input type="checkbox" id="ev-new-alarm" checked> ⏰ Ring an alarm at that time</label>
@@ -12644,7 +12660,7 @@ function renderSettings() {
       ${hcPlugin() ? `<div class="hint" style="margin-bottom:8px">📱 <b>Screen time</b> uses Android's Usage access. 👟 <b>Steps, sleep, calories, workouts and heart rate</b> come from <b>Health Connect</b> — a separate one-time permission. Tap <b>Sync now</b> and Daylog will ask for whichever it needs.</div>
         ${(hcPlugin() && hcPlugin().requestHealthPermissions) ? '<button class="btn btn-ghost btn-sm" id="hc-connect" style="margin-bottom:10px">❤️ Connect Health Connect</button>' : '<div class="hint">Sensor metrics need the latest Play Store update.</div>'}` : ''}
       <div class="at-row">
-        <div class="at-txt"><div class="at-lbl"><b>Auto health tracking</b></div><div class="at-sub">master switch — off = nothing is collected</div></div>
+        <div class="at-txt"><div class="at-lbl"><b>Auto health tracking</b></div><div class="at-sub">Off: nothing is collected</div></div>
         <button class="at-tog ${at.on ? 'on' : ''}" ${togAria(at.on, 'Auto health tracking')} data-at-toggle="on"><span class="at-knob"></span></button>
       </div>
       ${row('sleep', '😴 Sleep', 'auto-fills your sleep from the phone')}
@@ -12654,7 +12670,7 @@ function renderSettings() {
       ${row('hr', '❤️ Heart rate', 'needs a watch/band')}
       ${bandRowHTML(at)}
       ${row('screentime', '📱 Screen time', stPlugin() ? 'which apps, how long, when' : 'daily phone usage')}
-      <div class="hint" style="margin-top:8px">Everything stays on your phone. Sensor data needs the Play-update version of the app; these switches control what it's allowed to collect.</div>
+      <div class="hint" style="margin-top:8px">Everything stays on your phone.${hcPlugin() ? '' : ' These need the Daylog app from Google Play.'}</div>
     </div>`; })(),
     widgets: (() => {
       // Every widget with a "hide" link must be re-enableable here, or hiding it is a
@@ -12691,7 +12707,7 @@ function renderSettings() {
             <button class="del" data-rem-del="${r.id}">×</button>
           </div>
           <button class="rem-mode" data-rem-mode="${r.id}" title="tap to switch">${(r.mode||'alarm')==='alarm'?'⏰ Full-screen alarm':'🔔 Just a notification'}</button>
-        </div>`).join('') + `</div>` : '<div class="empty">No reminders yet — add your first one below 👇</div>'}
+        </div>`).join('') + `</div>` : emptyHTML('bell', 'No reminders yet', 'One a day is enough, in the evening for example.')}
       ${nvRemNoteHTML()}
       ${/* This heading is load-bearing, not decoration. A saved reminder row (time + name + ×)
              and the blank add-row (time + placeholder + Add) look almost identical, and the
@@ -12702,7 +12718,7 @@ function renderSettings() {
       <div class="rem-add-h">${DB.reminders().length ? 'Add another' : 'Add a reminder'}</div>
       <div class="task-add">
         <input type="time" id="rem-new-time" value="21:00" style="max-width:120px">
-        <input type="text" id="rem-new-label" placeholder="Reminder name…">
+        <input type="text" id="rem-new-label" placeholder="What for?" aria-label="What for?">
         <button class="btn btn-primary btn-sm" id="rem-add">Add</button>
       </div>
       ${/* There were FOUR overlapping test buttons here — a development scaffold that
@@ -12717,10 +12733,9 @@ function renderSettings() {
         <button class="btn ${APPLE ? 'btn-primary' : 'btn-ghost'} btn-sm" id="rem-calendar">📅 Add to ${APPLE ? '' : 'phone '}calendar</button>
       </div>
       <div class="hint" style="margin-top:8px">${APPLE ? 'On an iPhone, Daylog can only remind you while it is open. To be reminded every day, tap <b>Add to calendar</b>, or say to Siri: <b>“Remind me every day at 9 pm to open Daylog.”</b>' : ''}</div>
-      <div class="hint" style="margin-top:8px"${APPLE ? ' hidden' : ''}>The full-screen alarm fires while the app is open, and catches missed ones when you reopen. For alarms even when the app is fully closed, tap <b>Add to phone calendar</b> (adds daily repeating alerts your phone rings natively).</div>
+      <div class="hint" style="margin-top:8px"${APPLE ? ' hidden' : ''}>${nativeShell() ? 'They ring when Daylog is closed, too. Try it once with the test.' : 'Here they ring while Daylog is open. To hear them when it is closed, tap <b>Add to phone calendar</b>.'}</div>
     </div>`,
-    ntfy: nativeShell() ? '' : `<div class="card">
-      <h2>🔔 Background alarms · ntfy <span class="hint">${s.ntfyOn ? 'ON ●' : 'off'}</span></h2>
+    ntfy: nativeShell() ? '' : `<details class="card fold"${s.ntfyOn ? ' open' : ''}><summary><b>Ring when Daylog is closed</b><span>With the free app ntfy · ${s.ntfyOn ? 'on' : 'off'}</span></summary>
       <div class="hint">Rings even when this app is <b>closed & your phone is locked</b>. One-time setup with the free <b>ntfy</b> app.</div>
       <div class="hint" style="margin-top:6px; border-left:3px solid var(--accent); padding-left:8px">
         <b>This one sends data off your phone.</b> While it is ON, each reminder's <b>name and time</b>
@@ -12738,10 +12753,10 @@ function renderSettings() {
         <button class="btn btn-ghost btn-sm" id="ntfy-test">Test push</button>
       </div>
       <div class="hint" style="margin-top:8px"><b>Setup:</b> ① Install <b>ntfy</b> (Play Store / App&nbsp;Store). ② In ntfy tap ➕ and subscribe to the topic <b>${escapeHtml(s.ntfyTopic || '—')}</b>. ③ Come back, tap <b>Turn ON</b>, then <b>Test push</b> — your phone should buzz. Reminders are sent up to 3 days ahead, so open this app at least every few days.</div>
-    </div>`,
+    </details>`,
     backup: `    <div class="card">
       <h2>💾 Backup &amp; restore <span class="hint">last: ${(() => { const t = +localStorage.getItem('dp.lastBackup') || 0; if (!t) return 'never'; const d = Math.floor((Date.now() - t) / 86400000); return d === 0 ? 'today ✅' : d + 'd ago' + (d > 7 ? ' ⚠️' : ''); })()}</span></h2>
-      <div class="hint" style="margin-bottom:8px">A backup file moves your data to a new phone and brings it back after a reinstall (the PDF report is just for reading, it can't be restored). Keep one in Drive/email.</div>
+      <div class="hint" style="margin-bottom:8px">One file with everything in it, for a new phone or after a reinstall. Keep a copy in your mail or Drive.</div>
       ${(() => { const m = mediaTotals(); return m.photos + m.voice ? `<div class="hint" style="margin-bottom:8px">Your <b>${m.photos ? m.photos + ' photo' + (m.photos === 1 ? '' : 's') : ''}${m.photos && m.voice ? ' and ' : ''}${m.voice ? m.voice + ' voice note' + (m.voice === 1 ? '' : 's') : ''}</b> (${fmtBytes(m.bytes)}) go in the backup file too, so it is bigger than it used to be. They are not sent to the Google Sheet.</div>` : ''; })()}
       <div class="btn-row">
         <button class="btn btn-primary btn-sm" id="export">⬇ Export backup</button>
@@ -12809,6 +12824,7 @@ function renderSettings() {
   };
   const pg = PAGES[settingsPage];
   if (!pg) settingsPage = null;
+  navBackPaint();
   document.getElementById('screen-title').textContent = pg ? pg.t : 'Settings';
   document.getElementById('screen-sub').textContent = pg ? pg.sub : 'Customize, reminders, data';
   const row = (attrs, ico, lbl, sub, cls = '') => `<button class="set-row ${cls}" ${attrs}>
@@ -12844,7 +12860,7 @@ function renderSettings() {
     ${group('Support',
       row('id="open-invite"', 'share', 'Tell a friend', 'A card or a link · how people find Daylog') +
       (tipPlugin() ? row('id="open-tip"', 'heart', 'Support Daylog', 'An optional tip · unlocks nothing', 'set-tip') : ''))}
-    ${group('Labs', hidRowHTML() + labsRowHTML() + (window.Mind ? Mind.labsRow() : ''))}
+    ${group('Labs · still being tested', hidRowHTML() + labsRowHTML() + (window.Mind ? Mind.labsRow() : ''))}
     <p class="set-about">Daylog ${APP_VERSION} · Your data stays on this phone${s.syncUrl ? ' and your Google Sheet' : window.Drive && Drive.on() ? ' and in your own Google Drive' : ''} · <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>`;
   if (settingsPage === 'storage') storageMeasure();
 }
@@ -13912,7 +13928,7 @@ function mediaSlotHTML(ctx, day, opts) {
   const acts = recHere ? '' : `<div class="media-acts">
       <button class="m-act" data-madd="camera" data-mctx="${escapeHtml(ctx)}" data-mday="${escapeHtml(day)}">${icon('camera', 20)}<span>Camera</span></button>
       <button class="m-act" data-madd="gallery" data-mctx="${escapeHtml(ctx)}" data-mday="${escapeHtml(day)}">${icon('image', 20)}<span>Photos</span></button>
-      <button class="m-act" data-mrec data-mctx="${escapeHtml(ctx)}" data-mday="${escapeHtml(day)}"${_rec ? ' disabled' : ''}>${icon('mic', 20)}<span>Record</span></button>
+      <button class="m-act" data-mrec data-mctx="${escapeHtml(ctx)}" data-mday="${escapeHtml(day)}"${_rec ? ' disabled' : ''}>${icon('mic', 20)}<span>Voice note</span></button>
     </div>`;
   return empty + grid + (vlist ? `<div class="vlist">${vlist}</div>` : '') + recBar + acts;
 }
@@ -13922,7 +13938,7 @@ function voiceRowHTML(r, canDelete) {
       <div class="vmid"><div class="vbar"><span></span></div>
         <div class="vmeta"><span class="vtime">${fmtClipLen(r.dur)}</span><span>${escapeHtml(mediaWhen(r.ts))}</span></div></div>
       ${canDelete ? `<button class="vdel" data-mdel="${r.id}" aria-label="Delete voice note">${icon('trash', 17)}</button>` : ''}
-    </div>${window.Speech ? Speech.rowHTML(r) : ''}${r.transcript ? `<div class="rec-tr v-tr">${escapeHtml(r.transcript)}</div>` : ''}`;
+    </div>${window.Speech ? Speech.rowHTML(r) : ''}${r.transcript ? `<div class="rec-tr v-tr"><span>${escapeHtml(r.transcript)}</span></div>` : ''}`;
 }
 function refreshMediaSlots() {
   histDayRefresh();
@@ -14837,7 +14853,7 @@ function recTick() {
     let sum = 0; for (let i = 0; i < lr.buf.length; i++) { const v = (lr.buf[i] - 128) / 128; sum += v * v; }
     const lvl = Math.min(1, Math.sqrt(sum / lr.buf.length) * 4);
     lr.peak = Math.max(lr.peak, lvl);
-    const m = document.getElementById('rec-lvl'); if (m) m.style.width = Math.round(lvl * 100) + '%';
+    document.querySelectorAll('[data-rec-lvl]').forEach(m => { m.style.width = Math.round(lvl * 100) + '%'; });
   }
   const cap = recCapState(ms);
   if (cap === 'warn' && !lr.warned) { lr.warned = true; toast('Ten minutes left: a recording saves itself at three hours'); }
@@ -14919,7 +14935,9 @@ function recJournalSet(day, oldBlock, newBlock) {
   const nd = cur ? JSON.parse(JSON.stringify(cur)) : { habits: {} };
   nd.journal = j1;
   if (saveDraftNow(day, nd) === false) return false;
-  if (logDate === day) loadDraft();
+  if (logDate === day) {   // the Log is open on that day: the words appear in its box, below what was typed
+    loadDraft(); const t = isOn('today') && document.querySelector('#s-today [data-txt=journal]'); if (t && t.value !== (draft.journal || '')) t.value = draft.journal || '';
+  }
   return true;
 }
 function recTranscriptToDay(r, text) {
@@ -15070,12 +15088,64 @@ async function recProbeDurations() {
 }
 
 /* ---------- rendering ---------- */
-function recLogBtnHTML() {
-  const live = !!_lr;
-  return `<button type="button" class="mic-btn rec-log-btn${live ? ' live' : ''}" data-rec-open title="Talk for as long as you like">${live
-    ? `<span class="rec-dot-s on" aria-hidden="true"></span>${_lr.state === 'paused' ? 'Paused' : 'Recording'} <span data-rec-live-t>${fmtRecLen(recElapsed(_lr))}</span>`
-    : `<span class="rec-dot-s" aria-hidden="true"></span>Recordings`}</button>`;   // not "Record": the voice-note card below has that
+/* Talking on the Log is one button (v331; it was Speak, Recordings and Record side by side). What becomes of the words is picked on the
+   first tap and can be changed under the button (dp.talk, on this device): 'write' = recorded here and written into this day by speech.js,
+   'live' = the phone's own voice typing, 'sound' = kept as a recording and nothing else. */
+const TALK_SAY = { write: 'It becomes text here', live: 'Types while you speak', sound: 'Kept as a recording', '': 'Instead of typing' };
+const talkLiveOk = () => !APPLE && !!(speechPlugin() || window.SpeechRecognition || window.webkitSpeechRecognition);
+function talkMode() { const m = localStorage.getItem('dp.talk'); return m === 'live' && talkLiveOk() ? m : window.Speech && Speech.on() ? 'write' : m === 'sound' ? m : ''; }
+function talkHTML() {
+  const lr = _lr;
+  if (lr) {
+    const paused = lr.state === 'paused', day = (_recs.get(lr.id) || {}).day, dis = lr.stopping ? ' disabled' : '';
+    return `<div class="talk live${paused ? ' paused' : ''}">
+        <span class="rec-dot-s${paused ? '' : ' on'}" aria-hidden="true"></span>
+        <span class="talk-t"><b data-rec-live-t>${fmtRecLen(recElapsed(lr))}</b><i>${lr.stopping ? 'Saving…' : paused ? 'Paused' : day && day !== logDate ? 'For ' + escapeHtml(prettyDate(day)) : 'Listening'}</i></span>
+        <span class="vrec-lvl talk-lvl" aria-hidden="true">${lr.src === 'web' ? '<span data-rec-lvl></span>' : ''}</span>
+        <button type="button" class="talk-ic" ${paused ? 'data-rec-resume' : 'data-rec-pause'}${dis} aria-label="${paused ? 'Resume' : 'Pause'}">${icon(paused ? 'mic' : 'pause', 20)}</button>
+        <button type="button" class="btn btn-primary talk-stop" data-rec-stop${dis}>Done</button>
+      </div>`;
+  }
+  const m = talkMode(), busy = _lrStarting || !!_recSaving;
+  return `<div class="talk">
+      <button type="button" class="talk-go" data-talk-go${busy ? ' disabled' : ''}><span class="talk-mic" aria-hidden="true">${icon('mic', 21)}</span>
+        <span class="talk-t"><b>${_lrStarting ? 'Starting…' : _recSaving ? 'Saving…' : 'Talk'}</b><i>${TALK_SAY[m]}</i></span>
+        <span class="talk-t talk-on"><b>Listening</b><i>Tap to stop</i></span></button>
+      <button type="button" class="talk-ic" data-rec-open aria-label="All recordings" title="All recordings">${icon('list', 20)}</button>
+    </div>${window.Speech ? Speech.dayHTML(logDate) : ''}${m ? '<button type="button" class="talk-how" data-talk-how>Change what Talk does</button>' : ''}`;
 }
+function talkGo(b) {
+  if (_recogOn) { stopDictation(); return; }
+  const m = talkMode();
+  if (!m) { talkAsk(true); return; }
+  if (m === 'live') { dictateInto('[data-txt=journal]', b || document.querySelector('[data-talk-go]')); return; }
+  _recFor = logDate !== todayStr() ? logDate : null; recStart();
+}
+function talkPick(m, go) {
+  safeSet('dp.talk', m);
+  if (m === 'write' && window.Speech && !Speech.on()) Speech.set(true);
+  recRefresh(); if (go) talkGo();
+}
+async function talkAsk(go) {
+  if (document.getElementById('talk-ask')) return;
+  const sp = !!window.Speech && await Speech.offer(), spOn = sp && Speech.on(), cur = talkMode(), o = [];
+  if (sp) o.push(['write', 'note', 'Write it down for me', `Talk as long as you like. When you stop, your words appear in this day. It all happens on this phone.${spOn ? '' : ' One download of about 40 MB.'}`]);
+  if (talkLiveOk()) o.push(['live', 'pencil', 'Type while I speak', 'Words appear as you talk, in English only. This is the voice typing of your phone or browser, which may send the sound to its maker.']);
+  if (!spOn) o.push(['sound', 'mic', 'Just keep the sound', 'Saved as a recording on this day. No text.']);
+  if (document.getElementById('talk-ask') || !isOn('today')) return;
+  if (o.length < 2 && go) { talkPick(o[0][0], true); return; }
+  const m = document.createElement('div'); m.className = 'copy-modal on'; m.id = 'talk-ask';
+  m.innerHTML = `<div class="copy-box talk-ask" role="dialog" aria-modal="true" aria-labelledby="talk-ask-h"><h2 id="talk-ask-h">When you talk, Daylog should…</h2>
+      ${o.map(([k, ic, t, d]) => `<div class="talk-optw"><button type="button" class="talk-opt${k === cur ? ' on' : ''}" data-talk-pick="${k}"${k === cur ? ' aria-current="true"' : ''}><span class="set-ico">${icon(ic, 21)}</span><span><b>${t}</b><i>${d}</i></span></button>${k === 'write' ? Speech.langsHTML() : ''}</div>`).join('')}
+      <button type="button" class="btn btn-ghost" data-no>Cancel</button></div>`;
+  const end = () => { document.removeEventListener('keydown', key); m.remove(); }, key = e => { if (e.key === 'Escape') end(); };
+  m.addEventListener('click', e => { const b = e.target.closest('[data-talk-pick]'); if (b) { end(); talkPick(b.dataset.talkPick, go); } else if (e.target === m || e.target.closest('[data-no]')) end(); });
+  document.addEventListener('keydown', key); document.body.appendChild(m); m.querySelector('.talk-opt').focus();
+}
+document.addEventListener('click', (ev) => {
+  const t = ev.target.closest && ev.target.closest('[data-talk-go],[data-talk-how]'); if (!t) return;
+  ev.preventDefault(); if (t.dataset.talkHow !== undefined) talkAsk(false); else talkGo(t);
+});
 function recDrawerHTML(cur) {
   return `<button class="drawer-row${cur === 'recordings' ? ' on' : ''}" data-screen="recordings">
       <span class="drawer-ico">${icon('mic', 21)}</span>
@@ -15083,22 +15153,20 @@ function recDrawerHTML(cur) {
 }
 function recTopHTML() {
   const lr = _lr, nat = !!recNative();
-  const note = nat ? 'It keeps recording with the screen off or in another app. Stop it here or from the notification.'
-    : 'Keep Daylog open while you record. The screen stays on, and what you say is saved every few seconds.';
+  const note = nat ? 'It goes on with the screen off. Stop it here or in the notification.' : 'Keep Daylog open while you talk. The screen stays on.';
   if (!lr) {
     const busy = _lrStarting || !!_recSaving;
     return `<div class="card rec-card">
       <button class="rec-big" data-rec-start ${busy ? 'disabled' : ''} aria-label="Start recording"><span class="rec-big-dot"></span></button>
-      <div class="rec-idle-t"><b>${_lrStarting ? 'Starting…' : _recSaving ? 'Saving…' : 'Tap to record'}</b><span>Talk for as long as you like. Pause any time.</span></div>
+      <div class="rec-idle-t"><b>${_lrStarting ? 'Starting…' : _recSaving ? 'Saving…' : 'Tap to record'}</b><span>${note}</span></div>
       ${_recFor && recDayOk(_recFor) && _recFor !== todayStr() ? `<div class="hint rec-for">It will be saved on ${escapeHtml(prettyDate(_recFor))}.</div>` : ''}
-      <div class="hint rec-note">${note}</div>
     </div>`;
   }
   const paused = lr.state === 'paused';
   return `<div class="card rec-card live${paused ? ' paused' : ''}">
       <div class="rec-live-h"><span class="vrec-dot"></span>${lr.stopping ? 'Saving…' : paused ? 'Paused' : 'Recording'}</div>
       <div class="rec-live-t" data-rec-live-t>${fmtRecLen(recElapsed(lr))}</div>
-      ${lr.src === 'web' ? `<div class="vrec-lvl rec-lvl" aria-hidden="true"><span id="rec-lvl"></span></div>` : ''}
+      ${lr.src === 'web' ? `<div class="vrec-lvl rec-lvl" aria-hidden="true"><span data-rec-lvl></span></div>` : ''}
       <div class="rec-live-btns">
         ${paused ? `<button class="btn btn-ghost" data-rec-resume ${lr.stopping ? 'disabled' : ''}>${icon('mic', 18)} Resume</button>`
           : `<button class="btn btn-ghost" data-rec-pause ${lr.stopping ? 'disabled' : ''}>${icon('pause', 18)} Pause</button>`}
@@ -15141,19 +15209,19 @@ function recItemHTML(r) {
           <button class="rec-act" data-rec-rename="${r.id}">${icon('pencil', 16)} Rename</button>
           <label class="rec-act rec-day-pick"><span>Day</span><input type="date" data-rec-day="${r.id}" value="${r.day}" max="${todayStr()}" aria-label="Which day it belongs to"></label>
           ${r.missing ? '' : `<button class="rec-act" data-rec-share="${r.id}">${icon('share', 16)} Share</button>`}
-          ${window.Speech ? Speech.actHTML(r) : ''}<button class="rec-act" data-rec-tr="${r.id}">${icon('note', 16)} ${r.transcript ? 'Edit transcript' : 'Add transcript'}</button>
+          ${window.Speech ? Speech.actHTML(r) : ''}<button class="rec-act" data-rec-tr="${r.id}">${icon('note', 16)} ${r.transcript ? 'Edit the text' : 'Type the text'}</button>
           <button class="rec-act danger" data-rec-del="${r.id}">${icon('trash', 16)} Delete</button>
         </div>` : ''}
       ${window.Speech ? Speech.rowHTML(r) : ''}
-      ${trEd || (r.transcript ? `<div class="rec-tr">${escapeHtml(r.transcript)}</div>` : '')}
+      ${trEd || (r.transcript ? `<div class="rec-tr"><span>${escapeHtml(r.transcript)}</span></div>` : '')}
     </div>`;
 }
 function recListHTML() {
   if (!recSupported()) return '<div class="card"><div class="hint">This browser cannot keep recordings.</div></div>';
   if (!_recReady) return '<div class="hint rec-empty">Loading…</div>';
   const groups = recGroups([..._recs.values()]);
-  const foot = `<div class="hint rec-foot">${mediaKept('Recordings stay on this phone. They are not in backup files and are not synced. Share one to keep a copy somewhere else.', 'Recordings are copied to your own Google Drive and show on your other devices. They are not in backup files.', true)}</div>`;
-  if (!groups.length) return `<div class="rec-empty"><b>No recordings yet</b><span>Talk about your day. You can add the words to your journal later.</span></div>${foot}`;
+  const foot = `<div class="hint rec-foot">${mediaKept('Recordings stay on this phone. They are not in backup files. Share one to keep a copy.', 'Recordings are copied to your own Google Drive and show on your other devices. They are not in backup files.', true)}</div>`;
+  if (!groups.length) return `<div class="rec-empty"><b>No recordings yet</b><span>Try one minute about today.</span></div>${foot}`;
   return groups.map(g => {
     const tot = g.items.reduce((s, r) => s + (recDurOf(r) || 0), 0);
     const rd = relDay(g.day), lbl = rd === 'Today' || rd === 'Yesterday' ? rd : prettyDate(g.day);
@@ -15173,7 +15241,7 @@ function renderRecordings() {
 /* Redraw what changed, in place. The list is left alone while the open name or transcript box
    has the cursor (its text also lives in _recEdit, so a later redraw shows it again). */
 function recRefresh() {
-  document.querySelectorAll('[data-rec-open]').forEach(b => { b.outerHTML = recLogBtnHTML(); });
+  if (!_recogOn) document.querySelectorAll('[data-talk-box]').forEach(b => { const h = talkHTML(); if (b._h !== h) { b.innerHTML = h; b._h = h; } });   // while the phone types along, its button must stay the one that was tapped
   if (!isOn('recordings')) return;
   const sub = document.getElementById('screen-sub');
   if (sub) sub.textContent = _lr ? (_lr.state === 'paused' ? 'Paused' : 'Recording now') : 'Talk instead of typing';
@@ -15304,6 +15372,7 @@ const BACKUP_FLAG_KEYS = ['hapticsOff', 'ringOff', 'throwbackOff', 'moodMeterOff
    must appear in exactly one of BACKUP_KEYS or this one. A key in neither fails the release,
    which is what would have caught the eleven missing in v230, and 'settings' here. */
 const BACKUP_EXCLUDED = [
+  'talk',                             // what the Talk button on the Log does on this device
   'splashed',                         // sessionStorage: the opening screen already ran in this session
   'scrSeen',                          // the day each screen was last opened, for "Have you tried…" (this phone)
   'disc',                             // "Have you tried…": when the last tip showed, which, or tips off
@@ -18440,18 +18509,18 @@ function nvPatternsEmpty() {
 /* Settings ▸ Labs */
 function labsRowHTML() {
   const on = labsNew();
-  return `<button class="set-row set-labs" id="set-labs" ${togAria(on, 'Try the new version (testing)')}>
+  return `<button class="set-row set-labs" id="set-labs" ${togAria(on, 'Try the new version')}>
       <span class="set-ico">${icon('sparkle', 21)}</span>
-      <span class="set-txt"><span class="set-lbl">Try the new version (testing)</span>
-        <span class="set-sub">${on ? 'On · ' : ''}One tap logs your day, your week as dots, a weekly summary, the reminder at your usual time. Switch back any time, nothing is lost.</span></span>
+      <span class="set-txt"><span class="set-lbl">Try the new version</span>
+        <span class="set-sub">${on ? 'On · ' : ''}Log your day with one tap and see your week as dots. Switch back any time.</span></span>
       <span class="at-tog ${on ? 'on' : ''}" aria-hidden="true"><span class="at-knob"></span></span></button>` + dialRowHTML();
 }
 function dialRowHTML() {
   const on = dialOn();
-  return `<button class="set-row set-labs" id="set-labs2" ${togAria(on, 'Try the Dial design (testing)')}>
+  return `<button class="set-row set-labs" id="set-labs2" ${togAria(on, 'Try the Dial design')}>
       <span class="set-ico">${icon('clock', 21)}</span>
-      <span class="set-txt"><span class="set-lbl">Try the Dial design (testing)</span>
-        <span class="set-sub">${on ? 'On · ' : ''}Your day as a 24-hour dial, habits as beads that drop into it, every past day a coin. Only one test design is on at a time. Switch back any time, nothing is lost.</span></span>
+      <span class="set-txt"><span class="set-lbl">Try the Dial design</span>
+        <span class="set-sub">${on ? 'On · ' : ''}Your day as a 24-hour dial. It replaces the new version while it is on.</span></span>
       <span class="at-tog ${on ? 'on' : ''}" aria-hidden="true"><span class="at-knob"></span></span></button>`;
 }
 /* Hidden patterns (hidden.js, hidden-engine.js, stage.js, hidden.css): dp.hidden.on. Its files load only when it is opened. */
@@ -18484,10 +18553,10 @@ function ringsOpen() {
 function hidOpen() { return hidLoad().then(() => HP.open(), () => toast('Could not load it. Connect to the internet once and try again.', 'err')); }
 function hidRowHTML() {
   const on = hidOn();
-  return `<button class="set-row set-labs" id="set-hidden" ${togAria(on, 'Hidden patterns (testing)')}>
+  return `<button class="set-row set-labs" id="set-hidden" ${togAria(on, 'Hidden patterns')}>
       <span class="set-ico">${icon('search', 21)}</span>
-      <span class="set-txt"><span class="set-lbl">Hidden patterns (testing)</span>
-        <span class="set-sub">${on ? 'On · the doors are at the top of Stats. ' : ''}Daylog asks your own days hundreds of questions, on this phone, and tells you only what holds: what goes with your better days, rhythms, the date something changed. With it: your week, told as a short story, and your days as rings.</span></span>
+      <span class="set-txt"><span class="set-lbl">Hidden patterns</span>
+        <span class="set-sub">${on ? 'On · at the top of Stats' : 'What goes with your better days, your week as a story, your days as rings. Worked out on this phone.'}</span></span>
       <span class="at-tog ${on ? 'on' : ''}" aria-hidden="true"><span class="at-knob"></span></span></button>`;
 }
 function hidDoor(id, pic, t, sub, bg) {
@@ -24887,7 +24956,7 @@ function renderProjects() {
     </div>` : ''}
 
     <div class="pj-list">${list.length ? list.map(pjCard).join('')
-      : `<div class="card"><div class="empty">${all.length ? 'Nothing in this filter.' : 'No projects yet.<br><br>A project is anything with an outcome and more than one step — a launch, a renovation, a course, a side business. Create one above, then tag your logged time to it to see where the hours really go.'}</div></div>`}</div>`;
+      : `<div class="card">${all.length ? '<div class="empty">Nothing in this filter.</div>' : emptyHTML('briefcase', 'No projects yet', 'Something with an end and more than one step: a course, a move, a side business. Your timers can count towards it.')}</div>`}</div>`;
 }
 
 /* ---- detail ---- */
@@ -25381,8 +25450,8 @@ function gapCardHTML(dateStr) {
     return `<div class="gap-row">${head}
       <div class="gap-q">What were you doing?</div>
       <div class="gap-why">${p.sampleDays
-        ? `Nothing you do regularly at this time — ${p.sampleDays} tracked ${p.basis} to compare with, and no clear favourite.`
-        : 'No history for this time of day yet, so there is nothing to guess from.'}</div>
+        ? `Nothing regular at this time in ${p.sampleDays} tracked ${p.basis}.`
+        : 'No guess yet for this time of day.'}</div>
       <div class="gap-btns">
         <button class="btn btn-ghost btn-sm" data-gap-other="${r.a}">${isOpen ? '✕ Close' : 'Pick an activity'}</button>
         <button class="gap-skip" data-gap-skip="${r.a}">Leave blank</button>
@@ -25396,8 +25465,8 @@ function gapCardHTML(dateStr) {
   const rest = untracked - offered;
   return `<div class="card gap-card">
     <h2>🧩 Untracked time <span class="hint">${fmtDur(untracked, true)} on ${shortDate(dateStr)}</span></h2>
-    <div class="hint" style="margin-bottom:10px">Nothing is filled in unless you say so. Suggestions come from what <b>you</b> logged at the same time of day before — never from anyone else, and never from an average.${
-      rest >= GAP_MIN_MS ? ` Asking about ${fmtDur(offered, true)} of it below; the other ${fmtDur(rest, true)} has no pattern to go on${rows.length >= GAP_MAX_ROWS ? ' or is past the limit for one day' : ''}.` : ''}</div>
+    <div class="hint" style="margin-bottom:10px">Fill the gaps or leave them. Guesses come only from your own days.${
+      rest >= GAP_MIN_MS ? ` ${fmtDur(rest, true)} of it is not asked about: nothing to compare it with${rows.length >= GAP_MAX_ROWS ? ', or enough questions for one day' : ''}.` : ''}</div>
     ${html}</div>`;
 }
 
@@ -25827,15 +25896,7 @@ function renderMoney() {
 function mnRenderEmpty(el) {
   el.innerHTML = `<div class="card">
     <h2 class="h2-icon">${hicon('wallet')}<span>Money</span></h2>
-    <div class="empty" style="text-align:left;padding:14px 4px">
-      <p><b>Track what you own, what you owe, and where it goes</b> — on this phone, like
-      everything else here. No bank login, no Daylog server.</p>
-      <p>Add an account to start. A bank account and cash is enough; you can add a credit card,
-      investments, property or a loan later.</p>
-      <p style="color:var(--text-dim)">Because your spending sits next to your mood, sleep and
-      screen time in the same app, <b>Patterns</b> can tell you things a finance app never
-      can — like whether short nights cost you money.</p>
-    </div>
+    ${emptyHTML('wallet', 'What do you want to track first?', 'A bank account and cash are enough to start. You type the amounts: no bank login, and it stays on this phone.')}
     <div class="mn-quick">${FIN_KINDS.map(k => `<button class="mn-kbtn" data-mn-new-kind="${k.k}">${k.ico} ${k.label}</button>`).join('')}</div>
   </div>` + (mnAcctOpen === 'new' ? mnAcctFormHTML() : '');
 }
@@ -28272,6 +28333,7 @@ function renderNav() {
   // Back-to-menu affordance for any screen that isn't a pinned bottom-bar tab
   const back = document.getElementById('nav-back');
   if (back) back.hidden = primaryKeys.has(curKey) || curKey === 'today';
+  navBackPaint();
   if (window.Desk) try { Desk.nav(); } catch (e) {}   // DESK: sidebar and card columns on a wide window (desk.js)
 }
 
@@ -28361,7 +28423,21 @@ function closeDrawer() {
 }
 document.getElementById('drawer-scrim').addEventListener('click', closeDrawer);
 document.getElementById('drawer-close').addEventListener('click', closeDrawer);
-document.getElementById('nav-back').addEventListener('click', openDrawer);
+/* One way back, at the top left. On a page inside Settings or Customize it goes one step up and says where to; it said "Menu" there, above a
+   second link "All settings". (A wide window hides it and keeps the link in the page: desk.css.) */
+function navBackTo() {
+  if (isOn('settings') && settingsPage) return 'Settings';
+  if (!isOn('custom')) return '';
+  return _customFrom ? { habits: 'Habits', gym: 'Gym', settings: 'Settings' }[_customFrom] || 'Back' : customPage ? 'Customize' : 'Settings';
+}
+function navBackPaint() {
+  const b = document.getElementById('nav-back'), to = b && navBackTo(); if (!b) return;
+  if (to) b.hidden = false; b.textContent = '‹ ' + (to || 'Menu'); b.setAttribute('aria-label', to ? 'Back to ' + to : 'Open menu');
+}
+document.getElementById('nav-back').addEventListener('click', () => {
+  if (!navBackTo()) { openDrawer(); return; }
+  const b = document.getElementById(isOn('settings') ? 'set-back' : 'custom-back'); if (b) b.click();
+});
 ['drawer-list', 'drawer-foot'].forEach(id => document.getElementById(id).addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-screen]'); if (!b) return;
   closeDrawer(); navigateTo(b.dataset.screen);
@@ -28868,6 +28944,7 @@ const ICONS = {
   target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.6"/>',
   chart:'<path d="M4 20V4"/><path d="M4 20h16"/><rect x="7" y="11" width="3" height="6"/><rect x="12" y="6" width="3" height="11"/><rect x="17" y="13" width="3" height="4"/>',
   menu:'<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>',
+  tick:'<path d="M5 12.5l4.6 4.6L19.5 7"/>',
   check:'<path d="M9 11.5l2.5 2.5L20 5.5"/><path d="M20 12v6.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-13A1.5 1.5 0 0 1 5.5 4H15"/>',
   note:'<path d="M5 3.5h9L19 8.5V20a.5.5 0 0 1-.5.5h-13A.5.5 0 0 1 5 20Z"/><path d="M14 3.5V9h5"/>',
   list:'<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
@@ -28934,8 +29011,17 @@ function stripLeadEmoji(s) { return (s || '').replace(/^\s*[\p{Extended_Pictogra
 /* Global emoji→icon decorator. Runs after each screen renders and swaps a leading emoji
    in any card header (h2) or menu-row icon for a clean line-icon chip — so every screen
    gets the professional treatment without editing dozens of template strings. */
-const EMOJI_ICON = { '🧭':'target','🧑‍🏫':'star','😊':'smile','⚡':'zap','😴':'moon','🎯':'target','🏋️':'dumbbell','🏋':'dumbbell','💪':'dumbbell','🧠':'lightbulb','🔢':'list','✅':'check','📅':'calendar','📆':'calendar','🔥':'flame','🕸️':'radio','🕸':'radio','💡':'lightbulb','📌':'star','💬':'note','☁️':'radio','☁':'radio','⏰':'clock','🔔':'bell','💾':'layers','ℹ️':'dot','ℹ':'dot','📄':'note','📖':'book','🕘':'history','⏱️':'clock','⏱':'clock','🗒️':'note','🗒':'note','📋':'list','🎨':'sparkle','🍅':'target','📝':'pencil','🌊':'radio','😌':'smile','🩺':'heart','💼':'briefcase','📚':'book','💰':'wallet','📱':'phone','🌱':'trending','💇':'scissors','🧴':'droplet','📦':'layers','🎙️':'radio','🗓️':'calendar','🗓':'calendar','📊':'chart','⏳':'clock','⌛':'clock','🏃':'zap','🚌':'target','📈':'trending','🔒':'lock','📥':'download','🖼️':'image','🖼':'image','🎉':'star','⏸':'clock','▶':'target','⏹':'dot','🎤':'radio','💊':'heart','🧘':'sparkle','🥗':'leaf','😁':'smile','📣':'radio','🤖':'dot','🚀':'trending','🍳':'flame','☕':'clock','🛒':'wallet','🎸':'radio','🌅':'sparkle','🎓':'play','💛':'heart' };
+const EMOJI_ICON = { '🧭':'target','🧑‍🏫':'star','😊':'smile','⚡':'zap','😴':'moon','🎯':'target','🏋️':'dumbbell','🏋':'dumbbell','💪':'dumbbell','🧠':'lightbulb','🔢':'list','✅':'check','📅':'calendar','📆':'calendar','🔥':'flame','🕸️':'radio','🕸':'radio','💡':'lightbulb','📌':'star','💬':'note','☁️':'radio','☁':'radio','⏰':'clock','🔔':'bell','💾':'layers','ℹ️':'dot','ℹ':'dot','📄':'note','📖':'book','🕘':'history','⏱️':'clock','⏱':'clock','🗒️':'note','🗒':'note','📋':'list','🎨':'sparkle','🍅':'target','📝':'pencil','🌊':'radio','😌':'smile','🩺':'heart','💼':'briefcase','📚':'book','💰':'wallet','📱':'phone','🌱':'trending','💇':'scissors','🧴':'droplet','📦':'layers','🎙️':'radio','🗓️':'calendar','🗓':'calendar','📊':'chart','⏳':'clock','⌛':'clock','🏃':'zap','🚌':'target','📈':'trending','🔒':'lock','📥':'download','🖼️':'image','🖼':'image','🎉':'star','⏸':'clock','▶':'target','⏹':'dot','🎤':'radio','💊':'heart','🧘':'sparkle','🥗':'leaf','😁':'smile','📣':'radio','🤖':'dot','🚀':'trending','🍳':'flame','☕':'clock','🛒':'wallet','🎸':'radio','🌅':'sparkle','🎓':'play','💛':'heart',
+  '🔍':'search','🔎':'search','🏆':'star','🏅':'star','🧩':'layers','🎛':'settings','🎛️':'settings','🧨':'trash','↗️':'trending','↗':'trending','🔗':'link','✍️':'pencil','✍':'pencil','❤️':'heart','❤':'heart','✨':'sparkle','🌗':'moon','🫧':'dot','⛰':'chart','💭':'message','➗':'zap','🚩':'pin','📓':'book','⚙️':'settings','⚙':'settings' };
 function lookupEmojiIcon(e) { return EMOJI_ICON[e] || EMOJI_ICON[e.replace(/️/g, '')] || null; }
+/* An empty screen (v331): a picture, one line, and examples that fill the box above, so it says what belongs here without explaining. */
+function emptyHTML(ic, t, line, ideas, into) {
+  return `<div class="empty es"><span class="es-ic" aria-hidden="true">${icon(ic, 26)}</span><b>${t}</b>${line ? `<span>${line}</span>` : ''}${ideas && ideas.length ? `<div class="es-ideas">${ideas.map(x => `<button type="button" class="es-idea" data-es-into="${into}">${escapeHtml(x)}</button>`).join('')}</div>` : ''}</div>`;
+}
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest && ev.target.closest('[data-es-into]'), i = b && document.getElementById(b.dataset.esInto); if (!i) return;
+  i.value = b.textContent; i.focus(); i.dispatchEvent(new Event('input', { bubbles: true }));
+});
 function decorateHeaders(root) {
   if (!root) return;
   root.querySelectorAll('h2:not(.h2-icon)').forEach(h => {

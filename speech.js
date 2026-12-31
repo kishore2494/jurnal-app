@@ -28,10 +28,15 @@
   const can = () => recSupported() && typeof Worker === 'function' && typeof caches !== 'undefined' && !!(self.crypto && crypto.subtle) && typeof DecompressionStream === 'function' && !!(self.OfflineAudioContext || self.webkitOfflineAudioContext) && simd();
   const on = () => !!S().on, langs = () => { const a = (S().langs || []).filter(c => L[c]).slice(0, 2); if (a.length) return a; const n = String(navigator.language || 'en').toLowerCase(); return [L[n] ? n : /^zh-(tw|hk|mo|hant)/.test(n) ? 'zh-hant' : L[n.split('-')[0]] ? n.split('-')[0] : 'en']; };
   const packsOf = a => [...new Set(a.map(c => L[c][1]))], have = () => S().files || {}, ready = () => { const h = have(); return on() && !S().off && !!h.engine && !!h.vad && packsOf(langs()).every(p => h[p]) && (langs().length < 2 || !!h.lid); };
-  /* The switch is offered only when the language files are really there: the small list on Daylog's own site says so. Asked when the Recordings screen opens, at most every three hours. */
-  let looking = false; const open = () => on() || !!S().open;
-  async function look() { if (looking || !navigator.onLine || Date.now() - (S().looked || 0) < 3 * 36e5) return; looking = true; try { const r = await fetch(BASE + 'speech.json', { cache: 'no-cache' }), j = r.ok ? await r.json() : null, was = open(); put({ looked: Date.now(), open: j && !j.off && j.api === API ? 1 : null }); if (open() !== was) redraw(); } catch (e) {} looking = false; }
-  let note = '', now = null, busy = false;   // now: { id, at } the recording being written down
+  /* The switch is offered only when the language files are really there: the small list on Daylog's own site says so. Asked when the Recordings screen opens or Talk asks what to do, at most every three hours. */
+  let looking = null; const open = () => on() || !!S().open;
+  function look() {
+    if (looking) return looking; if (!navigator.onLine || Date.now() - (S().looked || 0) < 3 * 36e5) return Promise.resolve();
+    return looking = (async () => { try { const r = await fetch(BASE + 'speech.json', { cache: 'no-cache' }), j = r.ok ? await r.json() : null, was = open(); put({ looked: Date.now(), open: j && !j.off && j.api === API ? 1 : null }); if (open() !== was) redraw(); } catch (e) {} looking = null; })();
+  }
+  const offer = async () => can() && (open() || (await Promise.race([look(), nap(2500)]), open()));   // the Talk button on the Log
+  let note = '', now = null, busy = false, prog = 0, panel = false, last = '', shown = '';   // prog: how much of the download is here, 0 to 1; last: the day a text was added to since the app opened
+    // now: { id, at } the recording being written down
 
   /* ---------- the files ---------- */
   const wifi = () => { const c = navigator.connection; return !c || (!c.saveData && c.type !== 'cellular'); }, hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -50,12 +55,12 @@
       const miss = []; for (const x of all) if (!(await c.match(x[0]))) miss.push(x); const total = miss.reduce((s, x) => s + x[1][0], 0); let got = 0; if (miss.length && !tapped && !wifi()) return;
       for (const [k, [size, sha]] of miss) {
         let buf; for (let n = 0; ; n++) try { const q = await fetch(k, { cache: 'no-store' }); if (!q.ok) throw new Error('part ' + q.status); buf = await q.arrayBuffer(); if (hex(await crypto.subtle.digest('SHA-256', buf)) !== sha) throw new Error('damaged'); break; } catch (e) { if (n > 1 || !on()) throw e; await nap(1500 * (n + 1)); }
-        if (!on() || gen !== g) return; await c.put(k, new Response(buf)); got += size; say(`Fetching the language file: ${Math.round(got / 1e6)} of ${Math.round(total / 1e6)} MB`);
+        if (!on() || gen !== g) return; await c.put(k, new Response(buf)); got += size; prog = got / total; say(`Fetching the language file: ${Math.round(got / 1e6)} of ${Math.round(total / 1e6)} MB`);
       }
       if (!on() || gen !== g) return;
       if (JSON.stringify(next) !== JSON.stringify(have())) { end(); put({ files: next }); const keep = new Set(Object.values(next).flat()); for (const q of await c.keys()) if (!keep.has(q.url)) await c.delete(q); }
       say('');
-    } catch (e) { say(ready() ? '' : /quota/i.test(e.name + e.message) ? 'There is no room for the language file on this device.' : 'Could not fetch the language file. It tries again when you are online.'); } finally { busy = false; paint(); if (gen !== g && on()) check(true); }
+    } catch (e) { say(ready() ? '' : /quota/i.test(e.name + e.message) ? 'There is no room for the language file on this device.' : 'Could not fetch the language file. It tries again when you are online.'); } finally { busy = false; prog = 0; paint(); if (gen !== g && on()) check(true); }
     run();
   }
 
@@ -106,8 +111,8 @@
   const vnote = id => { const r = _media.get(id); return r && r.kind === 'voice' && String(r.ctx).indexOf('letter:') !== 0 ? r : null; }, item = id => _recs.get(id) || vnote(id);
   async function mark(id, o) { const r = _recs.get(id); if (r) { await recPut(Object.assign({}, r, o)); return; } const m = vnote(id); if (m) { Object.assign(m, o); await mediaResave(m); refreshMediaSlots(); } }
   async function store(id, text) {   // false: no room
-    if (_recs.has(id)) return recSaveTranscript(id, text, true); const m = vnote(id); if (!m) return true;
-    if (m.ctx === 'log' && recJournalSet(m.day, '', recTrBlock({ title: 'Voice note · ' + recClock(m.ts) }, text)) === false) return false; await mark(id, { transcript: text }); return true;
+    if (_recs.has(id)) { const d = _recs.get(id).day, ok = await recSaveTranscript(id, text, true); if (ok) last = d; return ok; } const m = vnote(id); if (!m) return true;
+    if (m.ctx === 'log' && recJournalSet(m.day, '', recTrBlock({ title: 'Voice note · ' + recClock(m.ts) }, text)) === false) return false; if (m.ctx === 'log') last = m.day; await mark(id, { transcript: text }); return true;
   }
   /* S().x: how many times faster than talking this device is. A phone of 2021 with 2 GB needs 1.6 minutes for a minute of English and 4 for Tamil, a computer a few seconds. */
   const speed = () => +S().x || 0, piece = () => Math.round(Math.min(300, Math.max(20, (speed() || 1) * 45)));
@@ -129,7 +134,7 @@
     const text = join(words), count = words.filter(w => /[\p{L}\p{N}]/u.test(w[0])).length; if (text && await store(id, text) === false) return false;
     await mark(id, { said: { n: count, l: lang } }).catch(() => {}); if (count) { const v = voice(), d = f.day; (v[d] = v[d] || {})[id] = how(words).concat(lang); safeSet('dp.voice', JSON.stringify(v)); }
     await tx('readwrite', s => s.delete(span(id))).catch(() => {}); recRefresh();
-    if (!document.hidden) toast(!text ? 'No words found in that recording' : f.kind && f.ctx !== 'log' ? 'Your voice note is written down, under it' : `Your ${f.kind ? 'voice note' : 'recording'} is written down, in ${f.day === todayStr() ? 'today’s journal' : 'the journal of ' + prettyDate(f.day)}`);
+    if (!document.hidden && !(text && last === logDate && isOn('today'))) toast(!text ? 'No words found in that recording' : f.kind && f.ctx !== 'log' ? 'Your voice note is written down, under it' : `Your ${f.kind ? 'voice note' : 'recording'} is written down, in ${f.day === todayStr() ? 'today’s journal' : 'the journal of ' + prettyDate(f.day)}`);
     return true;
   }
   /* the words as text; a line break comes as a word of its own */
@@ -152,36 +157,63 @@
   function names() { const s = new Set(); try { memList().forEach(m => { memArr(m.people).forEach(p => s.add(String(p).trim())); if (m.place) s.add(String(m.place).trim()); }); (habitCfg() || []).forEach(h => h && !h.hidden && s.add(stripLeadEmoji(String(h.label || '')).trim())); } catch (e) {} return [...s].filter(x => x.length > 2 && x.length < 40).slice(0, 80).join(', '); }
 
   /* ---------- the screen ---------- */
-  const size = () => { const h = have(); return packsOf(langs()).every(p => h[p]) ? 0 : 40; };
-  function sub() {
-    if (!on()) return 'Every recording becomes text in the journal of its day, by itself. It happens on this device: your voice is sent nowhere. One download of about 40 MB.';
+  const bar = x => `<span class="sp-bar" aria-hidden="true"><i style="width:${Math.max(3, Math.round(x * 100))}%"></i></span>`, work = () => `<span>Writing it down: ${Math.round(now.at * 100)}%</span>${bar(now.at)}`;
+  function sub() {   // the line under the title, while it is on
     if (S().off) return 'Paused for now by a version check. Your recordings are safe.'; if (note) return note; if (!ready()) return 'Waiting to fetch the language file' + (wifi() ? '.' : ' on Wi-Fi. <button type="button" class="sp-now" data-sp-fetch>Fetch it now</button>');
-    const q = queue().length; return now && now.id ? `Writing down ${q > 1 ? '1 of ' + q + ' recordings' : 'your recording'}: ${Math.round(now.at * 100)}%` : q ? `${q === 1 ? '1 recording waits' : q + ' recordings wait'}${why ? '. ' + why : ''}.` : `On. New recordings are written down while Daylog is open.${speed() && speed() < 1.5 ? ' This device needs about ' + (speed() > .8 ? 'a minute' : Math.round(1 / speed()) + ' minutes') + ' for every minute you talk.' : ''} Names and quiet words can come out wrong, so read it once.`;
+    const q = queue().length; return now && now.id ? `Writing down ${q > 1 ? '1 of ' + q + ' recordings' : 'your recording'}: ${Math.round(now.at * 100)}%` : q ? `${q === 1 ? '1 recording waits' : q + ' recordings wait'}${why ? '. ' + why : ''}.` : langs().map(c => E(L[c][0])).join(' and ') + ', on this device';
+  }
+  const tip = () => `It works while Daylog is open.${speed() && speed() < 1.5 ? ' This device needs about ' + (speed() > .8 ? 'a minute' : Math.round(1 / speed()) + ' minutes') + ' for every minute you talk.' : ''} Names and quiet words can come out wrong, so read it once.`;
+  /* Off: what it does, as a picture, the language and one button. Being set up: how far it is. Ready: one line; the languages and the switch are behind Change. */
+  const WAVE = [8, 15, 24, 12, 28, 18, 9, 21, 30, 14, 23, 11, 17, 7].map(h => `<i style="height:${h}px"></i>`).join('');
+  function langsHTML() {
+    const a = langs(), opt = (c, s) => `<option value="${c}"${c === s ? ' selected' : ''}>${E(L[c][0])}</option>`, all = s => Object.keys(L).sort((x, y) => L[x][0] < L[y][0] ? -1 : 1).map(c => opt(c, s)).join('');
+    return `<div class="sp-langs"><label>I speak<select data-sp-lang="0">${all(a[0])}</select></label><label>and also<select data-sp-lang="1"><option value="">nothing else</option>${all(a[1])}</select></label></div>`;
   }
   function cardHTML() {
-    if (!can()) return ''; if (!on()) look(); if (!open()) return ''; const a = langs(), opt = (c, s) => `<option value="${c}"${c === s ? ' selected' : ''}>${E(L[c][0])}</option>`, all = s => Object.keys(L).sort((x, y) => L[x][0] < L[y][0] ? -1 : 1).map(c => opt(c, s)).join(''), old = on() && _recReady ? older().length : 0;
-    return `<div class="card sp-card"><button type="button" class="set-row" id="sp-set" ${togAria(on(), 'Write down what I say')}><span class="set-ico">${icon('note', 21)}</span><span class="set-txt"><span class="set-lbl">Write down what I say</span><span class="set-sub" id="sp-sub" aria-live="polite">${sub()}</span></span><span class="at-tog ${on() ? 'on' : ''}" aria-hidden="true"><span class="at-knob"></span></span></button>
-      <div class="sp-langs"><label>I speak<select data-sp-lang="0">${all(a[0])}</select></label><label>and also<select data-sp-lang="1"><option value="">nothing else</option>${all(a[1])}</select></label></div>
+    if (!can()) return ''; if (!on()) look(); if (!open()) return ''; const rd = ready(), sel = langsHTML(), old = on() && _recReady ? older().length : 0; shown = [on(), rd, !!S().off].join();
+    if (!on()) return `<div class="card sp-card sp-off"><div class="sp-demo" aria-hidden="true"><span class="sp-wave">${WAVE}</span>${icon('chevR', 20)}<span class="sp-paper"><i></i><i></i><i></i><i></i></span></div>
+      <h2>Write down what I say</h2><p>Talk, and your words appear in the journal of that day.</p>${sel}
+      <button type="button" class="btn btn-primary sp-go" id="sp-set" ${togAria(false, 'Write down what I say')}>Turn on</button>
+      <p class="sp-safe">${icon('lock', 15)}<span id="sp-sub">It happens on this device: your voice is sent nowhere. One download of about 40 MB.</span></p></div>`;
+    return `<div class="card sp-card"><div class="sp-head"><span class="sp-tick${rd ? ' ok' : ''}" aria-hidden="true">${icon(rd ? 'tick' : S().off ? 'pause' : 'download', 18)}</span><span class="sp-h"><b>${S().off ? 'Not writing for now' : rd ? 'Written down by itself' : 'Getting ready'}</b><span id="sp-sub" aria-live="polite">${sub()}</span></span>${rd ? `<button type="button" class="sp-more" data-sp-more aria-expanded="${panel}">${panel ? 'Close' : 'Change'}</button>` : ''}</div>
+      <div id="sp-prog">${prog && !rd ? bar(prog) : ''}</div>
+      ${panel || !rd ? `<div class="sp-panel">${sel}<p>${tip()}</p><button type="button" class="btn btn-ghost btn-sm" id="sp-set" ${togAria(true, 'Write down what I say')}>Turn off</button></div>` : ''}
       ${old ? `<button type="button" class="btn btn-ghost btn-sm sp-old" data-sp-old>Write down ${old === 1 ? 'the older recording' : 'the ' + old + ' older recordings'} too</button>` : ''}</div>`;
   }
   /* under one recording */
   function rowHTML(r) {
-    if (!on() || r.missing || r.cloud) return ''; if (now && now.id === r.id) return `<div class="sp-row" data-sp-at="${r.id}">Writing it down: ${Math.round(now.at * 100)}%</div>`; if (queue().includes(r.id)) return '<div class="sp-row">Waits to be written down</div>';
+    if (!on() || r.missing || r.cloud) return ''; if (now && now.id === r.id) return `<div class="sp-row" data-sp-at="${r.id}">${work()}</div>`; if (queue().includes(r.id)) return '<div class="sp-row">Waits to be written down</div>';
     return r.transcript ? '' : r.said && r.said.err ? `<div class="sp-row">This one could not be written down. <button type="button" class="sp-now" data-sp-one="${r.id}">Try again</button></div>` : r.said && !r.said.n ? `<div class="sp-row">No words found. <button type="button" class="sp-now" data-sp-one="${r.id}">Try again</button></div>` : '';
+  }
+  /* under the Talk button of a day */
+  function dayHTML(day) {
+    if (!on()) return ''; const mine = id => { const r = _recs.get(id), v = r ? null : vnote(id); return r ? r.day === day : !!v && v.ctx === 'log' && v.day === day; };
+    if (now && now.id && mine(now.id)) return `<div class="sp-row" data-sp-at="${now.id}">${work()}</div>`;
+    if (queue().some(mine)) return `<div class="sp-row"><span>${ready() ? why ? E(why) : 'It is written down in a moment' : note ? E(note) : 'It is written down when the language file is here'}</span>${prog && !ready() ? bar(prog) : ''}</div>`;
+    return last === day ? `<div class="sp-row sp-did">${icon('tick', 16)}<span>Added to this day. Read it once: names can come out wrong.</span></div>` : '';
   }
   const actHTML = r => on() && !r.missing && !r.cloud && !r.transcript && !r.said && !queue().includes(r.id) ? `<button type="button" class="rec-act" data-sp-one="${r.id}">${icon('note', 16)} Write it down</button>` : '';
   let pT = 0;
-  function paint(light) { if (pT && light) return; clearTimeout(pT); pT = setTimeout(() => { pT = 0; const s = document.getElementById('sp-sub'); if (s && s.innerHTML !== sub()) s.innerHTML = sub(); const at = now && document.querySelector(`[data-sp-at="${CSS.escape(now.id)}"]`); if (at) at.textContent = `Writing it down: ${Math.round(now.at * 100)}%`; else if (!light) recRefresh(); }, light ? 250 : 0); }
+  function paint(light) {
+    if (pT && light) return; clearTimeout(pT);
+    pT = setTimeout(() => {
+      pT = 0; const a = document.activeElement, card = document.getElementById('rec-words'); if (card && shown !== [on(), ready(), !!S().off].join() && !(a && a.tagName === 'SELECT' && card.contains(a))) redraw();
+      const s = document.getElementById('sp-sub'), g = document.getElementById('sp-prog'); if (on() && s && s.innerHTML !== sub()) s.innerHTML = sub(); if (g) g.innerHTML = prog && !ready() ? bar(prog) : '';
+      if (now) document.querySelectorAll('[data-sp-at]').forEach(x => { if (x.dataset.spAt === now.id) x.innerHTML = work(); }); if (!light) recRefresh();
+    }, light ? 250 : 0);
+  }
   const redraw = () => { const c = document.getElementById('rec-words'); if (c) c.innerHTML = cardHTML(); };
   async function forget() { end(); clearTimeout(again); note = why = ''; try { (await db()).close(); } catch (e) {} dbP = null; try { indexedDB.deleteDatabase(DBN); } catch (e) {} try { await caches.delete(CACHE); } catch (e) {} return true; }
   async function set(v) {
     gen++;
+    panel = false; if (v) safeSet('dp.talk', 'write'); else if (localStorage.getItem('dp.talk') === 'write') localStorage.removeItem('dp.talk');
     if (v) { put({ on: 1, langs: langs() }); redraw(); recRefresh(); toast('On. It fetches the language file once.'); try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {} await check(true); }
     else { const { langs: l, open: o, looked, x } = S(); localStorage.removeItem('dp.speech'); put({ langs: l, open: o || 1, looked, x }); await forget(); toast('Off. The language file is deleted. What is written down stays.'); }
     redraw(); recRefresh();
   }
   document.addEventListener('click', ev => {
-    const t = ev.target.closest && ev.target.closest('[data-sp-fetch],[data-sp-old],[data-sp-one],#sp-set'); if (!t) return; ev.stopPropagation(); if (ev.target.closest('[data-sp-fetch]')) { check(true); return; }
+    const t = ev.target.closest && ev.target.closest('[data-sp-fetch],[data-sp-old],[data-sp-one],[data-sp-more],#sp-set'); if (!t) return; ev.stopPropagation(); if (ev.target.closest('[data-sp-fetch]')) { check(true); return; }
+    if (t.dataset.spMore !== undefined) { panel = !panel; redraw(); const m = document.querySelector('[data-sp-more]'); if (m) m.focus(); return; }
     if (t.id === 'sp-set') { buzz(12); set(!on()); return; } if (t.dataset.spOne) { const id = t.dataset.spOne; mark(id, { said: null }).catch(() => {}).then(() => { added(id); recRefresh(); }); return; }
     put({ q: queue().concat(older().sort((a, b) => b.ts - a.ts).map(r => r.id)) }); redraw(); recRefresh(); run();
   });
@@ -189,5 +221,5 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden && on()) { check(); run(); } });
   window.addEventListener('online', () => { if (on() && !ready()) check(); });
   function start() { if (on()) setTimeout(() => { check(); run(); }, 5000); }
-  window.Speech = { on, ready, can, set, start, added, moved, check, run, forget, cardHTML, rowHTML, actHTML, days, state: () => ({ note, why, now, busy, s: S() }), _: { join, how, names, langs, older, sub, L, typing, piece } };
+  window.Speech = { on, ready, can, set, start, added, moved, check, run, forget, offer, langsHTML, cardHTML, rowHTML, dayHTML, actHTML, days, state: () => ({ note, why, now, busy, s: S() }), _: { join, how, names, langs, older, sub, tip, L, typing, piece } };
 })();

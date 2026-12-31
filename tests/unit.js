@@ -7991,7 +7991,23 @@
     renderDrawer();
     ok('☰ menu lists Recordings', !!document.querySelector('#drawer-list [data-screen="recordings"]'));
     navigateTo('today');
-    ok('the Log has a Record button next to Speak', !!document.querySelector('#s-today .jr-acts [data-rec-open]') && !!document.querySelector('#s-today .jr-acts [data-mic]'));
+    /* v331: one Talk button in place of Speak + Recordings; what it does is picked once and kept on this device */
+    const tk0 = localStorage.getItem('dp.talk'), lr1 = _lr;
+    try {
+      localStorage.removeItem('dp.talk'); renderToday();
+      ok('the Log has one Talk button, and the way to all recordings beside it', document.querySelectorAll('#s-today [data-talk-go]').length === 1 && !!document.querySelector('#s-today .talk [data-rec-open]') && !document.querySelector('#s-today [data-mic="[data-txt=journal]"]'));
+      ok('talk: nothing picked yet, so no "change" line', talkMode() === '' && !/data-talk-how/.test(talkHTML()));
+      localStorage.setItem('dp.talk', 'sound'); ok('talk: just the sound is remembered', talkMode() === 'sound' && /Kept as a recording/.test(talkHTML()) && /data-talk-how/.test(talkHTML()));
+      localStorage.setItem('dp.talk', 'live'); ok('talk: typing along needs voice typing on this device', talkMode() === (talkLiveOk() ? 'live' : ''));
+      localStorage.setItem('dp.talk', 'nonsense'); ok('talk: an unknown value counts as not picked', talkMode() === '');
+      _lr = { id: 'rTalk', src: 'web', state: 'recording', acc: 65000, from: 0 }; const h = talkHTML();
+      ok('talk: while it records, the same place has the time, Pause and Done', /1:05/.test(h) && /data-rec-pause/.test(h) && /data-rec-stop/.test(h) && !/data-talk-go/.test(h));
+      _lr.state = 'paused'; ok('talk: paused offers Resume', /data-rec-resume/.test(talkHTML()) && /Paused/.test(talkHTML()));
+      ok('talk: the choice stays on this device', BACKUP_EXCLUDED.includes('talk') && !BACKUP_KEYS.includes('talk'));
+      _lr = null; const j0 = localStorage.getItem('dp.entries'), T = todayStr(); logDate = T; loadDraft(); renderToday();
+      recJournalSet(T, '', 'Written down just now.'); ok('words written down while the Log is open stand in its box at once', /Written down just now\./.test(document.querySelector('#s-today [data-txt=journal]').value));
+      if (j0 === null) localStorage.removeItem('dp.entries'); else localStorage.setItem('dp.entries', j0); DB.entry && loadDraft(); renderToday();
+    } finally { _lr = lr1; if (tk0 === null) localStorage.removeItem('dp.talk'); else localStorage.setItem('dp.talk', tk0); renderToday(); }
   })();
 
   /* ---- Focus space: the store, and that the space only drives the real Pomodoro and Tasks ---- */
@@ -8980,7 +8996,7 @@
       ok('nv: sleep logged 3 days ago → the Sleep tile is back (Deep work stays a chip)', /class="gl-tile[^"]*" data-gl="sleepHours"/.test(html) && /class="nv-chip[^"]*" data-gl="deepWorkHours"/.test(html));
       settingsPage = null; show('settings');
       html = document.getElementById('s-settings').innerHTML;
-      ok('nv: Settings has a Labs row that reads On', /Labs/.test(html) && /Try the new version \(testing\)/.test(html) && /id="set-labs"[^>]*aria-checked="true"/.test(html));
+      ok('nv: Settings has a Labs row that reads On', /Labs/.test(html) && /Try the new version/.test(html) && /id="set-labs"[^>]*aria-checked="true"/.test(html));
       document.getElementById('set-labs').click();
       ok('nv: tapping it switches back to the current version', labsNew() === false && /id="set-labs"[^>]*aria-checked="false"/.test(document.getElementById('s-settings').innerHTML));
       show('today');
