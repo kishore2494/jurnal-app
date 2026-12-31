@@ -13,7 +13,7 @@ const ASSETS = [
   './addhome.js',   // iPhone: the install guide and what an iPhone can do
   './auto.js',   // the day that fills itself in
   './devices.js', './drive.js', './drive-media.js',   // Google Drive sync (Labs)
-  './mind.js', './words.js', './words-worker.js',   // Understand meaning (Labs); the model file itself is not here
+  './mind.js', './words.js', './words-worker.js',   // Understands what you write; the model file itself is not here
   './speech.js', './speech-audio.js', './speech-worker.js',   // Write down what I say; speech.js keeps the engine and the language file itself
   './hidden.js', './hidden.css', './hidden-engine.js', './hidden-worker.js', './stage.js',   // Hidden patterns (Labs)
   './rings.js', './rings.css',   // Your days as rings (Labs)
