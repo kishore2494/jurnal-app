@@ -12,7 +12,8 @@ const FOSS = window.DAYLOG_EDITION === 'foss', HOME_URL = 'https://kishore2494.g
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
-function safeParse(raw, fb) { if (raw == null) return fb; try { const v = JSON.parse(raw); return v == null ? fb : v; } catch (e) { return fb; } }
+function safeParse(raw, fb) { if (raw == null) return fb; try { const v = JSON.parse(raw); return v == null ? fb : v; } catch (e) { return _salvaged.has(raw) ? JSON.parse(_salvaged.get(raw)) : fb; } }
+const _salvaged = new Map();   // the text of a damaged store that could not be put aside yet -> what still reads of it (rescueStores)
 /* A parsed store, cached for as long as storage holds exactly the same text. Stats, the Calendar
    and streaks re-read the same store once per day or per habit: with three years of data that
    was 4,400 time segments parsed for every day drawn, 60–70% of a Stats render. The value is
@@ -26,11 +27,10 @@ const _roCache = new Map();
    in its log to re-sum on a pull). */
 const _tlDirty = new Set();
 function tlDirtyKept() { const v = safeParse(localStorage.getItem('dp.tlDirty'), []); return Array.isArray(v) ? v.map(String) : []; }
-function readStore(key, fb) { return safeParse(_salvaged.get(key) || localStorage.getItem(key), fb); }   // _salvaged: rescueStores
 function roParse(key, fb) {
   const raw = localStorage.getItem(key), c = _roCache.get(key);
   if (c && c.raw === raw) return c.v;
-  const v = readStore(key, fb);
+  const v = safeParse(raw, fb);
   _roCache.set(key, { raw, v });
   return v;
 }
@@ -41,18 +41,20 @@ function roParse(key, fb) {
    remove it), and every day or item that still reads goes back. localStorage holds about 5 million characters, so beside a
    diary of more than half of that no copy fits: then the store stays locked (safeSet refuses it, reads get what still reads) until
    the original is in the browser's own database (rescueAside), and dp.damaged.<key> only says so: "@" and its length. */
-const DAMAGED = 'dp.damaged.', _storeLocked = new Set(), _salvaged = new Map(), _aside = [];
+const DAMAGED = 'dp.damaged.', _storeLocked = new Set(), _aside = [];
 const RAW_STORES = ['dp.fbDraft', 'dp.pausedAct', 'dp.pausedPid'];   // plain text, not JSON: a "[1] …" in there is not damage
 let _rescued = null;   // { days, other, nocopy } when this start found something
 /* The members of a cut or garbled {…} or […] that still parse: { v, n }. A member cut off at the end is closed as well as it goes. */
-function salvageJSON(raw) {
+function salvageJSON(raw, byDay) {
   const s = String(raw), arr = s[0] === '[', v = arr ? [] : {}; let n = 0;
   if (!arr && s[0] !== '{') return { v: {}, n };
-  const next = arr ? /,(?=\{"id":)/g : /,(?="\d{4}-\d\d-\d\d":\{)/g;   // where the next item or day starts, for the way past a garbled one
+  byDay = byDay || /^\{\W*\d{4}-\d\d-\d\d\W/.test(s);
+  // where the next item, day or field starts, for the way past a garbled one
+  const next = arr ? (s.includes('{"id":') ? /\{"id":/g : /^\[\s*\{/.test(s) ? /\{"/g : /,"/g) : byDay ? /"\d{4}-\d\d-\d\d":\{/g : /,"/g;
   const take = t => {
     let m; try { m = JSON.parse(arr ? '[' + t + ']' : '{' + t + '}'); } catch (e) { return false; }
     if (arr) m.forEach(x => { if (x != null) { v.push(x); n++; } });
-    else Object.keys(m).forEach(k => { if (k !== '__proto__') { v[k] = m[k]; n++; } });
+    else Object.keys(m).forEach(k => { if (k !== '__proto__' && (!byDay || /^\d{4}-\d\d-\d\d$/.test(k))) { v[k] = m[k]; n++; } });
     return true;
   };
   for (let i = 1; i < s.length;) {
@@ -67,10 +69,10 @@ function salvageJSON(raw) {
     }
     const ended = j < s.length; let from = i;   // from: how far it was good
     if (ended) { if (take(s.slice(i, j))) { if (s[j] === ',') { i = j + 1; continue; } from = j; } }
-    else if ((q || !/[\d.eE+-]$/.test(s)) && take(s.slice(i) + (q ? '"' : '') + st)) break;   // cut off here (not inside a number: 7.25 is not 7.2)
+    else if ((q || !/[\d.+-]$|\d[eE]$/.test(s)) && take(s.slice(i) + (q ? '"' : '') + st)) break;   // cut off here (not inside a number: 7.25 is not 7.2)
     else if (cut > 0 && take(s.slice(i, cut) + cutSt)) from = cut;
-    next.lastIndex = from; const m = next.exec(s);   // garbled, or a stray quote or bracket swallowed all the rest
-    if (m) i = m.index + 1; else if (arr && ended && s[j] === ',') i = j + 1; else break;
+    next.lastIndex = Math.max(from, i + 1); const m = next.exec(s);   // garbled, or a stray quote or bracket swallowed all the rest
+    if (m) i = m.index + (m[0][0] === ',' ? 1 : 0); else if (arr && ended && s[j] === ',') i = j + 1; else break;
   }
   return { v, n };
 }
@@ -81,13 +83,13 @@ function rescueStores() {
     const raw = localStorage.getItem(k) || '', big = k === 'dp.entries' || k === 'dp.timelog';
     if (big ? !raw : !/^(\{\s*"|\[\s*[[{"\d])/.test(raw)) return;
     try { const v = JSON.parse(raw); if (big) _roCache.set(k, { raw, v: v == null ? (k === 'dp.entries' ? {} : []) : v }); return; } catch (e) {}   // the two big ones are read once anyway
-    const got = salvageJSON(raw); let copy = DAMAGED + k.slice(3), kept = true;
+    const got = salvageJSON(raw, k === 'dp.entries'); let copy = DAMAGED + k.slice(3), kept = true;
     while (localStorage.getItem(copy) != null) copy += '+';
     _rescued = _rescued || { days: null, other: 0 };
     if (k === 'dp.entries') _rescued.days = got.n; else _rescued.other++;
     try { localStorage.setItem(copy, raw); } catch (e) { kept = false; }
     if (kept) try { if (got.n) localStorage.setItem(k, JSON.stringify(got.v)); else localStorage.removeItem(k); return; } catch (e) {}
-    _storeLocked.add(k); _salvaged.set(k, JSON.stringify(got.v)); _rescued.nocopy = true;
+    _storeLocked.add(k); _salvaged.set(raw, JSON.stringify(got.v)); _rescued.nocopy = true;
     _aside.push({ k, raw, copy, kept, n: got.n });
   });
   return _rescued;
@@ -100,8 +102,8 @@ const asideText = async k => { const t = localStorage.getItem(k) || ''; return /
 function asideForget() { try { indexedDB.deleteDatabase('daylog-damaged'); } catch (e) {} return true; }
 /* What reads takes the place of the original. Only once the original is safe, or when the person says so. */
 function rescueWrite(x) {
-  if (localStorage.getItem(x.k) === x.raw) { if (x.n) localStorage.setItem(x.k, _salvaged.get(x.k)); else localStorage.removeItem(x.k); }   // another tab may have done it already
-  _storeLocked.delete(x.k); _salvaged.delete(x.k);
+  if (localStorage.getItem(x.k) === x.raw) { if (x.n) localStorage.setItem(x.k, _salvaged.get(x.raw)); else localStorage.removeItem(x.k); }   // another tab may have done it already
+  _storeLocked.delete(x.k); _salvaged.delete(x.raw);
 }
 async function rescueAside(reload) {
   try {
@@ -708,7 +710,7 @@ function mergePlans(local, remote, LA, RA, LD, RD, remoteNewer) {
 
 /* ---------- Storage ---------- */
 const DB = {
-  entries() { return readStore('dp.entries', {}); },
+  entries() { return safeParse(localStorage.getItem('dp.entries'), {}); },
   entriesRO() { return roParse('dp.entries', {}); },   // read-only: see roParse
   // Returns false when the write failed (quota). Callers that tell the user "Saved" have to
   // know — a full phone used to show "Saved 🎉" over a write that never landed.
@@ -752,7 +754,7 @@ const DB = {
   timebox() { return safeParse(localStorage.getItem('dp.timebox'), []); },
   saveTimebox(t) { const ok = listSave('dp.timebox', t); pushState(); return ok; },
 
-  timelog() { return readStore('dp.timelog', []); },
+  timelog() { return safeParse(localStorage.getItem('dp.timelog'), []); },
   timelogRO() { return roParse('dp.timelog', []); },   // read-only: see roParse
   saveTimelog(t) {
     const before = roParse('dp.timelog', []);
@@ -3207,7 +3209,7 @@ document.addEventListener('click', ev => {
     localStorage.removeItem(k);
   });
   if (touched) saveLogSec(list);
-  localStorage.setItem('dp.logsecMigrated', '1');
+  try { localStorage.setItem('dp.logsecMigrated', '1'); } catch (e) {}   // a full phone: again next time
 })();
 
 /* The mood grid replaced the two separate 1-10 sliders: one tap sets mood AND energy, where
@@ -15958,6 +15960,7 @@ function importData(file, after, back) {
         if (kept) Drive.copyTrim();
       }
       backupLink(d, back);
+      _aside.splice(0).forEach(x => { try { rescueWrite(x); } catch (e) {} });   // a damaged store that waited for a decision: this is one
       // safeSet, not setItem: on a full phone a raw write throws per key and the restore
       // would still have said "Backup restored" over a half-loaded backup — the same
       // report-success-on-failure bug fixed for the SAVE paths in v223/v224, but on the

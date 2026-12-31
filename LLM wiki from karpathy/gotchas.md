@@ -761,9 +761,9 @@ reminder question and the tour. Keep answers in memory until the finish.
 ## A damaged store, a full phone (1 January 2027)
 - **`safeParse` turns unreadable text into "empty", and the next save wrote that emptiness over the diary.** `rescueStores()` (top of app.js) runs before anything reads a store: the original goes to `dp.damaged.<key>`, everything that
   still parses goes back (`salvageJSON`), and the person is told. Settings ▸ Backup shows the copy (save, remove). It is not in backups and not in a sync. Every store is parsed once at the start (the two big ones are kept for `roParse`).
-- **localStorage holds about 5 million characters, so beside a diary of more than 2.6 MB no copy fits.** Then the store is locked (`_storeLocked`: `safeSet` refuses it), reads get what still reads (`_salvaged`, `readStore`), the original goes to
+- **localStorage holds about 5 million characters, so beside a diary of more than 2.6 MB no copy fits.** Then the store is locked (`_storeLocked`: `safeSet` refuses it), reads get what still reads (`safeParse` looks the damaged text up in `_salvaged`), the original goes to
   IndexedDB (`daylog-damaged`, `rescueAside`), and only then the readable days are written and the page loads again. If IndexedDB refuses too, Settings offers the original as a file and "Go on with what reads".
-- **`salvageJSON`: a stray quote turns everything after it inside out**, so the reading never finds the end of that day. It goes on at the next `,"YYYY-MM-DD":{` (in a list: the next `,{"id":`), and one day is lost, not all later ones.
+- **`salvageJSON`: a stray quote turns everything after it inside out**, so the reading never finds the end of that day. It goes on at the next `"YYYY-MM-DD":{` (in a list: the next `{"id":`), and one day is lost, not all later ones.
 - **A new store that is plain text belongs into `RAW_STORES`** if a person can type into it: "[1] The timer …" was taken for a damaged list.
 - **`saveDraftNow` returning `false`** = the phone is full: the draft stays in `_unsaved` for its day, the Log shows "Not saved: storage is full", and opening the day tries again. `_draftBase` must only move on after a write that worked, otherwise the next `draftRebase` throws the typed words away.
   Home, a habit note and the widget save a whole copy of the day without a base: when that fails, the stored day becomes its base, or the old day would later be written over newer words. Two waiting saves of one day are joined.
@@ -773,7 +773,7 @@ reminder question and the tour. Keep answers in memory until the finish.
 ## Reminders and alarms on Android (1 January 2027)
 - **Only opening the app plans reminders further.** With 7 days ahead, somebody away for a week was not reminded any more. Now up to 30 days, about 90 in all (`scheduleNativeAlarms`).
 - **The alarm screen is in no list of open apps**, so whoever left it with Home could not stop the sound. It stops now when one leaves it, and after 10 minutes, and leaves a quiet notification (F-Droid edition, Play build 137).
-- **After a restart, `BOOT_COMPLETED` comes only when the PIN was typed.** The times of the alarms are therefore also in the storage that is readable before that (`FullScreenAlarmPlugin.mirror`), without what they say.
+- **After a restart, `BOOT_COMPLETED` comes only when the PIN was typed.** The times of the alarms are therefore also in the storage that is readable before that (`FullScreenAlarmPlugin.mirror`), without what they say. That copy is written at every plan, every restart and every update.
 - **A Handler's time stands still while the phone sleeps**: a limit of hours belongs on `AlarmManager` with `ELAPSED_REALTIME_WAKEUP` (the 12 hours of a trip).
 
 ## A phone whose web engine never got an update (1 January 2027)

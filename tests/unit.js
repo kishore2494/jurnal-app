@@ -6093,9 +6093,14 @@
     const quote = raw.slice(0, mid) + '"' + raw.slice(mid), qv = salvageJSON(quote);
     ok('rescue: one stray quote costs one day, not all the days after it', qv.n >= 27 && J(qv.v['2026-02-11']) === J(all['2026-02-11']) && J(qv.v['2026-02-28']) === J(all['2026-02-28']), qv.n);
     ok('rescue: the same for one stray bracket', ['{', '[', '}', ']'].every(c => { const r = salvageJSON(raw.slice(0, mid) + c + raw.slice(mid)); return r.n >= 27 && J(r.v['2026-02-28']) === J(all['2026-02-28']) && Object.keys(r.v).every(k => /^2026-02-\d\d$/.test(k)); }));
+    let few = 99, odd = 0;
+    ['"', '{', ']', '}', '\u0000', '\\', '},"mood":9}'].forEach((c, n) => { for (let i = 1 + n; i < raw.length; i += 11) { const r = salvageJSON(raw.slice(0, i) + c + raw.slice(i), true), ks = Object.keys(r.v); few = Math.min(few, ks.filter(k => J(r.v[k]) === J(all[k])).length); if (!ks.every(k => all[k])) odd++; } });
+    ok('rescue: one wrong character anywhere costs at most two days, and brings no day that never was', few >= 26 && odd === 0, { few, odd });
     ok('rescue: a list goes on after a stray quote too', J(salvageJSON('[{"id":"a","t":"x"},{"id":"b","t":"y"z"},{"id":"c","t":"w"},{"id":"d"}]').v.map(x => x.id).filter(x => x !== 'b')) === J(['a', 'c', 'd']));
     ok('rescue: dates inside another part are not taken for days', Object.keys(salvageJSON('{"days":{"2026-01-01":{"a":1},"2026-01-02":{"a":2},"2026-01-03":{"a').v).join() === 'days');
     ok('rescue: a number cut off is left out, not made into another one', J(salvageJSON('{"2026-01-01":{"mood":4,"sleepHours":7.2').v) === '{"2026-01-01":{"mood":4}}' && J(salvageJSON('{"2026-01-01":{"journal":"at 7.2').v) === '{"2026-01-01":{"journal":"at 7.2"}}');
+    ok('rescue: a yes or no at the very end stays', J(salvageJSON('{"2026-01-01":{"mood":4,"done":true').v) === '{"2026-01-01":{"mood":4,"done":true}}');
+    ok('rescue: a list of words and one of settings go on after a stray quote', J(salvageJSON('["one","tw"o","three","four"]').v) === '["one","three","four"]' && J(salvageJSON('{"a":1,"b":"x"y","c":3,"d":4}').v) === '{"a":1,"c":3,"d":4}');
     ok('rescue: a list gives back its whole items', J(salvageJSON('[{"id":"a","t":"x,y"},{"id":"b","n":[1,2]},{"id":"c","t":"zz').v) === J([{ id: 'a', t: 'x,y' }, { id: 'b', n: [1, 2] }, { id: 'c', t: 'zz' }]));
     ok('rescue: nothing readable gives nothing, and no prototype is touched', salvageJSON('{"2026-').n === 0 && salvageJSON('xx').n === 0 && salvageJSON('').n === 0
       && salvageJSON('{"__proto__":{"evil":1},"a":1').v.evil === undefined && ({}).evil === undefined);
@@ -6121,7 +6126,9 @@
       if (fb == null) localStorage.removeItem('dp.fbDraft'); else localStorage.setItem('dp.fbDraft', fb);
       gone(); localStorage.setItem('dp.entries', cut); _rescued = null;
       Storage.prototype.setItem = function (k, v) { if (!k.indexOf('dp.damaged.') && v.length > 99) throw new Error('QuotaExceeded'); return setW.call(this, k, v); };
+      localStorage.setItem('dp.tasks', '[{"id":"t1","text":"Pay"},{"id":"t2","text":"Ca"ll' + 'x'.repeat(99) + '"},{"id":"t3","text":"Go"}]');
       const r4 = rescueStores();
+      ok('rescue: …the small lists read as well while they wait', DB.tasks().map(x => x.id).join() === 't1,t3' && DB.saveTasks([]) === false, DB.tasks());
       ok('rescue: no room for a copy: the original stays, the readable days are shown, and nothing is saved over it', r4 && r4.nocopy && localStorage.getItem('dp.entries') === cut && Object.keys(DB.entries()).length === 19 && DB.entry('2026-02-05').mood === 6 && DB.putEntry('2026-02-05', { mood: 1 }) === false && localStorage.getItem('dp.entries') === cut, r4);
       ok('rescue: …and Settings says so and offers a file', /Save the original/.test(damagedCardHTML()) && /until you decide/.test(rescuedToast(r4)));
       _aside.forEach(rescueWrite); _aside.length = 0;
