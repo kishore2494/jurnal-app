@@ -1,5 +1,5 @@
 /* Desk (26 Dec 2026): Daylog on a computer or a big tablet.
-   Kishore: "people can download from browser … Mac, Linux and Windows … a lot of variants … adaptable".
+   The maker: "people can download from browser … Mac, Linux and Windows … a lot of variants … adaptable".
    Three shapes, picked by the WINDOW, not by the device, so a resized window changes shape live:
      under 760 px wide (or under 480 px tall)   the phone layout, untouched
      760 px and up                              an icon rail on the left, cards in 1–2 columns

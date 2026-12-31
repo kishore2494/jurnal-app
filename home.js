@@ -1,4 +1,4 @@
-/* Home (Settings ▸ Labs, off): the page Daylog opens on, on a phone. Kishore, 1 Jan 2027: "can we have some kind of home page, in there we have the
+/* Home (Settings ▸ Labs, off): the page Daylog opens on, on a phone. The maker, 1 Jan 2027: "can we have some kind of home page, in there we have the
    log page button and meals etc.". A page of buttons alone would put one more tap before everything, so the things done every day are done right here:
      one tap for the mood · the checklist to tick · write or talk · and a tile for each other part, with today's number on it
    It takes the place of the Log in the bottom bar; the Log is the first button on it. Nothing new is stored: the switch is dp.home, on this phone only.

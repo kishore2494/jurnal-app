@@ -1,7 +1,7 @@
 /* ============================================================
    DIAL — test design no. 2 (Settings ▸ Labs ▸ "Try the Dial design"), 2026-12-26
 
-   Kishore: "rebuild the UI and UX from scratch ... for testing, like the one testing UI we
+   The maker: "rebuild the UI and UX from scratch ... for testing, like the one testing UI we
    already have ... a lot of animations". This is a second design next to the story look, behind
    dp.labsNew = '2' (story = '1', the current app = no key). Never both.
 

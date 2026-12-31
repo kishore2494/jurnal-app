@@ -961,7 +961,7 @@ function lockCardHTML() {
       ${note}</div>`;
 }
 /* ---------- build 124: fingerprint unlock, on top of the PIN (build 126: face unlock too) ----------
-   Build 126 (Kishore, 2026-12-08): the native side accepts any Class 2 or Class 3 biometric, so most
+   Build 126 (the maker, 2026-12-08): the native side accepts any Class 2 or Class 3 biometric, so most
    Android face unlock works as well as a fingerprint; the words say "fingerprint or face". The store
    key (dp.lockbio) and the function names (bio*) did not change.
    DaylogBiometric (BiometricPlugin.java) exists only in native builds 124+. Older builds
@@ -1079,7 +1079,7 @@ async function bioToggle() {
   if (!cfgSave('dp.lockbio', { on: true })) { toast('Could not save that', true); return; }
   lockSettingsRefresh(); toast('Fingerprint or face unlock is on. Your PIN still works too.');
 }
-/* 2026-12-10, Kishore: "people cannot type the PIN every time they open the app". The switch used
+/* 2026-12-10, the maker: "people cannot type the PIN every time they open the app". The switch used
    to wait in Settings ▸ App lock, where few find it. Daylog now offers it once per phone: a few
    seconds after a new lock is set, or else after the first PIN unlock on a phone with a fingerprint
    or face saved. It is a toast with a "Turn on" button, so ignoring it costs nothing; turning it on
@@ -2516,8 +2516,9 @@ function renderDeepSections() {
    Testers get silent web updates; this makes improvements visible so they keep
    giving feedback. Bump WHATS_NEW.v to re-show with new items. */
 const WHATS_NEW = {
-  v: 'w75',
+  v: 'w76',
   items: [
+    '🔓 <b>Daylog is open source</b> — the whole app can be read by anyone, so you do not have to take our word for what happens to your diary. The code is at github.com/kishore2494/daylog, and every borrowed part is named in Settings ▸ Licences.',
     '📥 <b>All the AI in one place</b> — Settings ▸ AI on this phone: calories from a photo, your voice as text, and understanding what you write. Download all three at once or only the ones you want, see what is ready, and delete them again. Each works without internet, and nothing you log is sent.',
     '🏠 <b>A home page, if you want to try it</b> — Settings ▸ Labs ▸ Home page. Daylog then opens on one page: your mood in one tap, your checklist, and a tile for every part with today’s number on it. Switch it off any time.',
     '🌱 <b>A short Log, if you want one</b> — only your mood, your checklist and your journal. Everything else waits behind one row of names, and what you use stays. Yours has not changed: switch it on in Customize ▸ Log screen sections. New people start with it. Export CSV also carries what you ate and the calories of each day now.',
@@ -3026,7 +3027,7 @@ const LOG_SECTIONS_DEF = [
   { id: 'meals',     label: "Today's meals",    sub: 'tick off what you planned, or swap it', get off() { return !mealsAny(); } },
   { id: 'workout',   label: 'Workout',          sub: "link to today's gym log" },
   { id: 'health',    label: 'Health',           sub: 'auto-tracked steps, sleep, screen time' },
-  /* Trips used to be reachable only from ☰ and Stats ▸ Health, and Kishore could not find it
+  /* Trips used to be reachable only from ☰ and Stats ▸ Health, and the maker could not find it
      (2026-12-10). It shows only where a trip can be recorded or one exists (tripLogCardHTML). */
   { id: 'trips',     label: 'Trips',            sub: 'record a walk, run or ride with GPS' },
   { id: 'reflection',label: 'Reflection',       sub: 'wins, improvements, journal' },
@@ -5176,7 +5177,7 @@ function renderGym() {
   document.getElementById('s-gym').innerHTML = (gymView === 'day') ? gymDayHTML() : gymHomeHTML();
   bodyMapMount();   // the one body figure, in whichever view is open (see GYM ▸ MUSCLE MAP)
 }
-/* HOME — one story, top to bottom (Kishore, 2026-12-10: "the 3D body at the bottom and the plan at
+/* HOME — one story, top to bottom (the maker, 2026-12-10: "the 3D body at the bottom and the plan at
    the top are not connected; people get confused"). The plan and the body are the same thing:
    a plan day trains some muscles, and the body shows whether they are ready.
    1. The day up next (or the one started on this date): its muscles bright on the figure, in
@@ -5416,7 +5417,7 @@ document.addEventListener('change', (ev) => {
 
 /* ============================================================
    GYM ▸ MUSCLE MAP  (a 3D figure coloured by training load and recovery)
-   Kishore saw a training app show load and recovery on a body and picked "a 3D figure you can
+   The maker saw a training app show load and recovery on a body and picked "a 3D figure you can
    rotate". The figure is our own: body3d.js draws it (WebGL, no library, loaded the first time
    the card shows); this block works the numbers out of the gym ticks, which are all there is:
    - which muscles: each ticked exercise's group (the plan, custom exercises, and custom groups
@@ -11530,7 +11531,7 @@ document.addEventListener('input', (ev) => {
 /* ============================================================
    SCREEN: LIFT  (low-mood support, fully offline)
    ===== Lift (low-mood support) =====
-   Kishore: "if the mood feels low we need to give them some kind of things like that".
+   The maker: "if the mood feels low we need to give them some kind of things like that".
    When today's mood is low, a warm card under the mood grid offers Lift (dismissable for the
    day, never a notification). The drawer always offers it, for any mood.
 
@@ -14347,7 +14348,7 @@ function mediaWipe() {
 
 /* ============================================================
    SCREEN: RECORDINGS — long recordings you talk into (2026-11-22)
-   Kishore, 2026-11-21: "I need to journal a lot but can't type it." Talk for as long as you
+   The maker, 2026-11-21: "I need to journal a lot but can't type it." Talk for as long as you
    like, pause, leave the app and come back, stop; keep many recordings; share one as a single
    audio file (he gives it to Claude to write out) and paste the text back into the day.
    RECORDER-SPEC.md (repo root of the branch) is the contract with the Android side.
@@ -16184,7 +16185,7 @@ function pushWidgetData() {
   } catch (e) {}
 }
 /* ---------- The widget's one-tap mood (Play build 121+) ----------
-   Kishore, 2026-11-21 (Play: daily users ≈ 16% of monthly): the widget is there to bring people
+   The maker, 2026-11-21: the widget is there to bring people
    back each day. Tapping a face on it opens the app (the visit is the point) with that mood saved.
    The widget cannot run this code, so a tap is queued natively with the time it happened, and
    drained here at launch and whenever the app comes back, like the timer notification's buttons
@@ -16269,7 +16270,7 @@ function healthStore() { try { return safeParse(localStorage.getItem('dp.health'
 function saveHealthStore(h) { const ok = safeSet('dp.health', JSON.stringify(h)); return ok; }
 function healthFor(date) { return healthStore()[date] || null; }
 /* ---------- Band data — Play build 127 (built 2026-12-10) ----------
-   Kishore wears a screenless band whose phone app writes to Health Connect. Build 127 reads what a
+   The maker wears a screenless band whose phone app writes to Health Connect. Build 127 reads what a
    band writes, as a SEPARATE Health Connect permission set, asked for only when the person turns on
    Settings ▸ Auto-tracking ▸ Band data (`autoTrack.band`, off by default): nobody who updates sees a
    bigger permission sheet. Native side (HealthConnectPlugin.java / HealthReader.kt):
@@ -16605,7 +16606,7 @@ function healthSplit(hs, ents, xKey, yKey, shift) {
   return { med, hi: m(hi), lo: m(lo), nHi: hi.length, nLo: lo.length, diff, se, ok: nvBeatsNoise(diff, se) };
 }
 /* ---------- Deep insights: what your phone and body show that you cannot see (12 Dec 2026) ----------
-   Kishore: "show what people don't see themselves". Each finding joins two sources the person never
+   The maker: "show what people don't see themselves". Each finding joins two sources the person never
    lines up by hand (late-night phone use and that night's sleep, the morning heart, the next day's mood),
    or watches a slow drift nobody feels (resting heart rate, temperature, sleep debt). Honesty floor as
    in Patterns: splits need DEEP_MIN days on each side and a gap bigger than twice its own noise;
@@ -16683,7 +16684,7 @@ function deepInsights(hs, apps, ents, today) {
   return out.sort((a, b) => b.w - a.w);
 }
 /* ---------- Lens (Stats ▸ Lens): look at yourself from new angles ----------
-   13 Dec 2026, Kishore: "every single data that we are collecting, we need to show as analytical
+   13 Dec 2026, the maker: "every single data that we are collecting, we need to show as analytical
    thing". Five charts that plain line graphs cannot show, picked from a data-viz contest (annotated
    heatmap, slopegraph-style change, probability curves, bubble map, ridgeline). Pure SVG strings,
    everything from this phone, compared only with yourself. */
@@ -16855,7 +16856,7 @@ function lensRidge(days) {
     <svg class="lens-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mood by month">${s}</svg>
     <div class="hint">A narrow peak is a steady month; a wide or double hump is a month of ups and downs.</div></div>`;
 }
-/* Everything else this app stores, one number per day each (13 Dec 2026, Kishore: Lens "was showing
+/* Everything else this app stores, one number per day each (13 Dec 2026, the maker: Lens "was showing
    only less things ... all the data we are collecting needs to be there"). f: how to print it,
    low: lower is better, nd: no better or worse. */
 const LENS_FMT = {
@@ -17795,7 +17796,7 @@ document.addEventListener('click', (ev) => {
 });
 
 /* ============================================================
-   "HAVE YOU TRIED…" — now and then, one screen you never open (13 Dec 2026, Kishore: "some
+   "HAVE YOU TRIED…" — now and then, one screen you never open (13 Dec 2026, the maker: "some
    people use only Log, Time, Tasks and Plans. We need to show a pop-up that there is a Project
    screen too, and that feature too, so they can use it").
    Rules, so it never nags: only after 5 logged days; at most one every 4 days; a screen opened in
@@ -17869,7 +17870,7 @@ document.addEventListener('click', (ev) => {
   if (t.dataset.discGo) { if (t.dataset.discGo === 'dash') dashTab = 'lens'; navigateTo(t.dataset.discGo); }
 });
 /* ============================================================
-   BRAIN GYM — short games that wake your mind (19 Dec 2026, Kishore: "brain games, practising
+   BRAIN GYM — short games that wake your mind (19 Dec 2026, the maker: "brain games, practising
    brains, like the app Matiks"). Our own three: Speed maths (60 s of mental arithmetic that gets
    harder as you go), Number memory (remember a growing string of digits) and Colour clash (does
    the word match its ink?). Scores are kept per day (dp.brain), shown here as bests and a streak,
@@ -18018,7 +18019,7 @@ function brainDrawerHTML(cur) {
       <span class="drawer-lbl"><span>Brain gym</span><span class="drawer-peek">${escapeHtml(peek)}</span></span></button>`;
 }
 /* ============================================================
-   FIRST INSIGHT + DAY-5 QUESTION (v269, Kishore 2026-11-23: "show value sooner",
+   FIRST INSIGHT + DAY-5 QUESTION (v269, the maker 2026-11-23: "show value sooner",
    "ask instead of track").
 
    Play's numbers say most people who leave do it in the first few days, before the app has
@@ -18185,7 +18186,7 @@ document.addEventListener('click', (ev) => {
 /* ============================================================
    NEW VERSION (testing) — Settings ▸ Labs ▸ "Try the new version" (built 2026-12-08)
 
-   Kishore: "build a 'new version' switch… run the current version to see how it is for real
+   The maker: "build a 'new version' switch… run the current version to see how it is for real
    humans, then build the new version and compare… the switch is only in Settings until we finish
    testing". The aim is that people come back because Daylog helps them, so the new version earns
    the next visit with their own data, never with pull. Each change answers something the five
@@ -18711,7 +18712,7 @@ document.addEventListener('click', (ev) => {
 });
 
 /* ---------- Round 3: the new look — "your day as a story" (2026-12-08) ----------
-   Kishore: "there is no change in UI/UX to attract people". Rounds 1–2 changed what the Log says;
+   The maker: "there is no change in UI/UX to attract people". Rounds 1–2 changed what the Log says;
    this round changes how the whole app looks and feels, still behind the same switch.
    - Its own look on every screen: html.nv (applyTheme) gates the CSS block "New version: the
      story look" at the end of styles.css. Bold Bricolage titles, Fraunces for your own words,
@@ -19711,7 +19712,7 @@ document.addEventListener('click', (ev) => {
 
 /* ============================================================
    TRIPS — record a walk, run or ride with the phone's GPS (2026-12-08)
-   Kishore chose "record trips with phone GPS" and "route shape only": the route is drawn on a
+   The maker chose "record trips with phone GPS" and "route shape only": the route is drawn on a
    plain canvas. No map tiles, no network call, nothing leaves the phone.
 
    Two engines behind one screen, like Recordings:
@@ -19802,7 +19803,7 @@ function tripFilterStep(st, p) {
   if (!L) { st.last = p; return true; }
   if (p.t <= L.t) return false;
   const d = tripHav(L.lat, L.lon, p.lat, p.lon), dt = (p.t - L.t) / 1000;
-  /* Standing still (13 Dec 2026, Kishore sat in bed and a trip counted 28 m at 28:15 /km): indoors
+  /* Standing still (13 Dec 2026, the maker sat in bed and a trip counted 28 m at 28:15 /km): indoors
      the fixes wander 20–30 m and even the receiver's own speed reads 0.5–1 m/s. A trip starts
      still, and is still again after TRIP_STILL_MS with no step. While still, nothing counts until
      two fixes in a row are clearly away from where you stood (TRIP_ZONE_MIN, or 1.5 × accuracy);
@@ -20440,7 +20441,7 @@ function tripListHTML() {
   return sum + days.map(g => `<div class="trip-day-h">${escapeHtml(relDay(g.d) === 'Today' || relDay(g.d) === 'Yesterday' ? relDay(g.d) : prettyDate(g.d))}<span>${escapeHtml(tripDist(g.l.reduce((s, t) => s + t.dist, 0)))}</span></div>
     <div class="trip-list">${g.l.map(t => tripRowHTML(t, false)).join('')}</div>`).join('');
 }
-/* Street map under a trip (12 Dec 2026, Kishore: "show the exact map where I travelled"). Opt-in, per
+/* Street map under a trip (12 Dec 2026, the maker: "show the exact map where I travelled"). Opt-in, per
    phone (dp.tripMap = '1'), because the map pictures come from OpenStreetMap's tile server, which then
    sees which area is being looked at (never the route itself: the line is drawn here, over the tiles).
    Web Mercator, a fixed 640×400 frame scaled by CSS: tiles are <img> placed in %, the route an SVG
@@ -20592,7 +20593,7 @@ document.addEventListener('click', (ev) => {
 });
 
 /* ---------- share a trip as a picture (2026-12-08) ----------
-   Kishore: "Trips can't show maps, but the route can be made into an image people can post as
+   The maker: "Trips can't show maps, but the route can be made into an image people can post as
    a WhatsApp status / Instagram story, with a Daylog watermark so others know which app it is."
    Drawn on the phone, like the share cards: the route (north up, shape kept, no map tiles), the
    trip's name and date, three or four big numbers and the Daylog mark. Three looks: Dark and
@@ -20987,7 +20988,7 @@ document.addEventListener('click', (ev) => {
 
 /* ============================================================
    SCREEN TIME — which apps, how long, how often, and when (2026-12-08, native build 126)
-   Kishore: "record exactly which apps people use, categorize them (social, productive, …), we need
+   The maker: "record exactly which apps people use, categorize them (social, productive, …), we need
    the exact app AND its category; screen time must be far more analyzable and visual".
 
    Where: ☰ Menu ▸ Screen time (a drawer row, like Trips); "Screen time by app" on the Log's Health
@@ -21472,7 +21473,7 @@ function stLabel(view, rg) {
   if (view === 'week') return rg.from === weekStart(today) ? 'This week' : shortDate(rg.from) + ' – ' + shortDate(rg.to);
   return fmtDate(new Date(rg.from + 'T12:00:00'), { month: 'long', year: rg.from.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric' });
 }
-/* Screen time lives in Stats ▸ Screen too (Kishore, 12 Dec: "inside the stats itself"): the same page,
+/* Screen time lives in Stats ▸ Screen too (the maker, 12 Dec: "inside the stats itself"): the same page,
    drawn into #dash-st. Everything that redraws it asks stLive(), not isOn('screen'). */
 function stInDash() { return isOn('dash') && dashTab === 'screen' && !!document.getElementById('dash-st'); }
 function stLive() { return isOn('screen') || stInDash(); }
@@ -24345,7 +24346,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) drai
 drainTimerAction();
 
 /* ---------- Come-back nudges + the daily log reminder (native shell, fully offline) ----------
-   Kishore, 2026-11-21, looking at Play Console (DAU ≈ 16% of MAU): "push the notification 1 day
+   The maker, 2026-11-21: "push the notification 1 day
    after… it needs to trigger them to open it". Two leaks this closes:
      - The daily "Log my day" reminder was scheduled only 7 days ahead, on each open. Someone who
        stopped opening the app heard nothing after a week, ever again.
@@ -24447,7 +24448,7 @@ function nudgePlan(o) {
   }
   if (!o.off) {
     /* Widening gaps from the last logged day. A brand-new user (one logged day or none) hears
-       back the next day, which is what Kishore asked for; after that the first nudge waits two
+       back the next day, which is what the maker asked for; after that the first nudge waits two
        clear days, as before, so a daily user without a reminder is not pinged every evening. */
     const gaps = [o.logDays <= 1 ? 1 : 2, 5, 10, 20, 30];
     gaps.forEach((g, i) => {
@@ -28843,7 +28844,7 @@ const UI_STYLES = [
   { id: 'bloom', name: 'Bloom', tag: 'Soft cream and coral. Round, warm and friendly.', mode: 'light', tc: { light: '#fff6ee' },
     pv: { bg: '#fff6ee', card: '#ffffff', line: '#f6dcc8', text: '#3b2a24', dim: '#7a6258', grad: 'linear-gradient(135deg,#ff8a65,#ff5f8f)', on: '#e3f7ee', onB: '#9fdcc2', font: "'Fredoka', sans-serif", r: 16,
       glow: 'radial-gradient(60% 50% at 0% 0%, rgba(255,182,150,.55), transparent 70%), radial-gradient(50% 40% at 100% 40%, rgba(200,180,255,.45), transparent 70%)' } },
-  /* v268: three more (Kishore 2026-11-23). Neutral names on purpose: each borrows a familiar mood, never a brand. */
+  /* v268: three more (the maker 2026-11-23). Neutral names on purpose: each borrows a familiar mood, never a brand. */
   { id: 'clay', name: 'Clay', tag: 'Warm ivory and terracotta. Serif titles, calm and thoughtful.', mode: 'light', tc: { light: '#f4f2ea' },
     pv: { bg: '#f4f2ea', card: '#faf9f5', line: '#e3dfd3', text: '#1f1e1c', dim: '#5b5a55', grad: '#b5532f', on: '#f6e6dc', onB: '#e5b9a3', font: "'Fraunces', Georgia, serif", r: 12, glow: 'none' } },
   { id: 'dot', name: 'Dot', tag: 'Pure black, dot-matrix numbers and one red light.', mode: 'dark', tc: { dark: '#000000' },
@@ -28893,6 +28894,17 @@ try {
     if ((DB.settings().mode || 'auto') === 'auto') { applyTheme(); const on = document.querySelector('.screen.on'); if (on) { const k = on.id.replace('s-',''); if (RENDER[k]) RENDER[k](); } }
   });
 } catch (e) {}
+/* The clock and the icons in Android's own bars (1 Jan 2027). Capacitor colours them after the phone's light or dark setting, not after ours. And on
+   Android 14 and older the bars are not over the page but over the window behind it, which is navy: with a light phone that was dark on dark.
+   --safe-area-inset-top comes from Capacitor: more than 0 only where the page really lies under the status bar. */
+function barsSync() {
+  const sb = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SystemBars; if (!sb || !sb.setStyle) return '';
+  const el = document.documentElement, over = parseFloat(el.style.getPropertyValue('--safe-area-inset-top')) > 0, splash = document.getElementById('splash');
+  const style = over && !splash && el.getAttribute('data-mode') === 'light' ? 'LIGHT' : 'DARK';   // LIGHT = a light page, so dark icons
+  try { const r = sb.setStyle({ style }); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+  return style;
+}
+window.addEventListener('resize', () => { clearTimeout(barsSync._t); barsSync._t = setTimeout(barsSync, 300); });
 function applyTheme() {
   // 'auto' (the default) follows the OS. This also stops OEM skins (MIUI) from
   // dimming/force-darkening a light page while the system is in dark mode.
@@ -28917,6 +28929,7 @@ function applyTheme() {
   // Tell the WebView we handle theming ourselves — otherwise system dark mode
   // force-darkens the light theme (auto-inversion; found on MIUI/POCO).
   document.documentElement.style.colorScheme = _mode === 'light' ? 'light' : 'dark';
+  barsSync();
   const _cs = document.querySelector('meta[name="color-scheme"]'); if (_cs) _cs.setAttribute('content', _mode === 'light' ? 'light' : 'dark');
   const t = THEMES.find(x => x.id === (DB.settings().accent || 'indigo')) || THEMES[0];
   const r = document.documentElement.style;
@@ -28959,7 +28972,7 @@ function screenRise(sec) {
   kids.forEach((k, i) => { k.style.setProperty('--rise-i', Math.min(i, 6)); k.classList.add('rise'); });
   sec._enterT = setTimeout(() => kids.forEach(k => k.classList.remove('rise')), 1000);
 }
-/* One rule for every pop-up (12 Dec 2026, Kishore: "the pop-up is open, but the menu under it still
+/* One rule for every pop-up (12 Dec 2026, the maker: "the pop-up is open, but the menu under it still
    works ... the pop-up first needs to be closed"). While a sheet, dialog or the side menu is open, a tap
    outside it never reaches the page or the bottom bar underneath. Taps inside it, on its own backdrop
    (which closes it), on the drawer's scrim and on a toast still work. Capture phase: it runs first. */
@@ -29640,14 +29653,14 @@ navigateTo((_go && RENDER[_go]) ? _go : !DB.settings().defaultTab && window.Desk
 if (_go) history.replaceState(null, '', location.pathname);   // clean the URL so a refresh goes home
 if (needsOnboard()) { document.getElementById('onboard').classList.add('on'); renderOnboard(); }
 else localStorage.setItem('dp.onboarded', '1');   // existing users never see it
-/* Opening screen (12 Dec 2026, Kishore: "a loading page with the logo, 1–2 s, then everything is
+/* Opening screen (12 Dec 2026, the maker: "a loading page with the logo, 1–2 s, then everything is
    loaded, so there is no issue in smoothness"). Shown from index.html before anything else paints.
    While it is up: the streak line, then Stats and History are built in the background (their first
    open is then a swap, not a 150–750 ms build). Gone after at least 0.9 s and the warm-up, at most
    2.5 s; at once on a re-open within the same session. */
 function splashDone() {
   const sp = document.getElementById('splash'); if (!sp) return;
-  sp.classList.add('out'); setTimeout(() => sp.remove(), 360);
+  sp.classList.add('out'); setTimeout(() => { sp.remove(); barsSync(); }, 360);
 }
 (function splashRun() {
   const sp = document.getElementById('splash'); if (!sp) return;

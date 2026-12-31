@@ -1,4 +1,4 @@
-/* My day — the page a computer opens on (27 Dec 2026). Kishore: "in web we cannot use the same UI as mobile, so make sure you
+/* My day — the page a computer opens on (27 Dec 2026). The maker: "in web we cannot use the same UI as mobile, so make sure you
    design a UI for desktops". A phone asks one thing at a time; a computer has the width of a whole day and a real keyboard. So:
 
      the day as one line, midnight to midnight: what you did, where you were, and every device you used, hour by hour

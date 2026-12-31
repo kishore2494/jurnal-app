@@ -10487,6 +10487,21 @@
     }
   })();
 
+  /* v338: the icons in Android's own bars, and the two editions */
+  (() => {
+    const cap = window.Capacitor, el = document.documentElement, mode = el.getAttribute('data-mode'), top = '--safe-area-inset-top', was = el.style.getPropertyValue(top), sent = [];
+    try {
+      window.Capacitor = undefined; ok('bars: a browser has none', barsSync() === '');
+      window.Capacitor = { Plugins: { SystemBars: { setStyle: o => { sent.push(o.style); return Promise.reject(new Error('old')); } } } };
+      const on = (m, px) => { el.setAttribute('data-mode', m); el.style.setProperty(top, px); return barsSync(); };
+      ok('bars: a light page under the clock gets dark icons', on('light', '24px') === 'LIGHT'); ok('bars: a dark page gets light icons', on('navy', '24px') === 'DARK' && on('black', '24px') === 'DARK');
+      ok('bars: the navy window behind an old Android gets light icons', on('light', '0px') === 'DARK' && on('light', '') === 'DARK'); ok('bars: the phone is told', sent.join() === 'LIGHT,DARK,DARK,DARK,DARK', sent);
+      const sp = document.createElement('div'); sp.id = 'splash'; const had = document.getElementById('splash'); if (!had) document.body.appendChild(sp); ok('bars: light icons on the opening screen', on('light', '24px') === 'DARK'); if (!had) sp.remove();
+      sent.length = 0; on('light', '24px'); applyTheme(); ok('bars: a new theme tells them too', sent.length === 2, sent);
+    } finally { window.Capacitor = cap; if (was) el.style.setProperty(top, was); else el.style.removeProperty(top); if (mode) el.setAttribute('data-mode', mode); applyTheme(); }
+    ok('edition: the website and the Play app are not the F-Droid one', FOSS === false);
+  })();
+
   if (snapshot != null) localStorage.setItem('dp.tasks', snapshot); else localStorage.removeItem('dp.tasks');
 
   const summary = { pass, fail, results: R };
