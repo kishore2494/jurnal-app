@@ -10500,6 +10500,27 @@
       sent.length = 0; on('light', '24px'); applyTheme(); ok('bars: a new theme tells them too', sent.length === 2, sent);
     } finally { window.Capacitor = cap; if (was) el.style.setProperty(top, was); else el.style.removeProperty(top); if (mode) el.setAttribute('data-mode', mode); applyTheme(); }
     ok('edition: the website and the Play app are not the F-Droid one', FOSS === false);
+    /* What comes from outside: HTML in an id, a key, a colour, a number, a date becomes harmless; what people wrote stays letter for letter */
+    {
+      const X = '"><img src=x onerror=alert(1)>', Q = 'She said "2 < 3 > 1" & \'ok\'';
+      const mine = () => ({ _at: 1, entries: { '2026-12-01': { mood: 7, journal: Q, wentWell: Q, cf1700000000001: Q, habits: { read: true }, hnotes: { read: Q }, topics: { [Q]: true }, tasks: Q, updatedAt: '2026-12-01T10:00:00.000Z' } },
+        habitcfg: [{ key: 'ch1', label: Q, emoji: '💪', cue: Q, unit: Q }], docs: [{ id: 'd1', title: Q, blocks: [{ id: 'b1', t: 'p', text: Q }], people: [Q], tags: [Q], place: Q }], notes: [{ id: 'n1', text: Q, color: 'blue' }],
+        plans: [{ id: 'p1', name: Q, items: [{ id: 'i1', text: Q }] }], projects: [{ id: 'pj1', name: Q, outcome: Q, color: '#5570dd', notes: [{ id: 'x', at: 5, text: Q }], links: [{ id: 'l', label: Q, url: 'https://example.com/?a=1&b=2' }] }],
+        events: [{ id: 'e1', date: '2027-01-01', time: '18:30', label: Q, note: Q }], timelog: [{ id: 's1', act: 'work', start: 1, end: 2, note: Q }], fintx: [{ id: 'f1', n: Q, a: 5 }], finaccts: [{ id: 'a1', name: Q }], letters: [{ id: 'L1', text: Q }],
+        gym: { '2026-12-01': { done: { 'day1/ex_a': true }, log: { 'day1/ex_a': Q } } }, meallib: [{ id: 'm1', name: Q, ing: Q, tags: [Q] }], mirror: [{ id: 't1', s: Q, w: [Q, ''], a: 80 }, { id: 'b1', a: [Q] }], thoughts: [{ id: 'h:1', key: 'too late', say: Q, t: Q }],
+        reminders: [{ id: 'r1', time: '21:00', label: Q }], chapters: [{ id: 'c1', name: Q, start: '2026-01-01', end: '' }], pjnames: { pj9: Q }, appmeta: { 'com.a': { l: Q, c: 'news' } }, settings: { name: Q, syncUrl: '' }, deepcfg: [{ id: 'work', title: Q, texts: [{ key: 'cf2', label: Q }], options: [Q] }],
+        trips: [{ id: 't', kind: 'run', name: Q, note: Q, pts: 'oakyHbp`@?m@qHAuBA~}|{' }], exercises: [{ id: 'ex1', name: Q, target: Q, group: 'neck' }], timeacts: [{ id: 'ta1', name: Q, emoji: '🎈', color: 'hsl(20, 50%, 40%)' }] });
+      const m = mine(), was = JSON.stringify(m); tameIn(m);
+      ok('from outside: everything people wrote comes through letter for letter, and so does what Daylog made', JSON.stringify(m) === was, (() => { const o = []; const cmp = (a, b, p) => { if (typeof a === 'string') { if (a !== b) o.push(p); } else if (a && typeof a === 'object') Object.keys(a).forEach(k => cmp(a[k], (b || {})[k], p + '.' + k)); }; cmp(mine(), m, ''); return o; })());
+      const bad = JSON.parse(JSON.stringify({ tasks: [{ id: X, text: 'x', done: false }], actcfg: [{ id: X, name: 'x', emoji: X, color: X }], entries: { '2026-12-01': { mood: X, energy: X, workoutsDone: X, habits: { [X]: true }, updatedAt: X, journal: 'x' } },
+        habitcfg: [{ key: X, label: 'x', goal: { n: X } }], events: [{ id: 'e', date: X, time: X }], navcfg: [{ k: X, ico: X }], projects: [{ id: 'p', color: 'red;background:url(//evil.example/x)', links: [{ id: X, url: 'javascript:alert(1)' }, { id: 'l2', url: X }] }], pomohist: { [X]: X }, finset: { cur: X }, waves: { carrier: X } }));
+      tameIn(bad); const j = JSON.stringify(bad);
+      ok('from outside: no < > or " is left in an id, a key, a number, a date, an icon; no odd colour, no javascript link', !/[<>]|\\"|evil|javascript/.test(j) && bad.tasks[0].text === 'x' && Object.keys(bad.pomohist).length === 1, j.slice(0, 500));
+      const pp = JSON.parse('{"tasks":[{"id":"a","__proto__":{"x":1}}]}'); tameIn(pp); ok('from outside: a hidden __proto__ is dropped', !Object.keys(pp.tasks[0]).includes('__proto__') && !('x' in pp.tasks[0]));
+      let r = 0; try { [null, 5, 'x', [], [[['"<']]], { a: null }, { entries: [] }, { entries: { '2026-12-01': null } }, { corecfg: 'x', deepcfg: [null, 5] }].forEach(v => { tameIn(v); r++; }); } catch (e) { r = String(e); } ok('from outside: anything at all may be in it', r === 9, r);
+      const cur = [0, JSON.stringify(DEFAULT_CORE_FIELDS), JSON.stringify(DEFAULT_DEEP_SECTIONS)]; const own = { corecfg: JSON.parse(cur[1]), deepcfg: JSON.parse(cur[2]) }; const b4 = JSON.stringify(own); tameIn(own);
+      ok('from outside: Daylog’s own lists stay as they are', JSON.stringify(own) === b4);
+    }
   })();
 
   if (snapshot != null) localStorage.setItem('dp.tasks', snapshot); else localStorage.removeItem('dp.tasks');

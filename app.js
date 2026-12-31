@@ -1989,6 +1989,7 @@ function applyRemoteState(remote) {
   flushAutosave();   // merge what was just typed, rather than re-render it away
   flushGymSave();    // …in the Gym too: a late save would write back the day as it was before the pull
   if (!remote || !remote.touched) return;            // nothing in the cloud yet
+  tameIn(remote);
   const fails = _setFails;
   const localTouched = +(localStorage.getItem('dp.touched') || 0);
   const remoteNewer = remote.touched > localTouched; // the other device changed more recently
@@ -15662,6 +15663,35 @@ function backupClean(d) {
   });
   return lost;
 }
+/* What comes from outside (a backup file, the copy of another device) ends up on the screens. What people write is escaped there (escapeHtml). Ids, keys, colours,
+   icons, dates and numbers are not, in some 600 places: Daylog makes them itself, and then they never hold < > or ". From outside they could, and a prepared file
+   could have put its own HTML on a screen (1 Jan 2027, 47 kinds of fields). So here, on the way in, those three become look-alikes in everything except the fields
+   people write in. Nothing Daylog wrote itself is changed. A new field that people write in belongs into WRITTEN, or a " in it comes back as ”. */
+const WRITTEN = new Set(('name label text title note notes say place people person outcome caption quote unit options option tags tag ing cue blurb sets reps target muscles tip hint desc why body sub transcript'
+  + ' weekWins weekFocus log').split(' ')), WRITTEN_IN = { fintx: ['n'], mirror: ['a', 's', 'w'], thoughts: ['t', 'key'], appmeta: ['l'], pjnames: ['*'], actnames: ['*'], errlog: ['*'] };
+function tameIn(d) {
+  if (!isPlain(d)) return d;
+  const soft = t => /[<>"]/.test(t) ? t.replace(/[<>"]/g, c => c === '<' ? '‹' : c === '>' ? '›' : '”') : t;
+  const nums = new Set(['workoutsDone', 'updatedAt', 'date', 'habits', 'habitsAt', 'fieldAt', 'autoAt', 'sample']);   // of a day: everything else in it is written by the person, or is shown as text
+  const list = x => Array.isArray(x) ? x : [];
+  DEFAULT_CORE_FIELDS.concat(list(d.corecfg)).forEach(f => { if (isPlain(f) && (f.type === 'num' || f.type === 'scale')) nums.add(f.key); });
+  list(DEFAULT_DEEP_SECTIONS).concat(deepCfg(), list(d.deepcfg)).forEach(sec => { if (isPlain(sec)) list(sec.scales).concat(list(sec.nums)).forEach(f => { if (isPlain(f)) nums.add(f.key); }); });
+  const value = (v, key, free) => free ? v : key === 'color' && !/^[#\w(),.%\s-]{0,40}$/.test(v) ? '' : key === 'url' && !/^(https?:\/\/|mailto:|tel:)/i.test(v) ? '' : soft(v);
+  const walk = (v, key, free, sec, deep) => {
+    if (typeof v === 'string') return value(v, key, free);
+    if (Array.isArray(v)) { v.forEach((x, i) => { const y = walk(x, key, free, sec, deep + 1); if (y !== x) v[i] = y; }); return v; }
+    if (!isPlain(v)) return v;
+    const own = WRITTEN_IN[sec] || [], day = sec === 'entries' && deep === 1, inDay = sec === 'entries' && deep > 1;
+    Object.keys(v).forEach(k => {
+      const f = day ? !nums.has(k) : inDay ? free : (free && !isPlain(v[k]) && !Array.isArray(v[k])) || WRITTEN.has(k) || own.includes(k) || own.includes('*');
+      const k2 = k === '__proto__' ? '' : inDay && free ? k : soft(k), y = walk(v[k], k, f, sec, deep + 1);
+      if (k2 !== k) { delete v[k]; if (k2) v[k2] = y; } else if (y !== v[k]) v[k] = y;
+    });
+    return v;
+  };
+  Object.keys(d).forEach(k => { if (k[0] !== '_') { const y = walk(d[k], k, false, k, 0); if (y !== d[k]) d[k] = y; } });
+  return d;
+}
 /* A restore replaces lists whose items this phone has change stamps and delete records for.
    An item the restore brings back (deleted here, or never here) is stamped now and its delete
    record dropped: bringing things back is what a restore is often for, and otherwise the delete
@@ -15781,7 +15811,7 @@ function importData(file, after, back) {
       if (!check.ok) { toast(check.reason, true); done(false); return; }
       // Restoring REPLACES what is on this device. Ask first — this is destructive, and the file picker cannot tell this
       // week's backup from last year's. What is here now is kept for 30 days (Settings ▸ Backup & restore ▸ Kept copies).
-      const lost = backupClean(d);
+      const lost = backupClean(d); tameIn(d);
       const nMedia = Array.isArray(d._media) ? d._media.length : 0;
       const have = !!window.Drive && Drive.hasData(), keeps = have ? ' A copy of what is here now is kept for 30 days, in case you want to go back.' : '';
       if (!confirm(back ? `Go back to what was here on ${back.when}?\n\nWhat you wrote since then leaves this device.${keeps}`
