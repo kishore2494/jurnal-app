@@ -6160,6 +6160,16 @@
     ok('start link: only the app\'s own screens open', !Object.prototype.hasOwnProperty.call(RENDER, 'constructor') && !Object.prototype.hasOwnProperty.call(RENDER, '__proto__') && Object.prototype.hasOwnProperty.call(RENDER, 'settings'));
   })();
 
+  // ---- v338: an old engine is named once, a current one never ----
+  (function () {
+    const C = window.CSS, was = localStorage.getItem('dp.oldEngine');
+    try {
+      window.CSS = { supports: () => true }; ok('old engine: a current one says nothing', oldEngineNote() === '');
+      window.CSS = { supports: () => false }; localStorage.removeItem('dp.oldEngine'); const t = oldEngineNote();
+      ok('old engine: named once', /old \(version/.test(t) && oldEngineNote() === '', t);
+    } finally { window.CSS = C; if (was == null) localStorage.removeItem('dp.oldEngine'); else localStorage.setItem('dp.oldEngine', was); }
+  })();
+
   // ---- v338: Excel's plain "CSV" on Windows is Windows-1252 ----
   (function () {
     const w = new Uint8Array([100, 97, 116, 101, 44, 106, 10, 50, 44, 99, 97, 102, 0xe9, 32, 0x80, 53, 32, 0xfc, 98, 101, 114]);   // date,j / 2,café €5 über

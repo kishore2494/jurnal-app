@@ -766,6 +766,11 @@ reminder question and the tour. Keep answers in memory until the finish.
 - **App lock and Android's recent apps:** `lockShield()` tells the shell (`DaylogBiometric.shield({on})`) whether the lock is on; then the list of recent apps shows no picture of the diary. In the F-Droid edition and Play build 137 on; older builds have no `shield` and are left alone.
 - `?alarm=<text>` shows only names of the person's own reminders and events; `?go=` only own keys of `RENDER`.
 
+## A phone whose web engine never got an update (1 January 2027)
+- Android 11 without Google (the emulator image) shows pages with Chrome 83: no flex `gap`, no `aspect-ratio`, no `color-mix`. The app runs, the mood grid was thin lines. Fallback heights stand at the end of styles.css (`@supports not (aspect-ratio: 1)`):
+  **a new element that gets its height only from `aspect-ratio` belongs there too.** `oldEngineNote()` tells the person once to update "Android System WebView". The job `phone (30)` of the open repository opens every screen on it.
+- There `can()` of food.js is false (no SIMD), and voice to text works through the phone's own engine.
+
 ## Android's own backup (1 January 2027)
 - With `allowBackup="true"` Android copies the app's data to the person's Google account, the WebView storage with the whole journal and `dp.health` included. From Android 9 on, with a screen lock set, the copy is encrypted
   with that lock. `privacy.html` says so since v338; before, it said nothing about it.

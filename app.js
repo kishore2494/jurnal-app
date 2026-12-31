@@ -15497,6 +15497,7 @@ const BACKUP_EXCLUDED = [
   'reviewAsk',                         // Play rating-sheet asks on this install (Google's quota is per device too)
   'lastBackup',                        // when this device last exported; restoring it misreports
   'quotaWarn',                         // storage-pressure warning state
+  'oldEngine',                         // which old browser engine the "please update it" note already named here
   'sampleMeta',                        // marks which rows are seeded demo data on this install
   'autoSeen', 'moveOn',             // the time log's "Daylog fills this in" was read; this phone notices travel (Android's permission is per phone)
   'devapps', 'appsShare', 'appcatAt', // app time of your other devices (read again from your Drive), this device's yes to sharing its own, when a category last changed here
@@ -29800,6 +29801,15 @@ lockShield();
 if (window.Speech) Speech.start(); // Recordings ▸ Write down what I say (speech.js); does nothing while it is off
 if (window.Mind) Mind.start();     // Settings ▸ AI on this phone ▸ Understands what you write (mind.js); does nothing while it is off
 if (_rescued) setTimeout(() => undoToast('🩹 ' + rescuedText(_rescued), () => { navigateTo('settings'); settingsPage = 'data'; renderSettings(); window.scrollTo(0, 0); }, 'Show'), 1800);
+/* Android shows this app with "Android System WebView". Where that never got an update some things look wrong: said once per version. */
+function oldEngineNote() {
+  if (!window.CSS || !CSS.supports || CSS.supports('color', 'color-mix(in srgb, red, blue)')) return '';
+  const v = (/(?:Chrome|Firefox|Version)\/(\d+)/.exec(navigator.userAgent) || [])[1] || '?';
+  if (localStorage.getItem('dp.oldEngine') === v) return '';
+  safeSet('dp.oldEngine', v);
+  return nativeShell() ? 'Some things may look wrong here: this phone’s “Android System WebView” is old (version ' + v + '). Please update it' : 'Some things may look wrong here: this browser is old (version ' + v + '). Please update it';
+}
+setTimeout(() => { const t = oldEngineNote(); if (t) undoToast(t, () => {}, 'OK'); }, 9000);
 setTimeout(discMaybe, 6000);   // "Have you tried…": after the logo screen and the first look at the day
 if ('serviceWorker' in navigator && !FOSS) {   // F-Droid: the pages are in the app, a new version comes as an app update
   // If a service worker already controls this page, auto-reload once when a new
