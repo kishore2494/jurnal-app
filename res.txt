@@ -1,0 +1,141 @@
+    3s india15 590 pictures; labels without a name in the list: set()
+   11s india43 425 pictures; labels without a name in the list: set()
+   24s food101 808 pictures; labels without a name in the list: set()
+   24s names in the list 215
+  202s RESULT siglip2-base-patch16-224 india15 first 91.4% of 3 99.0% of 5 99.8% n 590
+  202s   212 ms a picture, all cores
+  294s RESULT siglip2-base-patch16-224 india43 first 87.5% of 3 95.1% of 5 97.6% n 425
+  294s   216 ms a picture, all cores
+  466s RESULT siglip2-base-patch16-224 food101 first 93.2% of 3 98.3% of 5 99.4% n 808
+  466s   213 ms a picture, all cores
+  514s RESULT siglip2-base-patch16-224 vision_model_quantized.onnx 95 MB, 238 ms on one core, india15 first 41.1% of 3 55.8% of 5 62.9% n 197
+  549s RESULT siglip2-base-patch16-224 vision_model_quantized.onnx 95 MB, 243 ms on one core, india43 first 51.4% of 3 65.5% of 5 73.2% n 142
+  613s RESULT siglip2-base-patch16-224 vision_model_quantized.onnx 95 MB, 239 ms on one core, food101 first 41.1% of 3 61.5% of 5 67.4% n 270
+  685s RESULT siglip2-base-patch16-224 vision_model_q4.onnx 63 MB, 361 ms on one core, india15 first 93.9% of 3 99.5% of 5 99.5% n 197
+  737s RESULT siglip2-base-patch16-224 vision_model_q4.onnx 63 MB, 366 ms on one core, india43 first 85.2% of 3 94.4% of 5 97.2% n 142
+  835s RESULT siglip2-base-patch16-224 vision_model_q4.onnx 63 MB, 362 ms on one core, food101 first 91.1% of 3 97.8% of 5 98.5% n 270
+  chapati            first  55% five  90%  said: {'paratha': 3, 'naan': 3, 'butter chicken': 1}
+  butter_naan        first  80% five  95%  said: {'thali': 2, 'chapati': 1, 'paratha': 1}
+  dal_makhani        first  95% five  95%  said: {'paneer butter masala': 1}
+  kaathi_rolls       first  85% five  95%  said: {'chicken quesadilla': 1, 'omelette': 1, 'paratha': 1}
+  masala_dosa        first  95% five  95%  said: {'aloo masala': 1}
+  paani_puri         first  90% five  95%  said: {'bhel puri': 2}
+  pakode             first  90% five  95%  said: {'takoyaki': 1, 'medu vada': 1}
+  pav_bhaji          first  90% five  95%  said: {'masala dosa': 2}
+  samosa             first  90% five  95%  said: {'garlic bread': 1, 'modak': 1}
+  burger             first 100% five 100%  said: {}
+  chai               first  90% five 100%  said: {'chocolate mousse': 2}
+  chole_bhature      first  95% five 100%  said: {'poori': 1}
+  dhokla             first  90% five 100%  said: {'mango': 1, 'fish fry': 1}
+  fried_rice         first  85% five 100%  said: {'paella': 1, 'risotto': 1, 'vegetable pulao': 1}
+  gulab_jamun        first 100% five 100%  said: {}
+  idli               first 100% five 100%  said: {}
+  jalebi             first 100% five 100%  said: {}
+  kadai_paneer       first  70% five 100%  said: {'paneer butter masala': 2, 'butter chicken': 1, 'mixed vegetable curry': 1}
+  kulfi              first  65% five 100%  said: {'ice cream': 2, 'panna cotta': 2, 'barfi': 2}
+  modak              first 100% five 100%  said: {}
+  momos              first  70% five 100%  said: {'dumplings': 3, 'tandoori chicken': 1, 'modak': 1}
+  pizza              first 100% five 100%  said: {}
+    4s india15 590 pictures; labels without a name in the list: set()
+   13s india43 425 pictures; labels without a name in the list: set()
+   26s food101 808 pictures; labels without a name in the list: set()
+   26s names in the list 215
+   39s RESULT TinyCLIP-ViT-8M-16-Text-3M-YFCC15M india15 first 26.8% of 3 50.8% of 5 62.4% n 590
+   39s   14 ms a picture, all cores
+   49s RESULT TinyCLIP-ViT-8M-16-Text-3M-YFCC15M india43 first 38.1% of 3 60.7% of 5 70.4% n 425
+   49s   22 ms a picture, all cores
+   61s RESULT TinyCLIP-ViT-8M-16-Text-3M-YFCC15M food101 first 53.8% of 3 75.1% of 5 80.9% n 808
+   61s   15 ms a picture, all cores
+    5s india15 590 pictures; labels without a name in the list: set()
+   13s india43 425 pictures; labels without a name in the list: set()
+   25s food101 808 pictures; labels without a name in the list: set()
+   25s names in the list 215
+   93s RESULT siglip2-base-patch32-256 india15 first 89.0% of 3 97.3% of 5 98.8% n 590
+   93s   45 ms a picture, all cores
+  115s RESULT siglip2-base-patch32-256 india43 first 86.6% of 3 93.9% of 5 96.0% n 425
+  115s   52 ms a picture, all cores
+  152s RESULT siglip2-base-patch32-256 food101 first 88.5% of 3 95.9% of 5 98.3% n 808
+  152s   46 ms a picture, all cores
+  171s RESULT siglip2-base-patch32-256 vision_model_quantized.onnx 96 MB, 85 ms on one core, india15 first 36.5% of 3 51.3% of 5 55.8% n 197
+  184s RESULT siglip2-base-patch32-256 vision_model_quantized.onnx 96 MB, 90 ms on one core, india43 first 47.2% of 3 65.5% of 5 73.9% n 142
+  207s RESULT siglip2-base-patch32-256 vision_model_quantized.onnx 96 MB, 86 ms on one core, food101 first 38.5% of 3 53.0% of 5 61.9% n 270
+  227s RESULT siglip2-base-patch32-256 vision_model_q4.onnx 70 MB, 98 ms on one core, india15 first 86.8% of 3 95.4% of 5 98.0% n 197
+  242s RESULT siglip2-base-patch32-256 vision_model_q4.onnx 70 MB, 103 ms on one core, india43 first 80.3% of 3 91.5% of 5 95.8% n 142
+  268s RESULT siglip2-base-patch32-256 vision_model_q4.onnx 70 MB, 98 ms on one core, food101 first 87.0% of 3 97.0% of 5 98.1% n 270
+  299s RESULT siglip2-base-patch32-256 vision_model_bnb4.onnx 64 MB, 147 ms on one core, india15 first 88.8% of 3 95.9% of 5 98.5% n 197
+  321s RESULT siglip2-base-patch32-256 vision_model_bnb4.onnx 64 MB, 152 ms on one core, india43 first 80.3% of 3 92.3% of 5 95.1% n 142
+  360s RESULT siglip2-base-patch32-256 vision_model_bnb4.onnx 64 MB, 147 ms on one core, food101 first 85.6% of 3 95.2% of 5 98.5% n 270
+    4s india15 590 pictures; labels without a name in the list: set()
+   11s india43 425 pictures; labels without a name in the list: set()
+   19s food101 808 pictures; labels without a name in the list: set()
+   19s names in the list 215
+   44s RESULT TinyCLIP-ViT-40M-32-Text-19M-LAION400M india15 first 73.7% of 3 90.5% of 5 95.3% n 590
+   44s   28 ms a picture, all cores
+   60s RESULT TinyCLIP-ViT-40M-32-Text-19M-LAION400M india43 first 72.5% of 3 86.6% of 5 90.4% n 425
+   60s   38 ms a picture, all cores
+   83s RESULT TinyCLIP-ViT-40M-32-Text-19M-LAION400M food101 first 72.5% of 3 87.1% of 5 91.7% n 808
+   83s   29 ms a picture, all cores
+    5s india15 590 pictures; labels without a name in the list: set()
+   17s india43 425 pictures; labels without a name in the list: set()
+   24s food101 808 pictures; labels without a name in the list: set()
+   24s names in the list 215
+   65s RESULT openvision-vit-small-patch16-224 india15 first 0.0% of 3 0.0% of 5 0.0% n 590
+   65s   40 ms a picture, all cores
+   84s RESULT openvision-vit-small-patch16-224 india43 first 0.0% of 3 0.0% of 5 0.0% n 425
+   84s   43 ms a picture, all cores
+  116s RESULT openvision-vit-small-patch16-224 food101 first 0.0% of 3 0.0% of 5 0.0% n 808
+  116s   40 ms a picture, all cores
+  burger             first   0% five   0%  said: {'orange': 12, 'apple': 4, 'mango': 2}
+  butter_naan        first   0% five   0%  said: {'orange': 8, 'beer': 4, 'fruit salad': 4}
+  chai               first   0% five   0%  said: {'orange': 6, 'boiled eggs': 4, 'papaya': 4}
+  chapati            first   0% five   0%  said: {'grapes': 7, 'fruit salad': 6, 'apple': 3}
+  chole_bhature      first   0% five   0%  said: {'grapes': 10, 'apple': 4, 'black coffee': 1}
+  dal_makhani        first   0% five   0%  said: {'orange': 10, 'apple': 3, 'grapes': 2}
+  dhokla             first   0% five   0%  said: {'beer': 8, 'juice': 5, 'orange': 3}
+  fried_rice         first   0% five   0%  said: {'pancakes': 7, 'orange': 6, 'apple': 4}
+  gulab_jamun        first   0% five   0%  said: {'apple': 4, 'boiled eggs': 4, 'instant noodles': 4}
+  idli               first   0% five   0%  said: {'apple': 8, 'orange': 4, 'grapes': 2}
+  jalebi             first   0% five   0%  said: {'orange': 17, 'beer': 1, 'instant noodles': 1}
+  kaathi_rolls       first   0% five   0%  said: {'apple': 7, 'orange': 4, 'grapes': 3}
+  kadai_paneer       first   0% five   0%  said: {'orange': 10, 'apple': 4, 'grapes': 3}
+  kulfi              first   0% five   0%  said: {'apple': 7, 'orange': 3, 'beer': 3}
+  masala_dosa        first   0% five   0%  said: {'grapes': 11, 'papaya': 2, 'orange': 2}
+  modak              first   0% five   0%  said: {'juice': 2, 'pancakes': 1, 'pho': 1}
+  momos              first   0% five   0%  said: {'orange': 11, 'apple': 5, 'waffles': 1}
+  paani_puri         first   0% five   0%  said: {'apple': 6, 'papaya': 6, 'grapes': 3}
+  pakode             first   0% five   0%  said: {'orange': 5, 'juice': 4, 'french toast': 2}
+  pav_bhaji          first   0% five   0%  said: {'grapes': 7, 'apple': 4, 'orange': 3}
+  pizza              first   0% five   0%  said: {'banana': 4, 'grapes': 4, 'beer': 4}
+  samosa             first   0% five   0%  said: {'grapes': 7, 'apple': 5, 'orange': 4}
+    3s india15 590 pictures; labels without a name in the list: set()
+    9s india43 425 pictures; labels without a name in the list: set()
+   15s food101 808 pictures; labels without a name in the list: set()
+   15s names in the list 215
+   36s RESULT openvision-vit-tiny-patch16-224 india15 first 52.5% of 3 75.4% of 5 83.2% n 590
+   36s   18 ms a picture, all cores
+   46s RESULT openvision-vit-tiny-patch16-224 india43 first 48.2% of 3 70.4% of 5 82.6% n 425
+   46s   24 ms a picture, all cores
+   61s RESULT openvision-vit-tiny-patch16-224 food101 first 51.1% of 3 69.8% of 5 78.2% n 808
+   61s   19 ms a picture, all cores
+  kulfi              first  30% five  60%  said: {'modak': 2, 'panna cotta': 2, 'peking duck': 1}
+  pav_bhaji          first  40% five  60%  said: {'sambar': 3, 'rajma': 2, 'uttapam': 1}
+  chole_bhature      first  30% five  70%  said: {'pav bhaji': 4, 'rajma': 3, 'thali': 2}
+  paani_puri         first   0% five  70%  said: {'bhel puri': 9, 'thali': 3, 'poori': 2}
+  pakode             first  20% five  70%  said: {'bajji': 3, 'aloo masala': 2, 'chicken 65': 2}
+  chapati            first  30% five  75%  said: {'paratha': 4, 'naan': 3, 'thali': 1}
+  fried_rice         first  15% five  75%  said: {'poha': 5, 'khichdi': 4, 'vegetable pulao': 3}
+  kaathi_rolls       first  45% five  75%  said: {'shawarma': 3, 'spring rolls': 2, 'green chutney': 1}
+  dal_makhani        first  30% five  80%  said: {'rasam': 8, 'uttapam': 1, 'upma': 1}
+  kadai_paneer       first  45% five  80%  said: {'rasam': 3, 'sambar': 2, 'paneer butter masala': 1}
+  chai               first  55% five  85%  said: {'thali': 2, 'rasam': 1, 'gulab jamun': 1}
+  idli               first  85% five  85%  said: {'egg curry': 1, 'rasam': 1, 'sambar': 1}
+  momos              first  60% five  85%  said: {'modak': 3, 'puttu': 1, 'poori': 1}
+  butter_naan        first  65% five  90%  said: {'thali': 2, 'paratha': 1, 'masala dosa': 1}
+  dhokla             first  50% five  90%  said: {'palak paneer': 2, 'bajji': 1, 'paneer tikka': 1}
+  samosa             first  45% five  90%  said: {'pakora': 2, 'samosa chaat': 1, 'masala dosa': 1}
+  gulab_jamun        first  80% five  95%  said: {'laddu': 2, 'dum aloo': 1, 'vada pav': 1}
+  masala_dosa        first  75% five  95%  said: {'khichdi': 2, 'spring rolls': 1, 'breakfast burrito': 1}
+  burger             first  65% five 100%  said: {'pulled pork sandwich': 3, 'vada pav': 1, 'nachos': 1}
+  jalebi             first  95% five 100%  said: {'instant noodles': 1}
+  modak              first  80% five 100%  said: {'puttu': 1}
+  pizza              first  45% five 100%  said: {'naan': 2, 'waffles': 1, 'paratha': 1}

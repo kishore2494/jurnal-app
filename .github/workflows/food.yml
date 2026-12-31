@@ -6,12 +6,20 @@ jobs:
   see:
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    strategy: { fail-fast: false, matrix: { m: [0, 1, 2, 3, 4, 5] } }
+    
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu && pip install -q open_clip_torch onnxruntime 'transformers>=4.49' huggingface_hub pandas pyarrow sentencepiece protobuf
-      - run: python food.py ${{ matrix.m }}
+      - run: pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu && pip install -q 'transformers>=4.49' huggingface_hub pandas pyarrow sentencepiece protobuf
+      - run: python eye.py
       - uses: actions/upload-artifact@v4
-        with: { name: 'out-${{ matrix.m }}', path: out.json, retention-days: 5 }
+        with:
+          name: eye
+          retention-days: 20
+          path: |
+            eye.bin
+            ref-in.u8
+            ref-out.f32
+            names.json
+            names.f32
