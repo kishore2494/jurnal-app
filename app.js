@@ -12933,7 +12933,7 @@ function renderSettings() {
       row('id="open-invite"', 'share', 'Tell a friend', 'A card or a link · how people find Daylog') +
       (tipPlugin() ? row('id="open-tip"', 'heart', 'Support Daylog', 'An optional tip · unlocks nothing', 'set-tip') : ''))}
     ${group('Labs · still being tested', (window.Home ? Home.row() : '') + hidRowHTML() + labsRowHTML())}
-    <p class="set-about">Daylog ${APP_VERSION} · Your data stays on this phone${s.syncUrl ? ' and your Google Sheet' : window.Drive && Drive.on() ? ' and in your own Google Drive' : ''} · <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>`;
+    <p class="set-about">Daylog ${APP_VERSION} · Your data stays on this phone${s.syncUrl ? ' and your Google Sheet' : window.Drive && Drive.on() ? ' and in your own Google Drive' : ''} · <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="licences.html">Licences</a></p>`;
   if (settingsPage === 'storage') storageMeasure();
   if (settingsPage === 'ai' && window.AiFiles) AiFiles.start();
 }

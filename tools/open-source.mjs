@@ -7,7 +7,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), ".."), args = process
 if (!to || !existsSync(join(to, "engine", "build.sh"))) { console.error("name the folder of the open source project"); process.exit(2); }
 const walk = d => readdirSync(join(root, d)).flatMap(n => statSync(join(root, d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]).filter(f => !f.endsWith(".DS_Store"));
 const shell = [...readFileSync(join(root, "sw.js"), "utf8").split("const ASSETS = [")[1].split("];")[0].matchAll(/'\.\/([^']+)'/g)].map(m => m[1]);
-const list = [...new Set([...shell, "sw.js", "week-bank.json", "speech-audio.js", "guide.html", "privacy.html", "sheets-setup.html", ...walk("guide"), ...walk("site/focus"), ...walk("google-apps-script").filter(f => /Code\.gs$|README/.test(f))])].sort();
+const list = [...new Set([...shell, "sw.js", "week-bank.json", "speech-audio.js", "guide.html", "privacy.html", "licences.html", "sheets-setup.html", ...walk("guide"), ...walk("licences"), ...walk("site/focus"), ...walk("google-apps-script").filter(f => /Code\.gs$|README/.test(f))])].sort();
 const web = join(to, "web"), had = existsSync(web) ? (function all(d) { return readdirSync(d).flatMap(n => statSync(join(d, n)).isDirectory() ? all(join(d, n)) : [relative(web, join(d, n))]); })(web).filter(f => !f.endsWith(".DS_Store") && f !== "README.md") : [];
 let changed = 0;
 for (const f of list) {
