@@ -1,3 +1,11 @@
+## 2027-01-01 — LIVE: v336, the short Log for new people (AG-775)
+
+- v336 live 00:38 (`web-v336`, commit `76599f8`) on Kishore's "yes deploy v336". All four check groups were green on that commit first.
+- On the live site at phone size: a new person's Log (20 of 20), the usual screens, Calories, no errors. Someone with days from v335 keeps the long Log.
+- **Compare uninstalls ÷ new installs, and installs kept 7 and 30 days, between 29 January and 12 February 2027**, with the four weeks before. The Play title test is judged on 29 January too, so do not credit one for the other.
+- **The update from one version to the next, replayed** (v335 → v336, new browser profile each time): the old version shows at 0.3 s, about 5 s later the app reloads into the new one and is back
+  in 0.6 to 0.8 s. A live check that asks for `APP_VERSION` in that moment gets "not defined": wait for it, it is not a fault.
+
 ## 2026-12-31 — Built: v336, the short Log for new people, meals in the CSV (AG-772, AG-773)
 
 - **The short Log:** [features.md](features.md) ▸ The short Log. New people only; nobody who is here already sees a change. It came from the first-days report (change 4), which said to

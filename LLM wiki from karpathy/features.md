@@ -1072,7 +1072,7 @@ Meals ▸ **Photo to calories**, or **Photo** on the Log's meals card. Photo →
   (CalorieK, MIT: 181 kcal off on everyday photos that average 233).
 - **Tests:** `tests/food-test.mjs` (table, sums, engine source), `tests/food-flow.mjs` (43 checks, three engines, with a small made-up file from `tests/fake-eye.mjs`).
 
-## The short Log (v336, built 2026-12-31)
+## The short Log (v336, live 2027-01-01)
 
 A new person's Log had eight cards and 216 words on day one, most of it empty, and said "10%". The short one has four cards and 118 words (in a browser, 360 px wide: 2,655 → 1,886 px).
 - **Shown:** the top panel, mood grid, checklist, journal. **Behind one row, "More you can log":** Tasks, Workout, Steps and sleep (Android app only), Trips, What went well, Photos & voice, Week review.
