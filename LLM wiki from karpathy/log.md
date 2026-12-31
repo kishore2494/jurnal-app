@@ -1,3 +1,13 @@
+## 2026-12-31 — v329 LIVE: recordings become text; the 22 language files are published
+
+- **v329 live 13:20**, commit `418dcf4`, tag `web-v329`, on Kishore's "yes publish the language files and deploy v329". Eighteen live files equal the commit.
+- **Language files:** on the daylog-models page, built by its own workflow (207 pieces, 785 MB, every size right; the helper files, English,
+  Hindi and the word model compared by fingerprint). How to pause it: [speech-to-text.md](speech-to-text.md) ▸ Changing the language files.
+- **Tried on the live site** in a phone-sized browser with public test recordings: English fetched in 20 seconds, a 5-minute m4a in the
+  journal after 13 seconds, two Tamil sentences nearly word for word. No page errors, nothing sent out. Not tried: the Play app on a real phone.
+- **Found there:** a language picked while the first one is still downloading was not fetched until the app was opened again. Fixed in
+  v330 (`gen` in `speech.js`), with a test that fails on v329. The Log's journal box was also too small for a long text.
+
 ## 2026-12-31 — v328 LIVE: repairs since v327; speech to text is in it, but hidden
 
 - **v328 live 02:49**, commit `f4f2857`, tag `web-v328`, on Kishore's "deploy v328 once all the checks are green". Seventeen live files

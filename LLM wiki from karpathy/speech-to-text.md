@@ -3,8 +3,8 @@
 Kishore asked: when he speaks a recording for his journal, turn it into text on the phone, in the background is fine, and let
 Hidden patterns use it. Off until switched on: ☰ ▸ Recordings ▸ **Write down what I say**.
 
-**State:** in v328 (live 31 Dec) with its switch hidden, because the language files are not published yet. v329 has the fixes from
-the measurement below and the What's new lines.
+**State:** live for everybody since v329 (31 Dec 2026). The language files were published the same day, on Kishore's "yes publish
+the language files and deploy v329".
 
 ## Measured (31 Dec 2026)
 
@@ -54,8 +54,7 @@ Common Voice). Read sentences in quiet rooms: free talk in a noisy place will be
 ## When the switch shows
 
 Only when `speech.json` is on the daylog-models page (right `api`, not `off`): `look()` in `speech.js`, asked when Recordings opens,
-at most every three hours. So v328 can be live before the files are: nobody sees a switch that cannot work, and publishing the
-files switches the offer on without another deploy. The What's new lines for it are in v329.
+at most every three hours. So nobody sees a switch that cannot work.
 
 ## What happens to a recording
 
@@ -92,7 +91,11 @@ after build 135 is through review.
 ## Changing the language files
 
 `speech.json` on the daylog-models page: `{ api, off, vad, para, lid, packs }`. `api` is the file version the engine reads (10):
-a new engine needs a new app version first. `"off": true` pauses it for everybody. Every piece is checked by SHA-256.
+a new engine needs a new app version first. Every piece is checked by SHA-256.
 GitHub Pages allows 1 GB per site; all 22 packs plus the word model take about 0.8 GB.
-The page is put together by a workflow (draft: `~/Documents/p/daylog/ai-lab/engine/speech-pages.yml`, waits for Kishore's yes):
-it fetches the language files at the pinned revision, so they are never stored in git.
+The page is put together by `.github/workflows/pages.yml` in `kishore2494/daylog-models` (about 5 minutes): the word model from that
+repository, plus the language files, fetched at the pinned revision with this repository's `tools/speech-packs.mjs` (branch `main`).
+They are never stored in git. A push there, also of a new word model, rebuilds the whole page.
+
+**To pause it for everybody:** set `SPEECH_OFF` to `'yes'` in that workflow and push. The app shows "Paused for now" and keeps every
+recording. An app that is already set up looks at the list once a day, so the pause can take a day to reach everybody.
