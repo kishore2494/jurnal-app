@@ -743,3 +743,9 @@ reminder question and the tour. Keep answers in memory until the finish.
   profile: `launchPersistentContext`, as in `speech-flow.mjs`, `mind-flow.mjs`, `photo-keep.mjs`.
 - `tools/bump.sh` names every script twice: in the line that replaces the version and in the loop that checks it. A new file goes
   into both (`auto.js` was only in the second until v328).
+
+## Android's bars, and testing in a WebView (1 Jan 2027)
+
+- **Capacitor colours the clock and the icons after the phone's light or dark setting, not after the page.** On Android 14 and older the bars are not over the page but over the navy
+  window, so with a light phone they were dark on dark (seen on the emulator; Play build 136 has the same code). `barsSync()` tells the `SystemBars` plugin what fits; `--safe-area-inset-top` above 0 means that the page lies under the bar.
+- **Playwright cannot attach to an Android WebView** ("Browser context management is not supported"). `tests/webview.mjs` in kishore2494/daylog is a small client for it: Node's own WebSocket, no package.

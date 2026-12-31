@@ -1,0 +1,42 @@
+# Open source, and the edition for F-Droid
+
+Kishore's yes: 1 January 2027, "release it under GPL-3.0 and prepare the F-Droid version". GPL-3.0 **only**, not "or later": that is what he agreed to.
+
+## Two repositories
+| | [kishore2494/daylog](https://github.com/kishore2494/daylog) | jurnal-app (this one) |
+|---|---|---|
+| What | the app as others build it: `web/` (the pages), `android/`, `engine/`, `fastlane/`, `fdroid/`, `tests/` | where the pages are worked on: the website, the tests of the web part, the tools, this wiki |
+| Local folder | `~/Documents/p/daylog/daylog-open` | `~/Documents/p/daylog/daily-pulse-app` |
+| Author of commits | `kishore2494 <kishore2494@users.noreply.github.com>` | as before |
+
+- `node tools/open-source.mjs ~/Documents/p/daylog/daylog-open` copies the app's own files into `web/` (the offline list of `sw.js` and what is loaded later); `--check` only compares. Never edit `web/` there.
+- **History:** one commit for each released version, v337 and older, with its real date and a link to the original commit (made once by `docs/release/open/import-history.py`, private folder). F-Droid wants six months of public work and really refuses apps for it; jurnal-app has been public since 14 June 2026.
+- The Android code in `daily-pulse-native/` is the same as `android/` there, sorted into `src/main`, `src/foss` and `src/play`. **From the next Play build on, build from the open repository** (flavour `play`), so there are not two copies to keep equal.
+
+## Two editions from one source
+| | `foss` (F-Droid) | `play` |
+|---|---|---|
+| Pages | inside the app (`https://localhost`) | loaded from the website |
+| Google libraries | none | Billing, Review, sign-in for Drive, activity recognition |
+| versionCode | web version × 10 (338 → 3380) | 137 and up |
+
+- The build writes `window.DAYLOG_EDITION = 'foss'` into `index.html`; `app.js` has `FOSS`. Everything that differs hangs on it: no rating card, no Travel switch, no Sheet or Drive, no service worker, AI files from the full address, links to the project page.
+- **The F-Droid edition asks the network for nothing before a tap.** `tests/screens.mjs` opens every screen on an emulator without Google and fails if a request leaves the app. It found one on the first day: the AI page fetched `speech.json` by itself.
+- No word about Google, Play or Drive on any screen: the same test reads them all. A new text that names one needs a `FOSS ?` variant.
+- Moving between the editions: Settings ▸ Backup & restore. They cannot update each other, because Google signs the Play app with its own key.
+
+## The same file wherever it is built
+F-Droid can publish the app with **our** signature if its own build gives the same file, byte for byte. It has to be decided before the first request; later it cannot be switched on. The workflow "F-Droid" builds in F-Droid's own container and on a plain machine and compares.
+- `vcsInfo.include = false` and `dependenciesInfo` off in `app/build.gradle`.
+- **Rust puts a hash of the folder into the names inside a file** when a crate uses another by a path outside its own workspace. The browser engine differed for that reason, although the native libraries (stripped) were equal. `engine/Cargo.toml` makes both crates one workspace; then the folder does not matter.
+- `--remap-path-prefix`: the **last** one that fits counts, so the home folder comes first in the list.
+- Without `Cargo.lock` F-Droid's scanner stops the build, also for crates without dependencies.
+
+## A release of the open edition
+1. The web version is live (deploy as always). Copy with `tools/open-source.mjs`, set `versionCode`/`versionName` of `defaultConfig`, add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (500 characters at most).
+2. Commit, push, wait for "build" (unit tests, device tests, every screen, the three AI files downloaded for real, the release opened without a connection).
+3. Tag `v<version>`; "F-Droid" runs lint, scanner, build and the comparison. F-Droid finds new tags by itself.
+
+## Licences
+[licences.html](../licences.html) in the app, `CREDITS.md` in both repositories. The one part that was not free: the Focus photos (Unsplash and Pexels licences). Anything new must be under a free licence: CC0, CC BY, CC BY-SA, MIT, Apache 2.0, OFL, BSD. **Not** Unsplash, Pexels, Pixabay, NC or ND.
+F-Droid marks two things on the app's page: "NonFreeNet" (the AI files come from GitHub Pages) and "TetheredNet" (the street map comes from one fixed server). That is their rule for every app, not a refusal.

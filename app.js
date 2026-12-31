@@ -7,7 +7,7 @@
 
 const APP_VERSION = 'v338';   // shown in More ▸ About so you can confirm the build on each device
 /* The edition from F-Droid: its pages are inside the app and nothing of Google's is in it, so nothing here may offer it (Google Play, Drive,
-   Sheet). tools/open/make.mjs puts the flag into its index.html and leaves drive.js and drive-media.js out. Everywhere else: false. */
+   Sheet). The build of that edition puts the flag into its index.html and leaves drive.js and drive-media.js out. Everywhere else: false. */
 const FOSS = window.DAYLOG_EDITION === 'foss', HOME_URL = 'https://kishore2494.github.io/daily-pulse/landing.html';
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
@@ -286,8 +286,8 @@ document.addEventListener('click', (ev) => {
   if (ev.target.closest('#crash-backup')) { try { exportData(); } catch (_) {} return; }
   if (ev.target.closest('#crash-report')) {
     const log = safeParse(localStorage.getItem('dp.errlog'), []);
-    const body = encodeURIComponent('What I was doing:\n\n\n--- technical details ---\n' + JSON.stringify(log.slice(0, 3), null, 1));
-    location.href = 'mailto:' + FEEDBACK_EMAIL + '?subject=' + encodeURIComponent('Daylog crash (' + APP_VERSION + ')') + '&body=' + body;
+    const body = ('What I was doing:\n\n\n--- technical details ---\n' + JSON.stringify(log.slice(0, 3), null, 1));
+    location.href = makerLink('Daylog crash (' + APP_VERSION + ')', body);
     return;
   }
 });
@@ -646,7 +646,7 @@ const DB = {
   timeacts() { const v = safeParse(localStorage.getItem('dp.timeacts'), []); return Array.isArray(v) ? emojiClean(v) : []; },   // custom activities
   saveTimeacts(a) { rememberActNames(a); const ok = listSave('dp.timeacts', a); pushState(); return ok; },
 
-  settings() { return Object.assign({ syncUrl: '', reminderTime: '', name: '' }, safeParse(localStorage.getItem('dp.settings'), {})); },
+  settings() { return Object.assign({ syncUrl: '', reminderTime: '', name: '' }, safeParse(localStorage.getItem('dp.settings'), {}), FOSS ? { syncUrl: '' } : null); },   // F-Droid: there is no Sheet sync, whatever a backup from the other edition says
   saveSettings(s) { const ok = safeSet('dp.settings', JSON.stringify(s)); _weekFirst = null; return ok; },
 };
 
@@ -1591,59 +1591,6 @@ async function resyncAll() {
   // every tab the Sheet has: Calendar events and Write articles were left out of "Push all"
   syncReminders(); syncNotes(); syncTimelog(); syncEvents(); syncDocs(); pushState(true);
   toast(`Pushed ${ok} day(s) to your Sheet`);
-}
-
-/* ---------- PIS (Personal Intelligence System) direct push ---------- */
-function pisUrl() {
-  return (DB.settings().pisUrl || 'http://127.0.0.1:5001').replace(/\/+$/, '');
-}
-
-async function pisCheck() {
-  const st = document.getElementById('pis-status');
-  const res = document.getElementById('pis-result');
-  if (st) st.textContent = 'checking…';
-  try {
-    const r = await fetch(pisUrl() + '/api/integrations/daily-pulse/status', { mode: 'cors' });
-    if (!r.ok) throw new Error('PIS replied ' + r.status);
-    const d = await r.json();
-    if (st) st.textContent = 'connected ✓';
-    if (res) res.innerHTML = d && d.app ? '<span style="color:var(--green,#4ade80)">✓ ' + escapeHtml(d.app) +
-      ' is running — ' + d.days_in_pis + ' day(s), ' + d.habits_in_pis + ' habit(s) already inside.' +
-      (d.last_import_at ? '<br>Last import: ' + escapeHtml(d.last_import_at.replace('T', ' ').slice(0, 16)) : '') + '</span>' : '';
-    toast('PIS connected ✅');
-  } catch (e) {
-    if (st) st.textContent = 'offline';
-    if (res) res.innerHTML = '<span style="color:var(--red,#f87171)">✗ ' + escapeHtml(e.message || e) +
-      '<br>Is the PIS server running on this computer? (cd PIS && ./start_pis.sh)</span>';
-    toast('Could not reach PIS', true);
-  }
-}
-
-async function pisPush() {
-  const res = document.getElementById('pis-result');
-  if (res) res.textContent = 'Pushing to PIS…';
-  try {
-    const blob = backupBlob().data;
-    const r = await fetch(pisUrl() + '/api/integrations/daily-pulse/import', {
-      method: 'POST',
-      mode: 'cors',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ backup: blob })
-    });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || ('PIS replied ' + r.status));
-    const st = document.getElementById('pis-status');
-    if (st) st.textContent = 'connected ✓';
-    if (res) res.innerHTML = '<span style="color:var(--green,#4ade80)">✓ Imported ' +
-      (d.days || 0) + ' day(s) into PIS — ' + (d.habits_synced || 0) + ' habit log(s)' +
-      (d.habits_created ? ', ' + d.habits_created + ' new habit(s)' : '') +
-      (d.skipped && d.skipped.length ? ', ' + d.skipped.length + ' skipped' : '') +
-      '.</span>';
-    toast('Pushed to PIS 🧠');
-  } catch (e) {
-    if (res) res.innerHTML = '<span style="color:var(--red,#f87171)">✗ ' + escapeHtml(e.message || e) + '</span>';
-    toast('Push failed', true);
-  }
 }
 
 /* ---------- Multi-device sync: full-state push + JSONP pull ----------
@@ -2743,7 +2690,7 @@ function showWhatsNewPopup() {
   /* The list had grown to 60 items and 3,000 words with the only way out at the bottom, 13
      screens down. Now: the newest few, the rest one tap away, and the box scrolls inside
      itself so Got it, the ✕ and a tap outside always close it. */
-  const items = FOSS ? WHATS_NEW.items.filter(t => !/Google|Play Store|\bDrive\b|Windows/.test(t)) : WHATS_NEW.items, FIRST = 4;
+  const items = FOSS ? WHATS_NEW.items.filter(t => !/Google|\bPlay\b|\bDrive\b|Windows|iPhone/.test(t)) : WHATS_NEW.items, FIRST = 4;
   m.innerHTML = `<div class="copy-box wn-box">
     <div class="wn-head"><h2 class="h2-icon">${hicon('sparkle')}<span>What's new in Daylog</span></h2>
       <button type="button" class="wn-x" id="wn-x" aria-label="Close">✕</button></div>
@@ -12672,25 +12619,21 @@ function renderSettings() {
      either way, and there is still no Daylog server — the endpoint is the user's own
      Apps Script. */
   const SHOW_SYNC = !!s.syncUrl;
-  // PIS sync was added by a different session and pushes to http://127.0.0.1:5001 — a
-  // localhost-only integration with another of the owner's apps. It is meaningless (and
-  // confusing) to public Play Store users, so it is hidden rather than deleted: the code
-  // stays intact for whoever owns it, but it is not part of the shipped product.
-  const SHOW_PIS = false;
   if (!s.ntfyTopic) { s.ntfyTopic = 'dp-' + randomToken(); DB.saveSettings(s); }   // one secret topic per user
   /* Every card is built on each render (cheap), then the page decides which to show. */
   const C = {
     feedback: `    <div class="card">
-      <h2>💬 Feedback <span class="hint">no account · goes to one person</span></h2>
+      <h2>💬 Feedback <span class="hint">${FOSS ? 'on GitHub · everybody can read it' : 'no account · goes to one person'}</span></h2>
       <div class="hint" style="margin-bottom:9px">Daylog is built by <b>one person</b>, in their
         own time, with no company and no funding behind it. There is no support team reading
         this — it comes straight to me, and it is genuinely how the app gets better. If
         something is confusing, broken, or missing, please tell me. Even one line helps.</div>
       <div class="field"><textarea id="fb-text" placeholder="What's confusing? What's missing? What would make this actually useful for you?" style="min-height:80px">${escapeHtml(localStorage.getItem('dp.fbDraft') || '')}</textarea></div>
       <div class="btn-row"><button class="btn btn-primary btn-sm" id="fb-send">Send feedback</button></div>
-      <div class="hint" style="margin-top:8px">No account and no sign-in. This opens your mail
+      <div class="hint" style="margin-top:8px">${FOSS ? `This opens a new issue at Daylog's source code on GitHub with your text in it, for you to send. It needs a GitHub account
+        and <b>everybody can read it</b>: leave out anything from your journal.` : `No account and no sign-in. This opens your mail
         app with the message ready to send — so it does need a mail app, and I will see the
-        address you send from. If you would rather stay anonymous, say so and I will not reply.</div>
+        address you send from. If you would rather stay anonymous, say so and I will not reply.`}</div>
     </div>`,
     sync: SHOW_SYNC ? `<div class="card">
       <h2>☁️ Sync &amp; login <span class="hint">${s.syncUrl ? 'connected ●' : 'not connected'}</span></h2>
@@ -12827,7 +12770,7 @@ function renderSettings() {
     </details>`,
     backup: `    <div class="card">
       <h2>💾 Backup &amp; restore <span class="hint">last: ${(() => { const t = +localStorage.getItem('dp.lastBackup') || 0; if (!t) return 'never'; const d = Math.floor((Date.now() - t) / 86400000); return d === 0 ? 'today ✅' : d + 'd ago' + (d > 7 ? ' ⚠️' : ''); })()}</span></h2>
-      <div class="hint" style="margin-bottom:8px">One file with everything in it, for a new phone or after a reinstall. Keep a copy in your mail or Drive.</div>
+      <div class="hint" style="margin-bottom:8px">One file with everything in it, for a new phone or after a reinstall. Keep a copy ${FOSS ? 'outside this phone, on a computer or in your mail' : 'in your mail or Drive'}.</div>
       ${(() => { const m = mediaTotals(); return m.photos + m.voice ? `<div class="hint" style="margin-bottom:8px">Your <b>${m.photos ? m.photos + ' photo' + (m.photos === 1 ? '' : 's') : ''}${m.photos && m.voice ? ' and ' : ''}${m.voice ? m.voice + ' voice note' + (m.voice === 1 ? '' : 's') : ''}</b> (${fmtBytes(m.bytes)}) go in the backup file too, so it is bigger than it used to be. They are not sent to the Google Sheet.</div>` : ''; })()}
       <div class="btn-row">
         <button class="btn btn-primary btn-sm" id="export">⬇ Export backup</button>
@@ -12863,19 +12806,6 @@ function renderSettings() {
         if there is any chance you will want this back.</div>
       ${wipeStageHTML()}
     </div>`,
-    pis: SHOW_PIS ? `<div class="card">
-      <h2>🧠 PIS sync <span class="hint" id="pis-status">not connected</span></h2>
-      <div class="hint" style="margin-bottom:8px">Push your Daylog days straight into your <b>Personal Intelligence System</b> (the PIS app on this computer — server running at <b>localhost:5001</b>) so its Mirror, Trends, and chat can analyze your life. On your phone, use the Google Sheet link instead.</div>
-      <div class="task-add" style="margin-top:8px">
-        <input type="text" id="pis-url" value="${escapeHtml(s.pisUrl || 'http://127.0.0.1:5001')}" placeholder="http://127.0.0.1:5001" style="flex:1" spellcheck="false" autocapitalize="off">
-        <button class="btn btn-ghost btn-sm" id="pis-save">Save</button>
-      </div>
-      <div class="btn-row" style="margin-top:8px">
-        <button class="btn btn-primary btn-sm" id="pis-push">⬆ Push my days to PIS</button>
-        <button class="btn btn-ghost btn-sm" id="pis-check">Check connection</button>
-      </div>
-      <div class="hint" id="pis-result" style="margin-top:8px"></div>
-    </div>` : ""
   };
   /* Settings used to be one long scroll of eleven unrelated cards — feedback in the middle,
      reminders below the widget switches — so nobody could tell what lived where. Now a short
@@ -12956,16 +12886,6 @@ document.addEventListener('click', async (ev) => {
      wrong now. It does not push either: every save already pushes the whole state. */
   if (ev.target.id === 'sync-now') { toast('Syncing…'); pullState((ok, why) => { toast(ok ? 'Synced ✅' : syncFailMsg(why), !ok); if (!!document.getElementById('sync-old') !== sheetScriptOld(DB.settings().syncUrl)) renderSettings(); }); }
   if (ev.target.id === 'resync') { toast('Pushing all…'); resyncAll(); }
-  if (ev.target.id === 'pis-save') {
-    const s2 = DB.settings();
-    s2.pisUrl = (document.getElementById('pis-url').value || '').trim();
-    DB.saveSettings(s2);
-    toast('PIS link saved');
-    renderSettings();
-    return;
-  }
-  if (ev.target.id === 'pis-check') { pisCheck(); return; }
-  if (ev.target.id === 'pis-push') { pisPush(); return; }
   if (ev.target.id === 'rem-add') {
     const time = document.getElementById('rem-new-time').value;
     const label = document.getElementById('rem-new-label').value.trim();
@@ -13154,11 +13074,15 @@ document.addEventListener('change', (ev) => {
   if (ev.target.closest('[data-rem-time]') || ev.target.closest('[data-rem-label]')) syncReminders();
 });
 /* ---------- Feedback (frictionless, no sign-in) ----------
-   Goes to a tiny Apps Script endpoint (google-apps-script/Feedback.gs)
-   that appends rows to a private "Feedback" sheet. Empty URL = not yet
-   deployed; falls back to opening a GitHub issue. */
-const FEEDBACK_URL = '';   // paste the Feedback.gs web-app URL after deploying (silent collection)
-const FEEDBACK_EMAIL = 'akishorekumar2494@gmail.com';   // fallback: opens the user's mail app (no GitHub login)
+   Opens the person's own mail app with the text in it. FEEDBACK_URL is empty on purpose: nothing is
+   sent anywhere by itself (tools/check-release.mjs refuses a release that sets it and does not say so).
+   The F-Droid edition opens a new issue at the source code instead, where everybody can read along. */
+const FEEDBACK_URL = '';
+const FEEDBACK_EMAIL = 'akishorekumar2494@gmail.com';
+function makerLink(subject, body) {
+  return FOSS ? 'https://github.com/kishore2494/daylog/issues/new?title=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body)
+    : 'mailto:' + FEEDBACK_EMAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+}
 /* ---------- Downloadable PDF report ----------
    Builds a printable summary of ALL the user's data into #print-report and
    calls window.print(). On Android WebView / mobile the print sheet offers
@@ -13345,10 +13269,8 @@ async function sendFeedback(text, contact) {
   // happens at all, and clearing first meant the user watched their feedback vanish while the app
   // said "Opening your mail app…". Same shape as every save that reported success it had not
   // earned, except this one costs someone the paragraph they just wrote.
-  const subject = encodeURIComponent('Daylog feedback (' + APP_VERSION + ')');
-  const body = encodeURIComponent(text + '\n\n— sent from Daylog ' + APP_VERSION);
-  location.href = 'mailto:' + FEEDBACK_EMAIL + '?subject=' + subject + '&body=' + body;
-  toast('Opening your mail app — your text stays here until you send it');
+  location.href = makerLink('Daylog feedback (' + APP_VERSION + ')', text + '\n\n— sent from Daylog ' + APP_VERSION);
+  toast(`Opening ${FOSS ? 'GitHub' : 'your mail app'} — your text stays here until you send it`);
 }
 
 /* ============================================================
@@ -15836,6 +15758,16 @@ function gymRestored(before, at0) {
   }));
   safeSet('dp.gymAt', JSON.stringify(at));
 }
+/* A link to a Google Sheet inside a backup file. Daylog loads that address as a script and sends the journal to it, so a file made by
+   somebody else could read everything here. A link other than the one already set is kept only when the person says that the Sheet is theirs;
+   one that is no Sheet script at all never is. Otherwise what was set here stays. Nothing to ask for a kept copy of this device's own data. */
+const SHEET_LINK = /^https:\/\/script\.google(usercontent)?\.com\/.+\/exec/;
+function backupLink(d, own) {
+  const s = isPlain(d.settings) ? d.settings : null, mine = DB.settings().syncUrl; if (!s || !s.syncUrl || s.syncUrl === mine || own) return;
+  const url = typeof s.syncUrl === 'string' ? s.syncUrl : '', drive = !!window.Drive && Drive.on();
+  if (!FOSS && !drive && SHEET_LINK.test(url) && confirm(`This backup is linked to a Google Sheet:\n\n${url.slice(0, 200)}\n\nDaylog would load from that Sheet and send your journal to it. Keep the link only if the Sheet is your own.\n\nOK: it is mine, keep the link.\nCancel: restore without it.`)) return;
+  s.syncUrl = mine;
+}
 /* `after(restoredAnything)` lets a caller react to the OUTCOME — onboarding uses it to skip
    itself only when a restore really happened. It fires false on a bad file, a refused
    confirm, or an all-keys-failed write, so a caller can never mistake a no-op for success. */
@@ -15859,6 +15791,7 @@ function importData(file, after, back) {
         if (!kept && !confirm('Daylog could not keep a copy of what is here now (no free space, or an old browser).\n\nGo on anyway? What it replaces is then gone for good.')) { done(false); return; }
         if (kept) Drive.copyTrim();
       }
+      backupLink(d, back);
       // safeSet, not setItem: on a full phone a raw write throws per key and the restore
       // would still have said "Backup restored" over a half-loaded backup — the same
       // report-success-on-failure bug fixed for the SAVE paths in v223/v224, but on the
@@ -16461,9 +16394,9 @@ async function bandStateRefresh() {
    Play Store page (Google's own onboarding link). Only on an explicit tap, never from a silent sync. */
 var HC_STORE_ID = 'com.google.android.apps.healthdata';
 function hcInstallOffer() {
-  const url = nativeShell() && !FOSS ? 'market://details?id=' + HC_STORE_ID + '&url=healthconnect%3A%2F%2Fonboarding'
+  const url = nativeShell() ? 'market://details?id=' + HC_STORE_ID + '&url=healthconnect%3A%2F%2Fonboarding'
     : 'https://play.google.com/store/apps/details?id=' + HC_STORE_ID;
-  undoToast('Health data comes through Health Connect. Install or update it from the Play Store.', () => { try { window.location.href = url; } catch (e) {} }, 'Install');
+  undoToast('Health data comes through Health Connect. Install or update it from ' + (FOSS ? 'your app store.' : 'the Play Store.'), () => { try { window.location.href = url; } catch (e) {} }, 'Install');
 }
 async function bandAsk() {
   const P = bandPlugin(), hc = hcPlugin(); if (!P) return;
@@ -18149,7 +18082,7 @@ function nudgeCardHTML() {
       <div class="fresh-t">One question, if you have a minute</div>
       <div class="ci-q">What would make Daylog worth opening every day?</div>
       <textarea class="ci-in" id="ci-in" rows="3" maxlength="1500" placeholder="Anything: a feature, a fix, a feeling…">${escapeHtml(_ciDraft)}</textarea>
-      <div class="ci-note">Nothing is sent unless you tap Send. It opens your email app with your answer, so you see it first.</div>
+      <div class="ci-note">Nothing is sent unless you tap Send. It opens ${FOSS ? 'a page on GitHub, which everybody can read,' : 'your email app'} with your answer, so you see it first.</div>
       <div class="ci-btns"><button type="button" class="btn btn-ghost btn-sm" data-ci-no>Not now</button>
         <button type="button" class="btn btn-primary btn-sm" data-ci-send>Send</button></div>
     </div>`;
@@ -18157,9 +18090,7 @@ function nudgeCardHTML() {
   return '';
 }
 function checkinMailto(text) {
-  const subject = encodeURIComponent('What would make Daylog worth opening every day (' + APP_VERSION + ')');
-  const body = encodeURIComponent(text + '\n\n— sent from Daylog ' + APP_VERSION);
-  return 'mailto:' + FEEDBACK_EMAIL + '?subject=' + subject + '&body=' + body;
+  return makerLink('What would make Daylog worth opening every day (' + APP_VERSION + ')', text + '\n\n— sent from Daylog ' + APP_VERSION);
 }
 document.addEventListener('input', (ev) => { if (ev.target && ev.target.id === 'ci-in') _ciDraft = ev.target.value; });
 document.addEventListener('click', (ev) => {
@@ -29292,7 +29223,7 @@ let obRestore = false;   // the welcome-back panel is open instead of the step
    apart honestly: a dead link is unconfigured again (a silently-swallowing endpoint is worse
    than none), and an empty sheet is reported as empty, never as a restore. */
 function syncLinkRestore(raw, onOutcome) {
-  if (!/^https:\/\/script\.google(usercontent)?\.com\/.+\/exec/.test(raw || '')) { onOutcome('bad-url', 0); return; }
+  if (!SHEET_LINK.test(raw || '')) { onOutcome('bad-url', 0); return; }
   const st = DB.settings(); st.syncUrl = raw; DB.saveSettings(st); if (window.Drive) Drive.sheetLink(raw); pullFirstSet(raw);
   pullState((ok, why) => {
     const days = ok ? contentDates().length : 0;

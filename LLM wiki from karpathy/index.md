@@ -21,6 +21,7 @@ One-line catalog of every page. Start here.
 - **[auto-time.md](auto-time.md)** — the Time screen that fills itself in (v327): the three layers, who gets the time, what stays on the phone, how to add a source, what Android build 135 adds.
 - **[speech-to-text.md](speech-to-text.md)** — "Write down what I say": recordings become journal text on the device; the recognizer, the files, the queue, what Hidden patterns gets.
 - [your-words.md](your-words.md) — "Your words" (v333): how you talk, how you think: what the science allows, what was measured, what is built
+- **[open-source.md](open-source.md)** — the public repository kishore2494/daylog (GPL-3.0), the edition for F-Droid, how both are built and released, what may go in.
 - **[schema.md](schema.md)** — the rules this wiki follows (ingest / query / lint).
 - **[log.md](log.md)** — reverse-chronological timeline of changes and decisions.
 

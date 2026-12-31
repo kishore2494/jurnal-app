@@ -1,7 +1,5 @@
-/* Kishore's real Fitness Zone workout plan.
-   Adapted from the "Gym How-To" app. Each exercise has a stable id, sets/duration,
-   an `anim` key (rendered by workout-anims.js → renderAnim), and a form tip.
-   Edit freely — the Gym tab and Sheet sync pick up changes automatically. */
+/* The built-in gym plan. Each exercise has a stable id, sets/duration, an `anim` key (drawn by workout-anims.js, renderAnim)
+   and a form tip. Edit freely: the Gym tab and the sync pick up changes automatically. */
 
 const WORKOUT_PLAN = [
   { id: 'cardio', name: 'Cardio', emoji: '🏃', color: '#ef4444', exercises: [
@@ -18,53 +16,53 @@ const WORKOUT_PLAN = [
     { name: 'Skipping',      sets: '3 × 50',   anim: 'skip' },
   ]},
   { id: 'abs', name: 'Abs', emoji: '🔥', color: '#f59e0b', exercises: [
-    { name: 'Crunches',  sets: '3 × 15', anim: 'crunch',   tip: 'Lift shoulders, not neck. Exhale up.' },
-    { name: 'Leg Raise', sets: '3 × 15', anim: 'legraise', tip: 'Lower back stays glued to floor.' },
+    { name: 'Crunches',  sets: '3 × 15', anim: 'crunch',   tip: 'Curl up with your belly and leave the neck loose. Breathe out on the way up.' },
+    { name: 'Leg Raise', sets: '3 × 15', anim: 'legraise', tip: 'If your lower back comes off the floor, lower the legs less far.' },
   ]},
   { id: 'side', name: 'Sides', emoji: '🌀', color: '#f59e0b', exercises: [
-    { name: 'DB Side Bend', sets: '3 × 30', anim: 'sidebend', tip: 'One dumbbell, bend sideways only.' },
+    { name: 'DB Side Bend', sets: '3 × 30', anim: 'sidebend', tip: 'Weight in one hand. Lean to that side and come back up, without turning.' },
   ]},
   { id: 'core', name: 'Core', emoji: '🪨', color: '#f59e0b', exercises: [
-    { name: 'Planks',      sets: '3 × 30 sec', anim: 'plank',     tip: "Squeeze glutes, don't sag hips." },
-    { name: 'Side Planks', sets: '3 × 30 sec', anim: 'sideplank', tip: 'Straight line from head to feet.' },
+    { name: 'Planks',      sets: '3 × 30 sec', anim: 'plank',     tip: 'Tighten belly and bottom so that the hips do not drop.' },
+    { name: 'Side Planks', sets: '3 × 30 sec', anim: 'sideplank', tip: 'Push the hips up until shoulder, hip and ankle are in one line.' },
   ]},
   { id: 'chest', name: 'Chest', emoji: '💪', color: '#3b82f6', exercises: [
-    { name: 'Push Up',                     sets: '3 × 15', anim: 'pushup',   tip: 'Body straight, elbows ~45°.' },
-    { name: 'Machine Chest Press',         sets: '3 × 15', anim: 'press',    tip: "Don't lock elbows. Controlled tempo." },
-    { name: 'Machine Incline Chest Press', sets: '3 × 15', anim: 'incline',  tip: 'Targets upper chest.' },
-    { name: 'Machine Pec Fly',             sets: '3 × 15', anim: 'fly',      tip: 'Slight elbow bend. Squeeze at center.' },
-    { name: 'DB Pullover',                 sets: '3 × 15', anim: 'pullover', tip: 'Lie flat. Arc the weight overhead.' },
+    { name: 'Push Up',                     sets: '3 × 15', anim: 'pushup',   tip: 'Stay stiff like a board. Elbows halfway between your sides and straight out.' },
+    { name: 'Machine Chest Press',         sets: '3 × 15', anim: 'press',    tip: 'Stop just before the arms are straight, and take your time going back.' },
+    { name: 'Machine Incline Chest Press', sets: '3 × 15', anim: 'incline',  tip: 'The slope moves the work to the top of the chest.' },
+    { name: 'Machine Pec Fly',             sets: '3 × 15', anim: 'fly',      tip: 'Keep the arms a little bent and pause when the hands meet.' },
+    { name: 'DB Pullover',                 sets: '3 × 15', anim: 'pullover', tip: 'On your back, take the weight behind your head in a wide curve and bring it back.' },
   ]},
   { id: 'triceps', name: 'Triceps & Wrist', emoji: '🦾', color: '#8b5cf6', exercises: [
-    { name: 'Cable Push Down',   sets: '3 × 15', anim: 'pushdown', tip: 'Elbows pinned to sides.' },
-    { name: 'DB Extension',      sets: '3 × 15', anim: 'ext',      tip: 'Overhead. Keep elbows tight.' },
-    { name: 'Skull Crunches',    sets: '3 × 15', anim: 'skull',    tip: 'Lower bar to forehead, not nose.' },
-    { name: 'Seated Tricep Dips',sets: '3 × 15', anim: 'dip',      tip: 'Elbows back, not flared out.' },
+    { name: 'Cable Push Down',   sets: '3 × 15', anim: 'pushdown', tip: 'Only the forearms move. The upper arms stay next to your body.' },
+    { name: 'DB Extension',      sets: '3 × 15', anim: 'ext',      tip: 'Weight above your head. The elbows point forward, not out.' },
+    { name: 'Skull Crunches',    sets: '3 × 15', anim: 'skull',    tip: 'Let the bar come down slowly to just above the forehead.' },
+    { name: 'Seated Tricep Dips',sets: '3 × 15', anim: 'dip',      tip: 'Bend the elbows behind you, close to the body.' },
   ]},
   { id: 'shoulder', name: 'Shoulder', emoji: '🏔️', color: '#10b981', exercises: [
-    { name: 'DB Shoulder Press', sets: '3 × 15', anim: 'shpress',  tip: 'Press straight up, ribs down.' },
-    { name: 'DB Lateral Raise',  sets: '3 × 15', anim: 'lateral',  tip: 'Lead with elbows. Stop at shoulder height.' },
-    { name: 'Machine Rear Fly',  sets: '3 × 15', anim: 'rearfly',  tip: 'Squeeze rear delts at end range.' },
-    { name: 'DB Shrug',          sets: '3 × 15', anim: 'shrug',    tip: 'Straight up. No rolling.' },
+    { name: 'DB Shoulder Press', sets: '3 × 15', anim: 'shpress',  tip: 'Push straight up and do not arch your back.' },
+    { name: 'DB Lateral Raise',  sets: '3 × 15', anim: 'lateral',  tip: 'Raise from the elbows, and no higher than your shoulders.' },
+    { name: 'Machine Rear Fly',  sets: '3 × 15', anim: 'rearfly',  tip: 'Hold for a moment with the arms open; you feel it at the back of the shoulders.' },
+    { name: 'DB Shrug',          sets: '3 × 15', anim: 'shrug',    tip: 'Shoulders towards the ears and down again. No circles.' },
   ]},
   { id: 'biceps', name: 'Biceps', emoji: '💪', color: '#ec4899', exercises: [
-    { name: 'Cable Biceps Curl',     sets: '3 × 15', anim: 'curl',    tip: 'Elbows pinned. Full range.' },
-    { name: 'DB Alternate Curl',     sets: '3 × 15', anim: 'altcurl', tip: 'One arm at a time. No swing.' },
-    { name: 'DB Hammer Curl',        sets: '3 × 15', anim: 'hammer',  tip: 'Neutral grip. Targets brachialis.' },
-    { name: 'DB Concentration Curl', sets: '3 × 15', anim: 'concurl', tip: 'Elbow against inner thigh.' },
+    { name: 'Cable Biceps Curl',     sets: '3 × 15', anim: 'curl',    tip: 'Upper arms still. All the way down and all the way up.' },
+    { name: 'DB Alternate Curl',     sets: '3 × 15', anim: 'altcurl', tip: 'Left, then right. If you need to swing, take less weight.' },
+    { name: 'DB Hammer Curl',        sets: '3 × 15', anim: 'hammer',  tip: 'Thumbs up all the way. This trains the outer side of the upper arm.' },
+    { name: 'DB Concentration Curl', sets: '3 × 15', anim: 'concurl', tip: 'Sit down and rest the elbow on the inside of your leg.' },
   ]},
   { id: 'back', name: 'Back & Lat', emoji: '🦅', color: '#06b6d4', exercises: [
-    { name: 'Machine Lat Pull Down',  sets: '3 × 15', anim: 'latpull',  tip: 'Pull to upper chest. Lead with elbows.' },
-    { name: 'Machine Back Pull Down', sets: '3 × 15', anim: 'backpull', tip: 'Squeeze shoulder blades.' },
-    { name: 'Machine Seated Rows',    sets: '3 × 15', anim: 'row',      tip: 'Chest up. Pull to belly button.' },
-    { name: 'DB Rows',                sets: '3 × 15', anim: 'dbrow',    tip: 'Flat back. Pull elbow back, not up.' },
+    { name: 'Machine Lat Pull Down',  sets: '3 × 15', anim: 'latpull',  tip: 'Bring the bar to the top of your chest and think of pulling with the elbows.' },
+    { name: 'Machine Back Pull Down', sets: '3 × 15', anim: 'backpull', tip: 'End each pull with the shoulder blades close together.' },
+    { name: 'Machine Seated Rows',    sets: '3 × 15', anim: 'row',      tip: 'Sit tall and draw the handle to your belly.' },
+    { name: 'DB Rows',                sets: '3 × 15', anim: 'dbrow',    tip: 'Back level like a table. The elbow goes back along your side.' },
   ]},
   { id: 'legs', name: 'Legs & Calf', emoji: '🦵', color: '#f97316', exercises: [
-    { name: 'Free Squats',   sets: '3 × 15', anim: 'squat',    tip: 'Knees track over toes. Chest up.' },
-    { name: 'Leg Press',     sets: '3 × 15', anim: 'legpress', tip: "Don't lock knees at top." },
-    { name: 'Leg Extension', sets: '3 × 15', anim: 'legext',   tip: 'Squeeze quads at top.' },
-    { name: 'Leg Curl',      sets: '3 × 15', anim: 'legcurl',  tip: 'Slow eccentric. Feel hamstrings.' },
-    { name: 'Calf Raise',    sets: '3 × 15', anim: 'calf',     tip: 'Full stretch bottom, full squeeze top.' },
+    { name: 'Free Squats',   sets: '3 × 15', anim: 'squat',    tip: 'Knees go the way your toes point. Look ahead and keep the chest open.' },
+    { name: 'Leg Press',     sets: '3 × 15', anim: 'legpress', tip: 'Leave a small bend in the knees at the far end.' },
+    { name: 'Leg Extension', sets: '3 × 15', anim: 'legext',   tip: 'Pause with the legs straight and tighten the front of the thigh.' },
+    { name: 'Leg Curl',      sets: '3 × 15', anim: 'legcurl',  tip: 'Let the weight back slowly. The back of the thigh does the work.' },
+    { name: 'Calf Raise',    sets: '3 × 15', anim: 'calf',     tip: 'Heels as low as they go, then up onto your toes and hold.' },
   ]},
 ];
 

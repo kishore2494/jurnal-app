@@ -32,9 +32,9 @@
   const packsOf = a => [...new Set(a.map(c => L[c][1]))], have = () => S().files || {}, ready = () => { const h = have(); return on() && !S().off && !!h.engine && !!h.vad && packsOf(langs()).every(p => h[p]) && (langs().length < 2 || !!h.lid); };
   /* The switch is offered only when the language files are really there: the small list on Daylog's own site says so. Asked when the Recordings screen opens or Talk asks what to do, at most every three hours. */
   let nat = null;   // { files: { name: key } } when the Android app can do the hearing
-  let looking = null; const open = () => on() || !!S().open;
+  let looking = null; const open = () => on() || FOSS || !!S().open;   // the F-Droid edition asks nobody before a tap on Download, so it offers it always
   function look() {
-    if (looking) return looking; if (!navigator.onLine || Date.now() - (S().looked || 0) < 3 * 36e5) return Promise.resolve();
+    if (looking) return looking; if (FOSS || !navigator.onLine || Date.now() - (S().looked || 0) < 3 * 36e5) return Promise.resolve();
     return looking = (async () => { try { const r = await fetch(BASE + 'speech.json', { cache: 'no-cache' }), j = r.ok ? await r.json() : null, was = open(); put({ looked: Date.now(), open: j && !j.off && j.api === API ? 1 : null }); if (open() !== was) redraw(); } catch (e) {} looking = null; })();
   }
   const offer = async () => can() && (open() || (await Promise.race([look(), nap(2500)]), open()));   // the Talk button on the Log

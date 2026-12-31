@@ -9,9 +9,8 @@ Capacitor and its plugins for Android
   Copyright (c) 2017-present Drifty Co.
 Speech recognition plugin of the Capacitor community (only in the app from Google Play)
   Copyright (c) the authors of https://github.com/capacitor-community/speech-recognition
-Twemoji (the code; its pictures are under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/)
-  Copyright (c) 2022-present Jason Sofonia & Justine De Caires
-  Copyright (c) 2014-2021 Twitter
+Feather (part of the line icons, https://feathericons.com)
+  Copyright (c) 2013-2023 Cole Bemis
 Silero VAD (downloaded together with "Write down what I say")
   Copyright (c) 2020-present Silero Team
 bekko-embedding-v1-a8m (the start of the file "Understands what you write")
@@ -38,7 +37,7 @@ SOFTWARE.
 
 -----------------------------------------------------------
 
-The ISC licence, for the line icons drawn after Lucide (https://lucide.dev):
+The ISC licence, for the line icons from Lucide (https://lucide.dev):
 
   Copyright (c) Lucide Icons and Contributors
 
