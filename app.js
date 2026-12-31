@@ -26,10 +26,11 @@ const _roCache = new Map();
    in its log to re-sum on a pull). */
 const _tlDirty = new Set();
 function tlDirtyKept() { const v = safeParse(localStorage.getItem('dp.tlDirty'), []); return Array.isArray(v) ? v.map(String) : []; }
+function readStore(key, fb) { return safeParse(_salvaged.get(key) || localStorage.getItem(key), fb); }   // _salvaged: rescueStores
 function roParse(key, fb) {
   const raw = localStorage.getItem(key), c = _roCache.get(key);
   if (c && c.raw === raw) return c.v;
-  const v = safeParse(raw, fb);
+  const v = readStore(key, fb);
   _roCache.set(key, { raw, v });
   return v;
 }
@@ -37,14 +38,17 @@ function roParse(key, fb) {
 /* ---------- A damaged store is put aside, never written over ----------
    A store that no longer parses reads as empty (safeParse), and the next tap would save that emptiness over the whole
    diary. So before anything is read, let alone saved: the text as it is goes to dp.damaged.<key> (Settings ▸ Backup can save or
-   remove it), and every day or item that still reads goes back. If the copy does not fit and nothing could be read, the
-   store is left alone and safeSet refuses it until there is room. */
-const DAMAGED = 'dp.damaged.', _storeLocked = new Set();
-let _rescued = null;   // { days, other, copy } when this start found something
+   remove it), and every day or item that still reads goes back. localStorage holds about 5 million characters, so beside a
+   diary of more than half of that no copy fits: then the store stays locked (safeSet refuses it, reads get what still reads) until
+   the original is in the browser's own database (rescueAside), and dp.damaged.<key> only says so: "@" and its length. */
+const DAMAGED = 'dp.damaged.', _storeLocked = new Set(), _salvaged = new Map(), _aside = [];
+const RAW_STORES = ['dp.fbDraft', 'dp.pausedAct', 'dp.pausedPid'];   // plain text, not JSON: a "[1] …" in there is not damage
+let _rescued = null;   // { days, other, nocopy } when this start found something
 /* The members of a cut or garbled {…} or […] that still parse: { v, n }. A member cut off at the end is closed as well as it goes. */
 function salvageJSON(raw) {
-  const s = String(raw), arr = s[0] === '[', v = arr ? [] : {}, days = /,(?="\d{4}-\d\d-\d\d":\{)/g; let n = 0;
+  const s = String(raw), arr = s[0] === '[', v = arr ? [] : {}; let n = 0;
   if (!arr && s[0] !== '{') return { v: {}, n };
+  const next = arr ? /,(?=\{"id":)/g : /,(?="\d{4}-\d\d-\d\d":\{)/g;   // where the next item or day starts, for the way past a garbled one
   const take = t => {
     let m; try { m = JSON.parse(arr ? '[' + t + ']' : '{' + t + '}'); } catch (e) { return false; }
     if (arr) m.forEach(x => { if (x != null) { v.push(x); n++; } });
@@ -61,57 +65,90 @@ function salvageJSON(raw) {
       else if (c === '}' || c === ']') { if (!st) break; st = st.slice(1); }
       else if (c === ',') { if (!st) break; cut = j; cutSt = st; }
     }
-    const ended = j < s.length;
-    if (ended ? take(s.slice(i, j)) : take(s.slice(i) + (q ? '"' : '') + st) || (cut > 0 && take(s.slice(i, cut) + cutSt))) {
-      if (!ended || s[j] !== ',') break;
-      i = j + 1; continue;
-    }
-    if (arr) { i = j + 1; continue; }
-    days.lastIndex = i; const m = days.exec(s); if (!m) break;   // garbled in the middle: go on at the next day
-    i = m.index + 1;
+    const ended = j < s.length; let from = i;   // from: how far it was good
+    if (ended) { if (take(s.slice(i, j))) { if (s[j] === ',') { i = j + 1; continue; } from = j; } }
+    else if ((q || !/[\d.eE+-]$/.test(s)) && take(s.slice(i) + (q ? '"' : '') + st)) break;   // cut off here (not inside a number: 7.25 is not 7.2)
+    else if (cut > 0 && take(s.slice(i, cut) + cutSt)) from = cut;
+    next.lastIndex = from; const m = next.exec(s);   // garbled, or a stray quote or bracket swallowed all the rest
+    if (m) i = m.index + 1; else if (arr && ended && s[j] === ',') i = j + 1; else break;
   }
   return { v, n };
 }
 function rescueStores() {
   let keys; try { keys = Object.keys(localStorage); } catch (e) { return null; }
   keys.forEach(k => {
-    if (k.indexOf('dp.') || !k.indexOf(DAMAGED)) return;
+    if (k.indexOf('dp.') || !k.indexOf(DAMAGED) || RAW_STORES.includes(k)) return;
     const raw = localStorage.getItem(k) || '', big = k === 'dp.entries' || k === 'dp.timelog';
-    if (big ? !raw : !/^(\{\s*"|\[\s*[[{"\d])/.test(raw) || raw.endsWith(raw[0] === '{' ? '}' : ']')) return;   // the small ones: cut off = no closing bracket
+    if (big ? !raw : !/^(\{\s*"|\[\s*[[{"\d])/.test(raw)) return;
     try { const v = JSON.parse(raw); if (big) _roCache.set(k, { raw, v: v == null ? (k === 'dp.entries' ? {} : []) : v }); return; } catch (e) {}   // the two big ones are read once anyway
     const got = salvageJSON(raw); let copy = DAMAGED + k.slice(3), kept = true;
     while (localStorage.getItem(copy) != null) copy += '+';
-    try { localStorage.setItem(copy, raw); } catch (e) { kept = false; }
-    if (!got.n && !kept) { _storeLocked.add(k); return; }
-    try { if (got.n) localStorage.setItem(k, JSON.stringify(got.v)); else localStorage.removeItem(k); } catch (e) { _storeLocked.add(k); return; }
     _rescued = _rescued || { days: null, other: 0 };
     if (k === 'dp.entries') _rescued.days = got.n; else _rescued.other++;
+    try { localStorage.setItem(copy, raw); } catch (e) { kept = false; }
+    if (kept) try { if (got.n) localStorage.setItem(k, JSON.stringify(got.v)); else localStorage.removeItem(k); return; } catch (e) {}
+    _storeLocked.add(k); _salvaged.set(k, JSON.stringify(got.v)); _rescued.nocopy = true;
+    _aside.push({ k, raw, copy, kept, n: got.n });
   });
   return _rescued;
 }
+const asideDB = (mode, f) => new Promise((ok, no) => {
+  const o = indexedDB.open('daylog-damaged', 1); o.onupgradeneeded = () => o.result.createObjectStore('t'); o.onerror = () => no(o.error);
+  o.onsuccess = () => { const db = o.result, t = db.transaction('t', mode), r = f(t.objectStore('t')); t.oncomplete = () => { db.close(); ok(r.result); }; t.onerror = t.onabort = () => { db.close(); no(t.error); }; };
+});
+const asideText = async k => { const t = localStorage.getItem(k) || ''; return /^@\d+$/.test(t) ? await asideDB('readonly', s => s.get(k)) : t; };
+function asideForget() { try { indexedDB.deleteDatabase('daylog-damaged'); } catch (e) {} return true; }
+/* What reads takes the place of the original. Only once the original is safe, or when the person says so. */
+function rescueWrite(x) {
+  if (localStorage.getItem(x.k) === x.raw) { if (x.n) localStorage.setItem(x.k, _salvaged.get(x.k)); else localStorage.removeItem(x.k); }   // another tab may have done it already
+  _storeLocked.delete(x.k); _salvaged.delete(x.k);
+}
+async function rescueAside(reload) {
+  try {
+    for (const x of _aside) if (!x.kept) { await asideDB('readwrite', s => s.put(x.raw, x.copy)); if (await asideDB('readonly', s => s.get(x.copy)) !== x.raw) throw new Error('not kept'); }
+    _aside.forEach(x => { rescueWrite(x); if (!x.kept) try { localStorage.setItem(x.copy, '@' + x.raw.length); } catch (e) {} });
+    _aside.length = 0; delete _rescued.nocopy; sessionStorage.setItem('dp.rescued', JSON.stringify(_rescued));
+  } catch (e) { return false; }   // it stays locked; Settings offers to save the original to a file and go on
+  reload(); return true;
+}
 rescueStores();
+if (_aside.length) rescueAside(() => location.reload());
+else try { _rescued = _rescued || safeParse(sessionStorage.getItem('dp.rescued'), null); sessionStorage.removeItem('dp.rescued'); } catch (e) {}
 function damagedKeys() { return Object.keys(localStorage).filter(k => !k.indexOf(DAMAGED)); }
 function rescuedText(r) {
   return r.days != null ? 'Your saved days were damaged. ' + (r.days ? r.days + (r.days === 1 ? ' day' : ' days') + ' could be read and ' + (r.days === 1 ? 'is' : 'are') + ' back' : 'None could be read. Restore your last backup')
     : 'Some saved data was damaged. What could be read is back';
 }
+const rescuedToast = r => r.nocopy ? 'Saved data is damaged, and there is no room to keep a copy of it. Nothing new is saved until you decide' : rescuedText(r);
 function damagedCardHTML() {
-  const ks = damagedKeys(); if (!ks.length) return '';
+  const ks = damagedKeys(), size = ks.reduce((a, k) => { const t = localStorage.getItem(k); return a + (/^@\d+$/.test(t) ? +t.slice(1) : t.length); }, 0);
+  if (_aside.length) return `<div class="card" id="damaged-card">
+      <h2>🩹 Saved data is damaged</h2>
+      <div class="hint" style="margin-bottom:8px">Daylog could not read all of it, and there is no room here to keep the original beside what is readable. So nothing new is saved over it for now. Save the original to a file first, then go on.</div>
+      <div class="btn-row"><button class="btn btn-primary btn-sm" id="damaged-save">⬇ Save the original</button>
+      <button class="btn btn-ghost btn-sm" id="damaged-go">Go on with what reads</button></div>
+    </div>`;
+  if (!ks.length) return '';
   return `<div class="card" id="damaged-card">
       <h2>🩹 A damaged copy</h2>
-      <div class="hint" style="margin-bottom:8px">Daylog found saved data it could not read in full (${fmtBytes(ks.reduce((a, k) => a + localStorage.getItem(k).length, 0))}). Everything readable is back in the app; this is the original, as it was. If days are missing, restore your last backup. Save this copy first if you want to keep it.</div>
+      <div class="hint" style="margin-bottom:8px">Daylog found saved data it could not read in full (${fmtBytes(size)}). Everything readable is back in the app; this is the original, as it was. If days are missing, restore your last backup. Save this copy first if you want to keep it.</div>
       <div class="btn-row"><button class="btn btn-primary btn-sm" id="damaged-save">⬇ Save the damaged copy</button>
       <button class="btn btn-ghost btn-sm" id="damaged-remove">Remove it</button></div>
     </div>`;
 }
-document.addEventListener('click', (ev) => {
+document.addEventListener('click', async (ev) => {
   if (ev.target.id === 'damaged-save') {
-    const o = {}; damagedKeys().forEach(k => { o[k] = localStorage.getItem(k); });
+    const o = {}; _aside.forEach(x => { o[x.copy] = x.raw; });
+    try { for (const k of damagedKeys()) o[k] = await asideText(k); } catch (e) { toast('Could not read the copy. Close Daylog and try again', true); return; }
     saveFile('daylog-damaged-' + todayStr() + '.txt', JSON.stringify(o), 'text/plain');
   }
   if (ev.target.id === 'damaged-remove') {
     if (!confirm('Remove the damaged copy? If days are missing, save it first.')) return;
-    damagedKeys().forEach(k => localStorage.removeItem(k)); renderSettings(); toast('Removed');
+    damagedKeys().forEach(k => localStorage.removeItem(k)); asideForget(); renderSettings(); toast('Removed');
+  }
+  if (ev.target.id === 'damaged-go') {
+    if (!confirm('Go on with what could be read? The damaged original is replaced, so save it to a file first.')) return;
+    try { _aside.splice(0).forEach(rescueWrite); } catch (e) {} location.reload();
   }
 });
 
@@ -671,7 +708,7 @@ function mergePlans(local, remote, LA, RA, LD, RD, remoteNewer) {
 
 /* ---------- Storage ---------- */
 const DB = {
-  entries() { return safeParse(localStorage.getItem('dp.entries'), {}); },
+  entries() { return readStore('dp.entries', {}); },
   entriesRO() { return roParse('dp.entries', {}); },   // read-only: see roParse
   // Returns false when the write failed (quota). Callers that tell the user "Saved" have to
   // know — a full phone used to show "Saved 🎉" over a write that never landed.
@@ -715,7 +752,7 @@ const DB = {
   timebox() { return safeParse(localStorage.getItem('dp.timebox'), []); },
   saveTimebox(t) { const ok = listSave('dp.timebox', t); pushState(); return ok; },
 
-  timelog() { return safeParse(localStorage.getItem('dp.timelog'), []); },
+  timelog() { return readStore('dp.timelog', []); },
   timelogRO() { return roParse('dp.timelog', []); },   // read-only: see roParse
   saveTimelog(t) {
     const before = roParse('dp.timelog', []);
@@ -4507,9 +4544,9 @@ document.addEventListener('click', (ev) => {
 /* A draft staler than storage (never loaded, another day's, another tab's) must not delete or revert
    what it never saw: each field and habit the draft has not changed since it was loaded takes the day
    as stored now. Drafts not made by loadDraft have no base and are saved as they are. */
-function draftRebase(date, d) {
+function draftRebase(date, d, onto) {
   const base = _draftBase.get(d); if (!base) return;
-  const cur = DB.entry(date) || {}, cl = v => v === undefined ? v : JSON.parse(JSON.stringify(v));
+  const cur = onto || DB.entry(date) || {}, cl = v => v === undefined ? v : JSON.parse(JSON.stringify(v));
   const same = (x, y, k) => (x[k] !== undefined) === (y[k] !== undefined) && canonJSON(x[k]) === canonJSON(y[k]);
   entryFields(base, d, cur).forEach(k => { if (same(d, base, k)) { if (cur[k] !== undefined) d[k] = cl(cur[k]); else delete d[k]; } });
   const H = e => objOf(e.habits), HA = e => objOf(e.habitsAt);
@@ -4524,6 +4561,8 @@ function draftRebase(date, d) {
 }
 function saveDraftNow(date, d) {
   draftRebase(date, d);
+  const kept = _unsaved.get(date);   // words waiting for room, and now something else of that day is saved (Home, a habit note): both stay
+  if (kept && kept !== d) { draftRebase(date, kept); _draftBase.set(d, JSON.parse(JSON.stringify(DB.entry(date) || {}))); draftRebase(date, d, kept); }
   d.updatedAt = new Date().toISOString();
   delete d.sample;   // a sample day you wrote in is yours now: "Clear sample" must not delete it
   d.tasks = tasksKept(date, DB.entry(date));
@@ -4538,7 +4577,8 @@ function saveDraftNow(date, d) {
   const existing = DB.entry(date) || {};
   [...ENTRY_AUTO, 'autoAt'].forEach(k => { if (existing[k] !== undefined) d[k] = existing[k]; else delete d[k]; });
   const wrote = DB.putEntry(date, d);
-  if (wrote === false) _unsaved.set(date, d); else _unsaved.delete(date);
+  if (wrote === false) { if (!_draftBase.has(d)) _draftBase.set(d, JSON.parse(JSON.stringify(existing))); _unsaved.set(date, d); }   // with the stored day as its base, only what was changed is written later
+  else _unsaved.delete(date);
   if (wrote !== false && _draftBase.has(d)) _draftBase.set(d, JSON.parse(JSON.stringify(d)));   // not stored: what was typed still counts as changed
   refreshStreak();
   if (date === todayStr()) checkStreakMilestone();   // full-screen reward at 3/5/7/10/14… days
@@ -13050,7 +13090,7 @@ document.addEventListener('click', async (ev) => {
     const t = (document.getElementById('ntfy-topic') || {}).value || s.ntfyTopic || '';
     if (!t) { toast('Set a topic first', true); return; }
     toast('Sending test push…');
-    const ok = await ntfyPublish(t, 'Test push ✅ — ntfy works!', null);
+    const ok = await ntfyPublish(t, 'Test push ✅ — ntfy works!', null, 'notify');
     toast(ok ? 'Sent ✅ — check your phone / ntfy app' : 'Failed — check the topic & connection', !ok);
     return;
   }
@@ -13129,13 +13169,14 @@ document.addEventListener('click', async (ev) => {
     // on to the other phone. Neither may happen between here and the reload.
     _wiped = true; clearTimeout(pushTimer); _pushPending = null;
     const n = wipeEverything();
+    try { const FS = nativeShell() && fullScreenPlugin(); if (FS && FS.cancelAll) FS.cancelAll().catch(() => {}); } catch (e) {}   // a snooze that waits, too
     try { localStorage.setItem('dp.wipeAt', String(Date.now())); } catch (e) {}   // for a tab asleep in the browser's memory (pageshow)
     const p = mediaTotals();
     toast(n + ' items' + (p.photos + p.voice + p.videos ? ` and ${p.photos + p.voice + p.videos} photos, videos and voice notes` : '') + ' erased. Daylog is empty.');
     // The photo database must really go too. A flag survives the reload so a delete that was
     // blocked or slow is finished at the next start; the time limit means the reload always comes.
     try { localStorage.setItem('dp.mediaWipe', '1'); } catch (e) {}
-    const wiped = Promise.all([mediaWipe(), recWipe(), tripWipe(), window.DriveMedia && DriveMedia.wipe ? DriveMedia.wipe() : true, window.Drive ? Drive.copyForget() : true, window.Mind ? Mind.forget() : true, window.Speech ? Speech.forget() : true, foodForget()]).then(([ok, ok2]) => { if (ok && ok2) localStorage.removeItem('dp.mediaWipe'); });
+    const wiped = Promise.all([mediaWipe(), recWipe(), tripWipe(), window.DriveMedia && DriveMedia.wipe ? DriveMedia.wipe() : true, window.Drive ? Drive.copyForget() : true, window.Mind ? Mind.forget() : true, window.Speech ? Speech.forget() : true, foodForget(), asideForget()]).then(([ok, ok2]) => { if (ok && ok2) localStorage.removeItem('dp.mediaWipe'); });
     Promise.all([Promise.race([wiped, new Promise(r => setTimeout(r, 5000))]), new Promise(r => setTimeout(r, 900))])
       .then(() => location.reload());
     return;
@@ -15762,7 +15803,7 @@ function backupClean(d) {
    could have put its own HTML on a screen (1 Jan 2027, 47 kinds of fields). So here, on the way in, those three become look-alikes in everything except the fields
    people write in. Nothing Daylog wrote itself is changed. A new field that people write in belongs into WRITTEN, or a " in it comes back as ”. */
 const WRITTEN = new Set(('name label text title note notes say place people person outcome caption quote unit options option tags tag ing cue blurb sets reps target muscles tip hint desc why body sub transcript'
-  + ' weekWins weekFocus log').split(' ')), WRITTEN_IN = { fintx: ['n'], mirror: ['a', 's', 'w'], thoughts: ['t', 'key'], appmeta: ['l'], pjnames: ['*'], actnames: ['*'], errlog: ['*'] };
+  + ' weekWins weekFocus log').split(' ')), WRITTEN_IN = { fintx: ['n'], mirror: ['a', 's', 'w'], thoughts: ['t', 'key'], appmeta: ['l'], pjnames: ['*'], actnames: ['*'], errlog: ['*'], timelog: ['t'] };
 function tameIn(d) {
   if (!isPlain(d)) return d;
   const soft = t => /[<>"]/.test(t) ? t.replace(/[<>"]/g, c => c === '<' ? '‹' : c === '>' ? '›' : '”') : t;
@@ -15770,7 +15811,7 @@ function tameIn(d) {
   const list = x => Array.isArray(x) ? x : [];
   DEFAULT_CORE_FIELDS.concat(list(d.corecfg)).forEach(f => { if (isPlain(f) && (f.type === 'num' || f.type === 'scale')) nums.add(f.key); });
   list(DEFAULT_DEEP_SECTIONS).concat(deepCfg(), list(d.deepcfg)).forEach(sec => { if (isPlain(sec)) list(sec.scales).concat(list(sec.nums)).forEach(f => { if (isPlain(f)) nums.add(f.key); }); });
-  const value = (v, key, free) => free ? v : key === 'color' && !/^[#\w(),.%\s-]{0,40}$/.test(v) ? '' : key === 'url' && !/^(https?:\/\/|mailto:|tel:)/i.test(v) ? '' : soft(v);
+  const value = (v, key, free) => free ? v : key === 'color' && !/^[#\w(),.%\s-]{0,40}$/.test(v) ? '' : key === 'url' ? (/^(https?:\/\/|mailto:|tel:)/i.test(v) ? v : '') : soft(v);
   const walk = (v, key, free, sec, deep) => {
     if (typeof v === 'string') return value(v, key, free);
     if (Array.isArray(v)) { v.forEach((x, i) => { const y = walk(x, key, free && !(isPlain(x) && sec !== 'entries'), sec, deep + 1); if (y !== x) v[i] = y; }); return v; }
@@ -17485,7 +17526,7 @@ function fullScreenPlugin() { return (window.Capacitor && window.Capacitor.Plugi
 // Alarm-mode → the native FullScreenAlarm plugin (rings over the lock screen). Notify-mode, and
 // everything when the full-screen plugin is absent, → ordinary LocalNotifications.
 /* Nothing left to remind about — the last reminder deleted, Delete everything, a restore with
-   none. The early return in setupReminders skipped scheduleNativeAlarms, so up to 7 days of
+   none. The early return in setupReminders skipped scheduleNativeAlarms, so weeks of
    already-scheduled alarms kept ringing. checkPermissions, not requestPermissions: someone with
    no reminders must never be asked for notification permission because of them. */
 async function clearNativeReminderAlarms() {
@@ -17498,7 +17539,7 @@ async function clearNativeReminderAlarms() {
       const mine = (pending.notifications || []).filter(n => n.id < 700 && n.id !== 399);
       if (mine.length) await LN.cancel({ notifications: mine.map(n => ({ id: n.id })) });
     }
-    if (FS) await FS.schedule({ alarms: [] });
+    if (FS) await FS.schedule({ alarms: [] });   // a snooze that waits still rings
     scheduleInactivityReminder();   // drops the "Log my day" occurrences (ids 840-846) too
   } catch (e) {}
 }
@@ -17531,9 +17572,12 @@ async function scheduleNativeAlarms() {
     // the "Log my day" reminder nudgeInput picks (the first) is scheduled by nudgePlan
     // (scheduleInactivityReminder, below); a second one, e.g. synced from another phone, rings here
     const rems = DB.reminders(), logRem = rems.find(isLogReminder);
-    rems.filter(r => r.enabled && r.time && r !== logRem).forEach(r => {   // that one object, not every match
+    const ring = rems.filter(r => r.enabled && r.time && r !== logRem);   // that one object, not every match
+    // Only an open of the app plans further. With 7 days, somebody away for a week was not reminded any more; about 90 in all is quick to plan.
+    const ahead = Math.max(7, Math.min(30, Math.floor(90 / (ring.length || 1))));
+    ring.forEach(r => {
       const [h, m] = r.time.split(':').map(Number);
-      for (let d = 0; d < 7; d++) {
+      for (let d = 0; d < ahead; d++) {
         const t = new Date(); t.setDate(t.getDate() + d); t.setHours(h, m, 0, 0);
         if (t.getTime() <= now) continue;
         add(t, '⏰ ' + (r.label || 'Daylog'),
@@ -26483,8 +26527,9 @@ function csvDecode(buf) {
   const b = new Uint8Array(buf || new ArrayBuffer(0)), as = e => new TextDecoder(e).decode(b);
   if (b[0] === 0xff && b[1] === 0xfe) return as('utf-16le');
   if (b[0] === 0xfe && b[1] === 0xff) return as('utf-16be');
-  const t = as('utf-8'), bad = (t.match(/\ufffd/g) || []).length;
-  return bad && bad > (t.match(/[^\x00-\x7f]/g) || []).length / 2 ? as('windows-1252') : t;
+  let own = 0; for (let i = 0; i + 2 < b.length; i++) if (b[i] === 0xef && b[i + 1] === 0xbf && b[i + 2] === 0xbd) own++;   // a \ufffd that is really in the file
+  const t = as('utf-8'), bad = (t.match(/\ufffd/g) || []).length - own;
+  return bad > 0 && bad > ((t.match(/[^\x00-\x7f]/g) || []).length - own) / 2 ? as('windows-1252') : t;
 }
 function csvParse(text) {
   const rows = []; let row = [], cell = '', q = false, fresh = true, quoted = false;
@@ -29702,7 +29747,7 @@ refreshStreak();
 if (localStorage.getItem('dp.tlDirty')) syncTimelog();   // days a time-log change left un-summed when the app was killed
 // A delete-everything whose photo database did not finish going is finished first.
 if (localStorage.getItem('dp.mediaWipe') === '1' && mediaSupported()) {
-  Promise.race([Promise.all([mediaWipe(), recWipe(), window.DriveMedia && DriveMedia.wipe ? DriveMedia.wipe() : true, window.Drive ? Drive.copyForget() : true, window.Mind ? Mind.forget() : true, window.Speech ? Speech.forget() : true, foodForget()]).then(([ok, ok2]) => { if (ok && ok2) localStorage.removeItem('dp.mediaWipe'); }), new Promise(r => setTimeout(r, 5000))])
+  Promise.race([Promise.all([mediaWipe(), recWipe(), window.DriveMedia && DriveMedia.wipe ? DriveMedia.wipe() : true, window.Drive ? Drive.copyForget() : true, window.Mind ? Mind.forget() : true, window.Speech ? Speech.forget() : true, foodForget(), asideForget()]).then(([ok, ok2]) => { if (ok && ok2) localStorage.removeItem('dp.mediaWipe'); }), new Promise(r => setTimeout(r, 5000))])
     .then(() => { mediaLoad(); recBoot(); });
 } else { mediaLoad(); recBoot(); }   // recBoot: reattach to a recording that kept going while the app was closed
 // Returning from the standalone How-to guide (index.html?go=settings) lands on Settings, not home.
@@ -29729,7 +29774,8 @@ function splashDone() {
   try { const n = loggedStreak(), h = new Date().getHours(), line = document.getElementById('sp-line');
     if (line) line.textContent = n > 1 ? `🔥 ${n}-day streak. Keep it going.` : (h < 5 ? 'Still up? Your day is waiting' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'); } catch (e) {}
   const t0 = performance.now();
-  const warm = [() => { if (!isOn('dash')) renderDash(); }, () => { if (!isOn('history') && typeof renderHistory === 'function') renderHistory(); }];
+  const quiet = f => { const h = ['screen-title', 'screen-sub'].map(i => document.getElementById(i)), was = h.map(x => x.textContent); f(); h.forEach((x, i) => { x.textContent = was[i]; }); };   // they put their own name into the bar
+  const warm = [() => { if (!isOn('dash')) quiet(renderDash); }, () => { if (!isOn('history') && typeof renderHistory === 'function') quiet(renderHistory); }];
   const step = () => {
     const f = warm.shift(); if (f) { try { f(); } catch (e) {} }
     if (warm.length) return setTimeout(step, 30);
@@ -29800,7 +29846,7 @@ if (window.Drive) Drive.start();   // …or from Google Drive (drive.js)
 lockShield();
 if (window.Speech) Speech.start(); // Recordings ▸ Write down what I say (speech.js); does nothing while it is off
 if (window.Mind) Mind.start();     // Settings ▸ AI on this phone ▸ Understands what you write (mind.js); does nothing while it is off
-if (_rescued) setTimeout(() => undoToast('🩹 ' + rescuedText(_rescued), () => { navigateTo('settings'); settingsPage = 'data'; renderSettings(); window.scrollTo(0, 0); }, 'Show'), 1800);
+if (_rescued) setTimeout(() => undoToast('🩹 ' + rescuedToast(_rescued), () => { navigateTo('settings'); settingsPage = 'data'; renderSettings(); window.scrollTo(0, 0); }, 'Show'), 1800);
 /* Android shows this app with "Android System WebView". Where that never got an update some things look wrong: said once per version. */
 function oldEngineNote() {
   if (!window.CSS || !CSS.supports || CSS.supports('color', 'color-mix(in srgb, red, blue)')) return '';

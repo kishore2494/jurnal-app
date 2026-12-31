@@ -6090,6 +6090,12 @@
     ok('rescue: a day cut inside its text keeps the words up to there', part && part.mood === all['2026-02-28'].mood && part.journal === 'Day ', part);
     const mid = raw.indexOf('"2026-02-10"') + 30, holed = raw.slice(0, mid) + '\u0000"\u0001}{' + raw.slice(mid + 9), h = salvageJSON(holed);
     ok('rescue: garbled in the middle, the days after it come back too', J(h.v['2026-02-09']) === J(all['2026-02-09']) && J(h.v['2026-02-28']) === J(all['2026-02-28']) && h.n >= 26, h.n);
+    const quote = raw.slice(0, mid) + '"' + raw.slice(mid), qv = salvageJSON(quote);
+    ok('rescue: one stray quote costs one day, not all the days after it', qv.n >= 27 && J(qv.v['2026-02-11']) === J(all['2026-02-11']) && J(qv.v['2026-02-28']) === J(all['2026-02-28']), qv.n);
+    ok('rescue: the same for one stray bracket', ['{', '[', '}', ']'].every(c => { const r = salvageJSON(raw.slice(0, mid) + c + raw.slice(mid)); return r.n >= 27 && J(r.v['2026-02-28']) === J(all['2026-02-28']) && Object.keys(r.v).every(k => /^2026-02-\d\d$/.test(k)); }));
+    ok('rescue: a list goes on after a stray quote too', J(salvageJSON('[{"id":"a","t":"x"},{"id":"b","t":"y"z"},{"id":"c","t":"w"},{"id":"d"}]').v.map(x => x.id).filter(x => x !== 'b')) === J(['a', 'c', 'd']));
+    ok('rescue: dates inside another part are not taken for days', Object.keys(salvageJSON('{"days":{"2026-01-01":{"a":1},"2026-01-02":{"a":2},"2026-01-03":{"a').v).join() === 'days');
+    ok('rescue: a number cut off is left out, not made into another one', J(salvageJSON('{"2026-01-01":{"mood":4,"sleepHours":7.2').v) === '{"2026-01-01":{"mood":4}}' && J(salvageJSON('{"2026-01-01":{"journal":"at 7.2').v) === '{"2026-01-01":{"journal":"at 7.2"}}');
     ok('rescue: a list gives back its whole items', J(salvageJSON('[{"id":"a","t":"x,y"},{"id":"b","n":[1,2]},{"id":"c","t":"zz').v) === J([{ id: 'a', t: 'x,y' }, { id: 'b', n: [1, 2] }, { id: 'c', t: 'zz' }]));
     ok('rescue: nothing readable gives nothing, and no prototype is touched', salvageJSON('{"2026-').n === 0 && salvageJSON('xx').n === 0 && salvageJSON('').n === 0
       && salvageJSON('{"__proto__":{"evil":1},"a":1').v.evil === undefined && ({}).evil === undefined);
@@ -6109,14 +6115,25 @@
       ok('rescue: a second start finds nothing new', (_rescued = null, rescueStores() === null));
       localStorage.setItem('dp.entries', cut.slice(0, 900)); _rescued = null; rescueStores();
       ok('rescue: a second damage keeps its own copy', localStorage.getItem('dp.damaged.entries') === cut && localStorage.getItem('dp.damaged.entries+') === cut.slice(0, 900));
-      gone(); localStorage.setItem('dp.entries', '{"2026-02'); _rescued = null;
+      ok('rescue: a small store garbled in the middle is found as well', (() => { localStorage.setItem('dp.tasks', '[{"id":"t1","text":"Pay rent"},\u0000\u0000{"id":"t2","text":"Call mum"}]'); _rescued = null; const r3 = rescueStores(); return r3 && r3.other === 1 && DB.tasks().some(x => x.id === 't1'); })());
+      const fb = localStorage.getItem('dp.fbDraft'); localStorage.setItem('dp.fbDraft', '[1] The timer stops. [2] Colours'); _rescued = null;
+      ok('rescue: a text that only looks like a list is left alone', rescueStores() === null && localStorage.getItem('dp.fbDraft') === '[1] The timer stops. [2] Colours');
+      if (fb == null) localStorage.removeItem('dp.fbDraft'); else localStorage.setItem('dp.fbDraft', fb);
+      gone(); localStorage.setItem('dp.entries', cut); _rescued = null;
+      Storage.prototype.setItem = function (k, v) { if (!k.indexOf('dp.damaged.') && v.length > 99) throw new Error('QuotaExceeded'); return setW.call(this, k, v); };
+      const r4 = rescueStores();
+      ok('rescue: no room for a copy: the original stays, the readable days are shown, and nothing is saved over it', r4 && r4.nocopy && localStorage.getItem('dp.entries') === cut && Object.keys(DB.entries()).length === 19 && DB.entry('2026-02-05').mood === 6 && DB.putEntry('2026-02-05', { mood: 1 }) === false && localStorage.getItem('dp.entries') === cut, r4);
+      ok('rescue: …and Settings says so and offers a file', /Save the original/.test(damagedCardHTML()) && /until you decide/.test(rescuedToast(r4)));
+      _aside.forEach(rescueWrite); _aside.length = 0;
+      ok('rescue: …going on writes what reads', Object.keys(JSON.parse(localStorage.getItem('dp.entries'))).length === 19 && !_storeLocked.size && !_salvaged.size);
+      Storage.prototype.setItem = setW; gone(); localStorage.setItem('dp.entries', '{"2026-02'); _rescued = null;
       Storage.prototype.setItem = function (k, v) { if (!k.indexOf('dp.damaged.')) throw new Error('QuotaExceeded'); return setW.call(this, k, v); };
       rescueStores();
-      ok('rescue: nothing readable and no room for a copy: the store is left alone and refuses a save', _rescued === null && safeSet('dp.entries', '{}') === false && localStorage.getItem('dp.entries') === '{"2026-02');
-      Storage.prototype.setItem = setW; _storeLocked.clear(); _rescued = null; const r2 = rescueStores();
+      ok('rescue: nothing readable and no room for a copy: the store is left alone and refuses a save', _rescued.nocopy && safeSet('dp.entries', '{}') === false && localStorage.getItem('dp.entries') === '{"2026-02');
+      Storage.prototype.setItem = setW; _storeLocked.clear(); _salvaged.clear(); _aside.length = 0; _rescued = null; const r2 = rescueStores();
       ok('rescue: with room again the text goes aside and a new diary can start', r2 && r2.days === 0 && localStorage.getItem('dp.entries') === null && safeSet('dp.entries', '{}') === true && /None could be read/.test(rescuedText(r2)));
     } finally {
-      Storage.prototype.setItem = setW; _storeLocked.clear(); gone(); _rescued = was; window.toast = toastW;
+      Storage.prototype.setItem = setW; _storeLocked.clear(); _salvaged.clear(); _aside.length = 0; gone(); _rescued = was; window.toast = toastW;
       Object.keys(keep).forEach(k => { if (keep[k] == null) localStorage.removeItem(k); else localStorage.setItem(k, keep[k]); });
     }
   })();
@@ -6141,6 +6158,17 @@
       full = false; logDate = d2; loadDraft(); logDate = d1; loadDraft(); flushAutosave();
       const got = DB.entry(d1);
       ok('full phone: with room again it is stored, with what came in between', got.journal === 'new words' && got.energy === 7 && got.stress === 3 && got.mood === 4 && !_unsaved.has(d1), got);
+      // from Home, a habit note, the widget: a whole copy of the day, without a base
+      const put = o => { full = false; const x = DB.entries(); x[d1] = Object.assign({}, x[d1], o); DB.saveEntries(x); }, copyOf = f => { const c = JSON.parse(JSON.stringify(DB.entry(d1))); f(c); return c; };
+      put({ journal: 'old words', energy: 5 }); logDate = d2; loadDraft(); full = true;
+      saveDraftNow(d1, copyOf(c => { c.habits.read = true; c.habitsAt = { read: 5 }; }));
+      put({ journal: 'NEWER words' }); logDate = d1; loadDraft(); flushAutosave();
+      ok('full phone: a tick from Home that waited does not bring the old day back', DB.entry(d1).journal === 'NEWER words' && DB.entry(d1).habits.read === true && !_unsaved.has(d1), DB.entry(d1));
+      full = true; draft.journal = 'typed on a full phone'; autosaveDraft(); flushAutosave();
+      saveDraftNow(d1, copyOf(c => { c.mood = 9; }));
+      ok('full phone: words from the Log and a mood from Home wait together', _unsaved.get(d1).journal === 'typed on a full phone' && _unsaved.get(d1).mood === 9);
+      full = false; saveDraftNow(d1, copyOf(c => { c.energy = 2; }));
+      const both = DB.entry(d1); ok('full phone: …and are stored together with the next save', both.journal === 'typed on a full phone' && both.mood === 9 && both.energy === 2 && both.habits.read === true && !_unsaved.has(d1), both);
     } finally {
       full = false; Storage.prototype.setItem = setW; _unsaved.clear(); clearTimeout(_autosaveTimer); _autosaveTimer = null; _pendingSave = null;
       if (snap == null) localStorage.removeItem('dp.entries'); else localStorage.setItem('dp.entries', snap);
@@ -6175,6 +6203,7 @@
     const w = new Uint8Array([100, 97, 116, 101, 44, 106, 10, 50, 44, 99, 97, 102, 0xe9, 32, 0x80, 53, 32, 0xfc, 98, 101, 114]);   // date,j / 2,café €5 über
     ok('csv windows: café, € and ü read right', csvDecode(w.buffer) === 'date,j\n2,café €5 über', csvDecode(w.buffer));
     const u = new TextEncoder().encode('naïve café, தமிழ்'), one = new Uint8Array(u.length + 1); one.set(u); one[u.length] = 0xe9;
+    ok('csv windows: a \ufffd that is really in the file does not count', csvDecode(new TextEncoder().encode('caf\ufffd cr\u00e8me \ufffd\ufffd').buffer) === 'caf\ufffd cr\u00e8me \ufffd\ufffd');
     ok('csv windows: UTF-8 with one broken byte stays UTF-8', /^naïve café, தமிழ்/.test(csvDecode(one.buffer)));
   })();
 
@@ -10611,8 +10640,8 @@
       const X = '"><img src=x onerror=alert(1)>', Q = 'She said "2 < 3 > 1" & \'ok\'';
       const mine = () => ({ _at: 1, entries: { '2026-12-01': { mood: 7, journal: Q, wentWell: Q, cf1700000000001: Q, habits: { read: true }, hnotes: { read: Q }, topics: { [Q]: true }, tasks: Q, updatedAt: '2026-12-01T10:00:00.000Z' } },
         habitcfg: [{ key: 'ch1', label: Q, emoji: '💪', cue: Q, unit: Q }], docs: [{ id: 'd1', title: Q, blocks: [{ id: 'b1', t: 'p', text: Q }], people: [Q], tags: [Q], place: Q }], notes: [{ id: 'n1', text: Q, color: 'blue' }],
-        plans: [{ id: 'p1', name: Q, items: [{ id: 'i1', text: Q }] }], projects: [{ id: 'pj1', name: Q, outcome: Q, color: '#5570dd', notes: [{ id: 'x', at: 5, text: Q }], links: [{ id: 'l', label: Q, url: 'https://example.com/?a=1&b=2' }] }],
-        events: [{ id: 'e1', date: '2027-01-01', time: '18:30', label: Q, note: Q }], timelog: [{ id: 's1', act: 'work', start: 1, end: 2, note: Q }], fintx: [{ id: 'f1', n: Q, a: 5 }], finaccts: [{ id: 'a1', name: Q }], letters: [{ id: 'L1', text: Q }],
+        plans: [{ id: 'p1', name: Q, items: [{ id: 'i1', text: Q }] }], projects: [{ id: 'pj1', name: Q, outcome: Q, color: '#5570dd', notes: [{ id: 'x', at: 5, text: Q }], links: [{ id: 'l', label: Q, url: 'https://example.com/?a=1&b="2"' }] }],
+        events: [{ id: 'e1', date: '2027-01-01', time: '18:30', label: Q, note: Q }], timelog: [{ id: 's1', act: 'work', start: 1, end: 2, note: Q, t: Q }], fintx: [{ id: 'f1', n: Q, a: 5 }], finaccts: [{ id: 'a1', name: Q }], letters: [{ id: 'L1', text: Q }],
         gym: { '2026-12-01': { done: { 'day1/ex_a': true }, log: { 'day1/ex_a': Q } } }, meallib: [{ id: 'm1', name: Q, ing: Q, tags: [Q] }], mirror: [{ id: 't1', s: Q, w: [Q, ''], a: 80 }, { id: 'b1', a: [Q] }], thoughts: [{ id: 'h:1', key: 'too late', say: Q, t: Q }],
         reminders: [{ id: 'r1', time: '21:00', label: Q }], chapters: [{ id: 'c1', name: Q, start: '2026-01-01', end: '' }], pjnames: { pj9: Q }, appmeta: { 'com.a': { l: Q, c: 'news' } }, settings: { name: Q, syncUrl: '' }, deepcfg: [{ id: 'work', title: Q, texts: [{ key: 'cf2', label: Q }], options: [Q] }],
         trips: [{ id: 't', kind: 'run', name: Q, note: Q, pts: 'oakyHbp`@?m@qHAuBA~}|{' }], exercises: [{ id: 'ex1', name: Q, target: Q, group: 'neck' }], timeacts: [{ id: 'ta1', name: Q, emoji: '🎈', color: 'hsl(20, 50%, 40%)' }] });

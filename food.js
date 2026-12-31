@@ -43,13 +43,13 @@
   const have = async () => { const p = S().parts; if (!p) return false; const c = await caches.open(CACHE); for (const u of p) if (!(await c.match(u))) return false; return true; };
   function get(on) {
     if (getting) { getting.on = on; return getting.p; }
-    const me = getting = { on }; me.p = (async () => { try {
+    const me = getting = { on, ac: new AbortController() }, off = me.ac.signal; me.p = (async () => { try {
       const w = await list(), c = await caches.open(CACHE), urls = w.parts.map((p, i) => BASE + w.file + '.' + i + '?' + p[1].slice(0, 12)); let got = 0;
       for (let i = 0; i < urls.length; i++) {
-        if (!(await c.match(urls[i]))) { let b; for (let n = 0; ; n++) try { const r = await fetch(urls[i], { cache: 'no-store' }); if (!r.ok) throw new Error('part ' + r.status); b = await r.arrayBuffer(); if (hex(await crypto.subtle.digest('SHA-256', b)) !== w.parts[i][1]) throw new Error('damaged'); break; } catch (e) { if (n > 1) throw e; await nap(1200 * (n + 1)); } await c.put(urls[i], new Response(b)); }
+        if (!(await c.match(urls[i]))) { let b; for (let n = 0; ; n++) try { const r = await fetch(urls[i], { cache: 'no-store', signal: off }); if (!r.ok) throw new Error('part ' + r.status); b = await r.arrayBuffer(); if (hex(await crypto.subtle.digest('SHA-256', b)) !== w.parts[i][1]) throw new Error('damaged'); break; } catch (e) { if (n > 1 || off.aborted) throw e; await nap(1200 * (n + 1)); } if (off.aborted) throw new Error('stopped'); await c.put(urls[i], new Response(b)); }
         got += w.parts[i][0]; me.on(got, w.size);
       }
-      put({ id: w.id, eye: w.sees || w.id, parts: urls }); for (const q of await c.keys()) if (!urls.includes(q.url) && q.url !== SEEN) await c.delete(q);
+      if (off.aborted) throw new Error('stopped'); put({ id: w.id, eye: w.sees || w.id, parts: urls }); for (const q of await c.keys()) if (!urls.includes(q.url) && q.url !== SEEN) await c.delete(q);
     } finally { getting = null; } })(); return me.p;
   }
 
@@ -179,6 +179,6 @@
     else if (a === 'get') fetchIt(); else if (a === 'add') add(); else if (a === 'less' || a === 'more') { st.q = STEPS[Math.max(0, Math.min(STEPS.length - 1, STEPS.indexOf(st.q) + (a === 'more' ? 1 : -1)))]; buzz(5); paint(); const x = el().querySelector(`[data-fd="${a}"]`); if (x && !x.disabled) x.focus({ preventScroll: true }); }
   }
   function typed(e) { if (e.target.id !== 'fd-q' || !st) return; st.text = e.target.value; const r = document.getElementById('fd-res'); if (r) r.innerHTML = found(); }
-  async function forget() { end(); put({ id: null, eye: null, parts: null }); try { await caches.delete(CACHE); } catch (e) {} }
+  async function forget() { end(); if (getting) { const p = getting.p; getting.ac.abort(); await p.catch(() => {}); } put({ id: null, eye: null, parts: null }); try { await caches.delete(CACHE); } catch (e) {} }
   window.Food = { open, back, isOpen, close, forget, can, fetch: on => { if (!getting) return get(on); const o = getting.on; getting.on = (a, b) => { o(a, b); on(a, b); }; return getting.p; }, _t: { PIC, LIST, find, match, calc, amount, seen, rank, st: () => st } };
 })();

@@ -1014,6 +1014,24 @@
     }
   }
 
+  /* ---------- a damaged diary too big for a copy beside it: the original goes to IndexedDB first (rescueAside) ---------- */
+  {
+    const eSnap = localStorage.getItem('dp.entries'), setW = Storage.prototype.setItem, was = _rescued, all = {};
+    for (let i = 1; i <= 9; i++) all['2026-02-0' + i] = { mood: i, journal: 'Day ' + i + ' \ud800', habits: {} };
+    const cut = JSON.stringify(all).slice(0, -30); let went = 0;
+    const lose = () => { localStorage.setItem('dp.entries', cut); _rescued = null; Storage.prototype.setItem = function (k, v) { if (!k.indexOf('dp.damaged.') && v.length > 99) throw new Error('QuotaExceeded'); return setW.call(this, k, v); }; return rescueStores(); };
+    try {
+      lose(); shim.failNext = 'QuotaExceededError'; const no = await rescueAside(() => went++);
+      ok('rescue aside: when the browser refuses the copy too, the original stays and saving stays locked', no === false && went === 0 && localStorage.getItem('dp.entries') === cut && safeSet('dp.entries', '{}') === false && Object.keys(DB.entries()).length >= 8);
+      const yes = await rescueAside(() => went++), k = 'dp.damaged.entries';
+      ok('rescue aside: the original is kept letter for letter, then what reads is written', yes === true && went === 1 && await asideText(k) === cut && localStorage.getItem(k) === '@' + cut.length && Object.keys(JSON.parse(localStorage.getItem('dp.entries'))).length >= 8 && !_storeLocked.size, localStorage.getItem(k));
+      ok('rescue aside: the notice comes after the reload', (safeParse(sessionStorage.getItem('dp.rescued'), {}) || {}).days >= 8);
+    } catch (e) { fail++; R.push('FAIL the rescue-aside block threw: ' + (e && e.stack || e)); } finally {
+      Storage.prototype.setItem = setW; _storeLocked.clear(); _salvaged.clear(); _aside.length = 0; _rescued = was; sessionStorage.removeItem('dp.rescued'); damagedKeys().forEach(k => localStorage.removeItem(k));
+      if (eSnap == null) localStorage.removeItem('dp.entries'); else localStorage.setItem('dp.entries', eSnap);
+    }
+  }
+
   /* ---------- review #7: two "Log my day" reminders (e.g. one synced from another phone) ----------
      nudgePlan schedules only the FIRST one (nudgeInput's find); scheduleNativeAlarms skipped
      EVERY reminder matching isLogReminder, so the second never rang at all. */

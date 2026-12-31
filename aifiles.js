@@ -31,7 +31,7 @@
     const a = A[k], x = of(k); if (!x.ok) return '';
     return `<div class="card ai-c${x.got ? ' ok' : ''}" data-ai-card="${k}"><div class="ai-h"><span class="ai-ico" aria-hidden="true">${icon(a.ico, 22)}</span><div><h2>${a.t}</h2><p>${a.d}</p></div></div>
       ${k === 'voice' && !x.busy ? Speech.langsHTML() : ''}
-      <div class="ai-f"><span class="ai-s" data-ai-say="${k}" aria-live="polite">${x.got ? icon('tick', 16) : ''}<span>${E(say(k, x))}</span></span>${x.busy ? '' : x.got ? `<button type="button" class="ai-del" data-ai-del="${k}" aria-label="Delete the file: ${a.t}">${sure === k ? 'Tap again to delete' : 'Delete'}</button>` : x.paused ? '' : `<button type="button" class="btn btn-primary btn-sm" data-ai-get="${k}" aria-label="Download: ${a.t}">Download</button>`}</div>
+      <div class="ai-f"><span class="ai-s" data-ai-say="${k}" aria-live="polite">${x.got ? icon('tick', 16) : ''}<span>${E(say(k, x))}</span></span>${x.busy ? `<button type="button" class="ai-del" data-ai-stop="${k}" aria-label="Stop the download: ${a.t}">Stop</button>` : x.got ? `<button type="button" class="ai-del" data-ai-del="${k}" aria-label="Delete the file: ${a.t}">${sure === k ? 'Tap again to delete' : 'Delete'}</button>` : x.paused ? '' : `<button type="button" class="btn btn-primary btn-sm" data-ai-get="${k}" aria-label="Download: ${a.t}">Download</button>`}</div>
       <div data-ai-bar="${k}">${x.busy ? bar(x.p) : ''}</div><p class="ai-use">${a.use}</p></div>`;
   }
   const cell = () => { const c = navigator.connection; return !!c && (c.saveData || c.type === 'cellular'); };
@@ -44,7 +44,7 @@
   }
   const html = () => `<div id="ai-page">${inner()}</div>`, box = () => document.getElementById('ai-page');
   const sigOf = () => KEYS.map(k => { const x = of(k); return [x.ok, x.got, x.busy, x.paused, x.on].join(); }).join('|') + sure + all + JSON.stringify(err);
-  function draw() { const b = box(); if (!b) return; const f = document.activeElement, q = f && b.contains(f) ? f.dataset.aiGet || f.dataset.aiDel : ''; b.innerHTML = inner(); sig = sigOf(); if (q) { const n = b.querySelector(`[data-ai-get="${q}"],[data-ai-del="${q}"]`); if (n) n.focus({ preventScroll: true }); } }
+  function draw() { const b = box(); if (!b) return; const f = document.activeElement, q = f && b.contains(f) ? f.dataset.aiGet || f.dataset.aiDel || f.dataset.aiStop : ''; b.innerHTML = inner(); sig = sigOf(); if (q) { const n = b.querySelector(`[data-ai-get="${q}"],[data-ai-del="${q}"],[data-ai-stop="${q}"]`); if (n) n.focus({ preventScroll: true }); } }
   function step() {   // twice a second while the page is on the screen: a new state draws the page again, a download in progress only moves its line
     const b = box(); if (!b || !isOn('settings')) { clearInterval(tick); tick = 0; return; }
     if (sigOf() !== sig) { const a = document.activeElement; if (!(a && a.tagName === 'SELECT' && b.contains(a))) draw(); return; }
@@ -58,16 +58,19 @@
     if (k === 'photo') {
       if (run) return; run = { got: 0, size: 0 }; draw();
       try { await foodLoad(); if (!Food.can()) { run = null; draw(); return; } await Food.fetch((got, size) => { run = { got, size }; }); toast('Photo to calories is ready, in Meals'); }
-      catch (e) { err.photo = /off/.test(e.message) ? 'Paused for now. Please try again later.' : /quota/i.test(e.name + e.message) ? 'There is not enough free space on this device.' : 'The download stopped. Tap to go on where it was.'; }
+      catch (e) { if (/abort|stopped/i.test(e.name + e.message)) delete err.photo; else err.photo = /off/.test(e.message) ? 'Paused for now. Please try again later.' : /quota/i.test(e.name + e.message) ? 'There is not enough free space on this device.' : 'The download stopped. Tap to go on where it was.'; }
       run = null; draw(); return;
     }
     const M = k === 'voice' ? Speech : Mind, p = M.on() ? M.check(true) : M.set(true); setTimeout(step, 60); await p; draw();
   }
-  async function getAll() { all = true; draw(); try { for (const k of left()) await get(k); } finally { all = false; draw(); } }
+  async function stop(k) {   // what came so far goes too: half a file is of no use, and on Wi-Fi it is quick to fetch again
+    all = false; if (k === 'photo') { await foodForget(); toast('Stopped'); } else await (k === 'voice' ? Speech : Mind).set(false); delete err[k]; draw();
+  }
+  async function getAll() { all = true; draw(); try { for (const k of left()) { if (!all) break; await get(k); } } finally { all = false; draw(); } }
   async function del(k) {
     if (sure !== k) { sure = k; clearTimeout(sureT); sureT = setTimeout(() => { sure = null; draw(); }, 4000); draw(); return; }
     clearTimeout(sureT); sure = null; if (k === 'photo') { await foodForget(); if (!window.Food) localStorage.removeItem('dp.food'); toast('Deleted. Your meals are untouched.'); } else await (k === 'voice' ? Speech : Mind).set(false); draw();
   }
-  document.addEventListener('click', ev => { const t = ev.target.closest && ev.target.closest('[data-ai-get],[data-ai-del],[data-ai-all]'); if (!t) return; buzz(12); if (t.dataset.aiGet) get(t.dataset.aiGet); else if (t.dataset.aiDel) del(t.dataset.aiDel); else getAll(); });
+  document.addEventListener('click', ev => { const t = ev.target.closest && ev.target.closest('[data-ai-get],[data-ai-del],[data-ai-stop],[data-ai-all]'); if (!t) return; buzz(12); if (t.dataset.aiGet) get(t.dataset.aiGet); else if (t.dataset.aiDel) del(t.dataset.aiDel); else if (t.dataset.aiStop) stop(t.dataset.aiStop); else getAll(); });
   window.AiFiles = { html, sub, start, of, get, getAll, left };
 })();

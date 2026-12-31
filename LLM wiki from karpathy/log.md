@@ -5,7 +5,11 @@
   (every text, number and key of a backup replaced by a mark) put its own HTML on a screen through 47 kinds of fields. Now the link is asked about, `tameIn` cleans ids, keys, colours, numbers and dates, and the page
   runs script files only. The attack is a test: `tests/poison-flow.mjs`. Rules: [gotchas.md](gotchas.md) ▸ Data from outside.
 - **A second outside read** (damaged data, full storage, links, files) led to: a damaged store is put aside and its readable days come back, words that did not fit on a full phone stay in the Log, `?go=` and `?alarm=` take only our own names,
-  and Excel's plain CSV from Windows reads right. Left for later (NEXT list): the Sheet pull by `fetch` instead of a script, the app's picture in Android's recent apps while the lock is on.
+  and Excel's plain CSV from Windows reads right. Left for later (NEXT list): the Sheet pull by `fetch` instead of a script.
+- **A third and a fourth outside read** (the new code; the Android code). The third: one stray quote in a damaged diary cost all later days, and a diary over 2.6 MB had no room for its copy. The fourth: an alarm left with Home
+  rang on with no way to stop it, a restart at night lost the morning's alarm, reminders ended after 7 days away. All fixed, with tests ([gotchas.md](gotchas.md) ▸ A damaged store; Reminders and alarms). The numbers of the app
+  (streaks, averages, sleep over midnight and summer time) were counted again by other code on 60 made-up histories: no difference.
+- AI on this phone: a download can be stopped.
 - **Android's own backup** left out everything as soon as an AI file was downloaded (over 25 MB). Fixed for Play build 137 and the F-Droid edition; the privacy page says what Android copies.
 - Stats kept the title of the screen before in the top bar. Settings ▸ Backup & restore ended with "undefined" for a moment on this branch only (`website pages` found it).
 - The guide's pictures are new (the old ones were from August and said "Daily Pulse"). The Focus photos came from Unsplash and Pexels, which is not a free licence: replaced, see `site/focus/CREDITS.md`.

@@ -99,29 +99,29 @@
      everything on every phone without a new version of the app. */
   const wifi = () => { const c = navigator.connection; return !c || (!c.saveData && c.type !== 'cellular'); };
   const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
-  let busy = false;
+  let busy = false, gen = 0;   // gen: counts every turn of the switch, so a download from before it stops
   async function check(tapped) {
     const s = S(); if (!s.on || busy || !navigator.onLine) return; if (!tapped && (s.id || s.wait || s.bad) && Date.now() - (s.seen || 0) < DAY) return;
-    busy = true;
+    busy = true; const g = gen;
     try {
       const r = await fetch(BASE + 'models.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('list ' + r.status);
       const j = await r.json(), w = j && j.words; put({ seen: Date.now(), off: j && j.off ? 1 : null }); if (!w || j.off) return;
       if (w.id === s.id) { if (s.next) { const n = s.next; put({ next: null }); await drop(n.id, n.parts); } return; }
       if ((w.minApp || 0) > +APP_VERSION.slice(1)) return; if (s.next && s.next.id === w.id) return; if (s.bad === w.id && s.tries > 2 && !tapped) return;
       if (!tapped && !wifi()) return;
-      await get(w);
-    } catch (e) { say(tapped || !S().id ? 'Could not fetch it. It tries again when you are online.' : ''); } finally { busy = false; }
+      if (g === gen) await get(w);
+    } catch (e) { say(/quota/i.test(e.name + e.message) ? 'There is not enough free space on this device.' : tapped || !S().id ? 'Could not fetch it. It tries again when you are online.' : ''); } finally { busy = false; if (g !== gen && on()) check(true); }
   }
   async function get(w) {
-    const c = await caches.open(CACHE), total = w.parts.reduce((a, p) => a + p[0], 0), urls = w.parts.map((_, i) => BASE + w.file + '.' + i); let got = 0;
+    const g = gen, c = await caches.open(CACHE), total = w.parts.reduce((a, p) => a + p[0], 0), urls = w.parts.map((_, i) => BASE + w.file + '.' + i); let got = 0;
     for (let i = 0; i < urls.length; i++) {
       if (!(await c.match(urls[i]))) {
-        let buf; for (let n = 0; ; n++) try { const r = await fetch(urls[i], { cache: 'no-store' }); if (!r.ok) throw new Error('part ' + r.status); buf = await r.arrayBuffer(); if (hex(await crypto.subtle.digest('SHA-256', buf)) !== w.parts[i][1]) throw new Error('part does not match'); break; } catch (e) { if (n >= 2 || !on()) throw e; await asleep(1500 * (n + 1)); }
-        if (!on()) return; await c.put(urls[i], new Response(buf));
+        let buf; for (let n = 0; ; n++) try { const r = await fetch(urls[i], { cache: 'no-store' }); if (!r.ok) throw new Error('part ' + r.status); buf = await r.arrayBuffer(); if (hex(await crypto.subtle.digest('SHA-256', buf)) !== w.parts[i][1]) throw new Error('part does not match'); break; } catch (e) { if (n >= 2 || !on() || g !== gen) throw e; await asleep(1500 * (n + 1)); }
+        if (!on() || g !== gen) return; await c.put(urls[i], new Response(buf));
       }
       got += w.parts[i][0]; say(`Fetching: ${Math.round(got / 1e6)} of ${Math.round(total / 1e6)} MB`);
     }
-    const m = { id: w.id, parts: urls }; let fine = false, tries = (S().bad === w.id ? S().tries || 0 : 0) + 1;
+    if (g !== gen) return; const m = { id: w.id, parts: urls }; let fine = false, tries = (S().bad === w.id ? S().tries || 0 : 0) + 1;
     try { const t = (w.test || []).flat(), v = t.length ? await numbers(m, t) : []; fine = true; for (let i = 0; i < v.length; i += 3) if (near(v[i], v[i + 1]) <= near(v[i], v[i + 2])) fine = false; if (!fine) tries = 3; } catch (e) { fine = false; }   // a wrong answer is final, a hiccup gets three days
     if (!fine) { put({ bad: w.id, tries }); await drop(m.id, urls); say(S().id ? '' : 'It does not run on this phone. Nothing else changes.'); return; }
     if (S().id) { put({ next: m }); read(); return; }
@@ -265,7 +265,7 @@
   function tally() { const a = worries().filter(x => x.out); return a.length < 5 ? '' : `<div class="hint mind-tally">You asked Daylog about ${a.length} worries. ${a.filter(x => x.out === 'no').length} did not happen, ${a.filter(x => x.out === 'part').length} did partly, ${a.filter(x => x.out === 'yes').length} did.</div>`; }
 
   /* ---------- the switch ---------- */
-  async function set(v) { if (v) { put({ on: 1 }); renderSettingsIfShown(); toast('On. It fetches the model once, then reads your entries on this phone.'); await check(true); renderSettingsIfShown(); } else { localStorage.removeItem('dp.mind'); note = ''; await forget(); renderSettingsIfShown(); toast('Off. The model and its numbers are deleted. Your entries are untouched.'); } }
+  async function set(v) { gen++; if (v) { put({ on: 1 }); renderSettingsIfShown(); toast('On. It fetches the model once, then reads your entries on this phone.'); await check(true); renderSettingsIfShown(); } else { localStorage.removeItem('dp.mind'); note = ''; await forget(); renderSettingsIfShown(); toast('Off. The model and its numbers are deleted. Your entries are untouched.'); } }
   document.addEventListener('click', ev => {
     const t = ev.target.closest && ev.target.closest('[data-mind-fit],[data-mind-tag],[data-mind-task],[data-mind-later],[data-mind-hush],[data-mind-out]'); if (!t) return; const d = t.dataset;
     if (d.mindFit) { const id = 'm:' + key(d.t); rtSave(rtList().filter(x => x.id !== id).concat([{ id, say: d.t.slice(0, 200), fit: +d.mindFit }])); toast(+d.mindFit > 0 ? 'Kept as one of yours' : 'Hidden'); onThoughts(); return; }
