@@ -27435,7 +27435,7 @@ function mealCalHTML(days, plan) {
   const today = todayStr(), d = mlDay, by = mealCalDays(addDays(days[0], -84), days[6]), own = +mealCfg().kcal || 0, o = by[d], r10 = x => Math.round(x / 10) * 10;
   if (!plan.some(p => p.cal && p.eaten)) return `<div class="card ml-first"><div class="ml-first-e" aria-hidden="true">📷 🍛 📊</div><b>Your calories, day after day</b>
     <p>Take a photo of what you eat, or type the dish. The days add up here: each week as bars, your average, and where most of it comes from.</p>
-    ${d <= today ? `<button class="btn btn-primary" data-ml-photo="${d}">${mlSvg('camera', 18)} Add the first meal</button>` : ''}</div>`;
+    ${d <= today ? `<button class="btn btn-primary mc-add" data-ml-photo="${d}">${mlSvg('camera', 18)}<span>Add the first meal</span></button>` : ''}</div>`;
   const parts = o && o.n ? MEAL_SLOTS.filter(s => o.s[s.k]) : [];
   const day = `<div class="card mc-day">
     <div class="ml-day-h"><div><b>${escapeHtml(mealWeekday(d, 'long'))}</b><span>${escapeHtml(shortDate(d))}</span></div>${d === today ? '<span class="ml-pill">So far</span>' : ''}</div>
@@ -27461,7 +27461,7 @@ function mealCalHTML(days, plan) {
   const end = days[6] < today ? days[6] : today, from = addDays(end, -29), dish = {}; let all = 0;
   plan.forEach(p => { if (!p.eaten || !p.cal || !(+p.cal.k > 0) || p.day < from || p.day > end) return; const k = mealNorm(p.name), x = dish[k] || (dish[k] = { name: p.name, emoji: p.emoji, k: 0, n: 0 }); x.k += +p.cal.k; x.n++; all += +p.cal.k; });
   const rows = Object.values(dish).sort((a, b) => b.k - a.k).slice(0, 6);
-  const src = rows.length < 3 ? '' : `<div class="card mc-src"><h2 class="ml-h">Where it came from <span>30 days</span></h2>${rows.map(x => `<div class="mc-r"><span aria-hidden="true">${escapeHtml(x.emoji || '🍲')}</span><div><b>${escapeHtml(x.name)}</b><span class="mc-rb"><i style="width:${(x.k / rows[0].k * 100).toFixed(1)}%"></i></span></div><span class="mc-rk"><b>${Math.round(x.k / all * 100)}%</b>${x.n}×</span></div>`).join('')}</div>`;
+  const src = rows.length < 3 ? '' : `<div class="card mc-src"><h2 class="ml-h">Where it came from <span>30 days</span></h2>${rows.map(x => `<div class="mc-r"><span aria-hidden="true">${escapeHtml(x.emoji || '🍲')}</span><div><b>${escapeHtml(x.name)}</b><span class="mc-rb"><i style="width:${(x.k / rows[0].k * 100).toFixed(1)}%"></i></span></div><span class="mc-rk"><b>${x.k / all < .01 ? '&lt;1' : Math.round(x.k / all * 100)}%</b>${x.n}×</span></div>`).join('')}</div>`;
   const goal = `<div class="card mc-goal"><div class="mc-gt"><b>Your own daily number</b><span>${own ? 'The dashed line above. Daylog does not suggest one: what is right depends on your body. A doctor or dietitian can tell you.' : 'If you want one: a line in the chart, nothing more.'}</span></div>
     ${own ? `<div class="mc-gs"><button data-ml-own="-1" aria-label="Less" ${own <= ML_KCAL.lo ? 'disabled' : ''}>${mlSvg('minus', 18)}</button><b aria-live="polite">${calNum(own)}</b><button data-ml-own="1" aria-label="More" ${own >= ML_KCAL.hi ? 'disabled' : ''}>${mlSvg('plus', 18)}</button><button class="mc-gx" data-ml-own="0">Remove</button></div>` : '<button class="btn btn-ghost btn-sm" data-ml-own="set">Set</button>'}</div>`;
   return day + week + weeks + src + goal + '<p class="mc-foot">Worked out from average dishes. Not medical advice.</p>';
