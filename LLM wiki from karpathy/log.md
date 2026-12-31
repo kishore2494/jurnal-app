@@ -1,3 +1,11 @@
+## 2026-12-31 — LIVE: v332; build 136 uploaded to production, in review (AG-741)
+
+- v332 live 18:08 (`web-v332`, commit `4cf1392`) and `Daylog-136.aab` uploaded about 18:15 to production, full rollout, on Kishore's "yes deploy v332,
+  upload build 136". Release notes: `store/PASTE-12-release-notes-136.txt`. The live site at phone size: 17 checks, no errors.
+- Once 136 is live on Play: add the What's-new line to the web app, and close AG-702.
+- **Food on the realme** (Chrome, onnxruntime-web, one thread, 4 bits): 16 seconds a photo with patch32-256, 43 with patch16-224, and that engine alone
+  is a 15 MB file. Too slow and too big: it needs an engine of its own, as speech has. Next step for AG-742.
+
 ## 2026-12-31 — Built: Android build 136 and web v332, recordings are written down with Daylog closed (AG-702)
 
 - **Play build 135 is live** for everybody (version 95, seen on the public Play page 31 Dec 16:50).

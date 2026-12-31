@@ -1,0 +1,5 @@
+Talk, and Daylog writes it down for you, now also when the app is closed. Press Talk on the Log, speak, and put the phone away. The words are in that day's journal the next time you open Daylog.
+
+The writing is done by your phone, not by a server. English, Hindi, Tamil and many more languages.
+
+It is also quicker on older phones and needs less memory than before.
