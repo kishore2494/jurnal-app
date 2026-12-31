@@ -3591,7 +3591,7 @@
      must pass through it, its box must start ticked, and the finish must still apply every flag
      the four-step version did. */
   (function () {
-    const KEYS = ['dp.reminders', 'dp.habitcfg', 'dp.deepcfg', 'dp.onboarded', 'dp.whatsnew', 'dp.toured'];
+    const KEYS = ['dp.reminders', 'dp.habitcfg', 'dp.deepcfg', 'dp.onboarded', 'dp.whatsnew', 'dp.toured', 'dp.easylog'];
     const snap = KEYS.map(k => localStorage.getItem(k));
     const ob = document.getElementById('onboard'), obWas = ob.classList.contains('on');
     const stepWas = obStep, restWas = obRestore, hideWas = [...obHideH];
@@ -3654,6 +3654,7 @@
       ok('the Deep log starts light (obHideD applied)', [...obHideD].every(id => (deepCfg().find(s => s.id === id) || { hidden: true }).hidden === true)
         && deepCfg().some(s => !s.hidden));
       ok('onboarding is marked done', localStorage.getItem('dp.onboarded') === '1');
+      ok('v336: a new person starts with the short Log, one with days in the diary does not', !!easyCfg() === !Object.values(DB.entriesRO()).some(x => x && !x.sample), [easyCfg(), Object.keys(DB.entriesRO()).length]);
       ok('a brand-new user skips the What\'s-new card', localStorage.getItem('dp.whatsnew') === WHATS_NEW.v);
       ok('the onboarding screen closes', !ob.classList.contains('on'));
       ok('no tour starts by itself', tours === 0, tours);
