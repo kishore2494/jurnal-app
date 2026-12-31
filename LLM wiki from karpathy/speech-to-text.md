@@ -1,7 +1,7 @@
 # Write down what I say: recordings become text on the device (AG-697, 2026-12-31)
 
 Kishore asked: when he speaks a recording for his journal, turn it into text on the phone, in the background is fine, and let
-Hidden patterns use it. Off until switched on: ☰ ▸ Recordings ▸ **Write down what I say**.
+Hidden patterns use it. Off until switched on: **Talk** on the Log ▸ Write it down for me (v331), or ☰ ▸ Recordings ▸ **Write down what I say**.
 
 **State:** live for everybody since v329 (31 Dec 2026). The language files were published the same day, on Kishore's "yes publish
 the language files and deploy v329".

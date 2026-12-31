@@ -7486,7 +7486,7 @@ function csviCardHTML() {
   }
   return `<div class="card">
       <h2>📥 Import days from a CSV <span class="hint">Daylio or a spreadsheet</span></h2>
-      <p class="hint">Export your entries from Daylio, or use any sheet with one row per day. Days you already logged keep what they have.</p>
+      <p class="hint">Moving from Daylio? Export your entries there as a CSV file and pick it here. Any sheet with one row per day works too. Days you already logged keep what they have.</p>
       <details class="sync-what"><summary>What a sheet needs</summary><div class="hint"><p>A <b>date</b> column, and any of: mood (1–10), energy, sleep, notes, a column named after one of your habits, or any of your daily fields by name (stress, focus, weight, expenses…).</p></div></details>
       ${p && !p.error ? '' : '<div class="btn-row"><button class="btn btn-ghost btn-sm" id="csvi-pick">Choose a CSV file</button></div>'}
       <input type="file" id="csvi-file" accept=".csv,text/csv,text/plain" style="display:none">
@@ -15100,7 +15100,7 @@ function talkHTML() {
     const paused = lr.state === 'paused', day = (_recs.get(lr.id) || {}).day, dis = lr.stopping ? ' disabled' : '';
     return `<div class="talk live${paused ? ' paused' : ''}">
         <span class="rec-dot-s${paused ? '' : ' on'}" aria-hidden="true"></span>
-        <span class="talk-t"><b data-rec-live-t>${fmtRecLen(recElapsed(lr))}</b><i>${lr.stopping ? 'Saving…' : paused ? 'Paused' : day && day !== logDate ? 'For ' + escapeHtml(prettyDate(day)) : 'Listening'}</i></span>
+        <span class="talk-t"><b data-rec-live-t>${fmtRecLen(recElapsed(lr))}</b><i>${lr.stopping ? 'Saving…' : paused ? 'Paused' : day && day !== logDate ? 'For ' + escapeHtml(prettyDate(day)) : 'Recording'}</i></span>
         <span class="vrec-lvl talk-lvl" aria-hidden="true">${lr.src === 'web' ? '<span data-rec-lvl></span>' : ''}</span>
         <button type="button" class="talk-ic" ${paused ? 'data-rec-resume' : 'data-rec-pause'}${dis} aria-label="${paused ? 'Resume' : 'Pause'}">${icon(paused ? 'mic' : 'pause', 20)}</button>
         <button type="button" class="btn btn-primary talk-stop" data-rec-stop${dis}>Done</button>

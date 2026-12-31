@@ -234,8 +234,8 @@ come back, stop; share one as an audio file (he gives it to Claude to transcribe
 Contract with the Android side: `RECORDER-SPEC.md`. Code: app.js `SCREEN: RECORDINGS` block.
 
 - **Text by itself (v328, off by default):** "Write down what I say" on this screen, see [speech-to-text.md](speech-to-text.md).
-- **Where:** ☰ Menu ▸ Your tabs ▸ Recordings (always there, like Lift; not a navcfg tab) and the **Recordings** button
-  beside 🎤 Speak under the journal. From a past day's Log, a new recording is saved on that day (`_recFor`).
+- **Where:** ☰ Menu ▸ Your tabs ▸ Recordings (always there, like Lift; not a navcfg tab) and **Talk** under
+  the journal on the Log (v331), which records there; the list button beside it opens this screen. From a past day's Log, a new recording is saved on that day (`_recFor`).
 - **Engines:** `recNative()` = `Capacitor.Plugins.LongRecorder` (build 123+): records with the screen off; at start-up
   and on every return `recNativeAttach()` calls `status()` (reattach, `recovered`) and `list()` (finish records
   stopped while closed, adopt files with no record, refresh uris: `.aac` while recording → `.m4a` after). Without it:
@@ -261,7 +261,7 @@ Contract with the Android side: `RECORDER-SPEC.md`. Code: app.js `SCREEN: RECORD
   recovery, Undo, native engine/reattach/notification events with a fake plugin, widget drain, wipe).
 - **Edge rules (review, 2026-11-22):** a native record whose file is not in `list()` is marked "The file is not on
   this phone" (Android backup excludes the files), not dropped; a web recording holds a Web Lock so a second tab
-  does not recover it; 🎤 Speak and voice notes are refused while a recording runs; the native side also stops at
+  does not recover it; voice typing and voice notes are refused while a recording runs; the native side also stops at
   3 h (`cap`) and on low storage (`storage`).
 - **Open:** run in the Play app with build 123; History's day page could list that day's recordings.
 

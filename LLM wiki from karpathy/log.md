@@ -1,3 +1,16 @@
+## 2026-12-31 — Built: v331, clearer screens (AG-712; not deployed)
+
+- Kishore: "write down what I say and kind of these things, you need to improve the UI and UX in a lot of places". 45 screens were
+  photographed at 390 px with the store sample data; these were the faults and what was done:
+- **Talking had three buttons on the Log** (Speak, Recordings, Record). Now one, **Talk** (`talkHTML`, `talkGo`, `talkAsk` in app.js). It records in
+  place; the first tap asks what to do with the words (`dp.talk`, on this device): written down, typed along, or only the sound.
+  Under it stands how far the writing is (`Speech.dayHTML`). The words now appear in the open box at once; before, the Log had to be opened again.
+- **Recordings:** the card shows what it does as a picture with one button; once ready it is one line, with languages and off behind Change.
+- **Empty screens** use one helper, `emptyHTML(icon, title, line, examples, inputId)`: an example fills the box and saves nothing.
+- **Settings:** one way back, at the top left (`navBackTo`; a wide window keeps the link in the page). Labs, Backup, CSV and Reminders say less;
+  the ntfy setup is folded away. **Time:** arrows for the day. **Stats:** the open tab is scrolled into view. **Awards:** the rank stood on the medal.
+- Tests: `tests/talk-flow.mjs` (new, Chromium's stand-in microphone), `tests/speech-flow.mjs`, `tests/unit.js`. Not tried yet: a real phone.
+
 ## 2026-12-31 — v330 LIVE: a language picked during the download is fetched
 
 - **v330 live 13:47**, commit `53dc5c1`, tag `web-v330`, on Kishore's "yes deploy v330". Sixteen live files equal the commit.
