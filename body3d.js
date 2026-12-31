@@ -326,7 +326,7 @@ void main() {
         const base = side === 'back' ? PI : side === 'front' ? 0 : +side || 0;
         const to = base + 2 * PI * Math.round((yaw - base) / (2 * PI));
         auto = false; vel = 0;
-        if (reduced) { yaw = to; pitch = 0.08; target = null; redraw(); } else { target = [to, 0.08]; kick(); }
+        if (reduced) { yaw = to; pitch = 0.08; target = null; redraw(); if (settleFn) settleFn(facing()); } else { target = [to, 0.08]; kick(); }
       },
       facing,
       onPick(fn) { pickFn = fn; },
