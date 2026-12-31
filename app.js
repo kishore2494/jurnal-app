@@ -7206,7 +7206,9 @@ document.addEventListener('click', async (ev) => {
   }
 });
 function exportCSV() {
-  const e = DB.entries(); const dates = Object.keys(e).sort();
+  const e = DB.entries(), eat = {}, kcal = mealCalDays('0000-01-01', '9999-12-31');
+  mealPlan().forEach(p => { if (p.eaten && csviRealDay(p.day)) (eat[p.day] || (eat[p.day] = [])).push(p); });   // v336: what was eaten, also on a day with nothing else in it
+  const dates = [...new Set(Object.keys(e).concat(Object.keys(eat)))].sort();
   if (!dates.length) { toast('Nothing to export yet', true); return; }
   const cols = ['date', 'mood', 'energy', 'sleepHours', 'deepWorkHours', 'tasksDone', 'tasksPlanned', 'workoutsDone', 'workoutDetail', 'timeSummary', 'wentWell', 'improve', 'journal', 'tasks', 'habitNotes', 'intent', 'intentDone', 'intentNote'];
   // A lone \r is a row break to Excel, so it is quoted too. Seeded sample days are not the
@@ -7214,13 +7216,18 @@ function exportCSV() {
   const esc = csvCell;
   // hunt3: habits and the other daily fields (stress, weight…) go out too, a column each, named so the import
   // reads them back; without them a file exported and imported again lost every habit tick.
-  const used = new Set(cols.concat(...Object.values(CSVI_COLS)).map(csviKey)), hx = csviHabitIndex(), fx = csviFieldIndex(), more = [];
+  const used = new Set(cols.concat(CSVI_MEALS, ...Object.values(CSVI_COLS)).map(csviKey)), hx = csviHabitIndex(), fx = csviFieldIndex(), more = [];
   const name = (label, key) => { const k = csviKey(label); const n = k && !used.has(k) && (hx[k] === key || !(k in hx)) && !(k in fx) ? label : key; used.add(csviKey(n)); return n; };
   const hv = (d, k) => { const v = e[d] && isPlain(e[d].habits) ? e[d].habits[k] : null; return v === true ? 'yes' : typeof v === 'number' && (v > 0 || zeroCounts(k)) ? v : ''; };   // a counter (6 of 8 glasses) goes out as its number
   habitCfg().forEach(h => { if (dates.some(d => hv(d, h.key) !== '')) more.push([name(h.label, h.key), d => hv(d, h.key)]); });
   [...new Set(Object.values(fx).map(f => f.key))].forEach(k => { if (!used.has(csviKey(k)) && dates.some(d => e[d] && e[d][k] != null && e[d][k] !== '')) { used.add(csviKey(k)); more.push([k, d => e[d][k]]); } });
+  if (Object.keys(eat).length) {
+    const at = p => MEAL_SLOTS.findIndex(s => s.k === p.slot), line = p => `${(MEAL_SLOTS[at(p)] || { label: 'Meal' }).label}: ${p.name}${p.cal && +p.cal.k > 0 ? ` (${Math.round(+p.cal.k)} kcal)` : ''}`;
+    const get = [d => (eat[d] || []).slice().sort((a, b) => at(a) - at(b)).map(line).join('; '), d => kcal[d] && kcal[d].n ? Math.round(kcal[d].k) : '', d => kcal[d] && kcal[d].full ? 'yes' : ''];   // the last one: only these days belong in an average
+    CSVI_MEALS.forEach((c, i) => { if (dates.some(d => get[i](d) !== '')) more.push([c, get[i]]); });
+  }
   let csv = cols.concat(more.map(m => m[0])).map(esc).join(',') + '\n';
-  dates.filter(d => !(e[d] && e[d].sample)).forEach(d => csv += cols.map(c => esc(c === 'date' ? d : c === 'habitNotes' ? hnoteLine(e[d]) : e[d][c])).concat(more.map(m => esc(m[1](d)))).join(',') + '\n');
+  dates.filter(d => !(e[d] && e[d].sample)).forEach(d => csv += cols.map(c => esc(c === 'date' ? d : c === 'habitNotes' ? hnoteLine(e[d] || {}) : (e[d] || {})[c])).concat(more.map(m => esc(m[1](d)))).join(',') + '\n');
   saveFile('daylog-' + todayStr() + '.csv', csv, 'text/csv');
 }
 /* ---------- v274: import days from a CSV — Daylio's export, or any sheet with a date column ----------
@@ -7243,6 +7250,7 @@ var CSVI_COLS = {
   improve: ['improve'],
 };
 var CSVI_TEXT = ['journal', 'wentWell', 'improve'];
+var CSVI_MEALS = ['mealsEaten', 'caloriesEaten', 'caloriesFullDay'];   // only written, never read: the meals live in Meals, not in the day
 function csviKey(h) { return String(h == null ? '' : h).toLowerCase().replace(/[^a-z0-9]/g, ''); }
 function csviHabitIndex() {
   const ix = Object.create(null);   // audit 4: no prototype, or a column called "constructor" found Object here
@@ -7315,7 +7323,7 @@ function entriesFromCSV(text, opts) {
   const hx = csviHabitIndex(), fx = csviFieldIndex(), habitCols = {}, fieldCols = {}, fieldTaken = new Set();
   // In Daylog's own file a column named like a daily field is that field (exportCSV names such a habit by its key):
   // with a habit called "Water", water = 8 was lost and water = 1 became a tick.
-  if (!daylio) head.forEach((h, i) => { if (h in hx && !Object.values(col).includes(i) && !(own && h in fx && csviKey(hx[h]) !== h)) habitCols[i] = hx[h]; });
+  if (!daylio) head.forEach((h, i) => { if (h in hx && !Object.values(col).includes(i) && !(own && (CSVI_MEALS.some(c => csviKey(c) === h) || h in fx && csviKey(hx[h]) !== h))) habitCols[i] = hx[h]; });
   if (!daylio) head.forEach((h, i) => { const f = fx[h]; if (f && !fieldTaken.has(f.key) && !Object.values(col).includes(i) && !(i in habitCols)) { fieldCols[i] = f; fieldTaken.add(f.key); } });
   const titleI = head.indexOf('notetitle'), actI = head.indexOf('activities');
   const acc = {}, moodsUnknown = new Set(), matched = {}, unmatched = new Set();

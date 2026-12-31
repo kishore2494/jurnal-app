@@ -6033,6 +6033,24 @@
     }
   })();
 
+  // ---- v336: what was eaten goes out in the CSV, and comes back as nothing (it lives in Meals) ----
+  (function () {
+    const K = ['dp.entries', 'dp.habitcfg', 'dp.meals'], snap = K.map(k => localStorage.getItem(k)), sf = window.saveFile, T = todayStr(), D1 = addDays(T, -2), D2 = addDays(T, -3), D3 = addDays(T, -4);
+    const put = m => { localStorage.setItem('dp.meals', JSON.stringify(m)); mealsReset(); }, m = (id, day, slot, name, k, eaten) => Object.assign({ id, day, slot, name, emoji: '🍛', eaten: eaten !== false }, k ? { cal: { k, lo: k * .8, hi: k * 1.2, q: 1, u: 'plate', g: 200 } } : {});
+    let out = ''; window.saveFile = (n, c) => { out = c; };
+    try {
+      localStorage.setItem('dp.habitcfg', JSON.stringify(habitCfg().concat([{ key: 'h_ce', emoji: '🔥', label: 'Calories eaten', goal: { n: 2000, cmp: 'atmost' } }]))); reloadCfg();
+      localStorage.setItem('dp.entries', JSON.stringify({ [D1]: { mood: 6, habits: { h_ce: 3 } }, [D3]: { mood: 5 } }));
+      put([]); exportCSV(); ok('csv meals: no meals, no columns', !/mealsEaten|caloriesEaten/.test(out));
+      put([m('a', D1, 'd', 'Fish, fried', 400.4), m('b', D1, 'b', 'Idli', 200), m('c', D2, 's', 'Chai'), m('d', D3, 'l', 'Biryani', 500, false), m('e', addDays(T, 2), 'l', 'Pizza', 900, false)]);
+      exportCSV(); const r = csvParse(out), h = r[0], at = (d, c) => (r.find(x => x[0] === d) || [])[h.indexOf(c)];
+      ok('csv meals: the day in the order of its meals, with its sum, and full', at(D1, 'mealsEaten') === 'Breakfast: Idli (200 kcal); Dinner: Fish, fried (400 kcal)' && at(D1, 'caloriesEaten') === '600' && at(D1, 'caloriesFullDay') === 'yes', r);
+      ok('csv meals: a day with only a snack has a row, no sum and is not full', at(D2, 'mealsEaten') === 'Snacks: Chai' && at(D2, 'caloriesEaten') === '' && at(D2, 'caloriesFullDay') === '', r);
+      ok('csv meals: planned and not eaten is not in it', !/Biryani|Pizza/.test(out) && r.length === 4, out);
+      const d = entriesFromCSV(out).days; ok('csv meals: read again, a habit called "Calories eaten" keeps its own number and the snack makes no day', d[D1] && d[D1].habits.h_ce === 3 && !(D2 in d), d);
+    } finally { window.saveFile = sf; K.forEach((k, i) => { if (snap[i] != null) localStorage.setItem(k, snap[i]); else localStorage.removeItem(k); }); reloadCfg(); mealsReset(); }
+  })();
+
   // ---- open322: a cell Excel would read as a formula goes out as text and comes back as it was ----
   (function () {
     const vals = ['=1+1', '+44 1234', '- milk', '@home', '\tx', "'=x", 'plain', '-5', '-2.5', '=HYPERLINK("x")'];

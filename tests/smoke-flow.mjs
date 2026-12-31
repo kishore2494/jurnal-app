@@ -235,7 +235,7 @@ async function width([w, h], walkLook) {
   if (process.env.SCREENS) await c.addInitScript(o => { window.__only = o.split(','); }, process.env.SCREENS);
   let page, last = '', dead = false;   // dead: a hang in this width; the rest of it is skipped (a new tab of the same site may share the hung process)
   const mkPage = async () => {
-    page = await c.newPage(); page.setDefaultTimeout(20000); page.on('console', m => { const t = m.text(); if (/^STEP /.test(t)) { last = t.slice(5); if (process.env.DEBUG === '2') console.log(t); } });
+    page = await c.newPage(); page.setDefaultTimeout(20000); if (process.env.NOW) await page.clock.setSystemTime(new Date(process.env.NOW)); page.on('console', m => { const t = m.text(); if (/^STEP /.test(t)) { last = t.slice(5); if (process.env.DEBUG === '2') console.log(t); } });
     page.on('dialog', d => (d.type() === 'alert' || d.type() === 'beforeunload' ? d.accept() : d.dismiss()).catch(() => {}));
   };
   await mkPage();
