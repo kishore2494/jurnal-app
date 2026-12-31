@@ -1,3 +1,10 @@
+## 2027-01-01 — LIVE: v337, AI on this phone, and Home behind Labs (AG-781)
+
+- v337 live 01:47 (`web-v337`, commit `4035ef6`) on Kishore's "yes deployee". All four check groups were green on that commit first; 11 files on the live site are the same as here.
+- On the live site at phone size: the usual screens, Calories, Home (switch on, one tap logs the day), and all three AI files really downloaded one after the other (35 s in all) and ready. No errors.
+- **The update v336 → v337, replayed five times:** the new version after about 5 s, the screen away for 0.5 to 0.8 s, all days kept.
+- A live update check that runs beside big downloads on the same line can end before the new version is in: `live-up.mjs` said "still v336" while another check fetched the AI files. The next open was v337. Run the update check alone.
+
 ## 2027-01-01 — Built: v337, AI on this phone, and a home page to try (AG-778, AG-779)
 
 - Kishore: one page in Settings to download the three models instead of asking at the first use, and "some kind of home page".
