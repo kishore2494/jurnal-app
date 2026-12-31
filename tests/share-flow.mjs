@@ -8,6 +8,8 @@ await new Promise(r => srv.listen(0, '127.0.0.1', r)); const U = `http://127.0.0
 const b = await (pw[eng] || pw.default[eng]).launch(); const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block' }); const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
 const R = [], ok = (n, v, x) => { R.push(!!v); console.log((v ? 'ok   ' : 'FAIL ') + n + (v || x === undefined ? '' : ' → ' + JSON.stringify(x))); }, ev = (f, a) => p.evaluate(f, a), w = n => p.waitForTimeout(n);
 const shot = async n => { if (OUT) await p.screenshot({ path: `${OUT}/${n}.png` }); };
+// a share card needs ten moods in the year, which the first days of January cannot have: the test lives on 20 June of this year
+await p.clock.setFixedTime(new Date(new Date().getFullYear(), 5, 20, 12, 0));
 await p.goto(U); await w(900); await ev(SEED);
 await ev(() => { localStorage.setItem('dp.whatsnew', WHATS_NEW.v); localStorage.setItem('dp.onboarded', '1'); localStorage.setItem('dp.toured', '1'); localStorage.setItem('dp.disc', JSON.stringify({ last: todayStr(), shown: {}, off: true }));
   // twelve days with a mood in the year before, so that the card has two years to show
