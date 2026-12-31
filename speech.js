@@ -225,6 +225,7 @@
     return `<div class="card sp-card"><div class="sp-head"><span class="sp-tick${rd ? ' ok' : ''}" aria-hidden="true">${icon(rd ? 'tick' : S().off ? 'pause' : 'download', 18)}</span><span class="sp-h"><b>${S().off ? 'Not writing for now' : rd ? 'Written down by itself' : 'Getting ready'}</b><span id="sp-sub" aria-live="polite">${sub()}</span></span>${rd ? `<button type="button" class="sp-more" data-sp-more aria-expanded="${panel}">${panel ? 'Close' : 'Change'}</button>` : ''}</div>
       <div id="sp-prog">${prog && !rd ? bar(prog) : ''}</div>
       ${panel || !rd ? `<div class="sp-panel">${sel}<p>${tip()}</p><button type="button" class="btn btn-ghost btn-sm" id="sp-set" ${togAria(true, 'Write down what I say')}>Turn off</button></div>` : ''}
+      ${rd && hidOn() && Object.keys(voice()).length ? '<button type="button" class="btn btn-ghost btn-sm sp-old" data-words-open>See how you talk</button>' : ''}
       ${old ? `<button type="button" class="btn btn-ghost btn-sm sp-old" data-sp-old>Write down ${old === 1 ? 'the older recording' : 'the ' + old + ' older recordings'} too</button>` : ''}</div>`;
   }
   /* under one recording */

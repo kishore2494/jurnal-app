@@ -90,16 +90,17 @@
     const all = A.concat(B), a = A.length, real = Math.abs(share(A, k) - share(B, k)), r = rng(seed || 7), x = all.map(d => d.c[k]), n = all.map(d => d.n), N = sum(n), X = sum(x), id = all.map((_, i) => i); if (!X || !N) return 1; let hit = 0; const T = 1500;
     for (let t = 0; t < T; t++) { let p = 0, q = 0; for (let i = 0; i < a; i++) { const j = i + Math.floor(r() * (id.length - i)), y = id[i]; id[i] = id[j]; id[j] = y; p += x[id[i]]; q += n[id[i]]; } if (Math.abs(p / (q || 1) - (X - p) / ((N - q) || 1)) >= real - 1e-12) hit++; } return (hit + 1) / (T + 1);
   }
+  const first = (x, y) => x.p - y.p || Math.round(Math.abs(y.a - y.b) * 20) - Math.round(Math.abs(x.a - x.b) * 20);   // surest, then largest; the rest in the order of ASK
   const holm = L => { const s = L.slice().sort((a, b) => a.p - b.p); let ok = true; s.forEach((x, i) => { ok = ok && x.p <= .05 / (s.length - i); x.ok = ok; }); return L; };
-  const ASK = ['back', 'ahead', 'why', 'all', 'must', 'want', 'me', 'we', 'they', 'ask'], MIN_D = 8, MIN_N = 40;
+  const ASK = ['all', 'must', 'why', 'want', 'they', 'we', 'me', 'ask', 'back', 'ahead'], MIN_D = 8, MIN_N = 40;
   /* rows of every day with words; today: 'YYYY-MM-DD'; from: the first day of the last four weeks */
   function think(rows, from) {
     const D = rows.filter(r => r.s && r.s.length && english(r.s.join(' '))).map(day).filter(x => x.n), now = D.filter(x => x.d >= from), was = D.filter(x => x.d < from).sort((a, b) => a.d < b.d ? 1 : -1).slice(0, 120), n = sum(now.map(x => x.n));
     const out = { days: now.length, n, other: rows.length - D.length, all: D.length, at: {}, was: {}, move: [], mood: null, feel: null }; if (now.length < 5 || n < 15) return out; out.ok = true;
     KEYS.forEach(k => { out.at[k] = share(now, k); }); const big = x => x.length >= MIN_D && sum(x.map(y => y.n)) >= MIN_N;
-    if (big(now) && big(was)) { KEYS.forEach(k => { out.was[k] = share(was, k); }); out.move = holm(ASK.map(k => ({ k, a: out.at[k], b: out.was[k], p: differs(now, was, k) }))).filter(x => x.ok && Math.abs(x.a - x.b) >= .05).sort((x, y) => x.p - y.p || Math.abs(y.a - y.b) - Math.abs(x.a - x.b)); }
-    const M = D.filter(x => x.mood >= 1).map(x => x.mood).sort((a, b) => a - b); if (M.length >= 24) { let lo = M[Math.floor(M.length / 3)], hi = M[Math.ceil(M.length * 2 / 3) - 1]; if (lo === hi) { const c = M.filter(x => x < lo).length, e = M.filter(x => x > hi).length; if (c >= e) lo = Math.max(...M.filter(x => x < hi), 0); else hi = Math.min(...M.filter(x => x > lo), 99); }
-      const L = D.filter(x => x.mood >= 1 && x.mood <= lo), H = D.filter(x => x.mood >= hi); if (lo < hi && big(L) && big(H)) out.mood = { lo, hi, nl: L.length, nh: H.length, list: holm(ASK.map(k => ({ k, a: share(L, k), b: share(H, k), p: differs(L, H, k, 11) }))).filter(x => x.ok && Math.abs(x.a - x.b) >= .05).sort((x, y) => x.p - y.p || Math.abs(y.a - y.b) - Math.abs(x.a - x.b)).slice(0, 3) }; }
+    if (big(now) && big(was)) { KEYS.forEach(k => { out.was[k] = share(was, k); }); out.move = holm(ASK.map(k => ({ k, a: out.at[k], b: out.was[k], p: differs(now, was, k) }))).filter(x => x.ok && Math.abs(x.a - x.b) >= .05).sort(first); }
+    const M = D.filter(x => x.mood >= 1).map(x => x.mood).sort((a, b) => a - b); if (M.length >= 24) { const n0 = M.length, V = [...new Set(M)], lo = V.filter(v => M.filter(x => x <= v).length <= n0 * .4).pop() || V[0], hi = V.find(v => M.filter(x => x >= v).length <= n0 * .4) || V[V.length - 1];   // about the lowest and the highest third
+      const L = D.filter(x => x.mood >= 1 && x.mood <= lo), H = D.filter(x => x.mood >= hi); if (lo < hi && big(L) && big(H)) out.mood = { lo, hi, nl: L.length, nh: H.length, list: holm(ASK.map(k => ({ k, a: share(L, k), b: share(H, k), p: differs(L, H, k, 11) }))).filter(x => x.ok && Math.abs(x.a - x.b) >= .05).sort(first).slice(0, 3) }; }
     const f = {}; now.forEach(x => Object.keys(x.f).forEach(w => { f[w] = (f[w] || 0) + x.f[w]; })); const L = Object.keys(f).sort((a, b) => f[b] - f[a] || (a < b ? -1 : 1)); out.feel = { n: L.length, top: L.slice(0, 3), total: sum(Object.values(f)), up: sum(L.filter(w => UP.has(w)).map(w => f[w])) }; return out;
   }
 

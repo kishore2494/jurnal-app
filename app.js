@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v332';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v333';   // shown in More ▸ About so you can confirm the build on each device
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
@@ -2511,8 +2511,9 @@ function renderDeepSections() {
    Testers get silent web updates; this makes improvements visible so they keep
    giving feedback. Bump WHATS_NEW.v to re-show with new items. */
 const WHATS_NEW = {
-  v: 'w70',
+  v: 'w71',
   items: [
+    '💬 <b>Your words</b> (testing) — how you talk and how you think, from what you say and write: your pace, your pauses, the filler words you lean on, where you say always and never, and what is different on low days. One sentence gets a second look, with a few good questions. Tell a story three times, shorter each time. And twenty questions about you, with your days beside the answers. It all happens on this device. At the top of Stats with Hidden patterns.',
     '🎙️ <b>One Talk button on the Log</b> — tap it, talk, tap Done, and your words stand in the journal of that day. It records right there, shows how far the writing is, and the first tap asks what you want: written down for you, typed while you speak, or just the sound. You can change that under the button.',
     '✨ <b>Clearer screens</b> — empty screens say in one line what belongs there, with examples to tap. Settings pages have one way back and less to read, the Time screen steps through days with arrows, and Stats always shows the tab you are on.',
     '🎙️ <b>Talk, and it writes your journal</b> — a recording becomes text in the journal of its day, by itself, on your phone. Your voice is sent nowhere. More than 40 languages, also Tamil, Hindi, Telugu, Malayalam and Kannada mixed with English. Some words come out wrong, names most of all, so read it once. Tap <b>Talk</b> on the Log and pick <b>Write it down for me</b> (one download of about 40 MB).',
@@ -18600,7 +18601,7 @@ function weekTodayHTML() {
 }
 function hidRefresh() { const x = document.getElementById('hp-doors'); if (x) { const t = document.createElement('div'); t.innerHTML = hidDoorHTML(); if (t.firstElementChild) x.replaceWith(t.firstElementChild); } }
 document.addEventListener('click', (ev) => {
-  const t = ev.target.closest && ev.target.closest('#set-hidden, #hp-door, #wk-door, #rg-door, #yw-door, #wk-card, #wk-later'); if (!t) return;
+  const t = ev.target.closest && ev.target.closest('#set-hidden, #hp-door, #wk-door, #rg-door, #yw-door, [data-words-open], #wk-card, #wk-later'); if (!t) return;
   if (t.id === 'wk-card' || t.id === 'wk-later') {
     const s = hidState(), d = todayStr(); s.wkAt = addDays(d, -wdIndex(d)); safeSet('dp.hidden', JSON.stringify(s)); const c = document.getElementById('wk-today'); if (c) c.remove();
     if (t.id === 'wk-card') weekOpen(); return;
@@ -18609,6 +18610,7 @@ document.addEventListener('click', (ev) => {
   if (t.id === 'wk-door') { weekOpen(); return; }
   if (t.id === 'rg-door') { ringsOpen(); return; }
   if (t.id === 'yw-door') { wordsOpen(); return; }
+  if ('wordsOpen' in t.dataset) { wordsOpen('talk'); return; }
   const on = !hidOn(), s = hidState(); buzz(12); if (on) s.on = 1; else delete s.on; safeSet('dp.hidden', JSON.stringify(s)); renderSettingsIfShown();
   if (on) hidOpen(); else toast('Hidden patterns is off. What it found stays for when you switch it on again.');
 });
