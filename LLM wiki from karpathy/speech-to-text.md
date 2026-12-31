@@ -5,6 +5,7 @@ Hidden patterns use it. Off until switched on: ☰ ▸ Recordings ▸ **Write do
 
 **State:** live for everybody since v329 (31 Dec 2026). The language files were published the same day, on Kishore's "yes publish
 the language files and deploy v329".
+v330 (same day): changing the language or the switch while a file is on its way stops that download and starts the right one (`gen`).
 
 ## Measured (31 Dec 2026)
 
