@@ -15538,6 +15538,7 @@ const BACKUP_EXCLUDED = [
   'reviewAsk',                         // Play rating-sheet asks on this install (Google's quota is per device too)
   'lastBackup',                        // when this device last exported; restoring it misreports
   'quotaWarn',                         // storage-pressure warning state
+  'rescued',                           // sessionStorage: what rescueAside put back just before it loaded the page again
   'oldEngine',                         // which old browser engine the "please update it" note already named here
   'sampleMeta',                        // marks which rows are seeded demo data on this install
   'autoSeen', 'moveOn',             // the time log's "Daylog fills this in" was read; this phone notices travel (Android's permission is per phone)
