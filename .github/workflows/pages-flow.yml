@@ -22,6 +22,7 @@ jobs:
       - { if: '!cancelled()', run: 'node tests/iphone-flow.mjs ${{ matrix.engine }}' }
       - { if: '!cancelled()', run: 'node tests/first-minute.mjs ${{ matrix.engine }}' }
       - { if: '!cancelled()', run: 'node tests/easy-flow.mjs ${{ matrix.engine }}' }
+      - { if: '!cancelled()', run: 'node tests/inject-flow.mjs ${{ matrix.engine }}' }
       - { if: '!cancelled()', run: 'node tests/home-flow.mjs ${{ matrix.engine }}' }
       - { if: '!cancelled()', run: 'node tests/share-flow.mjs ${{ matrix.engine }}' }
       - { if: '!cancelled()', run: 'node tests/screenmood-flow.mjs ${{ matrix.engine }}' }

@@ -273,6 +273,17 @@ if (feedbackUrl === undefined) {
   }
 }
 
+// index.html lets only script files run (its Content-Security-Policy). An inline script below that line, or an onclick="…" in the code, would silently do nothing.
+{
+  const html = readFileSync("index.html", "utf8"), at = html.indexOf('http-equiv="Content-Security-Policy"');
+  if (at < 0 || !/script-src-elem 'self'/.test(html.slice(at, at + 400)) || !/script-src-attr 'none'/.test(html.slice(at, at + 400))) fail.push("index.html: the rule that only script files run (Content-Security-Policy) is gone");
+  else if (/<script(?![^>]*\bsrc=)[^>]*>/i.test(html.slice(at))) fail.push("index.html: an inline <script> stands below the Content-Security-Policy and will not run");
+  for (const f of ["index.html", ...readdirSync(".").filter(x => x.endsWith(".js"))]) {
+    const m = readFileSync(f, "utf8").match(/<[a-z][^<>\n]*\son(?:click|error|load|input|change|submit|key\w+|touch\w+|pointer\w+|toggle)=["'$]/i);
+    if (m) fail.push(`${f}: ${m[0].slice(0, 80)}… is an inline handler; the page does not run those. Listen in the code instead`);
+  }
+}
+
 // Two functions with one name in the same scope: the later one wins and nothing complains. On 28 Dec 2026 a second take() in
 // drive.js silently switched off the merge of the other devices' data. Column 0 is a file's own scope; in the files that are one
 // wrapped block (drive.js, mind.js, ...) it is two spaces in.

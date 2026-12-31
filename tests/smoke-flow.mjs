@@ -242,7 +242,7 @@ async function width([w, h], walkLook) {
   const boot = async () => {
     await page.goto(url); await page.waitForFunction(() => typeof RENDER !== 'undefined' && typeof navigateTo === 'function');
     await page.waitForTimeout(500); await page.evaluate(() => { document.getElementById('wn-pop')?.remove(); document.getElementById('splash')?.remove(); });
-    await page.addScriptTag({ content: `(${WALK})()` });
+    await page.evaluate(`(${WALK})()`);
   };
   const run = async (fn, arg) => {   // a step with no answer in 60 s is a hang: reported, and a fresh tab takes over
     let tm; const hang = new Promise(r => { tm = setTimeout(() => { dead = true; r({ lost: 'no answer for 60 s (the page hangs)' }); }, 60000); });
