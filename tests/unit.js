@@ -6072,6 +6072,102 @@
     }
   })();
 
+  // ---- v338: a damaged store is put aside and what still reads comes back; it is never written over ----
+  (function () {
+    const day = (i, t) => ({ mood: 1 + i % 10, journal: t || 'Day ' + i + ', "quoted" \\ {brace} [x], தமிழ்', habits: { gym: 1 }, list: [1, [2, 3]] });
+    const all = {}; for (let i = 1; i <= 28; i++) all['2026-02-' + String(i).padStart(2, '0')] = day(i);
+    const raw = JSON.stringify(all), J = JSON.stringify;
+    ok('rescue: a whole text gives everything back', J(salvageJSON(raw).v) === raw && salvageJSON(raw).n === 28);
+    let bad = 0, least = 99;
+    for (let c = 1; c < raw.length; c++) {   // cut at every single place
+      let g; try { g = salvageJSON(raw.slice(0, c)); } catch (e) { bad++; continue; }
+      const ks = Object.keys(g.v), whole = Object.keys(all).filter(k => raw.indexOf('"' + k + '":') + J(k).length + 1 + J(all[k]).length <= c);
+      if (!whole.every(k => J(g.v[k]) === J(all[k])) || ks.length > whole.length + 1) bad++;
+      if (c > raw.length / 2) least = Math.min(least, ks.length);
+    }
+    ok('rescue: cut at any place, every day before the cut comes back whole', bad === 0 && least >= 13, { bad, least });
+    const cutIn = raw.indexOf('Day 28') + 4, part = salvageJSON(raw.slice(0, cutIn)).v['2026-02-28'];
+    ok('rescue: a day cut inside its text keeps the words up to there', part && part.mood === all['2026-02-28'].mood && part.journal === 'Day ', part);
+    const mid = raw.indexOf('"2026-02-10"') + 30, holed = raw.slice(0, mid) + '\u0000"\u0001}{' + raw.slice(mid + 9), h = salvageJSON(holed);
+    ok('rescue: garbled in the middle, the days after it come back too', J(h.v['2026-02-09']) === J(all['2026-02-09']) && J(h.v['2026-02-28']) === J(all['2026-02-28']) && h.n >= 26, h.n);
+    ok('rescue: a list gives back its whole items', J(salvageJSON('[{"id":"a","t":"x,y"},{"id":"b","n":[1,2]},{"id":"c","t":"zz').v) === J([{ id: 'a', t: 'x,y' }, { id: 'b', n: [1, 2] }, { id: 'c', t: 'zz' }]));
+    ok('rescue: nothing readable gives nothing, and no prototype is touched', salvageJSON('{"2026-').n === 0 && salvageJSON('xx').n === 0 && salvageJSON('').n === 0
+      && salvageJSON('{"__proto__":{"evil":1},"a":1').v.evil === undefined && ({}).evil === undefined);
+
+    const keep = {}; ['dp.entries', 'dp.tasks', 'dp.timelog'].forEach(k => { keep[k] = localStorage.getItem(k); });
+    const setW = Storage.prototype.setItem, was = _rescued, toastW = window.toast, gone = () => Object.keys(localStorage).filter(k => !k.indexOf('dp.damaged.')).forEach(k => localStorage.removeItem(k));
+    try {
+      window.toast = () => {}; gone(); _rescued = null;
+      localStorage.setItem('dp.entries', raw); localStorage.setItem('dp.tasks', '[{"id":"t1","text":"[a}"}]'); localStorage.setItem('dp.timelog', '[]');
+      ok('rescue: sound stores are left as they are', rescueStores() === null && localStorage.getItem('dp.entries') === raw && damagedKeys().length === 0);
+      const cut = raw.slice(0, raw.indexOf('"2026-02-20"') + 5);
+      localStorage.setItem('dp.entries', cut); localStorage.setItem('dp.tasks', '[{"id":"t1","text":"one"},{"id":"t2","te');
+      const r = rescueStores();
+      ok('rescue: a cut diary is back without its last day, and the original is kept', r && r.days === 19 && r.other === 1 && Object.keys(DB.entries()).length === 19 && localStorage.getItem('dp.damaged.entries') === cut, r);
+      ok('rescue: a cut list keeps its items', DB.tasks().map(x => x.id).join().indexOf('t1') === 0 && localStorage.getItem('dp.damaged.tasks') !== null);
+      ok('rescue: the notice names the days, Settings shows the copy, and it is not in a backup', /19 days could be read and are back/.test(rescuedText(r)) && /damaged-save/.test(damagedCardHTML()) && !/damaged/.test(Object.keys(backupBlob()).join()));
+      ok('rescue: a second start finds nothing new', (_rescued = null, rescueStores() === null));
+      localStorage.setItem('dp.entries', cut.slice(0, 900)); _rescued = null; rescueStores();
+      ok('rescue: a second damage keeps its own copy', localStorage.getItem('dp.damaged.entries') === cut && localStorage.getItem('dp.damaged.entries+') === cut.slice(0, 900));
+      gone(); localStorage.setItem('dp.entries', '{"2026-02'); _rescued = null;
+      Storage.prototype.setItem = function (k, v) { if (!k.indexOf('dp.damaged.')) throw new Error('QuotaExceeded'); return setW.call(this, k, v); };
+      rescueStores();
+      ok('rescue: nothing readable and no room for a copy: the store is left alone and refuses a save', _rescued === null && safeSet('dp.entries', '{}') === false && localStorage.getItem('dp.entries') === '{"2026-02');
+      Storage.prototype.setItem = setW; _storeLocked.clear(); _rescued = null; const r2 = rescueStores();
+      ok('rescue: with room again the text goes aside and a new diary can start', r2 && r2.days === 0 && localStorage.getItem('dp.entries') === null && safeSet('dp.entries', '{}') === true && /None could be read/.test(rescuedText(r2)));
+    } finally {
+      Storage.prototype.setItem = setW; _storeLocked.clear(); gone(); _rescued = was; window.toast = toastW;
+      Object.keys(keep).forEach(k => { if (keep[k] == null) localStorage.removeItem(k); else localStorage.setItem(k, keep[k]); });
+    }
+  })();
+
+  // ---- v338: words that did not fit on a full phone stay in the Log until they do ----
+  (function () {
+    const snap = localStorage.getItem('dp.entries'), setW = Storage.prototype.setItem, dateW = logDate, toastW = window.toast, d1 = '2026-03-03', d2 = '2026-03-04';
+    let full = false;
+    try {
+      window.toast = () => {}; flushAutosave();
+      localStorage.setItem('dp.entries', JSON.stringify({ [d1]: { mood: 4, journal: 'old', habits: { gym: 1 } } }));
+      Storage.prototype.setItem = function (k, v) { if (full && k === 'dp.entries') throw new Error('QuotaExceeded'); return setW.call(this, k, v); };
+      logDate = d1; loadDraft(); full = true;
+      draft.journal = 'new words'; autosaveDraft(); flushAutosave();
+      ok('full phone: the save is known to have failed', DB.entry(d1).journal === 'old' && _unsaved.has(d1));
+      logDate = d2; loadDraft(); ok('full phone: another day opens empty', !draft.journal);
+      logDate = d1; loadDraft();
+      ok('full phone: back on the day, the words are still there', draft.journal === 'new words' && draft.mood === 4, draft);
+      draft.energy = 7; autosaveDraft(); flushAutosave();
+      ok('full phone: a second failed save loses nothing', draft.journal === 'new words' && draft.energy === 7 && _unsaved.has(d1));
+      const e = DB.entries(); e[d1].stress = 3; full = false; DB.saveEntries(e); full = true;   // another screen wrote the day meanwhile
+      full = false; logDate = d2; loadDraft(); logDate = d1; loadDraft(); flushAutosave();
+      const got = DB.entry(d1);
+      ok('full phone: with room again it is stored, with what came in between', got.journal === 'new words' && got.energy === 7 && got.stress === 3 && got.mood === 4 && !_unsaved.has(d1), got);
+    } finally {
+      full = false; Storage.prototype.setItem = setW; _unsaved.clear(); clearTimeout(_autosaveTimer); _autosaveTimer = null; _pendingSave = null;
+      if (snap == null) localStorage.removeItem('dp.entries'); else localStorage.setItem('dp.entries', snap);
+      logDate = dateW; loadDraft(); window.toast = toastW;
+    }
+  })();
+
+  // ---- v338: a link can ring the alarm, but not put its own words on the screen ----
+  (function () {
+    const r = localStorage.getItem('dp.reminders'), e = localStorage.getItem('dp.events');
+    try {
+      localStorage.setItem('dp.reminders', JSON.stringify([{ id: 'r1', label: 'Drink water', time: '09:00', enabled: true }]));
+      localStorage.setItem('dp.events', JSON.stringify([{ id: 'e1', label: 'Dentist', date: '2026-12-01', time: '10:00' }]));
+      ok('alarm link: your own names show, others do not', alarmLabel('Drink water') === 'Drink water' && alarmLabel('📌 Dentist') === '📌 Dentist'
+        && alarmLabel('Your account is locked, call 123') === 'Reminder' && alarmLabel('') === 'Reminder' && alarmLabel(null) === 'Reminder');
+    } finally { if (r == null) localStorage.removeItem('dp.reminders'); else localStorage.setItem('dp.reminders', r); if (e == null) localStorage.removeItem('dp.events'); else localStorage.setItem('dp.events', e); }
+    ok('start link: only the app\'s own screens open', !Object.prototype.hasOwnProperty.call(RENDER, 'constructor') && !Object.prototype.hasOwnProperty.call(RENDER, '__proto__') && Object.prototype.hasOwnProperty.call(RENDER, 'settings'));
+  })();
+
+  // ---- v338: Excel's plain "CSV" on Windows is Windows-1252 ----
+  (function () {
+    const w = new Uint8Array([100, 97, 116, 101, 44, 106, 10, 50, 44, 99, 97, 102, 0xe9, 32, 0x80, 53, 32, 0xfc, 98, 101, 114]);   // date,j / 2,café €5 über
+    ok('csv windows: café, € and ü read right', csvDecode(w.buffer) === 'date,j\n2,café €5 über', csvDecode(w.buffer));
+    const u = new TextEncoder().encode('naïve café, தமிழ்'), one = new Uint8Array(u.length + 1); one.set(u); one[u.length] = 0xe9;
+    ok('csv windows: UTF-8 with one broken byte stays UTF-8', /^naïve café, தமிழ்/.test(csvDecode(one.buffer)));
+  })();
+
   // ---- open322: a CSV saved by Excel as "Unicode text" (UTF-16 with a byte order mark) reads right ----
   (function () {
     const txt = 'date\tmood\tjournal\r\n2026-12-01\t7\tதமிழ் café 😀\r\n', want = JSON.stringify([['date', 'mood', 'journal'], ['2026-12-01', '7', 'தமிழ் café 😀']]);

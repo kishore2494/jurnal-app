@@ -34,6 +34,87 @@ function roParse(key, fb) {
   return v;
 }
 
+/* ---------- A damaged store is put aside, never written over ----------
+   A store that no longer parses reads as empty (safeParse), and the next tap would save that emptiness over the whole
+   diary. So before anything is read, let alone saved: the text as it is goes to dp.damaged.<key> (Settings ▸ Backup can save or
+   remove it), and every day or item that still reads goes back. If the copy does not fit and nothing could be read, the
+   store is left alone and safeSet refuses it until there is room. */
+const DAMAGED = 'dp.damaged.', _storeLocked = new Set();
+let _rescued = null;   // { days, other, copy } when this start found something
+/* The members of a cut or garbled {…} or […] that still parse: { v, n }. A member cut off at the end is closed as well as it goes. */
+function salvageJSON(raw) {
+  const s = String(raw), arr = s[0] === '[', v = arr ? [] : {}, days = /,(?="\d{4}-\d\d-\d\d":\{)/g; let n = 0;
+  if (!arr && s[0] !== '{') return { v: {}, n };
+  const take = t => {
+    let m; try { m = JSON.parse(arr ? '[' + t + ']' : '{' + t + '}'); } catch (e) { return false; }
+    if (arr) m.forEach(x => { if (x != null) { v.push(x); n++; } });
+    else Object.keys(m).forEach(k => { if (k !== '__proto__') { v[k] = m[k]; n++; } });
+    return true;
+  };
+  for (let i = 1; i < s.length;) {
+    let q = false, st = '', cut = -1, cutSt = '', j = i;   // st: the brackets still open, the closers in order
+    for (; j < s.length; j++) {
+      const c = s[j];
+      if (q) { if (c === '\\') j++; else if (c === '"') q = false; continue; }
+      if (c === '"') q = true;
+      else if (c === '{') st = '}' + st; else if (c === '[') st = ']' + st;
+      else if (c === '}' || c === ']') { if (!st) break; st = st.slice(1); }
+      else if (c === ',') { if (!st) break; cut = j; cutSt = st; }
+    }
+    const ended = j < s.length;
+    if (ended ? take(s.slice(i, j)) : take(s.slice(i) + (q ? '"' : '') + st) || (cut > 0 && take(s.slice(i, cut) + cutSt))) {
+      if (!ended || s[j] !== ',') break;
+      i = j + 1; continue;
+    }
+    if (arr) { i = j + 1; continue; }
+    days.lastIndex = i; const m = days.exec(s); if (!m) break;   // garbled in the middle: go on at the next day
+    i = m.index + 1;
+  }
+  return { v, n };
+}
+function rescueStores() {
+  let keys; try { keys = Object.keys(localStorage); } catch (e) { return null; }
+  keys.forEach(k => {
+    if (k.indexOf('dp.') || !k.indexOf(DAMAGED)) return;
+    const raw = localStorage.getItem(k) || '', big = k === 'dp.entries' || k === 'dp.timelog';
+    if (big ? !raw : !/^(\{\s*"|\[\s*[[{"\d])/.test(raw) || raw.endsWith(raw[0] === '{' ? '}' : ']')) return;   // the small ones: cut off = no closing bracket
+    try { const v = JSON.parse(raw); if (big) _roCache.set(k, { raw, v: v == null ? (k === 'dp.entries' ? {} : []) : v }); return; } catch (e) {}   // the two big ones are read once anyway
+    const got = salvageJSON(raw); let copy = DAMAGED + k.slice(3), kept = true;
+    while (localStorage.getItem(copy) != null) copy += '+';
+    try { localStorage.setItem(copy, raw); } catch (e) { kept = false; }
+    if (!got.n && !kept) { _storeLocked.add(k); return; }
+    try { if (got.n) localStorage.setItem(k, JSON.stringify(got.v)); else localStorage.removeItem(k); } catch (e) { _storeLocked.add(k); return; }
+    _rescued = _rescued || { days: null, other: 0 };
+    if (k === 'dp.entries') _rescued.days = got.n; else _rescued.other++;
+  });
+  return _rescued;
+}
+rescueStores();
+function damagedKeys() { return Object.keys(localStorage).filter(k => !k.indexOf(DAMAGED)); }
+function rescuedText(r) {
+  return r.days != null ? 'Your saved days were damaged. ' + (r.days ? r.days + (r.days === 1 ? ' day' : ' days') + ' could be read and ' + (r.days === 1 ? 'is' : 'are') + ' back' : 'None could be read. Restore your last backup')
+    : 'Some saved data was damaged. What could be read is back';
+}
+function damagedCardHTML() {
+  const ks = damagedKeys(); if (!ks.length) return '';
+  return `<div class="card" id="damaged-card">
+      <h2>🩹 A damaged copy</h2>
+      <div class="hint" style="margin-bottom:8px">Daylog found saved data it could not read in full (${fmtBytes(ks.reduce((a, k) => a + localStorage.getItem(k).length, 0))}). Everything readable is back in the app; this is the original, as it was. If days are missing, restore your last backup. Save this copy first if you want to keep it.</div>
+      <div class="btn-row"><button class="btn btn-primary btn-sm" id="damaged-save">⬇ Save the damaged copy</button>
+      <button class="btn btn-ghost btn-sm" id="damaged-remove">Remove it</button></div>
+    </div>`;
+}
+document.addEventListener('click', (ev) => {
+  if (ev.target.id === 'damaged-save') {
+    const o = {}; damagedKeys().forEach(k => { o[k] = localStorage.getItem(k); });
+    saveFile('daylog-damaged-' + todayStr() + '.txt', JSON.stringify(o), 'text/plain');
+  }
+  if (ev.target.id === 'damaged-remove') {
+    if (!confirm('Remove the damaged copy? If days are missing, save it first.')) return;
+    damagedKeys().forEach(k => localStorage.removeItem(k)); renderSettings(); toast('Removed');
+  }
+});
+
 /* ---------- Config: your habits (from the Daylog form) ----------
    DEFAULT_HABITS is only the starting point — the Customize screen
    (More ▸ Customize) saves your own list to dp.habitcfg, and HABITS
@@ -299,7 +380,7 @@ document.addEventListener('click', (ev) => {
 let _setFails = 0;   // writes that did not fit (drive.js: a merge that was not stored in full must not count as read)
 function safeSet(key, value) {
   if (_wiped) return true;   // everything was just erased, here or in another tab: nothing old is written back before the reload
-  try { localStorage.setItem(key, value); return true; }
+  try { if (_storeLocked.has(key)) throw new Error('damaged'); localStorage.setItem(key, value); return true; }   // see rescueStores
   catch (e) {
     _setFails++;
     try {
@@ -2341,12 +2422,18 @@ function trackedSleepHours(date) {
 function fmtH(v) { return v == null ? '' : Math.floor(v) + 'h ' + Math.round((v - Math.floor(v)) * 60) + 'm'; }
 /* When this habit last changed on this day — what the sync merge compares (mergeHabits). */
 function habitTouch(k) { draft.habitsAt = draft.habitsAt || {}; draft.habitsAt[k] = Math.max(Date.now(), (+draft.habitsAt[k] || 0) + 1); }   // as entryFieldStamp
+/* Days whose last save did not fit (storage full), by date: the Log shows them as they were typed and tries again with the
+   next change. Before, the words were gone as soon as another screen was opened. */
+const _unsaved = new Map(), UNSAVED_TEXT = 'Not saved: storage is full';
 function loadDraft() {
   flushAutosave();
-  const existing = DB.entry(logDate);
-  draft = existing ? JSON.parse(JSON.stringify(existing)) : { habits: {} };
+  const existing = DB.entry(logDate), kept = _unsaved.get(logDate);
+  if (kept) { draft = kept; autosaveDraft(); }   // its base stays the day as it was opened; there may be room by now
+  else {
+    draft = existing ? JSON.parse(JSON.stringify(existing)) : { habits: {} };
+    _draftBase.set(draft, existing ? JSON.parse(JSON.stringify(existing)) : {});
+  }
   if (!draft.habits) draft.habits = {};
-  _draftBase.set(draft, existing ? JSON.parse(JSON.stringify(existing)) : {});
   trackedInfo = { sleep: trackedSleepHours(logDate), work: trackedHours(logDate, 'work') };
   if ((draft.sleepHours == null || draft.sleepHours === '') && trackedInfo.sleep) draft.sleepHours = trackedInfo.sleep;
   if ((draft.deepWorkHours == null || draft.deepWorkHours === '') && trackedInfo.work) draft.deepWorkHours = trackedInfo.work;
@@ -2467,7 +2554,7 @@ const WHATS_NEW = {
   v: 'w76',
   items: [
     '🔓 <b>Daylog is open source</b> — the whole app can be read by anyone, so you do not have to take our word for what happens to your diary. The code is at github.com/kishore2494/daylog, and every borrowed part is named in Settings ▸ Licences.',
-    '🛡️ <b>Safer restore</b> — a backup file can only bring back your days now. If it also holds a link to a Sheet, Daylog shows you the address and asks first, and hidden code in a file from someone else cannot run.',
+    '🛡️ <b>Safer restore</b> — a backup file can only bring back your days now. If it also holds a link to a Sheet, Daylog shows you the address and asks first, and hidden code in a file from someone else cannot run. And should the saved data itself ever be damaged, Daylog brings back every day it can still read and keeps the original.',
     '📥 <b>All the AI in one place</b> — Settings ▸ AI on this phone: calories from a photo, your voice as text, and understanding what you write. Download all three at once or only the ones you want, see what is ready, and delete them again. Each works without internet, and nothing you log is sent.',
     '🏠 <b>A home page, if you want to try it</b> — Settings ▸ Labs ▸ Home page. Daylog then opens on one page: your mood in one tap, your checklist, and a tile for every part with today’s number on it. Switch it off any time.',
     '🌱 <b>A short Log, if you want one</b> — only your mood, your checklist and your journal. Everything else waits behind one row of names, and what you use stays. Yours has not changed: switch it on in Customize ▸ Log screen sections. New people start with it. Export CSV also carries what you ate and the calories of each day now.',
@@ -3879,7 +3966,7 @@ function renderToday() {
     ${secHTML}
 
     <div class="log-footer">
-      <div class="autosave-hint">✓ Saves automatically as you go <span id="autosave-dot" class="autosave-dot"></span></div>
+      <div class="autosave-hint">✓ Saves automatically as you go <span id="autosave-dot" class="autosave-dot${_unsaved.has(logDate) ? ' show bad' : ''}">${_unsaved.has(logDate) ? UNSAVED_TEXT : ''}</span></div>
       <button class="btn btn-ghost" id="save-entry">Done</button>
     </div>
     <div style="height:14px"></div>
@@ -4449,7 +4536,8 @@ function saveDraftNow(date, d) {
   const existing = DB.entry(date) || {};
   [...ENTRY_AUTO, 'autoAt'].forEach(k => { if (existing[k] !== undefined) d[k] = existing[k]; else delete d[k]; });
   const wrote = DB.putEntry(date, d);
-  if (_draftBase.has(d)) _draftBase.set(d, JSON.parse(JSON.stringify(d)));
+  if (wrote === false) _unsaved.set(date, d); else _unsaved.delete(date);
+  if (wrote !== false && _draftBase.has(d)) _draftBase.set(d, JSON.parse(JSON.stringify(d)));   // not stored: what was typed still counts as changed
   refreshStreak();
   if (date === todayStr()) checkStreakMilestone();   // full-screen reward at 3/5/7/10/14… days
   checkNewAwardsSoon(date);                          // tiered awards can land on any date edited
@@ -4461,7 +4549,8 @@ function saveDraftNow(date, d) {
   // The autosave dot is the quietest possible "it worked" — so it must not appear when it
   // did not. safeSet has already shown the storage-full warning.
   const dot = document.getElementById('autosave-dot');
-  if (dot && wrote !== false) { dot.textContent = 'Saved ✓'; dot.classList.add('show'); setTimeout(() => dot.classList.remove('show'), 1400); }
+  if (dot && wrote !== false) { dot.textContent = 'Saved ✓'; dot.classList.remove('bad'); dot.classList.add('show'); setTimeout(() => { if (!dot.classList.contains('bad')) dot.classList.remove('show'); }, 1400); }
+  else if (dot && date === logDate) { dot.textContent = UNSAVED_TEXT; dot.classList.add('show', 'bad'); }
   if (wrote !== false && labsNew()) nvSavedPulse();   // NEW VERSION round 3: "Saved" in the day's card
   return wrote;
 }
@@ -12770,9 +12859,9 @@ function renderSettings() {
       </div>
       <div class="hint" style="margin-top:8px"><b>Setup:</b> ① Install <b>ntfy</b> (Play Store / App&nbsp;Store). ② In ntfy tap ➕ and subscribe to the topic <b>${escapeHtml(s.ntfyTopic || '—')}</b>. ③ Come back, tap <b>Turn ON</b>, then <b>Test push</b> — your phone should buzz. Reminders are sent up to 3 days ahead, so open this app at least every few days.</div>
     </details>`,
-    backup: `    <div class="card">
+    backup: `${damagedCardHTML()}    <div class="card">
       <h2>💾 Backup &amp; restore <span class="hint">last: ${(() => { const t = +localStorage.getItem('dp.lastBackup') || 0; if (!t) return 'never'; const d = Math.floor((Date.now() - t) / 86400000); return d === 0 ? 'today ✅' : d + 'd ago' + (d > 7 ? ' ⚠️' : ''); })()}</span></h2>
-      <div class="hint" style="margin-bottom:8px">One file with everything in it, for a new phone or after a reinstall. Keep a copy ${FOSS ? 'outside this phone, on a computer or in your mail' : 'in your mail or Drive'}.</div>
+      <div class="hint" style="margin-bottom:8px">One file with everything in it, for a new phone or after a reinstall. Keep a copy ${FOSS ? 'outside this phone, on a computer or in your mail' : 'in your mail or Drive'}.${s.syncUrl ? ' It also holds the link to your Google Sheet, so do not pass it on.' : ''}</div>
       ${(() => { const m = mediaTotals(); return m.photos + m.voice ? `<div class="hint" style="margin-bottom:8px">Your <b>${m.photos ? m.photos + ' photo' + (m.photos === 1 ? '' : 's') : ''}${m.photos && m.voice ? ' and ' : ''}${m.voice ? m.voice + ' voice note' + (m.voice === 1 ? '' : 's') : ''}</b> (${fmtBytes(m.bytes)}) go in the backup file too, so it is bigger than it used to be. They are not sent to the Google Sheet.</div>` : ''; })()}
       <div class="btn-row">
         <button class="btn btn-primary btn-sm" id="export">⬇ Export backup</button>
@@ -26384,10 +26473,14 @@ function csvCell(v) {
   v = v.replace(/"/g, '""'); return /[",\n\r]/.test(v) ? `"${v}"` : v;
 }
 /* The bytes of a CSV file as text. Excel's "Unicode text" is UTF-16 with a byte order mark (FF FE, or FE FF);
-   read as UTF-8 it was rubbish. A UTF-8 mark is dropped too; with no mark it is UTF-8, as readAsText read it. */
+   read as UTF-8 it was rubbish. A UTF-8 mark is dropped too; with no mark it is UTF-8, as readAsText read it,
+   unless most letters beyond a to z come out unreadable: then it is Excel's plain "CSV" on Windows (Windows-1252). */
 function csvDecode(buf) {
-  const b = new Uint8Array(buf || new ArrayBuffer(0));
-  return new TextDecoder(b[0] === 0xff && b[1] === 0xfe ? 'utf-16le' : b[0] === 0xfe && b[1] === 0xff ? 'utf-16be' : 'utf-8').decode(b);
+  const b = new Uint8Array(buf || new ArrayBuffer(0)), as = e => new TextDecoder(e).decode(b);
+  if (b[0] === 0xff && b[1] === 0xfe) return as('utf-16le');
+  if (b[0] === 0xfe && b[1] === 0xff) return as('utf-16be');
+  const t = as('utf-8'), bad = (t.match(/\ufffd/g) || []).length;
+  return bad && bad > (t.match(/[^\x00-\x7f]/g) || []).length / 2 ? as('windows-1252') : t;
 }
 function csvParse(text) {
   const rows = []; let row = [], cell = '', q = false, fresh = true, quoted = false;
@@ -29611,7 +29704,7 @@ if (localStorage.getItem('dp.mediaWipe') === '1' && mediaSupported()) {
 // Returning from the standalone How-to guide (index.html?go=settings) lands on Settings, not home.
 const _go = new URLSearchParams(location.search).get('go');
 /* A computer opens on My day, unless you chose an opening tab yourself. */
-navigateTo((_go && RENDER[_go]) ? _go : !DB.settings().defaultTab && window.DeskDay && DeskDay.full() ? 'day' : defaultTab());
+navigateTo((_go && Object.prototype.hasOwnProperty.call(RENDER, _go)) ? _go : !DB.settings().defaultTab && window.DeskDay && DeskDay.full() ? 'day' : defaultTab());
 if (_go) history.replaceState(null, '', location.pathname);   // clean the URL so a refresh goes home
 if (needsOnboard()) { document.getElementById('onboard').classList.add('on'); renderOnboard(); }
 else localStorage.setItem('dp.onboarded', '1');   // existing users never see it
@@ -29678,12 +29771,17 @@ setTimeout(() => {
     }
   } catch (_) {}
 }, 2500);
+/* Anybody can write a link: it may ring, but only with words that are yours (scheduleNtfy sends a reminder's or an event's name). */
+function alarmLabel(t) {
+  t = String(t || ''); const own = [...DB.reminders().map(r => r.label), ...DB.events().map(x => x.label)].filter(Boolean).map(String);
+  return own.includes(t) || own.includes(t.replace(/^📌 /, '')) ? t : 'Reminder';
+}
 // Opened by tapping an ntfy push (?alarm=<label>) → go straight into the loud full-screen alarm.
 (function () {
   try {
     const p = new URLSearchParams(location.search);
     if (p.has('alarm')) {
-      const label = p.get('alarm') || 'Reminder';
+      const label = alarmLabel(p.get('alarm'));
       history.replaceState(null, '', location.pathname);   // clean URL so a refresh won't re-fire
       unlockAudio();
       setTimeout(() => fireAlarm(label, '', false), 400);
@@ -29697,6 +29795,7 @@ pullState((ok, why) => { if (why === 'full') toast(syncFailMsg(why), true); }); 
 if (window.Drive) Drive.start();   // …or from Google Drive (drive.js)
 if (window.Speech) Speech.start(); // Recordings ▸ Write down what I say (speech.js); does nothing while it is off
 if (window.Mind) Mind.start();     // Settings ▸ AI on this phone ▸ Understands what you write (mind.js); does nothing while it is off
+if (_rescued) setTimeout(() => undoToast('🩹 ' + rescuedText(_rescued), () => { navigateTo('settings'); settingsPage = 'data'; renderSettings(); window.scrollTo(0, 0); }, 'Show'), 1800);
 setTimeout(discMaybe, 6000);   // "Have you tried…": after the logo screen and the first look at the day
 if ('serviceWorker' in navigator && !FOSS) {   // F-Droid: the pages are in the app, a new version comes as an app update
   // If a service worker already controls this page, auto-reload once when a new

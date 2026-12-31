@@ -4,6 +4,8 @@
 - **An outside read of the whole code found a hole that is in the live app until v338 is deployed:** a prepared backup file could bring in a Google Sheet address, which the app loads as a script. A second attack
   (every text, number and key of a backup replaced by a mark) put its own HTML on a screen through 47 kinds of fields. Now the link is asked about, `tameIn` cleans ids, keys, colours, numbers and dates, and the page
   runs script files only. The attack is a test: `tests/poison-flow.mjs`. Rules: [gotchas.md](gotchas.md) ▸ Data from outside.
+- **A second outside read** (damaged data, full storage, links, files) led to: a damaged store is put aside and its readable days come back, words that did not fit on a full phone stay in the Log, `?go=` and `?alarm=` take only our own names,
+  and Excel's plain CSV from Windows reads right. Left for later (NEXT list): the Sheet pull by `fetch` instead of a script, the app's picture in Android's recent apps while the lock is on.
 - **Android's own backup** left out everything as soon as an AI file was downloaded (over 25 MB). Fixed for Play build 137 and the F-Droid edition; the privacy page says what Android copies.
 - Stats kept the title of the screen before in the top bar. Settings ▸ Backup & restore ended with "undefined" for a moment on this branch only (`website pages` found it).
 - The guide's pictures are new (the old ones were from August and said "Daily Pulse"). The Focus photos came from Unsplash and Pexels, which is not a free licence: replaced, see `site/focus/CREDITS.md`.

@@ -758,6 +758,13 @@ reminder question and the tour. Keep answers in memory until the finish.
 - `tests/poison-flow.mjs`: after a new screen or a new store, add a made-up item to `tests/poison-seed.js`, or the attack does not reach it.
 - **The title of the top bar must be set on every way to a screen.** Stats kept the title of the screen before when its page was not built again (in the live app from 28 December to v338); `dashTitle()`, test in `tests/speed-flow.mjs`.
 
+## A damaged store, a full phone (1 January 2027)
+- **`safeParse` turns unreadable text into "empty", and the next save wrote that emptiness over the diary.** `rescueStores()` (top of app.js) runs before anything reads a store: the original goes to `dp.damaged.<key>`, everything that
+  still parses goes back (`salvageJSON`), and the person is told. Settings ▸ Backup shows the copy (save, remove). It is not in backups and not in a sync. `dp.entries` and `dp.timelog` are parsed fully (and kept for `roParse`), the others are only looked at: a cut text has no closing bracket.
+- **A new store that is plain text must not start with `{"` or `["`**, or it could be taken for a cut one.
+- **`saveDraftNow` returning `false`** = the phone is full: the draft stays in `_unsaved` for its day, the Log shows "Not saved: storage is full", and opening the day tries again. `_draftBase` must only move on after a write that worked, otherwise the next `draftRebase` throws the typed words away.
+- `?alarm=<text>` shows only names of the person's own reminders and events; `?go=` only own keys of `RENDER`.
+
 ## Android's own backup (1 January 2027)
 - With `allowBackup="true"` Android copies the app's data to the person's Google account, the WebView storage with the whole journal and `dp.health` included. From Android 9 on, with a screen lock set, the copy is encrypted
   with that lock. `privacy.html` says so since v338; before, it said nothing about it.

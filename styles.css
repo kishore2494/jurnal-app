@@ -915,6 +915,7 @@ img, svg, table, pre, .chart { max-width: 100%; }
 .autosave-hint { text-align: center; font-size: 12px; color: var(--text-faint); margin: 6px 0 10px; }
 .autosave-dot { color: var(--good-ink); font-weight: 700; margin-left: 4px; opacity: 0; transition: opacity .2s; }
 .autosave-dot.show { opacity: 1; }
+.autosave-dot.bad { color: var(--bad-ink); }
 /* even out checklist chip heights so 1-line and 2-line items align in the grid */
 .habit { min-height: 46px; }
 /* reminders: let each row breathe on narrow screens */
