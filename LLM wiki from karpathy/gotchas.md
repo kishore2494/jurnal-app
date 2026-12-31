@@ -750,6 +750,14 @@ reminder question and the tour. Keep answers in memory until the finish.
   window, so with a light phone they were dark on dark (seen on the emulator; Play build 136 has the same code). `barsSync()` tells the `SystemBars` plugin what fits; `--safe-area-inset-top` above 0 means that the page lies under the bar.
 - **Playwright cannot attach to an Android WebView** ("Browser context management is not supported"). `tests/webview.mjs` in kishore2494/daylog is a small client for it: Node's own WebSocket, no package.
 
+## Data from outside: a backup file, another device's copy (1 January 2027)
+- **`tameIn(d)`** (app.js) runs over everything a restore, the Sheet or Drive brings in: `< > "` become look-alikes in every field and key that people do not write in themselves, odd colours and links are emptied.
+  **A new field that people write in belongs into `WRITTEN` (or `WRITTEN_IN` for one store); otherwise a `"` in it comes back as `”` after a restore.** Fields in `WRITTEN` must be escaped (`escapeHtml`) wherever they are shown.
+- **Content-Security-Policy** in `index.html`: only script files of the app (and Google's sign-in and Sheet) run. No `onclick="…"`, no `<script>` written into a page; an inline script in `index.html` must stand above that line.
+  `tools/check-release.mjs` checks both. Playwright's `addScriptTag({ content })` is refused too: use `evaluate`. jsdom (unit tests) knows no CSP, so it is tested in `tests/inject-flow.mjs`.
+- `tests/poison-flow.mjs`: after a new screen or a new store, add a made-up item to `tests/poison-seed.js`, or the attack does not reach it.
+- **The title of the top bar must be set on every way to a screen.** Stats kept the title of the screen before when its page was not built again (in the live app from 28 December to v338); `dashTitle()`, test in `tests/speed-flow.mjs`.
+
 ## Android's own backup (1 January 2027)
 - With `allowBackup="true"` Android copies the app's data to the person's Google account, the WebView storage with the whole journal and `dp.health` included. From Android 9 on, with a screen lock set, the copy is encrypted
   with that lock. `privacy.html` says so since v338; before, it said nothing about it.

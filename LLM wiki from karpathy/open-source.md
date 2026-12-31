@@ -30,6 +30,9 @@ A second reader went through everything before it was made public. Fixed in v338
 - **A backup file could bring in a Google Sheet link.** The app loads that address as a script, so a prepared file from a stranger could have read the diary. Now a link other than the one already set
   is shown and asked about, and an address that is no Sheet script is never taken over (`backupLink` in `app.js`, tests "restore: a Sheet link …"). In the F-Droid edition `DB.settings()` never has one.
   **Rule: anything in a backup file that makes the app connect somewhere is asked about.**
+- **A backup file could put its own HTML on a screen.** What people write is escaped where it is shown; ids, keys, colours, icons, dates and numbers were not, in some 600 places, because Daylog makes them itself.
+  An attack with poisoned backups (every text, number and key replaced by a mark) found 47 kinds of fields. Two answers, see [gotchas.md](gotchas.md) ▸ Data from outside: `tameIn` and the Content-Security-Policy.
+  `tests/poison-flow.mjs` is that attack, now a test in the online checks ("website pages" ▸ poison).
 - **Android's own backup:** see [gotchas.md](gotchas.md) ▸ Android's own backup.
 - Feedback in the F-Droid edition opens an issue on GitHub instead of a mail, and says that everybody can read it.
 - The guide has lines marked `data-ed="play"`; the build of the F-Droid edition leaves them out.

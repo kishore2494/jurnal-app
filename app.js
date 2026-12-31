@@ -15679,7 +15679,7 @@ function tameIn(d) {
   const value = (v, key, free) => free ? v : key === 'color' && !/^[#\w(),.%\s-]{0,40}$/.test(v) ? '' : key === 'url' && !/^(https?:\/\/|mailto:|tel:)/i.test(v) ? '' : soft(v);
   const walk = (v, key, free, sec, deep) => {
     if (typeof v === 'string') return value(v, key, free);
-    if (Array.isArray(v)) { v.forEach((x, i) => { const y = walk(x, key, free, sec, deep + 1); if (y !== x) v[i] = y; }); return v; }
+    if (Array.isArray(v)) { v.forEach((x, i) => { const y = walk(x, key, free && !(isPlain(x) && sec !== 'entries'), sec, deep + 1); if (y !== x) v[i] = y; }); return v; }
     if (!isPlain(v)) return v;
     const own = WRITTEN_IN[sec] || [], day = sec === 'entries' && deep === 1, inDay = sec === 'entries' && deep > 1;
     Object.keys(v).forEach(k => {
@@ -16533,7 +16533,7 @@ function bandDayHTML(d) {
   if (at.band) {
     if (h.rhr != null && !shown) kv(h.rhrEst ? 'Resting heart rate (from heart-rate readings)' : 'Resting heart rate', h.rhr + ' bpm');
     if (h.hrv != null && !shown) kv('HRV', Math.round(h.hrv) + ' ms');
-    if (h.spo2 != null) kv('Blood oxygen', h.spo2.toFixed(1) + ' %');
+    if (h.spo2 != null) kv('Blood oxygen', (+h.spo2).toFixed(1) + ' %');
     if (h.resp != null) kv('Breathing rate', h.resp.toFixed(1) + ' /min');
     if (h.skinT != null) kv('Skin temperature', (h.skinT > 0 ? '+' : h.skinT < 0 ? '−' : '') + Math.abs(h.skinT).toFixed(2) + ' °C vs usual');
     if (h.akcal != null) kv('Active calories', Math.round(h.akcal) + ' kcal');
