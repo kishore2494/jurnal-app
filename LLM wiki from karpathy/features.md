@@ -1049,12 +1049,16 @@ this repository; GitHub runner): the model gets the picture and a list of 215 di
 |---|---|---|---|---|
 | **SigLIP 2 base, patch32-256** (Google, Apache 2.0) | full | 89% / 99% | 87% / 96% | 89% / 98% |
 | the same, 4 bits (`vision_model_q4.onnx`), a third of the pictures | **70 MB** | 87% / 98% | 80% / 96% | 87% / 98% |
-| the same, 8 bits (`vision_model_quantized.onnx`) | 96 MB | 37% / 56% | 47% / 74% | 39% / 62% |
+| **SigLIP 2 base, patch16-224** | full | 91% / 99.8% | 88% / 98% | 93% / 99% |
+| the same, 4 bits, a third of the pictures | **63 MB** | 94% / 99.5% | 85% / 97% | 91% / 99% |
+| patch32-256, 8 bits (`vision_model_quantized.onnx`) | 96 MB | 37% / 56% | 47% / 74% | 39% / 62% |
 | TinyCLIP ViT-40M-32 (MIT) | full | 74% / 95% | 73% / 90% | 73% / 92% |
 | OpenVision tiny (Apache 2.0) | full | 53% / 83% | 48% / 83% | 51% / 78% |
 | TinyCLIP ViT-8M-16 (MIT) | full | 27% / 62% | 38% / 70% | 54% / 81% |
 
-- The ready 8-bit file is broken for this: use the 4-bit one. It takes 0.1 seconds a picture on one core of the runner; a cheap phone is not measured yet.
+- The ready 8-bit files are broken for this (both sizes): use the 4-bit ones. One picture on one core of the runner: patch32 0.1 seconds, patch16 0.36.
+  patch16 is the better and smaller one; the realme decides whether it is quick enough. A cheap phone is not measured yet.
+- OpenVision small gave exactly 0% everywhere: a broken run, not a score, so it is not in the table.
 - The word side is never needed on the phone: each dish is a list of 768 numbers made beforehand, so a new dish is a new line, not a new model.
 - Pictures from the internet show the dish large and well lit; a dark plate at home will be worse. The sets were used for measuring only.
 - **Calories straight from the picture do not work:** CalorieK (MIT) says 56 kcal off on its own test plates, but 181 kcal off on everyday
