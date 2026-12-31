@@ -11,7 +11,7 @@
 (() => {
   'use strict';
   const CACHE = 'daylog-food-1', API = 1;
-  const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), BASE = new URL((local && localStorage.getItem('dp.foodBase')) || '../daylog-models/', document.baseURI).href;
+  const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), BASE = new URL((local && localStorage.getItem('dp.foodBase')) || (window.DAYLOG_EDITION === 'foss' ? 'https://kishore2494.github.io/daylog-models/' : '../daylog-models/'), document.baseURI).href;
   const S = () => { const v = safeParse(localStorage.getItem('dp.food'), {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
   const put = o => { const s = Object.assign(S(), o); Object.keys(s).forEach(k => s[k] == null && delete s[k]); safeSet('dp.food', JSON.stringify(s)); };
   const E = s => escapeHtml(String(s)), nap = ms => new Promise(r => setTimeout(r, ms)), up1 = s => s.charAt(0).toUpperCase() + s.slice(1);

@@ -14,7 +14,7 @@
   'use strict';
   const CACHE = 'daylog-speech-1', DBN = 'daylog-speech', DAY = 864e5, API = 10;   // API: the version of the files this engine reads
   const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  const BASE = new URL((local && localStorage.getItem('dp.speechBase')) || '../daylog-models/', document.baseURI).href;
+  const BASE = new URL((local && localStorage.getItem('dp.speechBase')) || (window.DAYLOG_EDITION === 'foss' ? 'https://kishore2494.github.io/daylog-models/' : '../daylog-models/'), document.baseURI).href;
   const ENGINE = { 'speech-engine.wasm': [896028, '3383f6a8a8f9b9bcd1fd4bff054faedfde9b1d2b35ea752282dd8ce88c5fc096'], 'speech-engine-relaxed.wasm': [892276, 'cd593217c822fa1d5ccfdebbe3ef3070dc9c9082e736b4b5d619bb514b38ecd5'] };   // bytes, sha256: tools/speech-engine.mjs writes them
   const L = { en: ['English', 'en-ru-uk'], hi: ['Hindi + English', 'hi-mr-ur'], ta: ['Tamil + English', 'ta-te-kn-ml'], te: ['Telugu + English', 'ta-te-kn-ml'], ml: ['Malayalam + English', 'ta-te-kn-ml'], kn: ['Kannada + English', 'ta-te-kn-ml'],
     bn: ['Bengali', 'gu-bn-pa-si-or-as'], mr: ['Marathi', 'hi-mr-ur'], gu: ['Gujarati', 'gu-bn-pa-si-or-as'], pa: ['Punjabi', 'gu-bn-pa-si-or-as'], ur: ['Urdu', 'hi-mr-ur'], or: ['Odia', 'gu-bn-pa-si-or-as'], as: ['Assamese', 'gu-bn-pa-si-or-as'], si: ['Sinhala', 'gu-bn-pa-si-or-as'],

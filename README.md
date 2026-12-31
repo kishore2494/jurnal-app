@@ -50,6 +50,7 @@ python3 -m http.server 8077        # then open http://127.0.0.1:8077
 node tools/run-unit-tests.mjs      # the unit suite in four timezones (npm ci first)
 ```
 
+- `node tools/open-source.mjs <folder>` copies the app's own files into the open source project [daylog](https://github.com/kishore2494/daylog), which also has the Android code and builds the edition for F-Droid (`--check` only compares).
 - `google-apps-script/Code.gs` is the older copy to a Google Sheet; the setup is in `sheets-setup.html`.
 - `node tools/play-facts.mjs` reads Google Play again and refreshes the privacy comparison (page, CSV, JSON). `--check` runs in every release.
 - `node tools/ping-search.mjs` tells search engines about changed pages after a release (`--send`).
@@ -92,3 +93,8 @@ version. Run it any time:
 bash tools/verify-live.sh        # checks the version in app.js
 bash tools/verify-live.sh v234   # or a specific one
 ```
+
+## Licence
+
+Copyright (C) 2026-2027 kishore2494. The code in this repository is free software under the [GNU General Public License, version 3](LICENSE), from version 338 on.
+Parts made by others keep their own licences: [CREDITS.md](CREDITS.md) and [site/focus/CREDITS.md](site/focus/CREDITS.md). Not under that licence: the name Daylog and its logo, and the pictures in `store/`.

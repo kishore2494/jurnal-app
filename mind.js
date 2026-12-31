@@ -13,7 +13,7 @@
   'use strict';
   const CACHE = 'daylog-model-1', DBN = 'daylog-mind', DAY = 864e5;
   const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  const BASE = new URL((local && localStorage.getItem('dp.mindBase')) || '../daylog-models/', document.baseURI).href;
+  const BASE = new URL((local && localStorage.getItem('dp.mindBase')) || (window.DAYLOG_EDITION === 'foss' ? 'https://kishore2494.github.io/daylog-models/' : '../daylog-models/'), document.baseURI).href;
   const S = () => { const v = safeParse(localStorage.getItem('dp.mind'), {}); return v && typeof v === 'object' ? v : {}; };
   const put = o => { const s = Object.assign(S(), o); Object.keys(s).forEach(k => s[k] == null && delete s[k]); safeSet('dp.mind', JSON.stringify(s)); };
   const on = () => !!S().on, ready = () => on() && !!S().id && !S().off;

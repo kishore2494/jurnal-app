@@ -5,7 +5,10 @@
 
 'use strict';
 
-const APP_VERSION = 'v337';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v338';   // shown in More ▸ About so you can confirm the build on each device
+/* The edition from F-Droid: its pages are inside the app and nothing of Google's is in it, so nothing here may offer it (Google Play, Drive,
+   Sheet). tools/open/make.mjs puts the flag into its index.html and leaves drive.js and drive-media.js out. Everywhere else: false. */
+const FOSS = window.DAYLOG_EDITION === 'foss', HOME_URL = 'https://kishore2494.github.io/daily-pulse/landing.html';
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
@@ -936,7 +939,7 @@ function lockBoot() {
 }
 function lockCardHTML() {
   const c = lockCfg();
-  const note = `<p class="hint lk-note">It keeps out someone holding your phone. It does not encrypt your data, and a backup file or your Google Sheet opens without it.</p>`;
+  const note = `<p class="hint lk-note">It keeps out someone holding your phone. It does not encrypt your data, and a backup file${FOSS ? '' : ' or your Google Sheet'} opens without it.</p>`;
   if (!c) return `<div class="card">
       <h2>🔒 App lock <span class="hint">off</span></h2>
       <p class="hint">Daylog asks for a PIN when it opens, and again when you come back to it.</p>
@@ -2739,7 +2742,7 @@ function showWhatsNewPopup() {
   /* The list had grown to 60 items and 3,000 words with the only way out at the bottom, 13
      screens down. Now: the newest few, the rest one tap away, and the box scrolls inside
      itself so Got it, the ✕ and a tap outside always close it. */
-  const items = WHATS_NEW.items, FIRST = 4;
+  const items = FOSS ? WHATS_NEW.items.filter(t => !/Google|Play Store|\bDrive\b|Windows/.test(t)) : WHATS_NEW.items, FIRST = 4;
   m.innerHTML = `<div class="copy-box wn-box">
     <div class="wn-head"><h2 class="h2-icon">${hicon('sparkle')}<span>What's new in Daylog</span></h2>
       <button type="button" class="wn-x" id="wn-x" aria-label="Close">✕</button></div>
@@ -4283,7 +4286,7 @@ function rateState() { return safeParse(localStorage.getItem('dp.rateAsk'), { as
 function rateSave(st) { localStorage.setItem('dp.rateAsk', JSON.stringify(st)); }
 function maybeAskForReview() {
   try {
-    if (!nativeShell()) return;                                  // only where a store rating exists
+    if (!nativeShell() || FOSS) return;                          // only where a store rating exists
     if (reviewPlugin()) return;   // build 122+: Play's own in-app sheet asks instead (maybeAskReview), same budget
     const st = rateState();
     if (st.done || st.asks >= 2) return;
@@ -6057,8 +6060,8 @@ function autoCardHTML() {
     <button class="at-tog ${v ? 'on' : ''}" ${togAria(v, l)} data-auto="${k}" ${!all && k ? 'disabled' : ''}><span class="at-knob"></span></button></div>`;
   return `<details class="card au-set" ${_autoOpen ? 'open' : ''}><summary><b>Filled in by Daylog</b> <span class="hint">${all ? 'on' : 'off'}</span></summary>
     ${row('', '<b>Fill my day in by itself</b>', 'Only time you left empty. What you log always comes first', all)}
-    ${Auto.KINDS.filter(x => x.k !== 'move' || nativeShell()).map(x => row(x.k, x.l, autoStatus(x.k), x.k === 'move' ? all && !!Auto.mover() && localStorage.getItem('dp.moveOn') === '1' : Auto.on(x.k))).join('')}
-    <div class="hint" style="margin-top:8px">It is worked out on this device from what Daylog already has. Striped blocks are Daylog's; tap one to change it. They are not in your Google Sheet.</div></details>`;
+    ${Auto.KINDS.filter(x => x.k !== 'move' || nativeShell() && (!FOSS || Auto.mover())).map(x => row(x.k, x.l, autoStatus(x.k), x.k === 'move' ? all && !!Auto.mover() && localStorage.getItem('dp.moveOn') === '1' : Auto.on(x.k))).join('')}
+    <div class="hint" style="margin-top:8px">It is worked out on this device from what Daylog already has. Striped blocks are Daylog's; tap one to change it.${FOSS ? '' : ' They are not in your Google Sheet.'}</div></details>`;
 }
 /* Said once, the first time a striped block is there. */
 function autoHelloHTML() {
@@ -12835,7 +12838,7 @@ function renderSettings() {
       ${/* Both the extension AND the mime: some Android pickers match only on extension and
        show a greyed-out list for a bare mime type, which looks like "no backups found". */''}
       <input type="file" id="import-file" accept=".json,application/json" style="display:none">
-      ${s.syncUrl ? '' : `
+      ${s.syncUrl || FOSS ? '' : `
       ${/* Reconnect for someone who skipped the onboarding restore door. Framed strictly for
              returning sync users; the sync OFFER stays withheld until the Data Safety form
              matches it (see SHOW_SYNC above). */''}
@@ -16130,7 +16133,7 @@ function showUsageDisclosure(onAccept) {
     <h2 class="h2-icon">${hicon('phone')}<span>Enable screen-time tracking?</span></h2>
     <p class="hint" style="line-height:1.6">To show your daily screen time, Daylog needs Android's <b>Usage access</b> permission. Here's exactly what that means:</p>
     ${apps ? `<div class="wn-item">📱 It reads <b>which apps you used, for how long and when</b>, and how often you unlocked the phone — never what you do inside an app.</div>
-    <div class="wn-item">🔒 It is stored <b>only on this phone</b> (and in backup files you make). It is never uploaded, shared or sold, and not sent to your Google Sheet.</div>
+    <div class="wn-item">🔒 It is stored <b>only on this phone</b> (and in backup files you make). It is never uploaded, shared or sold${FOSS ? '' : ', and not sent to your Google Sheet'}.</div>
     <div class="wn-item">📊 It's used solely to show your screen time by app and category, compare it with your mood, and fill in phone time on your Time screen.</div>`
     : `<div class="wn-item">📱 It reads <b>how long your phone was in use today</b> — nothing else.</div>
     <div class="wn-item">🔒 The number is stored <b>only on this phone</b>. It is never uploaded, shared or sold.</div>
@@ -16457,7 +16460,7 @@ async function bandStateRefresh() {
    Play Store page (Google's own onboarding link). Only on an explicit tap, never from a silent sync. */
 var HC_STORE_ID = 'com.google.android.apps.healthdata';
 function hcInstallOffer() {
-  const url = nativeShell() ? 'market://details?id=' + HC_STORE_ID + '&url=healthconnect%3A%2F%2Fonboarding'
+  const url = nativeShell() && !FOSS ? 'market://details?id=' + HC_STORE_ID + '&url=healthconnect%3A%2F%2Fonboarding'
     : 'https://play.google.com/store/apps/details?id=' + HC_STORE_ID;
   undoToast('Health data comes through Health Connect. Install or update it from the Play Store.', () => { try { window.location.href = url; } catch (e) {} }, 'Install');
 }
@@ -19098,7 +19101,7 @@ function letterListHTML() {
       <span class="lt-row-t"><b>${escapeHtml(letterDate(l.created))}</b> · opened ${escapeHtml(letterDate(todayStr(new Date(l.openedAt))))}</span><span class="lt-row-s">${snip(l.text) || 'A voice note or photo'}</span></button>`);
   _ltJust = null;
   return hero + sec('Ready', readyRows) + sec('Sealed', lockedRows) + sec('Drafts', draftRows) + sec('Opened', openedRows)
-    + `<div class="hint lt-foot">Letters stay on this phone and are saved in your backup file. They are not sent to your Google Sheet.</div>`;
+    + `<div class="hint lt-foot">Letters stay on this phone and are saved in your backup file.${FOSS ? '' : ' They are not sent to your Google Sheet.'}</div>`;
 }
 function letterWriteHTML(l) {
   const t = todayStr(), left = letterDays(t, l.openOn);
@@ -21506,7 +21509,7 @@ function stGateHTML(mode) {
   const D = window.Devices && Devices.desk();
   if (D && !stConsented()) return `<div class="st-note st-consent"><b>See which apps you use</b><span>Daylog can count <b>which app is in front on this computer, for how long and when</b>, also while this window is closed: it then starts together with your computer. Never what is in a window, what you type or which page you read. It stays on this computer (and in backup files you make).</span><button class="btn btn-primary btn-sm" data-st-consent>Count my apps</button></div>`;
   if (D) return _stErr === 'full' ? '<div class="st-note"><b>Storage is full.</b><span>The latest app data could not be saved.</span></div>' : '';
-  if (!stConsented()) return `<div class="st-note st-consent"><b>See which apps you use</b><span>Daylog can read, from Android on this phone, <b>which apps you used, for how long and when</b>, and how often you unlocked it. Never what you do inside an app. It stays on this phone (and in backup files you make): nothing is uploaded, and it is not sent to your Google Sheet. You can stop it at the bottom of this page.</span><button class="btn btn-primary btn-sm" data-st-consent>Count my apps</button></div>`;
+  if (!stConsented()) return `<div class="st-note st-consent"><b>See which apps you use</b><span>Daylog can read, from Android on this phone, <b>which apps you used, for how long and when</b>, and how often you unlocked it. Never what you do inside an app. It stays on this phone (and in backup files you make): nothing is uploaded${FOSS ? '' : ', and it is not sent to your Google Sheet'}. You can stop it at the bottom of this page.</span><button class="btn btn-primary btn-sm" data-st-consent>Count my apps</button></div>`;
   if (!at.on || !at.screentime) return `<div class="st-note"><b>Screen time is switched off.</b><span>Turn it on to count which apps you use. It is read from Android on this phone and never leaves it.</span><button class="btn btn-primary btn-sm" data-st-turnon>Turn screen time on</button></div>`;
   if (_stErr === 'access') return `<div class="st-note"><b>Daylog needs Usage access to count your apps.</b><span>One switch in Android settings. It is used only for this page and your screen time, and stays on your phone.</span><button class="btn btn-primary btn-sm" data-st-access>Allow Usage access</button></div>`;
   if (_stErr === 'full') return `<div class="st-note"><b>Phone storage is full.</b><span>The latest app data could not be saved.</span></div>`;
@@ -21616,7 +21619,7 @@ function stFootHTML() {
   const on = stMode() === 'native' && stConsented(), has = Object.keys(stStore()).length > 0;
   const btns = on || has ? `<div class="st-foot-b">${on ? '<button type="button" class="btn btn-ghost btn-sm" data-st-stop>Stop counting apps</button>' : ''}${has ? '<button type="button" class="btn btn-ghost btn-sm" data-st-wipe>Delete app data</button>' : ''}${DV ? DV.foot() : ''}</div>` : '';
   if (DV && DV.sharing()) return `<div class="st-foot">Counted on this phone from Android's own usage records. The list of apps and their times is on this phone, in the backup files you make, and in your own Google Drive for your other devices. Nowhere else.${btns}</div>`;
-  return `<div class="st-foot">Counted on this phone from Android's own usage records. The list of apps and their times stays on your phone: it is not sent to your Google Sheet or anywhere else, and is in the backup files you make.${btns}</div>`;
+  return `<div class="st-foot">Counted on this phone from Android's own usage records. The list of apps and their times stays on your phone: it is not sent ${FOSS ? '' : 'to your Google Sheet or '}anywhere${FOSS ? '' : ' else'}, and is in the backup files you make.${btns}</div>`;
 }
 /* Daylog for Windows / Mac: the same page, the computer's words. */
 function stFootDeskHTML(DV) {
@@ -23512,8 +23515,8 @@ function cardChrome(g, H, subtitle) {
    The link carries a Play referrer so the Console's acquisition report can say whether cards
    bring anyone in at all. It is the SAME link for everyone: nothing about the user is in it. */
 const PLAY_ID = 'io.github.kishore2494.dailypulse';
-const getLink = (source, medium) => APPLE ? AddHome.URL : playLink(source, medium);   // shared from an iPhone: a page that serves both kinds of phone
-const getWhere = () => APPLE ? 'for iPhone and Android' : 'on Google Play';
+const getLink = (source, medium) => APPLE ? AddHome.URL : FOSS ? HOME_URL : playLink(source, medium);   // shared from an iPhone: a page that serves both kinds of phone
+const getWhere = () => APPLE ? 'for iPhone and Android' : FOSS ? 'and open source' : 'on Google Play';
 function playLink(source, medium, campaign) {
   const ref = 'utm_source=' + source + '&utm_medium=' + medium + (campaign ? '&utm_campaign=' + campaign : '');
   return 'https://play.google.com/store/apps/details?id=' + PLAY_ID + '&referrer=' + encodeURIComponent(ref);
@@ -23547,7 +23550,7 @@ function cardFooter(g, H, line) {
     const S = 176, x = 84, y = H - 80 - S, tx = x + S + 30, tw = CARD_W - 84 - tx;
     cardDrawQR(g, _cardQR, x, y, S);
     g.textAlign = 'left';
-    g.fillStyle = CARD_INK; g.font = cardFont(40, 700); g.fillText(cardClip(g, 'Daylog · ' + getWhere(), tw), tx, y + 58);
+    g.fillStyle = CARD_INK; g.font = cardFont(40, 700); g.fillText(cardClip(g, 'Daylog · ' + (FOSS ? 'free ' : '') + getWhere(), tw), tx, y + 58);
     g.fillStyle = CARD_DIM; g.font = cardFont(29, 500);
     g.fillText(cardClip(g, line || 'Private life tracker · no account, no ads', tw), tx, y + 104);
     g.fillText(cardClip(g, 'Scan, or search “Daylog”', tw), tx, y + 146);
@@ -23676,10 +23679,10 @@ function drawInvite(g, H, q) {
   if (q) {
     cardDrawQR(g, q, (CARD_W - S) / 2, qy, S);
     g.textAlign = 'center'; g.fillStyle = CARD_INK; g.font = cardFont(40, 700);
-    g.fillText('Scan to get Daylog ' + getWhere(), CARD_W / 2, qy + S + 70);
+    g.fillText('Scan to get Daylog' + (FOSS ? '' : ' ' + getWhere()), CARD_W / 2, qy + S + 70);
   } else {
     g.textAlign = 'center'; g.fillStyle = CARD_INK; g.font = cardFont(52, 800);
-    g.fillText(APPLE ? 'Daylog, free ' + getWhere() : 'Search “Daylog” on Google Play', CARD_W / 2, qy + 160);
+    g.fillText(APPLE || FOSS ? 'Daylog, free ' + getWhere() : 'Search “Daylog” on Google Play', CARD_W / 2, qy + 160);
   }
   g.fillStyle = CARD_DIM; g.font = cardFont(30, 500); g.textAlign = 'center';
   g.fillText('No account · no ads · works offline', CARD_W / 2, H - 86);
@@ -29367,19 +29370,19 @@ function renderOnboard() {
   if (obRestore) body = `
     <div class="ob-emoji">📦</div>
     <h1>Welcome back</h1>
-    <p class="ob-lead">Two ways to bring your data onto this phone.</p>
+    <p class="ob-lead">${FOSS ? 'Bring your data onto this phone.' : 'Two ways to bring your data onto this phone.'}</p>
     <div class="card" style="text-align:left">
       <b>From a backup file</b>
       <p class="hint" style="margin:4px 0 10px">The <code>daylog-backup-….json</code> (or older <code>daily-pulse-backup-….json</code>) you exported — Downloads, Drive, wherever you kept it.</p>
       <button class="btn btn-primary" id="ob-restore-file-btn" style="width:100%">Choose the backup file</button>
       <input type="file" id="ob-restore-file" accept=".json,application/json" style="display:none">
     </div>
-    <div class="card" style="text-align:left">
+    ${FOSS ? '' : `<div class="card" style="text-align:left">
       <b>From your sync link</b>
       <p class="hint" style="margin:4px 0 10px">Only if you set up Google Sheet sync on your old phone. Paste the same script link — it pulls everything back and keeps this phone in step.</p>
       <input type="url" id="ob-restore-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
       <button class="btn btn-primary" id="ob-restore-pull" style="width:100%;margin-top:9px">Restore from the link</button>
-    </div>
+    </div>`}
     <button class="ob-restore-link" data-ob-restore-back>← Start fresh instead</button>`;
   /* Step 2: the checklist and the reminder on one screen. Both are already set — four habits
      ticked, the reminder ticked at 9 pm — so finishing is one tap; changing either is optional.
@@ -29720,7 +29723,7 @@ if (window.Drive) Drive.start();   // …or from Google Drive (drive.js)
 if (window.Speech) Speech.start(); // Recordings ▸ Write down what I say (speech.js); does nothing while it is off
 if (window.Mind) Mind.start();     // Settings ▸ AI on this phone ▸ Understands what you write (mind.js); does nothing while it is off
 setTimeout(discMaybe, 6000);   // "Have you tried…": after the logo screen and the first look at the day
-if ('serviceWorker' in navigator) {
+if ('serviceWorker' in navigator && !FOSS) {   // F-Droid: the pages are in the app, a new version comes as an app update
   // If a service worker already controls this page, auto-reload once when a new
   // version takes over — so app updates appear immediately, no manual refresh.
   if (navigator.serviceWorker.controller) {
