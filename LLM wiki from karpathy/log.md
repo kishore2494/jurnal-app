@@ -5,6 +5,8 @@
 - **CSV export:** what was eaten, the day's calories, and whether the day was full.
 - **New Year checked before it came:** every screen (2,600 steps), calories, photo and "Your words" at 1 January 2027, 08:00, and running over midnight: no errors. `NOW=2027-01-01T08:00:00`
   now works for `calories-flow`, `food-flow`, `words-flow` and `smoke-flow` too.
+- **`desk-flow.mjs` failed in WebKit on "click Stats" three times out of five, on the live version too.** Measured in 32 runs: on a cold GitHub machine the engine stands still for 1 to 3 s
+  before the first click reaches the page; Daylog's own part is 0.1 to 0.2 s, and later clicks take 0.2 to 0.8 s. The test now waits up to 20 s. Before calling a failure chance, run the live version beside it.
 - **A test that starts a minute before midnight can fail by itself:** `calories-flow` looks for "today's" meal, and today moves on. Not a bug.
 
 ## 2026-12-31 — Search engines told, GitHub page filled in, one list asked (AG-766)

@@ -1074,7 +1074,7 @@ Meals ▸ **Photo to calories**, or **Photo** on the Log's meals card. Photo →
 
 ## The short Log (v336, built 2026-12-31)
 
-A new person's Log had eight cards and 216 words on day one, most of it empty, and said "10%". The short one has four cards and 121 words (360 px wide: 2,655 → 1,938 px).
+A new person's Log had eight cards and 216 words on day one, most of it empty, and said "10%". The short one has four cards and 118 words (in a browser, 360 px wide: 2,655 → 1,886 px).
 - **Shown:** the top panel, mood grid, checklist, journal. **Behind one row, "More you can log":** Tasks, Workout, Steps and sleep (Android app only), Trips, What went well, Photos & voice, Week review.
 - A name tapped once stays on the Log (`open`). A section with something in it for that day shows by itself (`easyShows`). "Show everything" ends it.
 - **The ring** says "✓ Today is logged" after one tap (`todayRingHTML`, `short`), "– One tap logs today" before it. No red stars (`#s-today.easy .req`). All ten filled in is still "Today fully logged".

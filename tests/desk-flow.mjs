@@ -15,7 +15,7 @@ const srv = http.createServer(async (q, r) => {
 });
 await new Promise(res => srv.listen(0, '127.0.0.1', res));
 const URL0 = `http://127.0.0.1:${srv.address().port}/index.html`, eng = process.argv[2] || 'chromium', chan = process.argv[3];
-const b=await pw[eng].launch(chan?{channel:chan}:{}); const c=await b.newContext({viewport:{width:1366,height:768},serviceWorkers:'block'}); const p=await c.newPage(); p.setDefaultTimeout(6000);
+const b=await pw[eng].launch(chan?{channel:chan}:{}); const c=await b.newContext({viewport:{width:1366,height:768},serviceWorkers:'block'}); const p=await c.newPage(); p.setDefaultTimeout(20000);   /* a cold GitHub machine: WebKit stands still for 1 to 3 s, at times over 6, before the first click arrives */
 const errs=[]; p.on('pageerror',e=>/^ResizeObserver loop/.test(e.message)||errs.push(e.message)); const R=[]; const ok=(n,v,x)=>{ R.push(!!v); console.log((v?'ok   ':'FAIL ')+n+(v||x===undefined?'':' → '+JSON.stringify(x))); }; const w=n=>p.waitForTimeout(n), ev=(f,a)=>p.evaluate(f,a);
 await p.goto(URL0); await w(1200); await p.evaluate(SEED); await ev(()=>{ localStorage.setItem('dp.whatsnew',WHATS_NEW.v); localStorage.setItem('dp.disc',JSON.stringify({last:todayStr(),shown:{},off:true})); localStorage.setItem('dp.celeb',JSON.stringify({d:todayStr(),n:9})); }); await p.reload(); await w(1600);
 const cur=()=>ev(()=>document.querySelector('.screen.on').id.slice(2)), cols=()=>ev(()=>+(document.querySelector('.screen.on').style.getPropertyValue('--dk-n')||1));
