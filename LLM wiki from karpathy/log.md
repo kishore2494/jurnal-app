@@ -4,7 +4,8 @@
 - **Language files:** on the daylog-models page, built by its own workflow (207 pieces, 785 MB, every size right; the helper files, English,
   Hindi and the word model compared by fingerprint). How to pause it: [speech-to-text.md](speech-to-text.md) ▸ Changing the language files.
 - **Tried on the live site** in a phone-sized browser with public test recordings: English fetched in 20 seconds, a 5-minute m4a in the
-  journal after 13 seconds, two Tamil sentences nearly word for word. No page errors, nothing sent out. Not tried: the Play app on a real phone.
+  journal after 13 seconds, two Tamil sentences nearly word for word. No page errors, nothing sent out. In the Android app
+  (build 132, realme C11): the switch shows, English arrives in under a minute, off again deletes it. Not tried there: a real spoken recording.
 - **Found there:** a language picked while the first one is still downloading was not fetched until the app was opened again. Fixed in
   v330 (`gen` in `speech.js`), with a test that fails on v329. The Log's journal box was also too small for a long text.
 
