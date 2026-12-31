@@ -58,11 +58,11 @@
 
   /* ---------- what may be asked ---------- */
   /* pairs everybody knows or that are the same thing twice: never asked */
-  const KIN = [['steps', 'h_exerciseMin', 'h_akcal', 'h_calories', 'h_fl', 'x_trip'], ['screen', 'a_u', 'a_f', 'a_l'], ['deep', 'x_time', 'x_focus', 'x_tasks', 'e_tasksDone'], ['sleep', 'h_slDeep', 'h_slRem', 'h_slAwake', 'bed'], ['rhr', 'h_hrv', 'h_resp', 'h_skinT', 'h_bodyT'], ['mood', 'energy'], ['habits']];
+  const KIN = [['steps', 'h_exerciseMin', 'h_akcal', 'h_calories', 'h_fl', 'x_trip'], ['screen', 'a_u', 'a_f', 'a_l'], ['deep', 'x_time', 'x_focus', 'x_tasks', 'e_tasksDone'], ['sleep', 'h_slDeep', 'h_slRem', 'h_slAwake', 'bed'], ['rhr', 'h_hrv', 'h_resp', 'h_skinT', 'h_bodyT'], ['mood', 'energy'], ['habits'], ['x_kcal', 'x_kdin']];
   const kin = (a, b) => { const A = a.of || a.k, B = b.of || b.k; if (A === B) return true; if (KIN.some(s => s.includes(A) && s.includes(B))) return true; const app = c => c.g === 'app' || c.g === 'phone'; if (app(a) && app(b)) return true; if (a.g === 'habit' && B === 'habits' || b.g === 'habit' && A === 'habits') return true; return false; };
   const OUT = ['mood', 'energy', 'sleep', 'deep', 'screen', 'habits', 'rhr', 'h_hrv', 'steps', 'x_bmath', 'x_brecall'], LOAD = ['sleep', 'screen', 'deep', 'steps', 'a_l', 'bed', 'x_spend', 'mood'], SWAY = ['sleep', 'a_l', 'bed', 'screen'];
   /* what most people would guess: +1 = more of it goes with a higher y. A finding the other way round is a surprise. */
-  const GUESS = { sleep: { mood: 1, energy: 1, deep: 1, rhr: -1, h_hrv: 1, steps: 1, habits: 1 }, screen: { mood: -1, energy: -1, sleep: -1, deep: -1, habits: -1 }, a_l: { sleep: -1, mood: -1, energy: -1 }, a_u: { mood: -1, energy: -1, deep: -1, sleep: -1 }, steps: { mood: 1, energy: 1, sleep: 1, rhr: -1, h_hrv: 1 }, h_exerciseMin: { mood: 1, energy: 1, sleep: 1 }, deep: { mood: 1, energy: -1 }, x_spend: {}, x_tasks: { mood: 1 }, mood: { sleep: 1, energy: 1, habits: 1, deep: 1, screen: -1, steps: 1 }, energy: { deep: 1, steps: 1, habits: 1, mood: 1 }, habits: { mood: 1, energy: 1 } };
+  const GUESS = { sleep: { mood: 1, energy: 1, deep: 1, rhr: -1, h_hrv: 1, steps: 1, habits: 1 }, screen: { mood: -1, energy: -1, sleep: -1, deep: -1, habits: -1 }, a_l: { sleep: -1, mood: -1, energy: -1 }, a_u: { mood: -1, energy: -1, deep: -1, sleep: -1 }, steps: { mood: 1, energy: 1, sleep: 1, rhr: -1, h_hrv: 1 }, h_exerciseMin: { mood: 1, energy: 1, sleep: 1 }, deep: { mood: 1, energy: -1 }, x_spend: {}, x_kdin: { sleep: -1, energy: -1 }, x_tasks: { mood: 1 }, mood: { sleep: 1, energy: 1, habits: 1, deep: 1, screen: -1, steps: 1 }, energy: { deep: 1, steps: 1, habits: 1, mood: 1 }, habits: { mood: 1, energy: 1 } };
   const guess = (x, y) => { const k = x.of || x.k; if (x.how === 'sway') return y.k === 'rhr' ? 1 : -1; if (x.g === 'app') return (GUESS.screen[y.k] || 0); if (x.g === 'habit' || x.g === 'people') return ['mood', 'energy', 'deep', 'h_hrv'].includes(y.k) ? 1 : 0; return (GUESS[k] || {})[y.k] || 0; };
 
   function prepare(table) {
@@ -93,7 +93,7 @@
   }
 
   /* a number people can hold: 6h 45m, 8,000 steps, 23:30 */
-  const STEP = { sleep: 0.25, steps: 500, screen: 0.25, deep: 0.5, a_l: 15, a_f: 15, bed: 15, a_u: 5, x_spend: 0, habits: 0.05 };
+  const STEP = { sleep: 0.25, steps: 500, screen: 0.25, deep: 0.5, a_l: 15, a_f: 15, bed: 15, a_u: 5, x_spend: 0, x_kcal: 100, x_kdin: 50, habits: 0.05 };
   function nice(c, v) { const k = c.of || c.k; if (c.how === 'sway') return v; let s = STEP[k]; if (c.g === 'app' || /Min$|x_time|h_sl/.test(k)) s = 5; if (s == null || s === 0) { const a = Math.abs(v); s = a >= 1000 ? 100 : a >= 200 ? 20 : a >= 50 ? 5 : a >= 5 ? 1 : 0.5; } return Math.round(v / s) * s; }
 
   /* where the days split best, on a number people can hold. → { cut, hi: [day], lo: [day], edge } */

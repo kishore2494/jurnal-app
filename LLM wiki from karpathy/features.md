@@ -1041,7 +1041,7 @@ features (`adv: true`; the fresh-install test caps visible destinations at 9). C
 - **Deferred:** meals in Search and the PDF/CSV export; the Sheet has no Meals tab; an old app
   version's push drops `meals` from the Sheet until this phone saves again (same as every new list).
 
-## Photo to calories (asked and built 2026-12-31, v334, not live yet)
+## Photo to calories (asked and built 2026-12-31, live since v334)
 
 Meals ▸ **Photo to calories**, or **Photo** on the Log's meals card. Photo → five guesses → tap the dish → tap the amount → a range such as
 "about 500 kcal, likely between 380 and 630" on the meal. Everything on the device; the photo is not sent and not kept. Typing a dish works without any download.
@@ -1070,6 +1070,19 @@ Meals ▸ **Photo to calories**, or **Photo** on the Log's meals card. Photo →
   A picture cannot show oil or the depth of a bowl, so the amount is always the person's tap. Calories straight from a picture were measured and are useless
   (CalorieK, MIT: 181 kcal off on everyday photos that average 233).
 - **Tests:** `tests/food-test.mjs` (table, sums, engine source), `tests/food-flow.mjs` (43 checks, three engines, with a small made-up file from `tests/fake-eye.mjs`).
+
+## Calories, day after day (v335, built 2026-12-31)
+
+Meals ▸ **Calories** (third tab; `mealCalHTML`), also opened by the day's sum in Meals and on the Log, and from Stats ▸ Health (`mealStatsHTML`).
+- **The day:** its sum so far, split by meal, the likely range, and the eaten meals that have no calories yet, one tap each.
+- **The week as bars**, the average and how it compares with the week before; twelve weeks once three have two full days; the six dishes most of it came from (30 days).
+- **`full` day** (`mealCalDays`): two of the four meals or more, calories on every eaten meal, and the day is over. Only full days go into averages, Lens and Hidden patterns.
+  Other days are drawn lighter, and the card says why.
+- **A daily number of one's own** (`dp.mealcfg.kcal`, 1,200 to 6,000, off until set): a dashed line. Daylog suggests none and judges none. In CFG_SYNC and BACKUP_KEYS.
+- **Less typing:** the photo sheet offers three meals "eaten lately" (same meal of the day first), and a dish that had calories before brings them along when it is planned,
+  repeated or swapped in (`mealCalLast`).
+- **Elsewhere:** `x_kcal` and `x_kdin` (dinner) in `lensExtraDefs`/`lensExtStores`, so Lens charts them and Hidden patterns may find what they go with. Neither is called good or bad.
+- **Test:** `tests/calories-flow.mjs` (27 checks, three engines).
 
 ## Write ▸ photos (v253)
 

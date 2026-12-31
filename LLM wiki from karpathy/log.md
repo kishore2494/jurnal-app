@@ -1,3 +1,16 @@
+## 2026-12-31 — Built: v335, calories day after day (AG-761)
+
+- Kishore, on v334: "it not only show the calories bro, it need to track it". Meals ▸ **Calories**: [features.md](features.md) ▸ Calories, day after day.
+- **A day counts only when it is full** (two meals or more, all with calories, and over). Without that rule one logged tea is a day of 70 kcal and every average is wrong.
+
+## 2026-12-31 — LIVE: v334, Photo to calories, Your words, the privacy comparison (AG-742, AG-744, AG-748)
+
+- v334 live 20:43 (`web-v334`, commit `6ede1bc`) on Kishore's "yes publish the food file and deploy v334". It holds v333 too, which never went out alone.
+- The food file went first: `daylog-models` commit `949c550`, `food.json` and 14 pieces, compared byte by byte on the page. A real photo on the live site: right dish, 20 s with the download.
+- **Two false alarms on the way:** one piece "differed" because a download was cut (the release script now tries three times), and `rings-flow.mjs` timed out once on Safari's
+  engine at GitHub; the same commit passed on the second run and that click works 4 of 4 times on inbook. On inbook's Safari engine another check of that test always fails
+  ("the focus is back on the door"); it passes at GitHub.
+
 ## 2026-12-31 — Built: v334, Photo to calories (AG-742)
 
 - A photo of the plate gives five guesses, a tap on the dish and the amount gives a range: [features.md](features.md) ▸ Photo to calories. Built on top of v333.

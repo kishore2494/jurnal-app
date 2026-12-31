@@ -110,7 +110,7 @@
     const s = st;
     if (s.step === 'start') return head(s.added.length ? 'Anything else?' : 'What did you eat?', E(mealDayLabel(s.day)))
       + `<div class="fd-start"><div class="fd-ways">${can() ? `<button class="fd-way main" data-fd="camera">${icon2('camera', 26)}<span>Take a photo</span></button><button class="fd-way" data-fd="gallery">${icon2('image', 24)}<span>Choose a photo</span></button>` : ''}<button class="fd-way" data-fd="type">${icon2('search', 24)}<span>Type the dish</span></button></div>
-        <p class="ml-sh-note">${can() ? 'The photo is read on this device. It is not sent anywhere and not kept.' : 'This browser cannot read photos, but typing the dish works.'}</p></div>`;
+        ${s.added.length ? '' : again()}<p class="ml-sh-note">${can() ? 'The photo is read on this device. It is not sent anywhere and not kept.' : 'This browser cannot read photos, but typing the dish works.'}</p></div>`;
     if (s.step === 'need') return head('One file first', s.busy ? 'You can keep using Daylog meanwhile' : 'Needed once, then it works offline')
       + shot('small') + (s.busy ? `<div class="fd-bar" role="progressbar" aria-label="Download" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><p class="ml-sh-note" id="fd-got">Starting…</p>`
         : `<p class="fd-p">${s.err ? E(s.err) : `To see what is on the plate, Daylog needs a file${info ? ` of ${mb(info.size)}` : ''}. It stays on this device, so your photos never have to leave it.`}</p><button class="btn btn-primary ml-go" data-fd="get">${s.err ? 'Try again' : `Get the file${info ? ` (${mb(info.size)})` : ''}`}</button><button class="fd-plain" data-fd="type">Type the dish instead</button>`);
@@ -130,6 +130,12 @@
         <p class="ml-sh-note">Worked out from ${f.r ? 'a plain recipe' : 'an average dish'}. How much oil and sugar went in changes it. Not medical advice.</p>`; }
     return '';
   }
+  /* what was eaten lately, the same meal of the day first: one tap adds it again with the same amount */
+  function usual() {
+    const seen = {}, from = addDays(todayStr(), -45); mealPlan().forEach(p => { if (!p.eaten || !p.cal || !(p.cal.k > 0) || p.day < from || p.day > todayStr()) return; const k = p.name.toLowerCase(), x = seen[k] || (seen[k] = { p, n: 0 }); x.n += p.slot === st.slot ? 3 : 1; if (p.day >= x.p.day) x.p = p; });
+    const now = new Set(mealPlan().filter(p => p.day === st.day && p.slot === st.slot).map(p => p.name.toLowerCase())); return Object.keys(seen).filter(k => !now.has(k)).map(k => seen[k]).sort((a, b) => b.n - a.n || (a.p.day < b.p.day ? 1 : -1)).slice(0, 3).map(x => x.p);
+  }
+  const again = () => { const u = usual(); return u.length ? `<p class="fd-or">Eaten lately, one tap to add to ${mealSlotLabel(st.slot).toLowerCase()}</p><div class="fd-rows">${u.map(p => `<button class="fd-row" data-fd-again="${E(p.id)}"><span class="ml-emo" aria-hidden="true">${E(p.emoji || '🍲')}</span><span class="fd-row-t"><b>${E(p.name)}</b><span>${mealCalText(p)} · ${E(amount(p.cal.u, p.cal.q))}</span></span>${icon2('plus', 18)}</button>`).join('')}</div>` : ''; };
   function found() { const q = (st.text || '').trim(), r = q ? find(q) : ['idli', 'chapati', 'white rice', 'dal', 'chicken curry', 'chai', 'banana'].map(x => BY.get(x)).filter(Boolean);
     return r.map((f, i) => row(f, i)).join('') || `<p class="ml-sh-note">“${E(q)}” is not in the list of ${LIST.length} dishes. Try a simpler word, such as “curry” or “rice”.</p>`; }
   function paint() { const e = el(); if (!e || !st) return; const was = e.dataset.step; e.innerHTML = `<div class="ml-card fd-card">${html()}</div>`; if (was !== st.step) { e.dataset.step = st.step; const f = st.step === 'type' ? document.getElementById('fd-q') : document.getElementById('fd-t'); if (f) f.focus({ preventScroll: true }); } else e.firstChild.style.animation = 'none'; }
@@ -162,6 +168,10 @@
   function tap(e) {
     const t = e.target; if (!st) return; if (!t.closest('.ml-card')) { close(); return; } let b;
     if ((b = t.closest('[data-fd-dish]'))) { pick(BY.get(b.dataset.fdDish)); paint(); return; }
+    if ((b = t.closest('[data-fd-again]'))) {
+      const p = mealPlan().find(x => x.id === b.dataset.fdAgain); if (!p) return; const it = mealAdd(st.day, st.slot, { name: p.name, emoji: p.emoji }, Object.assign({ cal: Object.assign({}, p.cal) }, st.day <= todayStr() ? { eaten: true } : {})); buzz(12);
+      if (!it) { toast('Could not save: this phone has no room left.', true); return; } close(); undoToast(`Added ${p.name}, ${mealCalText(p)}`, () => { mealSavePlan(mealPlan().filter(x => x.id !== it.id)); mealsRefresh(); }); return;
+    }
     if ((b = t.closest('[data-fd-u]'))) { st.u = +b.dataset.fdU; paint(); const x = el().querySelector(`[data-fd-u="${st.u}"]`); if (x) x.focus({ preventScroll: true }); return; }
     if ((b = t.closest('[data-fd-slot]'))) { st.slot = b.dataset.fdSlot; paint(); return; }
     if (!(b = t.closest('[data-fd]'))) return; const a = b.dataset.fd;

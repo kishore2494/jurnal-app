@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v334';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v335';   // shown in More ▸ About so you can confirm the build on each device
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
@@ -353,6 +353,7 @@ function listMeta(store) { const v = safeParse(localStorage.getItem(store), {});
 const CFG_SYNC = [['habitcfg', 'dp.habitcfg'], ['actcfg', 'dp.actcfg'], ['deepcfg', 'dp.deepcfg'], ['gymcfg', 'dp.gymcfg'], ['corecfg', 'dp.corecfg'], ['daycfg', 'dp.daycfg'], ['gymgroups', 'dp.gymgroups'], ['navcfg', 'dp.navcfg'], ['projectnames', 'dp.pjnames'],
   ['finbudget', 'dp.finbudget'], ['fincats', 'dp.fincats'], ['finset', 'dp.finset'],
   ['intentcfg', 'dp.intentcfg'],   // the morning intention's switch, and whether its offer was answered
+  ['mealcfg', 'dp.mealcfg'],       // Meals ▸ Calories: the person's own daily number
   ['autocfg', 'dp.autocfg']];      // the day that fills itself in (auto.js): switches, what counts as what, blocks sent away
 function cfgSave(store, value) {
   const prev = localStorage.getItem(store), next = JSON.stringify(value), ok = safeSet(store, next);
@@ -1674,6 +1675,7 @@ function syncState(touched) {
     finbudget: finBudgets(), fincats: safeParse(localStorage.getItem('dp.fincats'), []), finset: finSet(),
     meals: mealPlan(), meallib: mealLib(), mealshop: mealShop(), thoughts: rtList(), mirror: mirrorList(),
     intentcfg: safeParse(localStorage.getItem('dp.intentcfg'), null) || undefined,   // absent until set here: a phone that never chose has no say
+    mealcfg: safeParse(localStorage.getItem('dp.mealcfg'), null) || undefined,   // the same
     autocfg: safeParse(localStorage.getItem('dp.autocfg'), null) || undefined,   // the same: absent until something was set here
     gapskip: safeParse(localStorage.getItem('dp.gapskip'), {}),
     awards: safeParse(localStorage.getItem('dp.awards'), {}),
@@ -2511,8 +2513,9 @@ function renderDeepSections() {
    Testers get silent web updates; this makes improvements visible so they keep
    giving feedback. Bump WHATS_NEW.v to re-show with new items. */
 const WHATS_NEW = {
-  v: 'w72',
+  v: 'w73',
   items: [
+    '📊 <b>Your calories, day after day</b> — Meals has a Calories tab: the day so far, each week as bars, your average, the weeks before and where most of it comes from. What you ate lately is one tap away, and a dish you had before brings its calories along. Want a daily number of your own? Set one and it is a line in the chart. The days are also in Stats and in Hidden patterns, next to your sleep and mood.',
     '📷 <b>Photo to calories</b> — take a photo of your plate and Daylog names the dish: 295 of them, from idli and biryani to pizza. Tap the right one, tap how much, and the meal shows a range, such as about 500 kcal. The photo is read on your phone, not sent and not kept. No photo at hand? Type the dish. Menu ▸ <b>Meals</b> ▸ Photo to calories.',
     '🎙️ <b>Written down with the app closed</b> — in the Android app: tap Talk, speak, put the phone away. The words are in that day\'s journal the next time you open Daylog. Your phone does the writing, not a server. Needs the latest update from Google Play.',
     '💬 <b>Your words</b> (testing) — how you talk and how you think, from what you say and write: your pace, your pauses, the filler words you lean on, where you say always and never, and what is different on low days. One sentence gets a second look, with a few good questions. Tell a story three times, shorter each time. And twenty questions about you, with your days beside the answers. It all happens on this device. At the top of Stats with Hidden patterns.',
@@ -8189,7 +8192,7 @@ function renderDash() {
   // here rather than put in the map — a function reference would stringify its own source
   // into the page. It is also the only tab that replays full history, so it stays lazy.
   if (dashTab === 'screen' && !TABS.some(t => t[0] === 'screen')) dashTab = 'overview';
-  const body = dashTab === 'screen' ? '<div id="dash-st" class="dash-st"></div>' : ({ overview: overviewHTML, time: timeHTML, check: checkHTML, health: deepInsightsHTML() + healthHTML + tripHealthCardHTML(), lens: dashTab === 'lens' ? lensHTML() : '' }[dashTab] || overviewHTML);
+  const body = dashTab === 'screen' ? '<div id="dash-st" class="dash-st"></div>' : ({ overview: overviewHTML, time: timeHTML, check: checkHTML, health: deepInsightsHTML() + mealStatsHTML(days, perLab) + healthHTML + tripHealthCardHTML(), lens: dashTab === 'lens' ? lensHTML() : '' }[dashTab] || overviewHTML);
   document.getElementById('s-dash').innerHTML = sampleBannerHTML('these trends') + `
     <div class="seg-row">${TABS.map(([k, l]) => `<button class="seg-btn ${dashTab===k?'on':''}" data-dashtab="${k}">${l}</button>`).join('')}</div>
     ${/* Overview carries the picker inside its body, above the cards it drives */''}
@@ -15347,7 +15350,7 @@ const BACKUP_KEYS = ['entries', 'tasks', 'notes', 'plans', 'projects', 'pjnames'
   'milestones', 'alarmSound', 'alarmHealth', 'waves',
   'hapticsOff', 'ringOff', 'throwbackOff', 'moodMeterOff', 'nudgeOff',
   'usageDisclosure', 'exactAsked',
-  'meals', 'meallib', 'mealshop',   // Meals: the plan, your meals, the shopping list
+  'meals', 'meallib', 'mealshop', 'mealcfg',   // Meals: the plan, your meals, the shopping list, the daily number
   'thoughts',                       // Recurring thoughts: Fits / Not me, and what helped
   'mirror',                         // Your words: the twenty answers, thoughts talked through, exercises
   'letters',                        // v270: sealed letters to future you (their photos/voice ride the media section)
@@ -16824,6 +16827,8 @@ function lensExtraDefs() {
     { k: 'x_gym', src: 'x', key: 'gym', l: 'Exercises done', f: LENS_FMT.n },
     { k: 'x_trip', src: 'x', key: 'trip', l: 'Distance on trips', f: LENS_FMT.km },
     { k: 'x_spend', src: 'x', key: 'spend', l: 'Money spent', f: LENS_FMT.n, low: true },
+    { k: 'x_kcal', src: 'x', key: 'kcal', l: 'Calories eaten', f: LENS_FMT.n, nd: true },
+    { k: 'x_kdin', src: 'x', key: 'kdin', l: 'Calories at dinner', f: LENS_FMT.n, nd: true },
     { k: 'x_bmath', src: 'x', key: 'bmath', l: 'Speed maths', f: LENS_FMT.n },
     { k: 'x_brecall', src: 'x', key: 'brecall', l: 'Number memory', f: LENS_FMT.n },
     { k: 'x_bclash', src: 'x', key: 'bclash', l: 'Colour clash', f: LENS_FMT.n },
@@ -16831,7 +16836,7 @@ function lensExtraDefs() {
 }
 /* Per-day totals from the app's other stores, keyed by day. Read-only. */
 function lensExtStores(today, n) {
-  const from = addDays(today, -(n || 365)), x = Object.assign({ time: {}, focus: {}, tasks: {}, gym: {}, trip: {}, spend: {}, bmath: {}, brecall: {}, bclash: {} }, window.Speech ? Speech.days() : {}), add = (m, d, v) => { if (d && d >= from && d <= today && isFinite(v)) m[d] = (m[d] || 0) + v; };
+  const from = addDays(today, -(n || 365)), x = Object.assign({ time: {}, focus: {}, tasks: {}, gym: {}, trip: {}, spend: {}, kcal: {}, kdin: {}, bmath: {}, brecall: {}, bclash: {} }, window.Speech ? Speech.days() : {}), add = (m, d, v) => { if (d && d >= from && d <= today && isFinite(v)) m[d] = (m[d] || 0) + v; };
   // a block across midnight counts on each day it covers, as on the Time tab (it all went on the day it started)
   try { DB.timelog().forEach(s => { if (s && s.end != null && s.start) for (let a = s.start, k = 0; a < s.end && k < 400; k++) { const d = todayStr(new Date(a)), b = Math.min(s.end, dayEndMs(d)); add(x.time, d, (b - a) / 60000); a = b; } }); } catch (e) {}
   try { const ph = safeParse(localStorage.getItem('dp.pomohist'), {}) || {}; Object.keys(ph).forEach(d => add(x.focus, d, +ph[d] || 0)); } catch (e) {}
@@ -16839,6 +16844,7 @@ function lensExtStores(today, n) {
   try { const g = DB.gym() || {}; Object.keys(g).forEach(d => { const dn = g[d] && g[d].done; if (dn && typeof dn === 'object') add(x.gym, d, Object.keys(dn).filter(k => dn[k]).length); }); } catch (e) {}
   try { tripsAll().forEach(t => add(x.trip, t.day, +t.dist || 0)); } catch (e) {}
   try { finTx().forEach(t => { if (t && t.dir !== 'in' && t.dir !== 'xfer') add(x.spend, t.d, +t.a || 0); }); } catch (e) {}
+  try { const c = mealCalDays(from, today); Object.keys(c).forEach(d => { if (c[d].full) { add(x.kcal, d, c[d].k); add(x.kdin, d, c[d].s.d || 0); } }); } catch (e) {}   // full days only
   try { const bs = brainStore(); Object.keys(bs).forEach(d => { add(x.bmath, d, +bs[d].math || 0); add(x.brecall, d, +bs[d].recall || 0); add(x.bclash, d, +bs[d].clash || 0); }); } catch (e) {}
   Object.keys(x).forEach(k => Object.keys(x[k]).forEach(d => { if (!x[k][d]) delete x[k][d]; }));
   return x;
@@ -17733,7 +17739,7 @@ const DISC_LIST = [
   { s: 'gym', e: '💪', t: 'Gym', l: 'Your workout plan and a 3D muscle map that shows what is ready to train today.' },
   { s: 'money', e: '💰', t: 'Money', l: 'Note what you spend and earn, set budgets, and see where your money goes each month.' },
   { s: 'trips', e: '🚶', t: 'Trips', l: 'Record a walk, run or ride with GPS and see the route, pace and distance.' },
-  { s: 'meals', e: '🥗', t: 'Meals', l: 'A photo of your plate gives the calories. Plan the week and get a shopping list.' },
+  { s: 'meals', e: '🥗', t: 'Meals', l: 'A photo of your plate gives the calories, and the days add up. Plan the week and get a shopping list.' },
   { s: 'notes', e: '📝', t: 'Notes', l: 'Quick notes and lists, searchable with everything else you write.' },
   { s: 'memories', e: '📸', t: 'Memories', l: 'Keep the moments worth remembering, with photos, and see them again on this day next year.' },
   { s: 'brain', e: '🧠', t: 'Brain gym', l: 'Short games for your mind: speed maths, number memory and colour clash. Your scores show up next to your sleep.' },
@@ -27092,6 +27098,7 @@ function mealAdd(day, slot, src, extra) {   // extra: { eaten, cal } from Photo 
   const plan = mealPlan(), first = !plan.length, m = r.m;
   const item = { id: mealId('ml'), day, slot, name: m.name, emoji: m.emoji, diet: m.diet || '', tags: (m.tags || []).slice(), lib: m.id };
   if (extra) Object.assign(item, extra);
+  if (!item.cal) { const c = mealCalLast(m.name, plan); if (c) item.cal = c; }   // eaten before: the same amount as last time, one tap changes it
   plan.push(item);
   if (!mealSavePlan(plan)) return null;
   // the first meal anyone plans brings "Today's meals" onto their Log (hidden until there is one)
@@ -27109,7 +27116,7 @@ function mealSwap(id, src, eat) {
   if (mealNorm(p.name) !== mealNorm(m.name) && p.day <= todayStr()) {
     if (!p.was) p.was = p.name; else if (mealNorm(p.was) === mealNorm(m.name)) delete p.was;
   }
-  if (mealNorm(p.name) !== mealNorm(m.name)) delete p.cal;   // another dish: its calories are not known yet
+  if (mealNorm(p.name) !== mealNorm(m.name)) { delete p.cal; const c = mealCalLast(m.name, plan); if (c) p.cal = c; }   // another dish: what it had last time, else not known yet
   Object.assign(p, { name: m.name, emoji: m.emoji, diet: m.diet || '', tags: (m.tags || []).slice(), lib: m.id });
   if (eat && p.day <= todayStr()) p.eaten = true;
   return mealSavePlan(plan);
@@ -27300,10 +27307,31 @@ function mealMeta(m, extra) {
 /* Photo to calories (food.js): cal on a meal = { d dish, u amount, g grams, q how many, k kcal, lo, hi }. Only what was eaten counts. */
 function mealCalText(p) { const c = p.cal; return c && c.k != null ? `${c.k ? `about ${c.k.toLocaleString('en-US')} kcal` : 'almost no calories'}` : ''; }
 function mealCalDay(items) {
-  const ate = items.filter(p => p.eaten), c = ate.filter(p => p.cal && p.cal.k != null).map(p => p.cal); if (!c.length) return '';
-  const r = x => Math.round(x / 10) * 10, n = x => r(x).toLocaleString('en-US'), sum = k => c.reduce((a, x) => a + (+x[k] || 0), 0);
-  return `<div class="ml-cal"><b>About ${n(sum('k'))} kcal</b><span>likely ${n(sum('lo'))} to ${n(sum('hi'))}${c.length < ate.length ? ` · ${c.length} of ${ate.length} eaten meals counted` : ''}</span></div>`;
+  const ate = items.filter(p => p.eaten), c = ate.filter(p => p.cal && p.cal.k != null).map(p => p.cal), miss = ate.filter(p => !p.cal || p.cal.k == null); if (!c.length) return '';
+  const r = x => Math.round(x / 10) * 10, sum = k => c.reduce((a, x) => a + (+x[k] || 0), 0), own = mealCfg().kcal;
+  return `<button class="ml-cal" data-ml-calopen="${items[0].day}"><b>About ${calNum(r(sum('k')))} kcal${own ? ` <i>of ${calNum(own)}</i>` : ''}</b><span>likely ${calNum(r(sum('lo')))} to ${calNum(r(sum('hi')))}${miss.length ? ` · ${miss.length} without calories` : ''}</span>${mlSvg('chevR', 16)}</button>`;
 }
+
+/* ---- calories, day after day (v335): Meals ▸ Calories, a card in Stats, Lens and Hidden patterns ----
+   A `full` day has at least two of the four meals eaten and calories on every meal eaten. Only full days go into averages and
+   patterns: a day with one chai in it was no day of 75 kcal. Today is never full before it is over. */
+const calNum = n => Math.round(n).toLocaleString('en-US');
+function mealCfg() { const v = safeParse(localStorage.getItem('dp.mealcfg'), {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
+function mealCfgSave(v) { const ok = cfgSave('dp.mealcfg', v); pushState(); return ok; }
+const ML_KCAL = { lo: 1200, hi: 6000, step: 50, from: 2000 };   // the person's own daily number: never below 1,200
+function mealCalLast(name, plan) { const k = mealNorm(name); let best = null; (plan || mealPlan()).forEach(p => { if (p.cal && p.cal.k != null && mealNorm(p.name) === k && (!best || p.day >= best.day)) best = p; }); return best ? Object.assign({}, best.cal) : null; }
+function mealCalDays(from, to) {
+  const out = {}, today = todayStr();
+  mealPlan().forEach(p => {
+    if (!p.eaten || p.day < from || p.day > to) return;
+    const o = out[p.day] || (out[p.day] = { k: 0, lo: 0, hi: 0, n: 0, s: {}, miss: [] }), c = p.cal;
+    if (!c || c.k == null || !isFinite(+c.k)) { o.miss.push(p); return; }
+    o.n++; o.k += +c.k; o.lo += +c.lo || 0; o.hi += +c.hi || 0; o.s[p.slot] = (o.s[p.slot] || 0) + +c.k;
+  });
+  Object.keys(out).forEach(d => { const o = out[d]; o.full = d < today && !o.miss.length && Object.keys(o.s).length >= 2; });
+  return out;
+}
+function mealCalAvg(by, days) { const v = days.filter(d => by[d] && by[d].full).map(d => by[d].k); return v.length ? { avg: v.reduce((a, b) => a + b, 0) / v.length, n: v.length } : null; }
 let _foodP = null;
 function foodForget() { if (window.Food) return Food.forget(); try { return caches.delete('daylog-food-1').catch(() => true); } catch (e) { return true; } }   // everything deleted: the photo reader's file too
 function foodOpen(o) {
@@ -27358,9 +27386,10 @@ function renderMeals() {
   </div>`;
   const tabs = `<div class="seg-row ml-tabs" role="tablist">
     <button class="seg-btn ${mlTab === 'plan' ? 'on' : ''}" data-ml-tab="plan" role="tab" aria-selected="${mlTab === 'plan'}">Plan</button>
-    <button class="seg-btn ${mlTab === 'shop' ? 'on' : ''}" data-ml-tab="shop" role="tab" aria-selected="${mlTab === 'shop'}">Shopping list${shopLeft ? ` <span class="ml-badge">${shopLeft}</span>` : ''}</button>
+    <button class="seg-btn ${mlTab === 'cal' ? 'on' : ''}" data-ml-tab="cal" role="tab" aria-selected="${mlTab === 'cal'}">Calories</button>
+    <button class="seg-btn ${mlTab === 'shop' ? 'on' : ''}" data-ml-tab="shop" role="tab" aria-selected="${mlTab === 'shop'}">Shopping${shopLeft ? ` <span class="ml-badge">${shopLeft}</span>` : ''}</button>
   </div>`;
-  el.innerHTML = hero + tabs + (mlTab === 'shop' ? mealShopHTML() : mealDayHTML(days, plan, week));
+  el.innerHTML = hero + tabs + (mlTab === 'shop' ? mealShopHTML() : mlTab === 'cal' ? mealCalHTML(days, plan) : mealDayHTML(days, plan, week));
 }
 function mealDayHTML(days, plan, week) {
   const today = todayStr(), d = mlDay, canEat = d <= today;
@@ -27400,6 +27429,48 @@ function mealDayHTML(days, plan, week) {
     <b>Plan the week's food in a minute</b>
     <p>Tap a slot, pick from ideas or type your own. Meals you plan add up to a shopping list, and on the day you can tick them off on the Log.</p></div>` : '';
   return first + day + glance + insight;
+}
+/* The Calories tab: the day, its week as bars, the weeks before, where it came from, and a number of one's own. No good or bad, no advice. */
+function mealCalHTML(days, plan) {
+  const today = todayStr(), d = mlDay, by = mealCalDays(addDays(days[0], -84), days[6]), own = +mealCfg().kcal || 0, o = by[d], r10 = x => Math.round(x / 10) * 10;
+  if (!plan.some(p => p.cal && p.eaten)) return `<div class="card ml-first"><div class="ml-first-e" aria-hidden="true">📷 🍛 📊</div><b>Your calories, day after day</b>
+    <p>Take a photo of what you eat, or type the dish. The days add up here: each week as bars, your average, and where most of it comes from.</p>
+    ${d <= today ? `<button class="btn btn-primary" data-ml-photo="${d}">${mlSvg('camera', 18)} Add the first meal</button>` : ''}</div>`;
+  const parts = o && o.n ? MEAL_SLOTS.filter(s => o.s[s.k]) : [];
+  const day = `<div class="card mc-day">
+    <div class="ml-day-h"><div><b>${escapeHtml(mealWeekday(d, 'long'))}</b><span>${escapeHtml(shortDate(d))}</span></div>${d === today ? '<span class="ml-pill">So far</span>' : ''}</div>
+    ${o && o.n ? `<div class="mc-big"><b>${calNum(r10(o.k))}</b><span>kcal${own ? ` of ${calNum(own)}` : ''}</span></div>
+      <div class="mc-stack" role="img" aria-label="${parts.map(s => `${s.label} ${calNum(o.s[s.k])}`).join(', ')}">${parts.map(s => `<i class="ml-s-${s.k}" style="flex:${Math.max(1, o.s[s.k])}"></i>`).join('')}${own && o.k < own ? `<i class="rest" style="flex:${own - o.k}"></i>` : ''}</div>
+      <div class="mc-legend">${parts.map(s => `<span class="ml-s-${s.k}"><i></i>${s.label} <b>${calNum(o.s[s.k])}</b></span>`).join('')}</div>
+      <p class="mc-note">Likely ${calNum(r10(o.lo))} to ${calNum(r10(o.hi))}.${own ? o.k > own ? ` ${calNum(r10(o.k - own))} above your own number.` : ` ${calNum(r10(own - o.k))} to your own number.` : ''}</p>`
+    : `<p class="mc-none">${d > today ? 'This day is still to come.' : 'No calories on this day.'}</p>`}
+    ${o && o.miss.length ? `<div class="mc-miss"><span>Eaten, without calories:</span>${o.miss.slice(0, 6).map(p => `<button class="ml-act" data-ml-calof="${escapeHtml(p.id)}">${mlSvg('plus', 15)}<span>${escapeHtml(p.name)}</span></button>`).join('')}</div>` : ''}
+  </div>`;
+  const max = Math.max(own, ...days.map(x => by[x] ? by[x].k : 0), 1) * 1.06, avg = mealCalAvg(by, days), was = mealCalAvg(by, [1, 2, 3, 4, 5, 6, 7].map(i => addDays(days[0], -i))), part = days.some(x => by[x] && by[x].n && !by[x].full && x !== today);
+  const bar = x => { const v = by[x] && by[x].n ? by[x] : null, w = x === today ? ', so far' : v && !v.full ? ', not a full day' : '';
+    return `<button class="mc-b ${x === d ? 'on' : ''} ${v && !v.full ? 'part' : ''}" data-ml-day="${x}" aria-pressed="${x === d}" aria-label="${escapeHtml(prettyDate(x))}: ${v ? `about ${calNum(r10(v.k))} kcal${w}` : 'nothing counted'}"><span class="mc-v">${v ? calNum(r10(v.k)) : ''}</span><span class="mc-t"><i style="height:${v ? Math.max(2, v.k / max * 100).toFixed(1) : 0}%"></i></span><span class="mc-d">${escapeHtml(mealWeekday(x))}</span></button>`; };
+  const diff = avg && was ? r10(avg.avg) - r10(was.avg) : null;
+  const week = `<div class="card mc-week"><h2 class="ml-h">Day by day</h2>
+    <div class="mc-bars">${days.map(bar).join('')}${own ? `<span class="mc-own" style="--y:${(own / max).toFixed(4)}" aria-hidden="true"></span>` : ''}</div>
+    ${avg ? `<p class="mc-avg"><b>${calNum(r10(avg.avg))} kcal a day</b> on average, from ${avg.n} full day${avg.n > 1 ? 's' : ''}.${diff == null ? '' : Math.abs(diff) < 50 ? ' About the same as the week before.' : ` ${calNum(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'} than the week before.`}</p>` : ''}
+    ${part || !avg ? `<p class="mc-note">${part ? 'Lighter bars are not full days. ' : ''}A full day has two meals or more, all with calories. Only full days that are over count in the average.</p>` : ''}</div>`;
+  const wk = []; for (let i = 11; i >= 0; i--) { const s = addDays(days[0], -7 * i), a = mealCalAvg(by, [0, 1, 2, 3, 4, 5, 6].map(j => addDays(s, j))); wk.push({ s, a: a && a.n >= 2 ? a : null }); }
+  const some = wk.filter(w => w.a), top = Math.max(...some.map(w => w.a.avg), 1);
+  const weeks = some.length < 3 ? '' : `<div class="card mc-weeks"><h2 class="ml-h">Week by week</h2><div class="mc-ws" role="img" aria-label="${some.map(w => `week of ${shortDate(w.s)}: ${calNum(r10(w.a.avg))} a day`).join(', ')}">${wk.map(w => `<span><i style="height:${w.a ? (w.a.avg / top * 100).toFixed(1) : 0}%"></i></span>`).join('')}</div>
+    <div class="mc-wl"><span>${escapeHtml(shortDate(some[0].s))} · ${calNum(r10(some[0].a.avg))}</span><span>${calNum(r10(some[some.length - 1].a.avg))} a day · ${escapeHtml(shortDate(some[some.length - 1].s))}</span></div></div>`;
+  const end = days[6] < today ? days[6] : today, from = addDays(end, -29), dish = {}; let all = 0;
+  plan.forEach(p => { if (!p.eaten || !p.cal || !(+p.cal.k > 0) || p.day < from || p.day > end) return; const k = mealNorm(p.name), x = dish[k] || (dish[k] = { name: p.name, emoji: p.emoji, k: 0, n: 0 }); x.k += +p.cal.k; x.n++; all += +p.cal.k; });
+  const rows = Object.values(dish).sort((a, b) => b.k - a.k).slice(0, 6);
+  const src = rows.length < 3 ? '' : `<div class="card mc-src"><h2 class="ml-h">Where it came from <span>30 days</span></h2>${rows.map(x => `<div class="mc-r"><span aria-hidden="true">${escapeHtml(x.emoji || '🍲')}</span><div><b>${escapeHtml(x.name)}</b><span class="mc-rb"><i style="width:${(x.k / rows[0].k * 100).toFixed(1)}%"></i></span></div><span class="mc-rk"><b>${Math.round(x.k / all * 100)}%</b>${x.n}×</span></div>`).join('')}</div>`;
+  const goal = `<div class="card mc-goal"><div class="mc-gt"><b>Your own daily number</b><span>${own ? 'The dashed line above. Daylog does not suggest one: what is right depends on your body. A doctor or dietitian can tell you.' : 'If you want one: a line in the chart, nothing more.'}</span></div>
+    ${own ? `<div class="mc-gs"><button data-ml-own="-1" aria-label="Less" ${own <= ML_KCAL.lo ? 'disabled' : ''}>${mlSvg('minus', 18)}</button><b aria-live="polite">${calNum(own)}</b><button data-ml-own="1" aria-label="More" ${own >= ML_KCAL.hi ? 'disabled' : ''}>${mlSvg('plus', 18)}</button><button class="mc-gx" data-ml-own="0">Remove</button></div>` : '<button class="btn btn-ghost btn-sm" data-ml-own="set">Set</button>'}</div>`;
+  return day + week + weeks + src + goal + '<p class="mc-foot">Worked out from average dishes. Not medical advice.</p>';
+}
+/* The same days in Stats ▸ Health. */
+function mealStatsHTML(days, lab) {
+  const by = mealCalDays(days[0], days[days.length - 1]); if (!days.some(d => by[d] && by[d].n)) return ''; const a = mealCalAvg(by, days);
+  return `<div class="card"><h2>🍽️ Calories eaten <span class="hint">${lab}${a ? ` · ${calNum(Math.round(a.avg / 10) * 10)} a day on ${a.n} full day${a.n > 1 ? 's' : ''}` : ''}</span></h2>${barChart(days.map(d => ({ x: d, y: by[d] && by[d].n ? by[d].k : null })), '#f59e0b')}
+    <button class="btn btn-ghost btn-sm" data-ml-calopen="${todayStr()}" style="margin-top:10px">Open Calories</button></div>`;
 }
 function mealShopHTML() {
   const rows = mealShopRows(), todo = rows.filter(r => !r.done), done = rows.filter(r => r.done);
@@ -27684,6 +27755,12 @@ document.addEventListener('click', (ev) => {
   if ((b = t.closest('[data-ml-photo]'))) { const [day, slot] = b.dataset.mlPhoto.split('|'); foodOpen(Object.assign({ day }, slot ? { slot } : {})); return; }
   if ((b = t.closest('[data-ml-add]'))) { const [day, slot] = b.dataset.mlAdd.split('|'); mealSheetOpen({ mode: 'add', day, slot, q: '', f: 'all' }); return; }
   if ((b = t.closest('[data-ml-swap]'))) { const p = mealPlan().find(x => x.id === b.dataset.mlSwap); if (p) mealSheetOpen({ mode: 'add', day: p.day, slot: p.slot, swap: p.id, eat: true, q: '', f: 'all' }); return; }
+  if ((b = t.closest('[data-ml-calopen]'))) { const day = b.dataset.mlCalopen; if (!document.getElementById('s-meals').classList.contains('on')) navigateTo('meals'); mealsGoDay(day); mlTab = 'cal'; renderMeals(); window.scrollTo(0, 0); return; }
+  if ((b = t.closest('[data-ml-calof]'))) { foodOpen({ edit: b.dataset.mlCalof }); return; }
+  if ((b = t.closest('[data-ml-own]'))) {
+    const c = mealCfg(), v = b.dataset.mlOwn; if (v === '0') delete c.kcal; else c.kcal = v === 'set' ? ML_KCAL.from : Math.max(ML_KCAL.lo, Math.min(ML_KCAL.hi, (+c.kcal || ML_KCAL.from) + v * ML_KCAL.step));
+    mealCfgSave(c); buzz(5); renderMeals(); const e = document.querySelector(`#s-meals [data-ml-own="${v === '0' ? 'set' : v === 'set' ? '1' : v}"]`); if (e && !e.disabled) e.focus({ preventScroll: true }); return;
+  }
   if ((b = t.closest('[data-ml-open]'))) { navigateTo('meals'); mealsGoDay(b.dataset.mlOpen); renderMeals(); return; }
   if (!document.getElementById('s-meals') || !document.getElementById('s-meals').classList.contains('on')) return;
   if ((b = t.closest('[data-ml-week]'))) { const v = +b.dataset.mlWeek; if (v) mealWeekShift(v); else { mlWeek = weekStart(todayStr()); mlDay = todayStr(); renderMeals(); } return; }
