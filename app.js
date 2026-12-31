@@ -25103,7 +25103,7 @@ function pjRenderDetail(el) {
     <div class="card">
       <h2>🔗 Links <span class="hint">${(p.links || []).length}</span></h2>
       ${(p.links || []).length ? `<div class="pj-items">${p.links.map(l => `<div class="pj-item">
-        <a class="pj-link" href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.label || l.url)}</a>
+        <a class="pj-link" href="${escapeHtml(/^(https?:\/\/|mailto:|tel:)/i.test(l.url) ? l.url : 'https://' + l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.label || l.url)}</a>
         <button class="del" data-pj-link-del="${l.id}">×</button></div>`).join('')}</div>` : ''}
       <div class="pj-add-h">Add a link</div>
       <div class="task-add"><input type="text" id="pj-link-label" placeholder="Label" style="max-width:110px">
@@ -29185,7 +29185,7 @@ const ICONS = {
 // section id → icon, and default-habit key → icon (custom items keep their emoji)
 const SECTION_ICON = { mind:'lightbulb', wellbeing:'smile', health:'heart', work:'briefcase', learning:'book', finance:'wallet', digital:'phone', growth:'trending', haircare:'scissors', skincare:'droplet' };
 const HABIT_ICON = { workout:'dumbbell', meditation:'sparkle', reading:'book', healthyFood:'leaf', faceWorkout:'smile', english:'radio', reading2:'book' };
-function icon(name, size) { size = size || 20; const p = ICONS[name]; if (!p) return name || ''; return `<svg class="ic" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`; }
+function icon(name, size) { size = size || 20; const p = ICONS[name]; if (!p) return escapeHtml(name || ''); return `<svg class="ic" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`; }
 // a rich accent-tinted chip around a line icon — the "polished" header treatment
 function hicon(name) { return `<span class="hicon">${icon(name, 18)}</span>`; }
 // strip a leading emoji (+ space) from a stored title so we can show a clean icon instead
