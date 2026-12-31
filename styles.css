@@ -141,6 +141,8 @@ input:focus, textarea:focus, select:focus {
   box-shadow: 0 0 0 3px rgba(109, 140, 255, .16);
 }
 textarea { resize: vertical; min-height: 64px; }
+/* the journal grows with its text (a recording can put a thousand words in it), up to 60% of the screen; an older browser keeps the fixed box */
+[data-txt="journal"], #dd-journal { field-sizing: content; max-height: max(110px, 60vh); }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
 /* Scale 1-10 */

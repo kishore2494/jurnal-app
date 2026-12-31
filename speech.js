@@ -36,10 +36,11 @@
   /* ---------- the files ---------- */
   const wifi = () => { const c = navigator.connection; return !c || (!c.saveData && c.type !== 'cellular'); }, hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
   const say = t => { note = t; paint(); };
+  let gen = 0;   // counts every change of the switch or the languages: a download that started before the change stops, and the right one starts
   async function check(tapped) {   // what is needed for the languages chosen, and once a day whether there is something newer
     if (!on() || busy || !navigator.onLine) { if (tapped && on() && !navigator.onLine) say('Waiting for the internet to fetch the language file.'); return; }
     if (!tapped && (ready() ? Date.now() - (S().seen || 0) < DAY : !wifi())) return;
-    busy = true;
+    busy = true; const g = gen;
     try {
       const r = await fetch(BASE + 'speech.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('list ' + r.status); const j = await r.json();
       put({ seen: Date.now(), off: j.off ? 1 : null }); if (j.off) return; if (j.api !== API) { if (!ready()) say('A newer Daylog is needed for this. Close and open the app once.'); return; }
@@ -49,11 +50,12 @@
       const miss = []; for (const x of all) if (!(await c.match(x[0]))) miss.push(x); const total = miss.reduce((s, x) => s + x[1][0], 0); let got = 0; if (miss.length && !tapped && !wifi()) return;
       for (const [k, [size, sha]] of miss) {
         let buf; for (let n = 0; ; n++) try { const q = await fetch(k, { cache: 'no-store' }); if (!q.ok) throw new Error('part ' + q.status); buf = await q.arrayBuffer(); if (hex(await crypto.subtle.digest('SHA-256', buf)) !== sha) throw new Error('damaged'); break; } catch (e) { if (n > 1 || !on()) throw e; await nap(1500 * (n + 1)); }
-        if (!on()) return; await c.put(k, new Response(buf)); got += size; say(`Fetching the language file: ${Math.round(got / 1e6)} of ${Math.round(total / 1e6)} MB`);
+        if (!on() || gen !== g) return; await c.put(k, new Response(buf)); got += size; say(`Fetching the language file: ${Math.round(got / 1e6)} of ${Math.round(total / 1e6)} MB`);
       }
+      if (!on() || gen !== g) return;
       if (JSON.stringify(next) !== JSON.stringify(have())) { end(); put({ files: next }); const keep = new Set(Object.values(next).flat()); for (const q of await c.keys()) if (!keep.has(q.url)) await c.delete(q); }
       say('');
-    } catch (e) { say(ready() ? '' : /quota/i.test(e.name + e.message) ? 'There is no room for the language file on this device.' : 'Could not fetch the language file. It tries again when you are online.'); } finally { busy = false; paint(); }
+    } catch (e) { say(ready() ? '' : /quota/i.test(e.name + e.message) ? 'There is no room for the language file on this device.' : 'Could not fetch the language file. It tries again when you are online.'); } finally { busy = false; paint(); if (gen !== g && on()) check(true); }
     run();
   }
 
@@ -173,6 +175,7 @@
   const redraw = () => { const c = document.getElementById('rec-words'); if (c) c.innerHTML = cardHTML(); };
   async function forget() { end(); clearTimeout(again); note = why = ''; try { (await db()).close(); } catch (e) {} dbP = null; try { indexedDB.deleteDatabase(DBN); } catch (e) {} try { await caches.delete(CACHE); } catch (e) {} return true; }
   async function set(v) {
+    gen++;
     if (v) { put({ on: 1, langs: langs() }); redraw(); recRefresh(); toast('On. It fetches the language file once.'); try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {} await check(true); }
     else { const { langs: l, open: o, looked, x } = S(); localStorage.removeItem('dp.speech'); put({ langs: l, open: o || 1, looked, x }); await forget(); toast('Off. The language file is deleted. What is written down stays.'); }
     redraw(); recRefresh();
@@ -182,7 +185,7 @@
     if (t.id === 'sp-set') { buzz(12); set(!on()); return; } if (t.dataset.spOne) { const id = t.dataset.spOne; mark(id, { said: null }).catch(() => {}).then(() => { added(id); recRefresh(); }); return; }
     put({ q: queue().concat(older().sort((a, b) => b.ts - a.ts).map(r => r.id)) }); redraw(); recRefresh(); run();
   });
-  document.addEventListener('change', ev => { const t = ev.target; if (!t || !t.dataset || t.dataset.spLang == null) return; const a = langs(); if (t.dataset.spLang === '0') a[0] = t.value; else if (t.value) a[1] = t.value; else a.length = 1; put({ langs: [...new Set(a.filter(Boolean))] }); end(); redraw(); if (on()) check(true); });
+  document.addEventListener('change', ev => { const t = ev.target; if (!t || !t.dataset || t.dataset.spLang == null) return; const a = langs(); if (t.dataset.spLang === '0') a[0] = t.value; else if (t.value) a[1] = t.value; else a.length = 1; put({ langs: [...new Set(a.filter(Boolean))] }); gen++; end(); redraw(); if (on()) check(true); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && on()) { check(); run(); } });
   window.addEventListener('online', () => { if (on() && !ready()) check(); });
   function start() { if (on()) setTimeout(() => { check(); run(); }, 5000); }
