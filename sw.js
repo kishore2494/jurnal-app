@@ -16,6 +16,7 @@ const ASSETS = [
   './speech.js', './speech-audio.js', './speech-worker.js',   // Write down what I say; speech.js keeps the engine and the language file itself
   './hidden.js', './hidden.css', './hidden-engine.js', './hidden-worker.js', './stage.js',   // Hidden patterns (Labs)
   './rings.js', './rings.css',   // Your days as rings (Labs)
+  './food.js', './food-table.js', './food.css', './food-worker.js', './photo-eye.js',   // Photo to calories (Meals); the file it reads with is not here
   './mirror-facts.js', './mirror.js', './mirror.css',   // Your words: how you talk and think (Labs)
   './tell.js', './week-facts.js', './week.js', './week.css',   // Your week, told (Labs); its sentences (week-bank.json) come when it is first opened
   './manifest.webmanifest', './icons/icon-192.png', './icons/icon-180.png', './icons/icon-512.png',
@@ -41,12 +42,13 @@ self.addEventListener('install', (e) => {
 const MEDIA_CACHE = 'daylog-focus-media-1';
 const MODEL_CACHE = 'daylog-model-1';   // the language model (mind.js fetches, checks and deletes it; a release keeps it)
 const SPEECH_CACHE = 'daylog-speech-1';   // the same for speech to text (speech.js)
+const FOOD_CACHE = 'daylog-food-1';   // the same for Photo to calories (food.js)
 const NET_WAIT_MS = 3500;   // how long a launch waits on a silent network before using the cached copy
 const NET_WAIT_SLOW_MS = 300;   // …and, once one request went silent, how long the next ones wait (30 s)
 let netSlowUntil = 0;
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== MEDIA_CACHE && k !== MODEL_CACHE && k !== SPEECH_CACHE).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== MEDIA_CACHE && k !== MODEL_CACHE && k !== SPEECH_CACHE && k !== FOOD_CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 // Tapping a scheduled reminder notification focuses (or opens) the app.

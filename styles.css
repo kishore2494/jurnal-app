@@ -3877,6 +3877,10 @@ body.kbd-open .nav { transform: translateY(calc(100% + 40px)); }
 .ml-chip-t b { font-size: 15px; font-weight: 650; line-height: 1.25; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ml-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; font-size: 12px; line-height: 1.2; color: var(--text-dim); }
 .ml-ate { color: var(--good-ink); font-weight: 700; }
+.ml-kc { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ml-cal { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 8px 0 10px; } .ml-cal b { font: 700 18px/1.25 var(--font-display); color: var(--text); font-variant-numeric: tabular-nums; } .ml-cal span { font-size: 13px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.ml-calb { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; margin-top: 8px; padding: 8px 14px; border: 1px solid var(--border); border-radius: calc(var(--radius-sm) + 2px); background: var(--bg-input); color: var(--text-dim); font: 500 13px/1.35 var(--font-ui); text-align: left; cursor: pointer; }
+.ml-calb .ic { flex: none; color: var(--accent-ink); } .ml-calb b { display: block; font-size: 15px; font-weight: 650; color: var(--text); }
 .ml-was { color: var(--text-faint); }
 .ml-eat { flex: 0 0 auto; width: 42px; height: 42px; border-radius: 50%; padding: 0; display: grid; place-items: center;
   border: 1.5px solid var(--border-hi); background: var(--bg-card); color: var(--border-hi); cursor: pointer; transition: transform .12s, background-color .15s, color .15s; }
