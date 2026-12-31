@@ -85,11 +85,18 @@ On the web, and in the Android app up to build 135, the work happens while Daylo
 - **Start:** `RecorderService` names a finished recording to `SpeechStore.recorded`, also with Daylog closed. `SpeechService` works at once if Android
   allows it, `SpeechJob` (Android's JobScheduler, "battery not low", kept over a restart) in any case.
 - **A process of its own (`:speech`):** a crash or a lack of memory there cannot close Daylog. The two processes share only files in `files/speech`.
-- **Stopped half way:** the words of each piece (about 45 seconds of work) are on disk; it goes on from there. Three stops at the same place = "could not be written down".
+- **Stopped half way:** the words of each piece (about 45 seconds of work) are on disk; it goes on from there.
 - **Into the journal:** the next time Daylog opens, `byPhone()` takes the finished words. Nothing native writes the journal.
+- **A language changed half way:** the recording begins again in the new language (`same()` in `SpeechWork.java`).
+- **Five stops at the same place** without a new piece = "could not be written down" (a phone that closes apps quickly also ends the work).
 - It waits while somebody records and below 20% battery without a charger. No notification, no new permission, no new Play form.
-- Tests: `SpeechSoundTest` (sound at 16 kHz), `Build136Test` (emulator: real engine, real English file, killed in the middle, two languages), and the
+- Tests: `SpeechSoundTest` (sound at 16 kHz), `Build136Test` (emulator: real engine, real English file, killed in the middle, two languages, another language in the middle), and the
   section "the Android app from build 136" in `tests/speech-flow.mjs`.
+
+**Measured on the realme C11 2021** (32-bit, 2 GB; test app next to the real one, live site with v332's `speech.js`, 31 Dec 2026):
+language file fetched and handed over in 71 seconds, 0.9 times as fast as talking (the web way: 0.6), at most 113 MB of memory (the web way: 301).
+An 11-second recording was in the journal after 23 seconds, most of it loading. 140 seconds of talk took 178 seconds with Daylog closed
+(only the process `:speech` left); the text was in the journal, every sentence once, six seconds after opening Daylog.
 
 ## Changing the language files
 

@@ -1,3 +1,15 @@
+## 2026-12-31 — Built: Android build 136 and web v332, recordings are written down with Daylog closed (AG-702)
+
+- **Play build 135 is live** for everybody (version 95, seen on the public Play page 31 Dec 16:50).
+- **Build 136** (version 96) has the recognizer as native code; how it works: [speech-to-text.md](speech-to-text.md) ▸ Also with the app closed.
+  v332 is the web half (`toPhone`, `byPhone` in `speech.js`). It changes nothing in a browser or in build 135, so v332 goes out first.
+  The What's-new line comes when 136 is on Play.
+- **Tried on the realme C11** (32-bit, 2 GB) in a second app next to the real one; the numbers are on the same page. Kishore's own first
+  spoken recordings, on his phone with the live web version, work well (his words, 31 Dec).
+- **Found by reading the code again:** a language changed in the middle of a long recording still gave the old language; a phone that closes
+  apps quickly could use up the three tries. Both fixed, the first one with a test.
+- **Photo to calories** was asked for and looked up: [features.md](features.md) ▸ Photo to calories.
+
 ## 2026-12-31 — LIVE: v331, clearer screens (AG-712)
 
 - Deployed 16:40 (`web-v331`, commit `f2087a1`) on Kishore's "yes deploy v331". Live files are the same as the commit; the live site was opened at

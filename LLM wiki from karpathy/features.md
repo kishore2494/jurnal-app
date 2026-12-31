@@ -1040,6 +1040,33 @@ features (`adv: true`; the fresh-install test caps visible destinations at 9). C
 - **Deferred:** meals in Search and the PDF/CSV export; the Sheet has no Meals tab; an old app
   version's push drops `meals` from the Sheet until this phone saves again (same as every new list).
 
+## Photo to calories (asked 2026-12-31, measured the same day, nothing built)
+
+Kishore asked whether a small model on the phone can do it. **Naming the dish: yes, without any training.** Measured by us (`ai-lab/food/`, outside
+this repository; GitHub runner): the model gets the picture and a list of 215 dishes as words and sorts them. Right first / right among five:
+
+| Model | File | 15 Indian dishes (590 pictures) | 43 Indian dishes (425) | 101 world dishes (808) |
+|---|---|---|---|---|
+| **SigLIP 2 base, patch32-256** (Google, Apache 2.0) | full | 89% / 99% | 87% / 96% | 89% / 98% |
+| the same, 4 bits (`vision_model_q4.onnx`), a third of the pictures | **70 MB** | 87% / 98% | 80% / 96% | 87% / 98% |
+| the same, 8 bits (`vision_model_quantized.onnx`) | 96 MB | 37% / 56% | 47% / 74% | 39% / 62% |
+| TinyCLIP ViT-40M-32 (MIT) | full | 74% / 95% | 73% / 90% | 73% / 92% |
+| OpenVision tiny (Apache 2.0) | full | 53% / 83% | 48% / 83% | 51% / 78% |
+| TinyCLIP ViT-8M-16 (MIT) | full | 27% / 62% | 38% / 70% | 54% / 81% |
+
+- The ready 8-bit file is broken for this: use the 4-bit one. It takes 0.1 seconds a picture on one core of the runner; a cheap phone is not measured yet.
+- The word side is never needed on the phone: each dish is a list of 768 numbers made beforehand, so a new dish is a new line, not a new model.
+- Pictures from the internet show the dish large and well lit; a dark plate at home will be worse. The sets were used for measuring only.
+- **Calories straight from the picture do not work:** CalorieK (MIT) says 56 kcal off on its own test plates, but 181 kcal off on everyday
+  photos with an average of 233 kcal (its own model card). Oil and the depth of a bowl cannot be seen.
+- **Calories come from a table:** USDA FNDDS (public domain, 5,432 dishes, kcal per 100 g and weights such as "1 idli = 38 g") has biryani, dosa,
+  idli, samosa, naan, paratha, puri, dal, sambar, upma, vada, palak paneer, pakora, chutney and barfi. Missing: poha, pongal, rasam, kheer, halwa,
+  jalebi, gulab jamun, laddu, butter chicken, momos, pulao; to be worked out from a plain recipe with ingredients of the same table.
+  The Indian table INDB (1,014 recipes) states no licence on its GitHub page and is built on tables that must be asked for: not used.
+- **Shape that follows:** photo → five guesses → tap the dish → tap the amount (pieces, bowl, plate) → a range such as "250 to 320 kcal", kept with
+  the day like the other numbers, so Hidden patterns can compare food with sleep and mood. No red or green, no goal unless the person sets one.
+- **Next:** speed and memory of the 4-bit file on the realme, then the table, then the screen. The parked Meals planner (above) could show the result.
+
 ## Write ▸ photos (v253)
 
 - Camera / Photo under the block toolbar save a photo with ctx `doc:<docId>` and append a block
