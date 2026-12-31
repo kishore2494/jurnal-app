@@ -12816,7 +12816,7 @@ function renderSettings() {
     widgets:   { t: 'Log screen',        sub: 'What shows on your Log tab',          html: C.widgets },
     reminders: { t: 'Reminders',         sub: 'Alarms and notifications',            html: C.alarmHealth + C.reminders + C.ntfy },
     tracking:  { t: 'Auto-tracking',     sub: 'Sleep, steps and screen time',        html: C.tracking },
-    data:      { t: 'Backup & restore',  sub: 'Keep a copy, move to a new phone',    html: C.backup + (settingsPage === 'data' ? (window.Drive ? Drive.keptHTML() : '') + csviCardHTML() : '') + C.sync + C.pis },
+    data:      { t: 'Backup & restore',  sub: 'Keep a copy, move to a new phone',    html: C.backup + (settingsPage === 'data' ? (window.Drive ? Drive.keptHTML() : '') + csviCardHTML() : '') + C.sync },
     drive:     { t: 'Google Drive',      sub: 'Your Daylog in your own Drive',       html: settingsPage === 'drive' && window.Drive ? Drive.cardHTML() : '' },
     storage:   { t: 'Storage',           sub: 'What Daylog keeps on this phone',     html: settingsPage === 'storage' ? storagePageHTML() : '' },
     ai:        { t: 'AI on this phone',  sub: 'Photos, voice and meaning',           html: settingsPage === 'ai' && window.AiFiles ? AiFiles.html() : '' },
