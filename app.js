@@ -15811,7 +15811,7 @@ function tameIn(d) {
   const list = x => Array.isArray(x) ? x : [];
   DEFAULT_CORE_FIELDS.concat(list(d.corecfg)).forEach(f => { if (isPlain(f) && (f.type === 'num' || f.type === 'scale')) nums.add(f.key); });
   list(DEFAULT_DEEP_SECTIONS).concat(deepCfg(), list(d.deepcfg)).forEach(sec => { if (isPlain(sec)) list(sec.scales).concat(list(sec.nums)).forEach(f => { if (isPlain(f)) nums.add(f.key); }); });
-  const value = (v, key, free) => free ? v : key === 'color' && !/^[#\w(),.%\s-]{0,40}$/.test(v) ? '' : key === 'url' ? (/^(https?:\/\/|mailto:|tel:)/i.test(v) ? v : '') : soft(v);
+  const value = (v, key, free) => free ? v : key === 'color' && !/^[#\w(),.%\s-]{0,40}$/.test(v) ? '' : key === 'url' ? (/^(https?:\/\/|mailto:|tel:)/i.test(v) ? v : /^\W*(javascript|vbscript|data|blob|file)\s*:/i.test(v) ? '' : soft(v)) : soft(v);
   const walk = (v, key, free, sec, deep) => {
     if (typeof v === 'string') return value(v, key, free);
     if (Array.isArray(v)) { v.forEach((x, i) => { const y = walk(x, key, free && !(isPlain(x) && sec !== 'entries'), sec, deep + 1); if (y !== x) v[i] = y; }); return v; }

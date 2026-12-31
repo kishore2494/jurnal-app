@@ -1016,7 +1016,7 @@
 
   /* ---------- a damaged diary too big for a copy beside it: the original goes to IndexedDB first (rescueAside) ---------- */
   {
-    const eSnap = localStorage.getItem('dp.entries'), setW = Storage.prototype.setItem, was = _rescued, all = {};
+    const eSnap = localStorage.getItem('dp.entries'), setW = Storage.prototype.setItem, was = _rescued, all = {}, idb = window.indexedDB; window.indexedDB = fakeIDB; shim.failNext = null;
     for (let i = 1; i <= 9; i++) all['2026-02-0' + i] = { mood: i, journal: 'Day ' + i + ' \ud800', habits: {} };
     const cut = JSON.stringify(all).slice(0, -30); let went = 0;
     const lose = () => { localStorage.setItem('dp.entries', cut); _rescued = null; Storage.prototype.setItem = function (k, v) { if (!k.indexOf('dp.damaged.') && v.length > 99) throw new Error('QuotaExceeded'); return setW.call(this, k, v); }; return rescueStores(); };
@@ -1027,7 +1027,7 @@
       ok('rescue aside: the original is kept letter for letter, then what reads is written', yes === true && went === 1 && await asideText(k) === cut && localStorage.getItem(k) === '@' + cut.length && Object.keys(JSON.parse(localStorage.getItem('dp.entries'))).length >= 8 && !_storeLocked.size, localStorage.getItem(k));
       ok('rescue aside: the notice comes after the reload', (safeParse(sessionStorage.getItem('dp.rescued'), {}) || {}).days >= 8);
     } catch (e) { fail++; R.push('FAIL the rescue-aside block threw: ' + (e && e.stack || e)); } finally {
-      Storage.prototype.setItem = setW; _storeLocked.clear(); _salvaged.clear(); _aside.length = 0; _rescued = was; sessionStorage.removeItem('dp.rescued'); damagedKeys().forEach(k => localStorage.removeItem(k));
+      Storage.prototype.setItem = setW; _storeLocked.clear(); _salvaged.clear(); _aside.length = 0; _rescued = was; sessionStorage.removeItem('dp.rescued'); if (idb === undefined) delete window.indexedDB; else window.indexedDB = idb; damagedKeys().forEach(k => localStorage.removeItem(k));
       if (eSnap == null) localStorage.removeItem('dp.entries'); else localStorage.setItem('dp.entries', eSnap);
     }
   }
