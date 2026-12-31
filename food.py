@@ -30,7 +30,7 @@ def rows(repo, files, names, per):
         import pyarrow.parquet as pq
         m = json.loads(pq.read_schema(hf_hub_download(repo, files[0], repo_type='dataset')).metadata.get(b'huggingface', b'{}')); names = m.get('info', {}).get('features', {}).get(c, {}).get('names')
     say(repo, len(d), list(d.columns), 'classes', d[c].nunique())
-    d = d.groupby(c, group_keys=False).apply(lambda g: g.sample(min(per, len(g)), random_state=1))
+    d = pd.concat([g.sample(min(per, len(g)), random_state=1) for _, g in d.groupby(c)])
     return [(img(b), names[l] if names and not isinstance(l, str) else str(l)) for b, l in zip(d['image'], d[c])]
 SETS = {}
 for k, a in {'india15': ('bharat-raghunathan/indian-foods-dataset', ['data/test-00000-of-00001-75236f054535aed8.parquet'], None, 40), 'india43': ('SohlHealth/enhanced-indian-food-classification', ['data/test-00000-of-00001.parquet'], None, 20), 'food101': ('ethz/food101', ['data/validation-0000%d-of-00003.parquet' % i for i in range(3)], None, 8)}.items():
