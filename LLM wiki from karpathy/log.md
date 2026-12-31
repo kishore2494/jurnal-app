@@ -1,3 +1,11 @@
+## 2027-01-01 — Built: v337, AI on this phone, and a home page to try (AG-778, AG-779)
+
+- Kishore: one page in Settings to download the three models instead of asking at the first use, and "some kind of home page".
+- **Settings ▸ AI on this phone** ([features.md](features.md) ▸ AI on this phone). Asking at the first use stays as well: most people never open Settings. "Understand meaning" left Labs for this page.
+- **Home page**, behind Settings ▸ Labs ▸ Home page, off ([features.md](features.md) ▸ Home). Not only buttons: a page of buttons would put one more tap before everything.
+- The FAQ on `landing.html` and `llms.txt` name all three AI helpers now; before, only one.
+- `tools/bump.sh` knows the two new files. New test: `tests/home-flow.mjs`. `tests/mind-flow.mjs` needs the real model (`MODEL=`): join the pieces `daylog-words-1.bin.*` of `daylog-models`.
+
 ## 2027-01-01 — LIVE: v336, the short Log for new people (AG-775)
 
 - v336 live 00:38 (`web-v336`, commit `76599f8`) on Kishore's "yes deploy v336". All four check groups were green on that commit first.

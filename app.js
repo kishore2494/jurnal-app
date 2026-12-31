@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v336';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v337';   // shown in More ▸ About so you can confirm the build on each device
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
@@ -2513,8 +2513,10 @@ function renderDeepSections() {
    Testers get silent web updates; this makes improvements visible so they keep
    giving feedback. Bump WHATS_NEW.v to re-show with new items. */
 const WHATS_NEW = {
-  v: 'w74',
+  v: 'w75',
   items: [
+    '📥 <b>All the AI in one place</b> — Settings ▸ AI on this phone: calories from a photo, your voice as text, and understanding what you write. Download all three at once or only the ones you want, see what is ready, and delete them again. Each works without internet, and nothing you log is sent.',
+    '🏠 <b>A home page, if you want to try it</b> — Settings ▸ Labs ▸ Home page. Daylog then opens on one page: your mood in one tap, your checklist, and a tile for every part with today’s number on it. Switch it off any time.',
     '🌱 <b>A short Log, if you want one</b> — only your mood, your checklist and your journal. Everything else waits behind one row of names, and what you use stays. Yours has not changed: switch it on in Customize ▸ Log screen sections. New people start with it. Export CSV also carries what you ate and the calories of each day now.',
     '📊 <b>Your calories, day after day</b> — Meals has a Calories tab: the day so far, each week as bars, your average, the weeks before and where most of it comes from. What you ate lately is one tap away, and a dish you had before brings its calories along. Want a daily number of your own? Set one and it is a line in the chart. The days are also in Stats and in Hidden patterns, next to your sleep and mood.',
     '📷 <b>Photo to calories</b> — take a photo of your plate and Daylog names the dish: 295 of them, from idli and biryani to pizza. Tap the right one, tap how much, and the meal shows a range, such as about 500 kcal. The photo is read on your phone, not sent and not kept. No photo at hand? Type the dish. Menu ▸ <b>Meals</b> ▸ Photo to calories.',
@@ -4009,7 +4011,7 @@ function homeGreetHTML() {
 }
 function homeGreetSync(name) {
   const el = document.getElementById('home-greet'); if (!el) return;
-  const on = !!name && name !== 'today' && name === defaultTab();
+  const on = !!name && name !== 'today' && name !== 'home' && name === defaultTab();
   el.hidden = !on;
   el.innerHTML = on ? homeGreetHTML() : '';
 }
@@ -9656,7 +9658,7 @@ function cfgSectionHTML(page) {
         style="background:linear-gradient(135deg,${t.a},${t.b})"></button>`).join('')}</div></div>` : ''}`;
   }
   if (page === 'tabs') {
-    const dt = defaultTab();
+    const dt = defaultTab() === 'home' ? 'today' : defaultTab();
     const pinnedCount = navCfg().filter(n => !n.hidden && n.primary).length;
     const navRows = navCfg().map(n => `<div class="cfg-row ${n.hidden ? 'hid' : ''}" data-id="${n.k}">
         <span class="drag-handle" data-drag>⠿</span>
@@ -12883,6 +12885,7 @@ function renderSettings() {
     data:      { t: 'Backup & restore',  sub: 'Keep a copy, move to a new phone',    html: C.backup + (settingsPage === 'data' ? (window.Drive ? Drive.keptHTML() : '') + csviCardHTML() : '') + C.sync + C.pis },
     drive:     { t: 'Google Drive',      sub: 'Your Daylog in your own Drive',       html: settingsPage === 'drive' && window.Drive ? Drive.cardHTML() : '' },
     storage:   { t: 'Storage',           sub: 'What Daylog keeps on this phone',     html: settingsPage === 'storage' ? storagePageHTML() : '' },
+    ai:        { t: 'AI on this phone',  sub: 'Photos, voice and meaning',           html: settingsPage === 'ai' && window.AiFiles ? AiFiles.html() : '' },
     lock:      { t: 'App lock',          sub: 'A PIN to open Daylog',                html: settingsPage === 'lock' ? lockCardHTML() : '' },
     wipe:      { t: 'Delete everything', sub: 'Erase all data on this phone',        html: C.wipe },
     feedback:  { t: 'Send feedback',     sub: 'Straight to the person who makes it', html: C.feedback },
@@ -12907,7 +12910,8 @@ function renderSettings() {
       row('id="set-weekstart"', 'calendar', 'Week starts on', `${weekFirst() ? 'Monday' : 'Sunday'} · tap to switch to ${weekFirst() ? 'Sunday' : 'Monday'}`))}
     ${group('Reminders &amp; tracking',
       row('data-set-page="reminders"', 'bell', 'Reminders', nRem ? `${nRem} set` + (!nativeShell() && s.ntfyOn ? ' · background alarms on' : '') : 'None yet · add a daily nudge') +
-      row('data-set-page="tracking"', 'heart', 'Auto-tracking', APPLE ? 'Not on an iPhone · type your numbers in' : !hcPlugin() ? 'Needs the Play Store app' : at.on ? 'On · sleep, steps, screen time from your phone' : 'Off · nothing is collected'))}
+      row('data-set-page="tracking"', 'heart', 'Auto-tracking', APPLE ? 'Not on an iPhone · type your numbers in' : !hcPlugin() ? 'Needs the Play Store app' : at.on ? 'On · sleep, steps, screen time from your phone' : 'Off · nothing is collected') +
+      (window.AiFiles ? row('data-set-page="ai"', 'sparkle', 'AI on this phone', AiFiles.sub()) : ''))}
     ${group('Your data',
       (sheetScriptOld(s.syncUrl) ? row('data-set-page="data"', 'download', 'Backup &amp; restore', 'Your Sheet script is out of date · how to update', 'set-warn')
         : row('data-set-page="data"', 'download', 'Backup &amp; restore', lastD < 0 ? 'No backup yet · do this once' : lastD === 0 ? 'Last backup today' : `Last backup ${lastD} day${lastD === 1 ? '' : 's'} ago`, lastD < 0 || lastD > 7 ? 'set-warn' : '')) +
@@ -12925,9 +12929,10 @@ function renderSettings() {
     ${group('Support',
       row('id="open-invite"', 'share', 'Tell a friend', 'A card or a link · how people find Daylog') +
       (tipPlugin() ? row('id="open-tip"', 'heart', 'Support Daylog', 'An optional tip · unlocks nothing', 'set-tip') : ''))}
-    ${group('Labs · still being tested', hidRowHTML() + labsRowHTML() + (window.Mind ? Mind.labsRow() : ''))}
+    ${group('Labs · still being tested', (window.Home ? Home.row() : '') + hidRowHTML() + labsRowHTML())}
     <p class="set-about">Daylog ${APP_VERSION} · Your data stays on this phone${s.syncUrl ? ' and your Google Sheet' : window.Drive && Drive.on() ? ' and in your own Google Drive' : ''} · <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>`;
   if (settingsPage === 'storage') storageMeasure();
+  if (settingsPage === 'ai' && window.AiFiles) AiFiles.start();
 }
 document.addEventListener('click', async (ev) => {
   const s = DB.settings();
@@ -15458,6 +15463,7 @@ const BACKUP_EXCLUDED = [
   'errlog',                            // crash log for the feedback mail, not user data
   'onboarded', 'toured', 'whatsnew',   // one-shot "seen it" flags for THIS install
   'easylog',                           // the short Log: how this phone's Log is folded
+  'home',                              // the home page (Labs): on or off, this phone only
   'firstSeen', 'insightSeen', 'checkin',   // v269: first open here, first-pattern card seen, day-5 question answered
   /* The new version (testing, Settings ▸ Labs) is switched on per phone: a restore onto another phone
      must not turn it on there. Its card dismissals, reminder switch and the record of when each
@@ -15477,7 +15483,7 @@ const BACKUP_EXCLUDED = [
   'drive', 'driveTok', 'driveClient', 'labsDrive', 'driveWas', 'copies', 'sheetHas', 'linkWas',   // Google Drive sync: this device's connection and its one-hour pass (never in a file)
   'food',                              // Photo to calories (food.js): which file this device has
   'speech',                            // Write down what I say (speech.js): the switch, languages, queue and which files this device has
-  'mind',                              // Understand meaning (Labs): which model file this device has (never in a file: the numbers are rebuilt here)
+  'mind',                              // Understand meaning: which model file this device has (never in a file: the numbers are rebuilt here)
   'hidden',                            // Hidden patterns (Labs): on/off, what was shown and guessed on this device; the findings are worked out again from the entries
   'touched', 'pausedAct', 'pausedPid', 'timelogDel', 'listAt', 'listDel', 'gymAt', 'cfgAt',
   'tlDirty',                           // days whose time summary waits for a re-sum on this install
@@ -27396,11 +27402,14 @@ function mealCalDays(from, to) {
 function mealCalAvg(by, days) { const v = days.filter(d => by[d] && by[d].full).map(d => by[d].k); return v.length ? { avg: v.reduce((a, b) => a + b, 0) / v.length, n: v.length } : null; }
 let _foodP = null;
 function foodForget() { if (window.Food) return Food.forget(); try { return caches.delete('daylog-food-1').catch(() => true); } catch (e) { return true; } }   // everything deleted: the photo reader's file too
-function foodOpen(o) {
+function foodLoad() {
   const q = '?v=' + APP_VERSION.slice(1);
   const add = (tag, a) => new Promise((ok, no) => { const el = Object.assign(document.createElement(tag), a); el.onload = ok; el.onerror = () => { el.remove(); no(new Error('food')); }; document.head.appendChild(el); });
   if (!window.Food && !_foodP) _foodP = Promise.all([add('link', { rel: 'stylesheet', href: 'food.css' + q }), add('script', { src: 'food-table.js' + q })]).then(() => add('script', { src: 'food.js' + q }));
-  return (_foodP || Promise.resolve()).then(() => Food.open(o), () => { _foodP = null; toast('Could not load it. Connect to the internet once and try again.', 'err'); });
+  return (_foodP || Promise.resolve()).catch(e => { _foodP = null; throw e; });
+}
+function foodOpen(o) {
+  return foodLoad().then(() => Food.open(o), () => { toast('Could not load it. Connect to the internet once and try again.', 'err'); });
 }
 function mealChipHTML(p, canEat) {
   return `<div class="ml-chip ${p.eaten ? 'eaten' : ''}">
@@ -27718,6 +27727,7 @@ function mealSheetNew() {
 function mealsRefresh() {
   const on = (document.querySelector('.screen.on') || {}).id;
   if (on === 's-meals') renderMeals();
+  else if (on === 's-home') RENDER.home();
   else if (on === 's-today') { const slot = document.getElementById('ml-log-slot'); if (slot) slot.innerHTML = mealsLogCard(logDate); }
 }
 
@@ -28493,10 +28503,11 @@ function navCfg(v0 = safeParse(localStorage.getItem('dp.navcfg'), null)) {   // 
   return cfg;
 }
 function saveNavCfg(cfg) { const ok = cfgSave('dp.navcfg', cfg); renderNav(); pushState(); return ok; }
+const homeOn = () => !!window.Home && Home.on();   // the home page (home.js, Labs): it stands where the Log stands in the bottom bar
 function defaultTab() {
   const dt = DB.settings().defaultTab || 'today';
-  const n = navCfg().find(x => x.k === dt);
-  return (n && !n.hidden) ? dt : 'today';
+  const n = navCfg().find(x => x.k === dt), k = (n && !n.hidden) ? dt : 'today';
+  return k === 'today' && homeOn() ? 'home' : k;
 }
 const NAV_PRIMARY_MAX = 4;   // bottom bar shows ≤4 pinned tabs + the Menu button = 5 slots
 function renderNav() {
@@ -28505,7 +28516,10 @@ function renderNav() {
   const items = navCfg().filter(n => !n.hidden);
   const primary = items.filter(n => n.primary);   // user's choice how many — Menu is always appended
   const primaryKeys = new Set(primary.map(n => n.k));
-  const btns = primary.map(n => `<button data-screen="${n.k}" class="${'s-' + n.k === cur ? 'on' : ''}"><span class="ico">${icon(n.ico)}</span>${escapeHtml(n.label)}</button>`);
+  const hm = homeOn();
+  const btns = primary.map(n => hm && n.k === 'today' ? `<button data-screen="home" class="${cur === 's-home' ? 'on' : ''}"><span class="ico">${icon('home')}</span>Home</button>`
+    : `<button data-screen="${n.k}" class="${'s-' + n.k === cur ? 'on' : ''}"><span class="ico">${icon(n.ico)}</span>${escapeHtml(n.label)}</button>`);
+  if (hm) { primaryKeys.add('home'); primaryKeys.add('today'); }
   // synthetic Menu button — always present, opens the side drawer with everything
   const menuOn = (!primaryKeys.has(curKey) || document.getElementById('drawer')?.classList.contains('on')) ? 'on' : '';
   btns.push(`<button data-screen="__menu" class="${menuOn}"><span class="ico">${icon('menu')}</span>Menu</button>`);
@@ -28930,6 +28944,7 @@ RENDER.meals = renderMeals;   // Meals (see the Meals block)
 RENDER.brain = renderBrain;   // Brain gym (see the Brain gym block)
 RENDER.trips = renderTrips;   // Trips (see the Trips block)
 RENDER.screen = renderScreen; // Screen time by app (see the Screen time block)
+RENDER.home = () => window.Home ? Home.render() : show('today');   // the home page (home.js)
 RENDER.day = () => window.DeskDay ? DeskDay.render() : show('today');   // My day, the wide page for computers (deskday.js)
 /* The entrance: the screen's top-level blocks rise in, staggered. Marked per element and only
    once, after the render: an element a later re-render creates just appears, and nothing is
@@ -29121,6 +29136,7 @@ function escapeHtml(s) { return (typeof s === 'string' ? s : s ? String(s) : '')
    user-chosen content (custom habits/activities). icon() falls back to the raw string
    (e.g. an emoji) if the name isn't in the set. */
 const ICONS = {
+  home: '<path d="M4 11.2 12 4l8 7.2V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19Z"/><path d="M9.5 20.5V14h5v6.5"/>',
   utensils: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',   // Meals
   route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',   // Trips
   play: '<circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/>',
@@ -29702,7 +29718,7 @@ hbInit();
 pullState((ok, why) => { if (why === 'full') toast(syncFailMsg(why), true); });   // multi-device: pull latest from your Sheet on open
 if (window.Drive) Drive.start();   // …or from Google Drive (drive.js)
 if (window.Speech) Speech.start(); // Recordings ▸ Write down what I say (speech.js); does nothing while it is off
-if (window.Mind) Mind.start();     // Settings ▸ Labs ▸ Understand meaning (mind.js); does nothing while it is off
+if (window.Mind) Mind.start();     // Settings ▸ AI on this phone ▸ Understands what you write (mind.js); does nothing while it is off
 setTimeout(discMaybe, 6000);   // "Have you tried…": after the logo screen and the first look at the day
 if ('serviceWorker' in navigator) {
   // If a service worker already controls this page, auto-reload once when a new

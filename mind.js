@@ -1,4 +1,4 @@
-/* Meaning (Settings ▸ Labs, off): Daylog reads your own words by what they mean, on this phone.
+/* Meaning (Settings ▸ AI on this phone, off): Daylog reads your own words by what they mean, on this phone.
    A small language model (words.js, words-worker.js, one file of about 20 MB) turns a sentence into 384 numbers; sentences
    that mean the same get close numbers. Everything here is that one trick:
      search by meaning · the same thought in other words · your own answer from last time · a tag you already use ·
@@ -18,8 +18,8 @@
   const put = o => { const s = Object.assign(S(), o); Object.keys(s).forEach(k => s[k] == null && delete s[k]); safeSet('dp.mind', JSON.stringify(s)); };
   const on = () => !!S().on, ready = () => on() && !!S().id && !S().off;
   const can = () => typeof Worker === 'function' && typeof caches !== 'undefined' && typeof indexedDB !== 'undefined' && !!(self.crypto && crypto.subtle);
-  let note = '';   // what the Labs row says while it works
-  const say = t => { if (t === note) return; note = t; const el = document.getElementById('mind-sub'); if (el) el.textContent = subText(); };
+  let note = '';   // how far it is, for the page in Settings (aifiles.js)
+  const say = t => { note = t; };
 
   /* ---------- the worker: one per model, ended after a quiet minute ---------- */
   const W = {};
@@ -265,13 +265,9 @@
   function tally() { const a = worries().filter(x => x.out); return a.length < 5 ? '' : `<div class="hint mind-tally">You asked Daylog about ${a.length} worries. ${a.filter(x => x.out === 'no').length} did not happen, ${a.filter(x => x.out === 'part').length} did partly, ${a.filter(x => x.out === 'yes').length} did.</div>`; }
 
   /* ---------- the switch ---------- */
-  function subText() { const s = S(); return note || (!s.on ? 'Finds days by what you meant, not only by the words. Runs on this phone, one download of ' + (s.mb || 21) + ' MB.' : s.off ? 'Paused for now by a new version check. Nothing is lost.' : s.id ? 'On · search by meaning, the same thought in other words, and small offers under your journal' : 'Waiting to fetch the model'); }
-  function labsRow() { if (!can()) return ''; return `<button class="set-row set-labs" id="set-mind" ${togAria(on(), 'Understand meaning')}><span class="set-ico">${icon('search', 21)}</span><span class="set-txt"><span class="set-lbl">Understand meaning</span>
-      <span class="set-sub" id="mind-sub" aria-live="polite">${E(subText())}</span></span><span class="at-tog ${on() ? 'on' : ''}" aria-hidden="true"><span class="at-knob"></span></span></button>`; }
   async function set(v) { if (v) { put({ on: 1 }); renderSettingsIfShown(); toast('On. It fetches the model once, then reads your entries on this phone.'); await check(true); renderSettingsIfShown(); } else { localStorage.removeItem('dp.mind'); note = ''; await forget(); renderSettingsIfShown(); toast('Off. The model and its numbers are deleted. Your entries are untouched.'); } }
   document.addEventListener('click', ev => {
-    const t = ev.target.closest && ev.target.closest('#set-mind,[data-mind-fit],[data-mind-tag],[data-mind-task],[data-mind-later],[data-mind-hush],[data-mind-out]'); if (!t) return; const d = t.dataset;
-    if (t.id === 'set-mind') { buzz(12); set(!on()); return; }
+    const t = ev.target.closest && ev.target.closest('[data-mind-fit],[data-mind-tag],[data-mind-task],[data-mind-later],[data-mind-hush],[data-mind-out]'); if (!t) return; const d = t.dataset;
     if (d.mindFit) { const id = 'm:' + key(d.t); rtSave(rtList().filter(x => x.id !== id).concat([{ id, say: d.t.slice(0, 200), fit: +d.mindFit }])); toast(+d.mindFit > 0 ? 'Kept as one of yours' : 'Hidden'); onThoughts(); return; }
     const line = t.closest('[data-mind-line]'), gone = () => { const r = t.closest('.mind-row'); if (r) r.remove(); if (line && !line.querySelector('.mind-row')) line.innerHTML = ''; if (line && last) last.html = line.innerHTML; };
     if (d.mindTag) { const box = line.parentElement.querySelector('textarea'); box.value = box.value.replace(/\s*$/, '') + ' ' + d.mindTag; gone(); line._t = box.value; if (last) last.text = box.value; box.dispatchEvent(new Event('input', { bubbles: true })); box.dispatchEvent(new Event('change', { bubbles: true })); return; }
@@ -286,5 +282,5 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden && on()) { check(); read(); } });
   let rT = 0; function changed() { if (!ready()) return; clearTimeout(rT); rT = setTimeout(read, 4000); }
   function start() { if (!on()) return; setTimeout(() => { check(); read(); }, 6000); }
-  window.Mind = { on, ready, can, labsRow, line, set, start, forget, check, read, changed, onSearch, onThoughts, askHTML, tally, search, thoughts, back, offers, areas, group, pieces, plain, mine, near, key, numbers: t => numbers(cur(), t), kept: () => kept(S().id), head, state: () => ({ note, s: S(), busy, reading: !!reading }), end: () => Object.values(W).forEach(w => w.end()) };
+  window.Mind = { on, ready, can, line, set, start, forget, check, read, changed, onSearch, onThoughts, askHTML, tally, search, thoughts, back, offers, areas, group, pieces, plain, mine, near, key, numbers: t => numbers(cur(), t), kept: () => kept(S().id), head, state: () => ({ note, s: S(), busy, reading: !!reading }), end: () => Object.values(W).forEach(w => w.end()) };
 })();

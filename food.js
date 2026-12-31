@@ -180,5 +180,5 @@
   }
   function typed(e) { if (e.target.id !== 'fd-q' || !st) return; st.text = e.target.value; const r = document.getElementById('fd-res'); if (r) r.innerHTML = found(); }
   async function forget() { end(); put({ id: null, eye: null, parts: null }); try { await caches.delete(CACHE); } catch (e) {} }
-  window.Food = { open, back, isOpen, close, forget, _t: { PIC, LIST, find, match, calc, amount, seen, rank, st: () => st } };
+  window.Food = { open, back, isOpen, close, forget, can, fetch: on => { if (!getting) return get(on); const o = getting.on; getting.on = (a, b) => { o(a, b); on(a, b); }; return getting.p; }, _t: { PIC, LIST, find, match, calc, amount, seen, rank, st: () => st } };
 })();

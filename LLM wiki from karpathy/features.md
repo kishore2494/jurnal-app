@@ -449,7 +449,7 @@ Words and phrases (1–4 words) that come back in the journal, with their days a
 
 ### Understand meaning (Labs, off by default; live since v316, 28 December 2026)
 
-Settings ▸ Labs ▸ "Understand meaning (testing)". Code: `mind.js` (all of it), `words-worker.js`, `words.js` (the engine).
+Since v337: Settings ▸ AI on this phone ▸ "Understands what you write" (before: Labs). Code: `mind.js` (all of it), `words-worker.js`, `words.js` (the engine).
 A small language model on the phone turns each sentence into 384 numbers; close numbers mean close meaning. Model choice and
 training: [small-ai-training.md](small-ai-training.md). How a model reaches phones: [small-ai-models.md](small-ai-models.md).
 
@@ -1071,6 +1071,27 @@ Meals ▸ **Photo to calories**, or **Photo** on the Log's meals card. Photo →
   A picture cannot show oil or the depth of a bowl, so the amount is always the person's tap. Calories straight from a picture were measured and are useless
   (CalorieK, MIT: 181 kcal off on everyday photos that average 233).
 - **Tests:** `tests/food-test.mjs` (table, sums, engine source), `tests/food-flow.mjs` (43 checks, three engines, with a small made-up file from `tests/fake-eye.mjs`).
+
+## AI on this phone (v337, built 2027-01-01)
+
+Settings ▸ AI on this phone, `aifiles.js`. One card per helper: what it does, where it is used, its size, Download, how far it is, Ready, Delete (asks once more). "Download all" takes the missing ones one after another.
+
+| Card | Module | Size | Kept in |
+|---|---|---|---|
+| Calories from a photo | `food.js` (`Food.fetch`) | 55 MB | cache `daylog-food-1`, `dp.food` |
+| Your voice becomes text | `speech.js` (`Speech.set`) | 36 to 45 MB, by language | cache `daylog-speech-1`, `dp.speech` |
+| Understands what you write | `mind.js` (`Mind.set`) | 21 MB | cache `daylog-model-1`, `dp.mind` |
+
+- The page only shows and starts them; each module still fetches, checks and deletes its own file. A helper that the device cannot run has no card.
+- Photo to calories and Talk still offer the download at the first use. The old switch "Understand meaning" in Labs is gone; `Mind.labsRow` too.
+
+## Home (v337, built 2027-01-01, Settings ▸ Labs, off)
+
+`home.js`, `dp.home` (this phone only). While it is on, **Home stands where Log stood in the bottom bar** and Daylog opens on it (`defaultTab()` gives `home`); the Log is the first button on the page, Android's Back ends at Home.
+- On it: the mood in one tap (five faces), the last seven days as squares, Log and Talk, the first six habits to tick, and a tile for each part with today's number (`mealCalDays`, running activity, open tasks, focus minutes, screen time, steps). Screens a person added to the menu get a tile as well. The camera on Meals opens Photo to calories.
+- Not used on a computer (My day, `deskday.js`) and not in the Dial design.
+- Open question: whether it becomes the first page for everybody. Kishore tries it first. New people have the short Log.
+- Test: `tests/home-flow.mjs` (both pages, 37 checks, three engines).
 
 ## The short Log (v336, live 2027-01-01)
 

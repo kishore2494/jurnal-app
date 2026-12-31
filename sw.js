@@ -2,13 +2,14 @@
    Strategy: NETWORK-FIRST for the app's own files (so you ALWAYS get the latest
    when online), with cache fallback so it still works fully offline, and a time limit
    (NET_WAIT_MS) so a silent network never leaves a white screen. */
-const CACHE = 'daily-pulse-v336';
+const CACHE = 'daily-pulse-v337';
 const ASSETS = [
   './', './index.html', './styles.css', './app.js',
   './workout-anims.js', './workout-plan.js',
   './body3d.js',   // the 3D figure of the Gym muscle map: app.js loads it on first use, offline too
   './dial.js', './dial.css', './fonts/self/unbounded.woff2',   // test design no. 2 (Settings ▸ Labs)
   './desk.js', './desk.css', './deskday.js',   // the computer layout
+  './home.js', './aifiles.js',   // the home page (Labs) · Settings ▸ AI on this phone
   './addhome.js',   // iPhone: the install guide and what an iPhone can do
   './auto.js',   // the day that fills itself in
   './devices.js', './drive.js', './drive-media.js',   // Google Drive sync (Labs)
