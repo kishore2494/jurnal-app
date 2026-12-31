@@ -170,6 +170,21 @@
     return true;
   }
   /* the words as text; a line break comes as a word of its own */
+  /* the words of a sound that is kept nowhere (Your words: tell it again, shorter). It waits its turn like a recording → { text, how, lang } */
+  async function once(blob, dur, onAt) {
+    if (!ready()) throw new Error('not ready'); while (now) await nap(300); const mine = now = { id: '', at: 0 }, words = [], RATE = DaylogSound.RATE, total = Math.max(1, (dur || 0) / 1000), id = 'once'; let from = 0, lang = langs()[0];
+    const tell = x => { if (onAt) onAt(Math.max(0, Math.min(1, x))); }, add = p => { const at = from / RATE; p.w.forEach(w => words.push([w[0], w[1] + at, w[2] + at, w[3]])); lang = p.l; from += p.n; };
+    try {
+      if (natReady()) {
+        const p = NP(); await p.drop({ id }).catch(() => {}); await give('add', { id }, blob);
+        for (let t = Date.now(), was = -1; ;) { const d = await p.take({ id }); if (d.state === 'done') { d.pieces.forEach(add); break; } if (d.state === 'err' || (d.state === 'none' && Date.now() - t > 5000)) throw new Error('phone: ' + (d.err || 'none')); if (d.at !== was) { was = d.at; t = Date.now(); tell(was || 0); } else if (Date.now() - t > 90000) throw new Error('phone: slow'); await nap(500); }
+      } else {
+        await engine(); const code = langs().map(c => [L[c][2] || c, L[c][1]]);
+        for await (const pcm of DaylogSound.pieces(blob, dur, 0, piece())) { const n0 = pcm.length, at0 = from / RATE, d = await ask({ hear: { pcm, langs: code, names: names() } }, [pcm.buffer], a => tell((at0 + a * n0 / RATE) / total)); add({ n: n0, w: d.words, l: d.lang }); }
+      }
+      tell(1); return { text: join(words), how: how(words), lang };
+    } finally { if (nat) NP().drop({ id }).catch(() => {}); if (now === mine) now = null; paint(); setTimeout(run, 500); }
+  }
   function join(w) { let s = ''; w.forEach(x => { if (/^\n+$/.test(x[0])) s = s.replace(/ +$/, '') + '\n'; else s += (s && !/\n$/.test(s) && !x[3] ? ' ' : '') + x[0]; }); return tidy(s.replace(/\n{2,}/g, '\n').trim()); }
   /* the Tamil file likes to end a sentence with .' although no quote was opened (26 of 30 test texts): that mark goes */
   function tidy(s) { return s.replace(/([.?!…])'\.?(?=\s|$)/g, (m, e, at) => /(^|[\s(])'\S/.test(s.slice(s.lastIndexOf('\n', at) + 1, at)) ? m : e); }
@@ -258,5 +273,5 @@
     const p = NP(); if (p) try { const s = await p.status(); if (s.engine && s.api === API) { nat = { files: s.files || {} }; redraw(); } } catch (e) {}
     if (on()) setTimeout(async () => { await toPhone(); check(); run(); }, 5000);
   }
-  window.Speech = { on, ready, can, set, start, added, moved, check, run, forget, offer, langsHTML, cardHTML, rowHTML, dayHTML, actHTML, days, state: () => ({ note, why, now, busy, s: S() }), _: { join, how, names, langs, older, sub, tip, L, typing, piece, natReady } };
+  window.Speech = { on, ready, once, can, set, start, added, moved, check, run, forget, offer, langsHTML, cardHTML, rowHTML, dayHTML, actHTML, days, state: () => ({ note, why, now, busy, s: S() }), _: { join, how, names, langs, older, sub, tip, L, typing, piece, natReady } };
 })();

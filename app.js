@@ -337,7 +337,8 @@ function savedToast(ok, msg) {
    then merges item by item. Recorded at save time, so no screen has to remember to do it. */
 const LIST_SYNC = ['tasks', 'notes', 'plans', 'projects', 'reminders', 'exercises', 'timeacts', 'events', 'docs', 'timebox', 'goals', 'finaccts', 'fintx', 'finmarks', 'chapters',
   'meals', 'meallib', 'mealshop',   // Meals: the plan, your meals, the shopping list (see the Meals block)
-  'thoughts'];                      // Recurring thoughts: Fits / Not me, and what helped (see rtMarks)
+  'thoughts',                       // Recurring thoughts: Fits / Not me, and what helped (see rtMarks)
+  'mirror'];                        // Your words: answers, thoughts talked through, exercises (mirror.js)
 const LIST_DEL_KEEP = 90 * 864e5;   // long enough to reach every phone that syncs at all
 // The feedback box keeps its draft: Back or a tab switch used to wipe a long message.
 document.addEventListener('input', (ev) => { if (ev.target.id === 'fb-text') { try { localStorage.setItem('dp.fbDraft', ev.target.value.slice(0, 5000)); } catch (e) {} } });
@@ -15345,6 +15346,7 @@ const BACKUP_KEYS = ['entries', 'tasks', 'notes', 'plans', 'projects', 'pjnames'
   'usageDisclosure', 'exactAsked',
   'meals', 'meallib', 'mealshop',   // Meals: the plan, your meals, the shopping list
   'thoughts',                       // Recurring thoughts: Fits / Not me, and what helped
+  'mirror',                         // Your words: the twenty answers, thoughts talked through, exercises
   'letters',                        // v270: sealed letters to future you (their photos/voice ride the media section)
   'brain',                          // Brain gym: best score per game per day
   'intentcfg',                      // the morning intention: on/off, and that its offer was answered
@@ -18550,13 +18552,21 @@ function ringsOpen() {
   if (!window.Rings && !_ringP) _ringP = Promise.all([add('link', { rel: 'stylesheet', href: 'rings.css' + q }), add('script', { src: 'rings.js' + q })]);
   return (_ringP || Promise.resolve()).then(() => Rings.open(), () => { _ringP = null; toast('Could not load it. Connect to the internet once and try again.', 'err'); });
 }
+/* Your words (mirror-facts.js, mirror.js, mirror.css): how you talk, how you think, twenty questions. A door on Stats with Hidden patterns. */
+let _wordP = null;
+function wordsOpen(tab) {
+  const q = '?v=' + APP_VERSION.slice(1);
+  const add = (tag, o) => new Promise((ok, no) => { const el = Object.assign(document.createElement(tag), o); el.onload = ok; el.onerror = () => { el.remove(); no(new Error('words')); }; document.head.appendChild(el); });
+  if (!window.Words && !_wordP) _wordP = Promise.all([add('link', { rel: 'stylesheet', href: 'mirror.css' + q }), add('script', { src: 'mirror-facts.js' + q })]).then(() => add('script', { src: 'mirror.js' + q }));
+  return (_wordP || Promise.resolve()).then(() => Words.open(tab), () => { _wordP = null; toast('Could not load it. Connect to the internet once and try again.', 'err'); });
+}
 function hidOpen() { return hidLoad().then(() => HP.open(), () => toast('Could not load it. Connect to the internet once and try again.', 'err')); }
 function hidRowHTML() {
   const on = hidOn();
   return `<button class="set-row set-labs" id="set-hidden" ${togAria(on, 'Hidden patterns')}>
       <span class="set-ico">${icon('search', 21)}</span>
       <span class="set-txt"><span class="set-lbl">Hidden patterns</span>
-        <span class="set-sub">${on ? 'On · at the top of Stats' : 'What goes with your better days, your week as a story, your days as rings. Worked out on this phone.'}</span></span>
+        <span class="set-sub">${on ? 'On · at the top of Stats' : 'What goes with your better days, your week as a story, your days as rings, how you talk and think. Worked out on this phone.'}</span></span>
       <span class="at-tog ${on ? 'on' : ''}" aria-hidden="true"><span class="at-knob"></span></span></button>`;
 }
 function hidDoor(id, pic, t, sub, bg) {
@@ -18568,7 +18578,11 @@ function hidHill(E) {
   const w7 = Array.from({ length: 7 }, (_, i) => { const e = E[addDays(todayStr(), i - 7)]; return e && +e.mood > 0 ? +e.mood : null; }), y7 = w7.map(v => 52 - ((v == null ? 5 : v) - 1) * 3.6), x7 = i => 6 + i * 10.7;
   return `<path d="M0 76V${y7[0] + 6}${y7.map((y, i) => `L${x7(i).toFixed(1)} ${(y + 6).toFixed(1)}`).join('')}L76 ${y7[6] + 6}V76Z" fill="#17694a"/>` + y7.map((y, i) => `<circle cx="${x7(i).toFixed(1)}" cy="${y.toFixed(1)}" r="4.1" fill="${w7[i] == null ? '#33604f' : moodColor(w7[i])}"/>`).join('');
 }
-/* The three doors on Stats: 24 beads in the colours of the last logged moods, the last seven days on a hill, the last ten as rings. */
+/* Five lines of writing, two words of them marked. */
+function hidLines() {
+  return [[10, 52], [10, 44], [10, 56], [10, 38], [10, 24]].map(([x, w], i) => `<path d="M${x} ${16 + i * 11}h${w}" stroke="#6f918c" stroke-width="3" stroke-linecap="round"/>`).join('') + '<path d="M30 27h17M16 49h13" stroke="#e4ff4d" stroke-width="8" stroke-linecap="round"/><path d="M31 27h15M17 49h11" stroke="#12302e" stroke-width="3" stroke-linecap="round"/>';
+}
+/* The four doors on Stats: 24 beads in the colours of the last logged moods, the last seven days on a hill, the last ten as rings, a page with two words marked. */
 function hidDoorHTML() {
   if (!hidOn()) return '';
   const E = DB.entriesRO(), m = Object.keys(E).filter(d => E[d] && +E[d].mood > 0).sort().slice(-24).map(d => +E[d].mood), s = hidState(), n = Object.keys(s.seen || {}).length;
@@ -18576,7 +18590,7 @@ function hidDoorHTML() {
   const door = hidDoor, hill = hidHill(E);
   // the last ten logged days as rings, the night a gap at the bottom
   const trunk = m.slice(-10).map((v, i) => { const r = 7 + i * 3.1, x = r * 0.5, y = r * 0.866; return `<path d="M${(38 - x).toFixed(1)} ${(38 + y).toFixed(1)}A${r.toFixed(1)} ${r.toFixed(1)} 0 1 1 ${(38 + x).toFixed(1)} ${(38 + y).toFixed(1)}" fill="none" stroke="${moodColor(v)}" stroke-width="2.3"/>`; }).join('');
-  return `<div id="hp-doors">${door('hp-door', dots, 'What your days know', n ? `${n} ${n === 1 ? 'pattern' : 'patterns'} found so far. Ask them again.` : 'Hundreds of questions, asked of your own days. See what holds, and how well you know yourself.', '#0b1030')}${door('wk-door', hill, 'Your week, told', 'The last seven days as a story: by a friend, as a nature film, as a live match or as a poem.', '#07291f')}${door('rg-door', trunk, 'Your days as rings', 'Every day one ring, like a tree. See your nights move, and touch any day to bring it out.', '#1b1238')}</div>`;
+  return `<div id="hp-doors">${door('hp-door', dots, 'What your days know', n ? `${n} ${n === 1 ? 'pattern' : 'patterns'} found so far. Ask them again.` : 'Hundreds of questions, asked of your own days. See what holds, and how well you know yourself.', '#0b1030')}${door('wk-door', hill, 'Your week, told', 'The last seven days as a story: by a friend, as a nature film, as a live match or as a poem.', '#07291f')}${door('rg-door', trunk, 'Your days as rings', 'Every day one ring, like a tree. See your nights move, and touch any day to bring it out.', '#1b1238')}${door('yw-door', hidLines(), 'Your words', 'How you talk, how you think, and one sentence worth a second look.', '#12302e')}</div>`;
 }
 /* On the first two days of a week Today offers the week that just ended, once: opened or closed, it is gone until the next one. */
 function weekTodayHTML() {
@@ -18586,7 +18600,7 @@ function weekTodayHTML() {
 }
 function hidRefresh() { const x = document.getElementById('hp-doors'); if (x) { const t = document.createElement('div'); t.innerHTML = hidDoorHTML(); if (t.firstElementChild) x.replaceWith(t.firstElementChild); } }
 document.addEventListener('click', (ev) => {
-  const t = ev.target.closest && ev.target.closest('#set-hidden, #hp-door, #wk-door, #rg-door, #wk-card, #wk-later'); if (!t) return;
+  const t = ev.target.closest && ev.target.closest('#set-hidden, #hp-door, #wk-door, #rg-door, #yw-door, #wk-card, #wk-later'); if (!t) return;
   if (t.id === 'wk-card' || t.id === 'wk-later') {
     const s = hidState(), d = todayStr(); s.wkAt = addDays(d, -wdIndex(d)); safeSet('dp.hidden', JSON.stringify(s)); const c = document.getElementById('wk-today'); if (c) c.remove();
     if (t.id === 'wk-card') weekOpen(); return;
@@ -18594,6 +18608,7 @@ document.addEventListener('click', (ev) => {
   if (t.id === 'hp-door') { hidOpen(); return; }
   if (t.id === 'wk-door') { weekOpen(); return; }
   if (t.id === 'rg-door') { ringsOpen(); return; }
+  if (t.id === 'yw-door') { wordsOpen(); return; }
   const on = !hidOn(), s = hidState(); buzz(12); if (on) s.on = 1; else delete s.on; safeSet('dp.hidden', JSON.stringify(s)); renderSettingsIfShown();
   if (on) hidOpen(); else toast('Hidden patterns is off. What it found stays for when you switch it on again.');
 });
@@ -28476,6 +28491,7 @@ function handleBack() {
   const ssh = document.getElementById('sharesheet');
   if (ssh && ssh.classList.contains('on')) { shareSheetClose(); return; }
   if (window.Rings && Rings.back()) return;   // Your days as rings covers the whole screen
+  if (window.Words && Words.back()) return;   // Your words covers the whole screen
   if (window.WK && WK.back()) return;   // Your week, told covers the whole screen
   if (window.HP && HP.back()) return;   // Hidden patterns covers the whole screen
   const svh = document.getElementById('savesheet');

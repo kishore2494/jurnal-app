@@ -26,6 +26,7 @@ jobs:
       - run: node tests/hidden-flow.mjs ${{ matrix.engine }}
       - run: node tests/week-flow.mjs ${{ matrix.engine }}
       - run: node tests/rings-flow.mjs ${{ matrix.engine }}
+      - run: node tests/words-flow.mjs ${{ matrix.engine }}
       - run: node tests/auto-flow.mjs ${{ matrix.engine }}
       - run: node tests/speech-flow.mjs ${{ matrix.engine }}
       - if: matrix.engine == 'chromium'

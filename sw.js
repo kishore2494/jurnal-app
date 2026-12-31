@@ -16,6 +16,7 @@ const ASSETS = [
   './speech.js', './speech-audio.js', './speech-worker.js',   // Write down what I say; speech.js keeps the engine and the language file itself
   './hidden.js', './hidden.css', './hidden-engine.js', './hidden-worker.js', './stage.js',   // Hidden patterns (Labs)
   './rings.js', './rings.css',   // Your days as rings (Labs)
+  './mirror-facts.js', './mirror.js', './mirror.css',   // Your words: how you talk and think (Labs)
   './tell.js', './week-facts.js', './week.js', './week.css',   // Your week, told (Labs); its sentences (week-bank.json) come when it is first opened
   './manifest.webmanifest', './icons/icon-192.png', './icons/icon-180.png', './icons/icon-512.png',
   './fonts/twemoji.woff2',
