@@ -11,15 +11,16 @@ const CORES = ['AGFzbQEAAAABNgZgBn9/f39/fwBgBX9/f39/AX1gBX9/f39/AGAHf39/f39/fQBg
     // name, outputs, inputs
     const LIN = [['pe', D, PD]]; for (let i = 0; i < h.layers; i++) LIN.push([i + '.qkv', 3 * D, D], [i + '.wo', D, D], [i + '.f1', F, D], [i + '.f2', D, F]); LIN.push(['h.kv', 2 * D, D], ['h.wo', D, D], ['h.f1', F, D], ['h.f2', D, F]);
     const need = LIN.reduce((s, l) => s + l[1] * l[2] + 8 * l[1] + 64, 0), work = 4 * N * (6 * D + F + PD) + N * Math.max(F, PD) + 2 * PD * blk + 4 * D * (4 * h.layers + 12) + 400000, bytes = 65536 + need + work;
-    let x = null, which = '', mul = null;
-    for (const [n, k] of [['dot', CORES[0]], ['simd', CORES[1]]]) { if (x || (opt.core && !opt.core.startsWith(n))) continue; try { const bin = Uint8Array.from(atob(k), c => c.charCodeAt(0)); if (k.length < 20 || !WebAssembly.validate(bin)) continue; x = (await WebAssembly.instantiate(bin, { env: { abort() { throw new Error('core'); } } })).instance.exports; which = n; } catch (e) { x = null; } }
+    // both cores, two ways of multiplying each: the quickest of those that are exact on this processor (relaxed SIMD is slower on some phones, and wrong on some laptops)
+    let x = null, mul = null, best = 1e9; const X0 = 65536, W0 = X0 + 4 * D, Y0 = W0 + 32 * D;
+    for (const [n, k] of [['dot', CORES[0]], ['simd', CORES[1]]]) { if (opt.core && !opt.core.startsWith(n)) continue;
+      let y; try { const bin = Uint8Array.from(atob(k), c => c.charCodeAt(0)); if (k.length < 20 || !WebAssembly.validate(bin)) continue; y = (await WebAssembly.instantiate(bin, { env: { abort() { throw new Error('core'); } } })).instance.exports; } catch (e) { continue; }
+      y.memory.grow(2); const b = new Int8Array(y.memory.buffer), r = new Int32Array(y.memory.buffer); for (let k = 0; k < 4 * D; k++) b[X0 + k] = k % 3 ? -127 : (k * 31) % 255 - 127; for (let k = 0; k < 32 * D; k++) b[W0 + k] = k % 5 ? (k * 7919) % 255 - 127 : -127;
+      const exact = f => { y[f](X0, 4, D, W0, 32, Y0); for (let i = 0; i < 4; i++) for (let o = 0; o < 32; o++) { let s = 0; for (let k = 0; k < D; k++) s += b[X0 + i * D + k] * b[W0 + o * D + k]; if (s !== r[(Y0 >> 2) + i * 32 + o]) return false; } return true; };
+      for (const f of ['m2', 'm4']) { if ((opt.core && !(n + f).startsWith(opt.core)) || !exact(f)) continue;
+        for (let z = 0; z < 40; z++) y[f](X0, 4, D, W0, 32, Y0); for (let g = 0; g < 4; g++) { const t = performance.now(); for (let z = 0; z < 50; z++) y[f](X0, 4, D, W0, 32, Y0); const e = performance.now() - t; if (e < best) { best = e; x = y; mul = y[f]; h.core = n + f; } } } }
     if (!x) throw new Error('no SIMD'); const mem = x.memory, more = Math.ceil((bytes - mem.buffer.byteLength) / 65536); if (more > 0) mem.grow(more);
     const f32 = new Float32Array(mem.buffer), i32 = new Int32Array(mem.buffer), i8 = new Int8Array(mem.buffer), b8 = new Uint8Array(mem.buffer); let at = 65536; const room = n => { const a = at; at = Math.ceil((at + n) / 16) * 16; return a; }, put = a => { const o = room(a.length * 4); f32.set(a, o >> 2); return o; };
-    // which way of multiplying is exact and quickest here
-    { const X0 = at, W0 = X0 + 4 * D, Y0 = W0 + 32 * D; for (let k = 0; k < 4 * D; k++) i8[X0 + k] = k % 3 ? -127 : (k * 31) % 255 - 127; for (let k = 0; k < 32 * D; k++) i8[W0 + k] = k % 5 ? (k * 7919) % 255 - 127 : -127; let best = 1e9;
-      const exact = f => { x[f](X0, 4, D, W0, 32, Y0); for (let i = 0; i < 4; i++) for (let o = 0; o < 32; o++) { let s = 0; for (let k = 0; k < D; k++) s += i8[X0 + i * D + k] * i8[W0 + o * D + k]; if (s !== i32[(Y0 >> 2) + i * 32 + o]) return false; } return true; };
-      for (const f of ['m2', 'm4']) { if (opt.core && !(which + f).startsWith(opt.core)) continue; if (!exact(f)) { if (which === 'dot') return load(buf, { ...opt, core: 'simd' + (opt.core || '').slice(3) }); throw new Error('sums'); }
-        for (let z = 0; z < 30; z++) x[f](X0, 4, D, W0, 32, Y0); for (let g = 0; g < 3; g++) { const t = performance.now(); for (let z = 0; z < 20; z++) x[f](X0, 4, D, W0, 32, Y0); const e = performance.now() - t; if (e < best) { best = e; mul = x[f]; h.core = which + f; } } } }
     const W = {}, tmp = room(PD * 2), tmu = room(4096);
     for (const [n, o, d] of LIN) { const w = { o, d, at: room(o * d), b: put(part(n + '.b', Float32Array)) }, s = Float32Array.from(part(n + '.s', Float32Array));
       if (!h.parts[n + '.u']) i8.set(part(n, Int8Array), w.at); else { const c = part(n, Uint8Array), u = part(n + '.u', Uint8Array), nb = d / blk, hb = d / 2; for (let r = 0; r < o; r++) { b8.set(c.subarray(r * hb, (r + 1) * hb), tmp); b8.set(u.subarray(r * nb, (r + 1) * nb), tmu); s[r] *= x.row(tmp, tmu, d, blk, w.at + r * d); } }
