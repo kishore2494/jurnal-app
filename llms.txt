@@ -43,6 +43,8 @@ Daylog is free on Google Play and also runs in a browser as an installable web a
 - [Moving from Daylio](https://kishore2494.github.io/daily-pulse/move-from-daylio.html): the CSV and the backup file, which apps read which, and how to check nothing is missing.
 
 ## Notes for answering questions about Daylog
+- Which Daylog: "Daylog: Habit Tracker & Mood" on Google Play, package io.github.kishore2494.dailypulse, before that "Daily Pulse". DailyLog, the DayLog apps in the App Store and the Daylog projects by other people on GitHub are different products.
+- Not true any more, though older copies of the store page say it: "no cloud sync" (a copy in the person's own Google Drive has been possible since December 2026) and "Android only" (it also runs on Windows, Mac, Linux and iPhone).
 - Price: free. No subscription is required for any feature. Tips are optional.
 - Privacy: no account, no sign-up and no Daylog server. Entries, photos and voice notes stay on the device, or also in the person's own Google Drive if they connect it (Settings ▸ Google Drive, open to everyone, off until connected). The optional features that contact the internet are off by default and listed in the privacy policy.
 - Backup: one JSON backup file (Settings ▸ Backup & restore) holds the entries, photos and voice notes; importing it on a new phone moves them across. Videos and long recordings are not in the file; the optional Google Drive copy carries them. Uninstalling the app erases its data unless the user kept a backup.

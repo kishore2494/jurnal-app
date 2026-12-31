@@ -3,6 +3,8 @@
 - **Your words** behind Hidden patterns: how you talk, how you think, twenty questions about yourself: [your-words.md](your-words.md).
 - **A chat assistant that knows Kishore is not a test.** ChatGPT left Daylog out of its five habit apps, praised it once he named it, and said itself that it knew it
   from his chats and does not bring it up for others. Test only in a temporary chat. Three searches the same day did not show Daylog either, not even by name.
+- **Gemini does not know him, so it is a test:** Daylog is not in its list either. Asked by name it finds the store page and recommends it, but says "no cloud sync" and
+  "Android only" (an old copy of the store page) and mixes it up with other apps of that name. Hence "Which Daylog is this?" and the facts block on the product page.
 - So: a comparison page nobody else has (28 apps, facts from Google Play), a README for people instead of an old note, and pings to search engines:
   [distribution.md](distribution.md).
 - **A new list in `LIST_SYNC` needs three things:** a place in the sync payload, a save that calls `pushState()`, and its line in the savers map of `tests/unit.js`.
