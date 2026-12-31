@@ -7756,9 +7756,9 @@ let dashRange = 7;
 let dashTab = 'overview';
 let dashMore = false;
 let _dashMoreBody = null;   // builds the "More stats" fold's cards; called only when it is open      // the Overview's "More stats" fold — in-memory, like dashTab / dashRange
+function dashTitle() { document.getElementById('screen-title').textContent = 'Stats'; document.getElementById('screen-sub').textContent = 'Your trends & analysis'; }
 function renderDash() {
-  document.getElementById('screen-title').textContent = 'Stats';
-  document.getElementById('screen-sub').textContent = 'Your trends & analysis';
+  dashTitle();
   const e = DB.entries();
   const N = dashRange;
   const days = []; for (let i = N - 1; i >= 0; i--) days.push(addDays(todayStr(), -i));
@@ -29025,7 +29025,7 @@ function show(name) {
   const entering = !!sec && (leaving || !show._once);
   if (entering) show._once = true;
   const finish = (same) => {
-    if (!same) (RENDER[name] || (()=>{}))();
+    if (same) dashTitle(); else (RENDER[name] || (()=>{}))();   // a page that is not built again (Stats) still needs its title: the top bar said the screen before
     try { homeGreetSync(name); } catch (e) {}
     if (entering && !(name === 'today' && dialOn())) screenRise(sec);
     if (sec) decorateHeaders(sec);   // swap leading header/menu emoji → clean icons app-wide

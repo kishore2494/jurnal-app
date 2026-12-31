@@ -56,6 +56,7 @@ await ev(() => { const s = DB.settings(); delete s.statsSpeedTest; DB.saveSettin
 await ev(() => { navigateTo('dash'); document.querySelector('#s-dash [data-dashtab="time"]').click(); navigateTo('today'); }); so = await statsOpen();
 ok('the Time tab is built again on every opening (a running timer is counted up to now)', so.n === 1, so);
 await ev(() => { document.querySelector('#s-dash [data-dashtab="overview"]').click(); navigateTo('today'); }); so = await statsOpen(); ok('the Overview built a moment ago is kept', so.n === 0, so);
+so = await ev(() => document.getElementById('screen-title').textContent + ' · ' + document.getElementById('screen-sub').textContent); ok('…and the top bar still says where you are', /^Stats · Your trends/.test(so), so);
 await ev(() => { navigateTo('today'); document.getElementById('s-dash')._sigAt -= 61000; }); so = await statsOpen(); ok('…and built again when it is older than a minute', so.n === 1, so);
 await ev(() => navigateTo('today'));
 await ev(() => { navigateTo('dash'); const r = document.getElementById('dash-range'); if (r) { r.value = '30'; r.dispatchEvent(new Event('change', { bubbles: true })); } });

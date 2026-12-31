@@ -176,8 +176,8 @@
     tl.push({ id: id + 'a', act: 'sleep', start: d0 - 42 * 60000, end: d0 + (6 * 60 + 48) * 60000, upd: d0 });
     tl.push({ id: id + 'b', act: 'work',  start: d0 + 9.4 * 3.6e6, end: d0 + 12.3 * 3.6e6, upd: d0 });
     tl.push({ id: id + 'c', act: 'work',  start: d0 + 14.1 * 3.6e6, end: d0 + 16.7 * 3.6e6, upd: d0 });
-    if (w[i]) tl.push({ id: id + 'd', act: 'gym', start: d0 + 18.2 * 3.6e6, end: d0 + 19.3 * 3.6e6, upd: d0 });
-    tl.push({ id: id + 'e', act: 'eating', start: d0 + 13 * 3.6e6, end: d0 + 13.7 * 3.6e6, upd: d0 });
+    if (w[i]) tl.push({ id: id + 'd', act: 'gymt', start: d0 + 18.2 * 3.6e6, end: d0 + 19.3 * 3.6e6, upd: d0 });
+    tl.push({ id: id + 'e', act: 'eat', start: d0 + 13 * 3.6e6, end: d0 + 13.7 * 3.6e6, upd: d0 });
   }
   tl.sort((a, b) => a.start - b.start);
   localStorage.setItem('dp.timelog', JSON.stringify(tl));
