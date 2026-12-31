@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu && pip install -q 'transformers>=4.49' huggingface_hub pandas pyarrow sentencepiece protobuf
-      - run: python eye2.py
+      - run: python eye3.py
       - uses: actions/upload-artifact@v4
         with:
           name: eye
