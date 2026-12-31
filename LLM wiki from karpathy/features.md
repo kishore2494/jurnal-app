@@ -1071,7 +1071,7 @@ Meals ▸ **Photo to calories**, or **Photo** on the Log's meals card. Photo →
   (CalorieK, MIT: 181 kcal off on everyday photos that average 233).
 - **Tests:** `tests/food-test.mjs` (table, sums, engine source), `tests/food-flow.mjs` (43 checks, three engines, with a small made-up file from `tests/fake-eye.mjs`).
 
-## Calories, day after day (v335, built 2026-12-31)
+## Calories, day after day (v335, live 2026-12-31)
 
 Meals ▸ **Calories** (third tab; `mealCalHTML`), also opened by the day's sum in Meals and on the Log, and from Stats ▸ Health (`mealStatsHTML`).
 - **The day:** its sum so far, split by meal, the likely range, and the eaten meals that have no calories yet, one tap each.

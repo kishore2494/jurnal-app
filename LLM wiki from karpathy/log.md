@@ -1,3 +1,10 @@
+## 2026-12-31 — LIVE: v335, calories day after day (AG-765)
+
+- v335 live 21:13 (`web-v335`, commit `9bb494e`) on Kishore's "yes deploy v335 once all the checks are green". All four check groups were green on that commit first.
+- On the live site at phone size: the Calories tab (day, week, average, dishes), "Eaten lately", the Stats card and the usual screens, no errors.
+- **`pages (webkit)` can hang ten minutes on GitHub while it installs the browser.** Cancel the run and rerun only the failed job; nothing is wrong with the commit.
+- Not in it: a calories column in the CSV export.
+
 ## 2026-12-31 — Built: v335, calories day after day (AG-761)
 
 - Kishore, on v334: "it not only show the calories bro, it need to track it". Meals ▸ **Calories**: [features.md](features.md) ▸ Calories, day after day.
