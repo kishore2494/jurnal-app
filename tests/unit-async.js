@@ -1669,6 +1669,15 @@
       ok('bio: …and the PIN opens it as before', !open());
       localStorage.removeItem('dp.lockbio');
 
+      // v338: with the lock on, no picture of the diary in Android's recent apps (shield exists from the F-Droid edition and Play build 137 on)
+      { const told = [], c0 = localStorage.getItem('dp.lock');
+        withPlugin(); lockShield();
+        ok('lock shield: a build without it is left alone', told.length === 0);
+        B.shield = async o => { told.push(o.on); };
+        lockSave(JSON.parse(c0)); localStorage.removeItem('dp.lock'); bioOff(); delete B.shield;
+        ok('lock shield: on with the lock, off without it', JSON.stringify(told) === '[true,false]', told);
+        localStorage.setItem('dp.lock', c0); }
+
       // the plugin, but no usable sensor
       withPlugin(); resetBio(); B.avail = { available: false, enrolled: false, strong: false, reason: 'no-hardware' };
       page(); await until(() => B.availCalls > 0 && _bio.avail, 2000); await sleep(10);

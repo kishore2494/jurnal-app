@@ -853,7 +853,9 @@ function lockRender() {
     ${k.mode === 'unlock' && c && c.rh ? '<button class="lk-link" id="lk-forgot">Forgot PIN?</button>' : ''}${cancel}`;
   k.shake = false;
 }
-function lockSave(c) { return safeSet('dp.lock', JSON.stringify(c)); }
+function lockSave(c) { const ok = safeSet('dp.lock', JSON.stringify(c)); lockShield(); return ok; }
+/* With the lock on, Android's list of recent apps shows no picture of the diary (the app from F-Droid, Play build 137+). */
+function lockShield() { try { const p = bioPlugin(); if (p && typeof p.shield === 'function') Promise.resolve(p.shield({ on: lockOn() })).catch(() => {}); } catch (e) {} }
 async function lockKey(d) {
   const k = _lk; if (!k || k.busy || k.mode === 'code' || k.mode === 'recover') return;
   if ((k.mode === 'unlock' || k.mode === 'verify') && lockWaitMs()) return;
@@ -1068,7 +1070,7 @@ function bioPlugin() {
   } catch (e) { return null; }
 }
 function bioOn() { return lockOn() && !!bioPlugin() && objOf(safeParse(localStorage.getItem('dp.lockbio'), null)).on === true; }
-function bioOff() { localStorage.removeItem('dp.lockbio'); }
+function bioOff() { localStorage.removeItem('dp.lockbio'); lockShield(); }
 function bioBusy() { return _bio.busy && lockMono() - _bio.busyAt < BIO_STALE_MS; }
 /* What the phone can do: asked once, and again on every return to Daylog (a fingerprint may have
    been added or removed in Android Settings meanwhile). */
@@ -29793,6 +29795,7 @@ function alarmLabel(t) {
 hbInit();
 pullState((ok, why) => { if (why === 'full') toast(syncFailMsg(why), true); });   // multi-device: pull latest from your Sheet on open
 if (window.Drive) Drive.start();   // …or from Google Drive (drive.js)
+lockShield();
 if (window.Speech) Speech.start(); // Recordings ▸ Write down what I say (speech.js); does nothing while it is off
 if (window.Mind) Mind.start();     // Settings ▸ AI on this phone ▸ Understands what you write (mind.js); does nothing while it is off
 if (_rescued) setTimeout(() => undoToast('🩹 ' + rescuedText(_rescued), () => { navigateTo('settings'); settingsPage = 'data'; renderSettings(); window.scrollTo(0, 0); }, 'Show'), 1800);

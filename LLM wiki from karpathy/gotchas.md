@@ -763,6 +763,7 @@ reminder question and the tour. Keep answers in memory until the finish.
   still parses goes back (`salvageJSON`), and the person is told. Settings ▸ Backup shows the copy (save, remove). It is not in backups and not in a sync. `dp.entries` and `dp.timelog` are parsed fully (and kept for `roParse`), the others are only looked at: a cut text has no closing bracket.
 - **A new store that is plain text must not start with `{"` or `["`**, or it could be taken for a cut one.
 - **`saveDraftNow` returning `false`** = the phone is full: the draft stays in `_unsaved` for its day, the Log shows "Not saved: storage is full", and opening the day tries again. `_draftBase` must only move on after a write that worked, otherwise the next `draftRebase` throws the typed words away.
+- **App lock and Android's recent apps:** `lockShield()` tells the shell (`DaylogBiometric.shield({on})`) whether the lock is on; then the list of recent apps shows no picture of the diary. In the F-Droid edition and Play build 137 on; older builds have no `shield` and are left alone.
 - `?alarm=<text>` shows only names of the person's own reminders and events; `?go=` only own keys of `RENDER`.
 
 ## Android's own backup (1 January 2027)
