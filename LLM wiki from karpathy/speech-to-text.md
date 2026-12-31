@@ -60,7 +60,7 @@ at most every three hours. So nobody sees a switch that cannot work.
 ## What happens to a recording
 
 1. Saved: it joins the queue in `dp.speech` (only on the device that recorded it; a copy from Drive waits for a tap).
-2. It waits while somebody records, and below 20% battery without a charger. It works only while Daylog is open.
+2. It waits while somebody records, and below 20% battery without a charger. On the web it works only while Daylog is open; the Android app from build 136 goes on without it.
 3. Each piece's words are kept in the database `daylog-speech`, so closing the app loses at most one piece (about 45 seconds of work).
 4. The text goes through `recSaveTranscript` into that day's journal, below its line "🎙️ title". While somebody types, it waits.
 5. Voice notes: the Log's go into the journal, those of notes and memories show under the player, a sealed letter is not read.
@@ -74,20 +74,22 @@ at most every three hours. So nobody sees a switch that cannot work.
   15 seconds, in the language spoken most, because languages are counted differently.
 - A pause is a gap of 0.5 to 10 seconds. No feelings are read out of the voice.
 
-## Next: also with the app closed (Android, AG-702, not started)
+## Also with the app closed: Android build 136 (AG-702, built 2026-12-31)
 
-On the web and in the Play app the work happens while Daylog is open. Closed in the middle, it goes on at the next opening.
-For "closed" the Android shell needs its own copy of the engine. Decide after the engine is measured on a real phone, and only
-after build 135 is through review.
+On the web, and in the Android app up to build 135, the work happens while Daylog is open. Build 136 has the recognizer as native code.
 
-- Engine: the same pinned source built for arm64 as a native library (about 1 MB), started by WorkManager with "battery not low",
-  one job at a time, and never while the recorder runs.
-- Sound: `MediaExtractor` and `MediaCodec` give 16 kHz sound in small steps, so long recordings need little memory.
-- Files: the web side already has the language file in its own store, which native code cannot read. So the plugin fetches and
-  checks its own copy from the same `speech.json`, and the web copy is deleted when the plugin says it is ready.
-- Result: the plugin only writes `<id>.words.json` next to the recording. `speech.js` picks it up in `one()` in place of the
-  worker, so the journal, the queue, the undo and the numbers stay in one place.
-- No new permission. Works without a notification, because WorkManager jobs of this length do not need one.
+- **Engine:** `libdaylogspeech.so` (arm64, 32-bit arm, x86_64; about 1 MB each), the same pinned source as the wasm, built by the workflow
+  "speech engine for Android" in the private repository `daylog-native`. The bridge is `android/speech/speech_jni.c`; it has no network calls.
+- **Who does what:** `speech.js` stays in charge (files, queue, text, journal). `SpeechPlugin.java` only turns a recording into words.
+- **Language file:** `speech.js` fetches and checks it as before, hands it over in parts (`toPhone`), and deletes its own copy. Nothing is fetched twice.
+- **Start:** `RecorderService` names a finished recording to `SpeechStore.recorded`, also with Daylog closed. `SpeechService` works at once if Android
+  allows it, `SpeechJob` (Android's JobScheduler, "battery not low", kept over a restart) in any case.
+- **A process of its own (`:speech`):** a crash or a lack of memory there cannot close Daylog. The two processes share only files in `files/speech`.
+- **Stopped half way:** the words of each piece (about 45 seconds of work) are on disk; it goes on from there. Three stops at the same place = "could not be written down".
+- **Into the journal:** the next time Daylog opens, `byPhone()` takes the finished words. Nothing native writes the journal.
+- It waits while somebody records and below 20% battery without a charger. No notification, no new permission, no new Play form.
+- Tests: `SpeechSoundTest` (sound at 16 kHz), `Build136Test` (emulator: real engine, real English file, killed in the middle, two languages), and the
+  section "the Android app from build 136" in `tests/speech-flow.mjs`.
 
 ## Changing the language files
 
