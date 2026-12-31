@@ -4,6 +4,7 @@
 - **Plain rounding to 4 bits cost 12 points, careful rounding (GPTQ) cost nothing.** Before giving up on a small file, round better.
 - **Relaxed SIMD is not always the better one:** slower on the realme, inexact on inbook. An engine has to time and check its ways on the device it runs on.
 - **Needs before a deploy:** Kishore's yes for v334 and for putting `food.json` and its 14 pieces (54.7 MB) on the public daylog-models page. The pieces go first.
+- **Build 136 is live on Google Play** (version 96 on the public page, seen 31 Dec 20:30). Its What's-new line is in v334.
 - The Meals planner was still written down as "not deployed"; it has been live since v259. Corrected.
 
 ## 2026-12-31 — Built: v333, "Your words" and the privacy comparison (AG-744, AG-748)

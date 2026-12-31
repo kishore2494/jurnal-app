@@ -74,7 +74,7 @@ at most every three hours. So nobody sees a switch that cannot work.
   15 seconds, in the language spoken most, because languages are counted differently.
 - A pause is a gap of 0.5 to 10 seconds. No feelings are read out of the voice.
 
-## Also with the app closed: Android build 136 (AG-702, built 2026-12-31)
+## Also with the app closed: Android build 136 (AG-702, live on Google Play since 2026-12-31)
 
 On the web, and in the Android app up to build 135, the work happens while Daylog is open. Build 136 has the recognizer as native code.
 
