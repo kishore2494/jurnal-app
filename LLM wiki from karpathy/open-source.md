@@ -25,6 +25,15 @@ Kishore's yes: 1 January 2027, "release it under GPL-3.0 and prepare the F-Droid
 - No word about Google, Play or Drive on any screen: the same test reads them all. A new text that names one needs a `FOSS ?` variant.
 - Moving between the editions: Settings ▸ Backup & restore. They cannot update each other, because Google signs the Play app with its own key.
 
+## What an outside look at the code found (1 January 2027)
+A second reader went through everything before it was made public. Fixed in v338:
+- **A backup file could bring in a Google Sheet link.** The app loads that address as a script, so a prepared file from a stranger could have read the diary. Now a link other than the one already set
+  is shown and asked about, and an address that is no Sheet script is never taken over (`backupLink` in `app.js`, tests "restore: a Sheet link …"). In the F-Droid edition `DB.settings()` never has one.
+  **Rule: anything in a backup file that makes the app connect somewhere is asked about.**
+- **Android's own backup:** see [gotchas.md](gotchas.md) ▸ Android's own backup.
+- Feedback in the F-Droid edition opens an issue on GitHub instead of a mail, and says that everybody can read it.
+- The guide has lines marked `data-ed="play"`; the build of the F-Droid edition leaves them out.
+
 ## The same file wherever it is built
 F-Droid can publish the app with **our** signature if its own build gives the same file, byte for byte. It has to be decided before the first request; later it cannot be switched on. The workflow "F-Droid" builds in F-Droid's own container and on a plain machine and compares.
 - `vcsInfo.include = false` and `dependenciesInfo` off in `app/build.gradle`.

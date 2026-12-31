@@ -1883,7 +1883,7 @@
       window.confirm = q => { said.push(q); return /linked to a Google Sheet/.test(q) ? yes : true; };
       const link = async (mine, theirs, answer) => { said.length = 0; pulls = 0; yes = answer; localStorage.removeItem('dp.pullFirst'); localStorage.setItem('dp.settings', JSON.stringify({ syncUrl: mine }));
         const r = await restore({ _at: Date.now() - 864e5, settings: { syncUrl: theirs, name: 'Me' }, notes: [{ id: 'nA7', text: 'z', color: '', created: T }] });
-        return { r, url: DB.settings().syncUrl, name: DB.settings().name, asked: said.filter(q => /linked to a Google Sheet/.test(q)).length, shown: said.some(q => q.includes(String(theirs))), pulls, hold: localStorage.getItem('dp.pullFirst') }; };
+        return { r, url: DB.settings().syncUrl, name: DB.settings().name, asked: said.filter(q => /linked to a Google Sheet/.test(q)).length, shown: typeof theirs === 'string' && said.some(q => q.includes(theirs)), pulls, hold: localStorage.getItem('dp.pullFirst') }; };
       let L = await link('', URL9, false);
       ok('restore: a Sheet link inside the file is asked about, with the address, and a No restores without it', L.r === true && L.asked === 1 && L.shown && L.url === '' && L.name === 'Me' && L.pulls === 0 && !L.hold, L);
       L = await link(URL1, URL9, false);
@@ -1892,7 +1892,7 @@
       ok('restore: the same link as here is not asked about', L.asked === 0 && L.url === URL1, L);
       L = await link('', URL9, true);
       ok('restore: a Yes keeps it, and it is read before anything is sent', L.asked === 1 && L.url === URL9 && L.hold === URL9, L);
-      const bad = []; for (const u of ['https://evil.example/x', 'http://script.google.com/macros/s/A/exec', 'https://script.google.com.evil.example/macros/s/A/exec', 'javascript:alert(1)', 'data:text/javascript,alert(1)', { toString: 1 }, ['https://evil.example/exec']]) { const x = await link('', u, true); if (x.url || x.asked || x.pulls || x.r !== true) bad.push([String(u && u.toString === 1 ? 'obj' : u), x]); }
+      const bad = []; for (const u of ['https://evil.example/x', 'http://script.google.com/macros/s/A/exec', 'https://script.google.com.evil.example/macros/s/A/exec', 'javascript:alert(1)', 'data:text/javascript,alert(1)', { toString: 1 }, ['https://evil.example/exec']]) { const x = await link('', u, true); if (x.url || x.asked || x.pulls || x.r !== true) bad.push([JSON.stringify(u), x]); }
       ok('restore: an address that is no Sheet script is never taken over, nor asked about', !bad.length, bad);
     } finally {
       window.pullState = pullSnap; window.fetch = fetchSnap; window.confirm = confSnapR;

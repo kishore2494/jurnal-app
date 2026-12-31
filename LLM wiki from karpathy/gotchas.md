@@ -749,3 +749,11 @@ reminder question and the tour. Keep answers in memory until the finish.
 - **Capacitor colours the clock and the icons after the phone's light or dark setting, not after the page.** On Android 14 and older the bars are not over the page but over the navy
   window, so with a light phone they were dark on dark (seen on the emulator; Play build 136 has the same code). `barsSync()` tells the `SystemBars` plugin what fits; `--safe-area-inset-top` above 0 means that the page lies under the bar.
 - **Playwright cannot attach to an Android WebView** ("Browser context management is not supported"). `tests/webview.mjs` in kishore2494/daylog is a small client for it: Node's own WebSocket, no package.
+
+## Android's own backup (1 January 2027)
+- With `allowBackup="true"` Android copies the app's data to the person's Google account, the WebView storage with the whole journal and `dp.health` included. From Android 9 on, with a screen lock set, the copy is encrypted
+  with that lock. `privacy.html` says so since v338; before, it said nothing about it.
+- **Over 25 MB Android makes no copy at all, and says nothing.** The files of the AI helpers lie in Cache Storage, `app_webview/Default/Service Worker/` (up to 45 MB): whoever downloaded one had no Android backup any more. That folder is
+  left out from Play build 137 on, and in the F-Droid edition.
+- The F-Droid edition takes part only when the copy is encrypted (`disableIfNoEncryptionCapabilities`, and `requireFlags="clientSideEncryption"` for Android 9 to 11). For the Play edition that is Kishore's decision.
+- To test it: `bmgr transport com.android.localtransport/.LocalTransport` and `settings put secure backup_local_transport_parameters is_encrypted=true` on an emulator with `adb root` (`tests/phone.sh` in the open repository).
