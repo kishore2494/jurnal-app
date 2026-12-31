@@ -7,6 +7,8 @@
    Only the device that recorded it writes it down by itself: a copy that came through Google Drive waits for a tap.
    What is kept: dp.speech (on this device only: the switch, languages, queue, which files are here), on each recording `said`
    (words, language), and dp.voice, per day how it was spoken: { day: { id: [words, seconds of speech, seconds of pauses, language] } }.
+   In the Android app from build 136 the phone's own recognizer does the hearing (SpeechPlugin.java), also with Daylog closed; everything
+   else stays here: files, queue, text, journal. See "the Android app" below.
    dp.voice is in the backup file and nowhere else. Files: speech.json next to the language model's list, see small-ai-models.md. */
 (() => {
   'use strict';
@@ -25,10 +27,11 @@
   const put = o => { const s = Object.assign(S(), o); Object.keys(s).forEach(k => s[k] == null && delete s[k]); safeSet('dp.speech', JSON.stringify(s)); };
   const valid = b => { try { return WebAssembly.validate(new Uint8Array(b)); } catch (e) { return false; } }, W0 = [0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10];
   const simd = () => typeof WebAssembly === 'object' && valid(W0.concat([10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])), relaxed = () => valid(W0.concat([15, 1, 13, 0, 65, 1, 253, 15, 65, 2, 253, 15, 253, 128, 2, 11]));
-  const can = () => recSupported() && typeof Worker === 'function' && typeof caches !== 'undefined' && !!(self.crypto && crypto.subtle) && typeof DecompressionStream === 'function' && !!(self.OfflineAudioContext || self.webkitOfflineAudioContext) && simd();
+  const can = () => recSupported() && (!!nat || typeof Worker === 'function' && simd()) && typeof caches !== 'undefined' && !!(self.crypto && crypto.subtle) && typeof DecompressionStream === 'function' && (!!nat || !!(self.OfflineAudioContext || self.webkitOfflineAudioContext));
   const on = () => !!S().on, langs = () => { const a = (S().langs || []).filter(c => L[c]).slice(0, 2); if (a.length) return a; const n = String(navigator.language || 'en').toLowerCase(); return [L[n] ? n : /^zh-(tw|hk|mo|hant)/.test(n) ? 'zh-hant' : L[n.split('-')[0]] ? n.split('-')[0] : 'en']; };
   const packsOf = a => [...new Set(a.map(c => L[c][1]))], have = () => S().files || {}, ready = () => { const h = have(); return on() && !S().off && !!h.engine && !!h.vad && packsOf(langs()).every(p => h[p]) && (langs().length < 2 || !!h.lid); };
   /* The switch is offered only when the language files are really there: the small list on Daylog's own site says so. Asked when the Recordings screen opens or Talk asks what to do, at most every three hours. */
+  let nat = null;   // { files: { name: key } } when the Android app can do the hearing
   let looking = null; const open = () => on() || !!S().open;
   function look() {
     if (looking) return looking; if (!navigator.onLine || Date.now() - (S().looked || 0) < 3 * 36e5) return Promise.resolve();
@@ -50,7 +53,7 @@
       put({ seen: Date.now(), off: j.off ? 1 : null }); if (j.off) return; if (j.api !== API) { if (!ready()) say('A newer Daylog is needed for this. Close and open the app once.'); return; }
       const en = relaxed() ? 'speech-engine-relaxed.wasm' : 'speech-engine.wasm', want = { engine: { f: new URL(en, document.baseURI).href, parts: [ENGINE[en]], whole: 1 }, vad: j.vad, para: j.para }; if (langs().length > 1) want.lid = j.lid; packsOf(langs()).forEach(p => { want[p] = j.packs[p]; });
       if (Object.values(want).some(x => !x)) throw new Error('not in the list');
-      const keys = x => x.parts.map((p, i) => (x.whole ? x.f : new URL(x.f, BASE).href + '.' + i) + '?' + p[1].slice(0, 12)), c = await caches.open(CACHE), next = {}, all = []; Object.keys(want).forEach(n => { next[n] = keys(want[n]); want[n].parts.forEach((p, i) => all.push([next[n][i], p])); });
+      const keys = x => x.parts.map((p, i) => (x.whole ? x.f : new URL(x.f, BASE).href + '.' + i) + '?' + p[1].slice(0, 12)), c = await caches.open(CACHE), next = {}, all = []; Object.keys(want).forEach(n => { next[n] = keys(want[n]); want[n].parts.forEach((p, i) => { if (!(nat && (n === 'engine' || nat.files[n] === next[n].join('|')))) all.push([next[n][i], p]); }); });
       const miss = []; for (const x of all) if (!(await c.match(x[0]))) miss.push(x); const total = miss.reduce((s, x) => s + x[1][0], 0); let got = 0; if (miss.length && !tapped && !wifi()) return;
       for (const [k, [size, sha]] of miss) {
         let buf; for (let n = 0; ; n++) try { const q = await fetch(k, { cache: 'no-store' }); if (!q.ok) throw new Error('part ' + q.status); buf = await q.arrayBuffer(); if (hex(await crypto.subtle.digest('SHA-256', buf)) !== sha) throw new Error('damaged'); break; } catch (e) { if (n > 1 || !on()) throw e; await nap(1500 * (n + 1)); }
@@ -58,7 +61,7 @@
       }
       if (!on() || gen !== g) return;
       if (JSON.stringify(next) !== JSON.stringify(have())) { end(); put({ files: next }); const keep = new Set(Object.values(next).flat()); for (const q of await c.keys()) if (!keep.has(q.url)) await c.delete(q); }
-      say('');
+      say(''); await toPhone();
     } catch (e) { say(ready() ? '' : /quota/i.test(e.name + e.message) ? 'There is no room for the language file on this device.' : 'Could not fetch the language file. It tries again when you are online.'); } finally { busy = false; prog = 0; paint(); if (gen !== g && on()) check(true); }
     run();
   }
@@ -80,6 +83,34 @@
   const tx = async (m, f) => { const d = await db(); return new Promise((ok, no) => { const t = d.transaction('p', m), r = f(t.objectStore('p')); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => no(t.error); }); };
   const span = id => IDBKeyRange.bound(id + '|', id + '|\uffff');
 
+  /* ---------- the Android app, build 136 and later ----------
+     Its recognizer cannot read the browser's store, so each language file is handed over once, in parts, and then deleted here. From
+     then on a recording is only named (a voice note is handed over), and its words are fetched. The phone starts by itself when a recording ends. */
+  const NP = () => { const c = window.Capacitor; return c && c.Plugins && c.Plugins.Speech || null; };
+  const names4 = () => ['vad', 'para'].concat(langs().length > 1 ? 'lid' : [], packsOf(langs())), natHas = n => !!nat && !!have()[n] && nat.files[n] === have()[n].join('|'), natReady = () => !!nat && ready() && names4().every(natHas);
+  const b64 = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(r.error); r.readAsDataURL(b); });
+  async function give(f, o, b) { const M = 1e6, n = Math.max(1, Math.ceil(b.size / M)); for (let i = 0; i < n; i++) await NP()[f](Object.assign({ i, n, data: await b64(b.slice(i * M, (i + 1) * M)) }, o)); }
+  let moving = null;
+  function toPhone() {   // the switch, the languages and every file it does not have yet
+    if (!nat || !on() || !ready()) return Promise.resolve(); if (moving) return moving;
+    return moving = (async () => { try {
+      const code = langs().map(c => [L[c][2] || c, L[c][1]]), c = await caches.open(CACHE), g = gen;
+      for (const n of names4()) { if (natHas(n)) continue; const parts = []; for (const k of have()[n]) { const q = await c.match(k); if (!q) throw new Error('missing'); parts.push(await q.blob()); } if (!on() || gen !== g) return; await give('file', { name: n, key: have()[n].join('|') }, new Blob(parts)); }
+      if (!on() || gen !== g) return; await NP().set({ on: true, langs: code, names: names() }); nat.files = (await NP().status()).files || {};
+      if (natReady()) { end(); for (const n of names4()) for (const k of have()[n]) await c.delete(k); setTimeout(run, 1000); }
+    } catch (e) { if (e.message === 'missing') { moving = null; await lost(); } else try { logErr('speech phone', e); } catch (x) {} } finally { moving = null; } })();
+  }
+  async function byPhone(id, r, add) {   // the same pieces as from the worker
+    const p = NP(), g = gen, go = async () => { if (r.src === 'native') await p.add({ id }); else await give('add', { id }, r.blob); }; await go();
+    for (let at = -1, t = Date.now(); ;) {
+      const d = await p.take({ id }); if (d.state === 'done') { d.pieces.forEach(add); if (d.x) put({ x: d.x }); return; } if (d.state === 'err') throw new Error('phone: ' + d.err);
+      if (!on() || gen !== g || !queue().includes(id)) throw new Error('stopped'); if (await hold()) throw new Error('held');
+      if (d.state === 'none' ? Date.now() - t > 3000 : d.at !== at) { if (d.state === 'none') await go(); at = d.at; t = Date.now(); if (now) { now.at = Math.min(.99, at || 0); paint(1); } } else if (Date.now() - t > 60000) { await p.add({ id }); t = Date.now(); }
+      await nap(600);
+    }
+  }
+  const clean = id => { if (nat) NP().drop({ id }).catch(() => {}); return tx('readwrite', s => s.delete(span(id))).catch(() => {}); };   // nothing of it is kept once the text is in the journal
+
   /* ---------- the queue ---------- */
   const queue = () => (S().q || []).filter(x => typeof x === 'string'), leave = id => put({ q: queue().filter(x => x !== id) });
   function added(id) { if (!on() || !id || queue().includes(id)) return; put({ q: [id].concat(queue()) }); setTimeout(run, 1500); }
@@ -100,7 +131,7 @@
         catch (e) {
           if (e.message === 'held') { later(await hold() || ''); break; } if (e.message === 'stopped' || !on()) break; if (e.message === 'missing') { lost(); break; }
           const bad = Object.assign({}, S().bad); bad[id] = (bad[id] || 0) + 1; end(); if (bad[id] < 2) { put({ bad }); later('Tries again in a moment', 60000); break; }
-          delete bad[id]; put({ bad }); leave(id); await tx('readwrite', s => s.delete(span(id))).catch(() => {}); await mark(id, { said: { err: 1 } }).catch(() => {}); try { logErr('speech', e); } catch (x) {}
+          delete bad[id]; put({ bad }); leave(id); await clean(id); await mark(id, { said: { err: 1 } }).catch(() => {}); try { logErr('speech', e); } catch (x) {}
         }
       }
     };
@@ -117,9 +148,11 @@
   const speed = () => +S().x || 0, piece = () => Math.round(Math.min(300, Math.max(20, (speed() || 1) * 45)));
   async function one(id) {   // true done, false no room
     const r = item(id); if (!r || r.del || r.missing || r.cloud || (r.state && r.state !== 'done') || r.transcript) return true;
-    const blob = r.src === 'native' ? await fetch(recFileSrc(r.uri)).then(x => { if (!x.ok) throw new Error('file ' + x.status); return x.blob(); }) : r.blob; if (!blob) return true;
+    const phone = natReady(); if (!phone && r.src !== 'native' && !r.blob) return true;
+    const blob = phone ? r.blob || { size: 0 } : r.src === 'native' ? await fetch(recFileSrc(r.uri)).then(x => { if (!x.ok) throw new Error('file ' + x.status); return x.blob(); }) : r.blob; if (!blob) return true;
     const code = langs().map(c => [L[c][2] || c, L[c][1]]), sig = code.join() + '|' + blob.size, RATE = DaylogSound.RATE, total = (r.dur || 0) / 1000 || 1, words = []; let from = 0, i = 0, lang = code[0][0], said = null;   // from: samples done; said: when the last word ended
     const add = p => { const at = from / RATE; if (said != null && p.w.length && p.w[0][0] !== '\n' && at + p.w[0][1] - said >= 1.5) words.push(['\n', at, at, 1]); p.w.forEach(w => { words.push([w[0], w[1] + at, w[2] + at, w[3]]); if (/\S/.test(w[0])) said = w[2] + at; }); lang = p.l; from += p.n; i++; };
+    if (phone) await byPhone(id, r, add); else {
     const kept = await tx('readonly', s => s.getAll(span(id))).catch(() => []) || []; if (kept.every(p => p.sig === sig)) kept.forEach(add); else await tx('readwrite', s => s.delete(span(id))).catch(() => {});
     if (now) now.at = Math.min(.99, from / RATE / total); await engine();
     for await (const pcm of DaylogSound.pieces(blob, r.dur, from, piece())) {
@@ -127,12 +160,12 @@
       const n0 = pcm.length, sec = n0 / RATE, at0 = from / RATE, t = performance.now(), d = await ask({ hear: { pcm, langs: code, names: names() } }, [pcm.buffer], a => { if (now) { now.at = Math.min(.99, (at0 + a * sec) / total); paint(1); } });
       const x = sec / Math.max(.05, (performance.now() - t) / 1000); if (sec > 4) put({ x: +(speed() ? speed() * .6 + x * .4 : x).toFixed(1) || .1 });
       const p = { sig, n: n0, w: d.words, l: d.lang }; await tx('readwrite', s => s.put(p, id + '|' + String(i).padStart(4, '0'))).catch(() => {}); add(p);
-    }
+    } }
     while (typing()) await nap(2000);   // the Log is drawn anew when its journal changes: never under somebody's fingers
-    const f = item(id); if (!on() || !f || f.del || f.transcript) { await tx('readwrite', s => s.delete(span(id))).catch(() => {}); return true; }
+    const f = item(id); if (!on() || !f || f.del || f.transcript) { await clean(id); return true; }
     const text = join(words), count = words.filter(w => /[\p{L}\p{N}]/u.test(w[0])).length; if (text && await store(id, text) === false) return false;
     await mark(id, { said: { n: count, l: lang } }).catch(() => {}); if (count) { const v = voice(), d = f.day; (v[d] = v[d] || {})[id] = how(words).concat(lang); safeSet('dp.voice', JSON.stringify(v)); }
-    await tx('readwrite', s => s.delete(span(id))).catch(() => {}); recRefresh();
+    await clean(id); recRefresh();
     if (!document.hidden && !(text && last === logDate && isOn('today'))) toast(!text ? 'No words found in that recording' : f.kind && f.ctx !== 'log' ? 'Your voice note is written down, under it' : `Your ${f.kind ? 'voice note' : 'recording'} is written down, in ${f.day === todayStr() ? 'today’s journal' : 'the journal of ' + prettyDate(f.day)}`);
     return true;
   }
@@ -145,7 +178,7 @@
   const voice = () => { const v = safeParse(localStorage.getItem('dp.voice'), {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
   function moved(id, day) {   // a recording went to another day, or (no day) was deleted: its numbers go with it, and it is no longer waited for
     const v = voice(), at = Object.keys(v).find(d => v[d] && v[d][id]); if (at && at !== day) { const x = v[at][id]; delete v[at][id]; if (!Object.keys(v[at]).length) delete v[at]; if (day) (v[day] = v[day] || {})[id] = x; safeSet('dp.voice', JSON.stringify(v)); }
-    if (!day && on()) { if (queue().includes(id)) leave(id); tx('readwrite', s => s.delete(span(id))).catch(() => {}); }
+    if (!day && on()) { if (queue().includes(id)) leave(id); clean(id); }
   }
   /* per day for Lens and Hidden patterns: words a minute and the share of pauses, in the language you mostly speak (others are counted differently) */
   function days() {
@@ -161,7 +194,7 @@
     if (S().off) return 'Paused for now by a version check. Your recordings are safe.'; if (note) return note; if (!ready()) return 'Waiting to fetch the language file' + (wifi() ? '.' : ' on Wi-Fi. <button type="button" class="sp-now" data-sp-fetch>Fetch it now</button>');
     const q = queue().length; return now && now.id ? `Writing down ${q > 1 ? '1 of ' + q + ' recordings' : 'your recording'}: ${Math.round(now.at * 100)}%` : q ? `${q === 1 ? '1 recording waits' : q + ' recordings wait'}${why ? '. ' + why : ''}.` : langs().map(c => E(L[c][0])).join(' and ') + ', on this device';
   }
-  const tip = () => `It works while Daylog is open.${speed() && speed() < 1.5 ? ' This device needs about ' + (speed() > .8 ? 'a minute' : Math.round(1 / speed()) + ' minutes') + ' for every minute you talk.' : ''} Names and quiet words can come out wrong, so read it once.`;
+  const tip = () => `It ${nat ? 'goes on when you close Daylog' : 'works while Daylog is open'}.${speed() && speed() < 1.5 ? ' This device needs about ' + (speed() > .8 ? 'a minute' : Math.round(1 / speed()) + ' minutes') + ' for every minute you talk.' : ''} Names and quiet words can come out wrong, so read it once.`;
   /* Off: what it does, as a picture, the language and one button. Being set up: how far it is. Ready: one line; the languages and the switch are behind Change. */
   const WAVE = [8, 15, 24, 12, 28, 18, 9, 21, 30, 14, 23, 11, 17, 7].map(h => `<i style="height:${h}px"></i>`).join('');
   function langsHTML() {
@@ -204,7 +237,7 @@
     }, light ? 250 : 0);
   }
   const redraw = () => { const c = document.getElementById('rec-words'); if (c) c.innerHTML = cardHTML(); };
-  async function forget() { end(); clearTimeout(again); note = why = ''; try { (await db()).close(); } catch (e) {} dbP = null; try { indexedDB.deleteDatabase(DBN); } catch (e) {} try { await caches.delete(CACHE); } catch (e) {} return true; }
+  async function forget() { end(); clearTimeout(again); note = why = ''; try { (await db()).close(); } catch (e) {} dbP = null; try { indexedDB.deleteDatabase(DBN); } catch (e) {} try { await caches.delete(CACHE); } catch (e) {} if (nat) { nat.files = {}; try { await NP().set({ on: false }); } catch (e) {} } return true; }
   async function set(v) {
     gen++;
     panel = false; if (v) safeSet('dp.talk', 'write'); else if (localStorage.getItem('dp.talk') === 'write') localStorage.removeItem('dp.talk');
@@ -221,6 +254,9 @@
   document.addEventListener('change', ev => { const t = ev.target; if (!t || !t.dataset || t.dataset.spLang == null) return; const a = langs(); if (t.dataset.spLang === '0') a[0] = t.value; else if (t.value) a[1] = t.value; else a.length = 1; put({ langs: [...new Set(a.filter(Boolean))] }); gen++; end(); redraw(); if (on()) check(true); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && on()) { check(); run(); } });
   window.addEventListener('online', () => { if (on() && !ready()) check(); });
-  function start() { if (on()) setTimeout(() => { check(); run(); }, 5000); }
-  window.Speech = { on, ready, can, set, start, added, moved, check, run, forget, offer, langsHTML, cardHTML, rowHTML, dayHTML, actHTML, days, state: () => ({ note, why, now, busy, s: S() }), _: { join, how, names, langs, older, sub, tip, L, typing, piece } };
+  async function start() {
+    const p = NP(); if (p) try { const s = await p.status(); if (s.engine && s.api === API) { nat = { files: s.files || {} }; redraw(); } } catch (e) {}
+    if (on()) setTimeout(async () => { await toPhone(); check(); run(); }, 5000);
+  }
+  window.Speech = { on, ready, can, set, start, added, moved, check, run, forget, offer, langsHTML, cardHTML, rowHTML, dayHTML, actHTML, days, state: () => ({ note, why, now, busy, s: S() }), _: { join, how, names, langs, older, sub, tip, L, typing, piece, natReady } };
 })();
