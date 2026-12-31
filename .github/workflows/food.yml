@@ -1,24 +1,18 @@
 name: food names
 on: { push: { branches: [lab-food] } }
-permissions: { contents: read }
-env: { TOKENIZERS_PARALLELISM: 'false', HF_HUB_DISABLE_PROGRESS_BARS: '1' }
+permissions: { contents: read, actions: read }
+env: { HF_HUB_DISABLE_PROGRESS_BARS: '1' }
 jobs:
   see:
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu && pip install -q 'transformers>=4.49' huggingface_hub pandas pyarrow sentencepiece protobuf
-      - run: python eye3.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: eye
-          retention-days: 20
-          path: |
-            eye.bin
-            ref-in.u8
-            ref-out.f32
-            vecs.npz
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: eye, run-id: 52979506797, github-token: '${{ github.token }}' }
+      - run: pip install -q pillow numpy huggingface_hub pandas pyarrow
+      - run: python chain.py
