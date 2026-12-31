@@ -26,7 +26,7 @@ const today = p => p.evaluate(() => (DB.entry(todayStr()) || {}).mood ?? null), 
   await p.click('#onboard [data-ob-next]'); await p.waitForTimeout(700); await shot('4-first-log');
   ok('after the start the day is logged with that mood', await today(p) === 7 && !(await p.evaluate(() => needsOnboard())), await today(p));
   ok('no tour and no question for notifications over it', !(await p.locator('#tour').count()) && await p.evaluate(() => !DB.reminders().length)); ok('it says so in one line', /Today is logged/.test(await p.evaluate(() => document.body.innerText))); await p.waitForTimeout(600); await shot('5-log');
-  const cap = await p.evaluate(() => (document.querySelector('.ring-cap') || {}).textContent || ''); ok('the ring says the day is logged, not that it is 10% done', /^Logged ✓ 1 of \d+$/.test(cap.trim()), cap);
+  const cap = await p.evaluate(() => (document.querySelector('.ring-cap') || {}).textContent || ''); ok('the ring says the day is logged, not that it is 10% done', /^Today is logged$/.test(cap.trim()), cap);
   ok('the Log shows the mood as chosen', await p.evaluate(() => draft.mood === 7));
   await p.reload(); await p.waitForTimeout(900); ok('it is still there after a restart, without the welcome', await today(p) === 7 && !(await p.locator('#onboard.on').count())); await c.close(); }
 { const { p, c } = await open(360, 740); ok('without an answer the way on is “Answer later”', /Answer later/.test(await p.textContent('[data-ob-next]'))); await p.click('[data-ob-next]'); await p.waitForTimeout(150); await p.click('#onboard [data-ob-next]'); await p.waitForTimeout(900);

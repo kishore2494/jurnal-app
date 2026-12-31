@@ -6006,3 +6006,18 @@ html.apple [data-mic] { display: none !important; }
 .st-top { flex-wrap: wrap; column-gap: 3px; }   /* 3px, not 4: at 320 px the tile was 0.6 px short and the change would drop a line */
 .ts-n, .ts-l, .hd-wd { overflow-wrap: anywhere; }
 .ts-n { white-space: normal; }
+/* the short Log (v336): the sections not in use yet, as one row of names */
+#s-today.easy .req { display: none; } /* nothing is required on the short Log: a mood is a logged day */
+.easy-more { padding-bottom: 6px; }
+.easy-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.easy-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 14px; cursor: pointer;
+  font: 600 13.5px/1.2 var(--font-ui); color: var(--text); background: var(--bg-input); -webkit-tap-highlight-color: transparent; transition: transform .18s var(--ease-out, ease); }
+.easy-chip svg { flex: none; color: var(--accent-ink, var(--accent)); }
+.easy-chip:active { transform: scale(.97); }
+.easy-all { display: block; margin: 4px auto 0; min-height: 44px; padding: 0 16px; border: 0; background: none; cursor: pointer; font: 600 13px/1 var(--font-ui); color: var(--text-dim); }
+.easy-in { outline: none; animation: easy-in .5s var(--ease-out, ease) both; }
+@keyframes easy-in { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .easy-in { animation: none; } }
+.easy-sw { min-height: 60px; padding: 6px 0 12px; margin-bottom: 8px; }
+.easy-sw .set-lbl { font-size: 15px; }
+.easy-sw .set-sub { font-size: 12.5px; }

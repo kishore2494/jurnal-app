@@ -1038,7 +1038,8 @@ features (`adv: true`; the fresh-install test caps visible destinations at 9). C
   covered, so a newly planned meal brings the line back). All three in LIST_SYNC, the push
   payload and BACKUP_KEYS. 60+ unit tests (plan, library, list, copy week, two-phone merge,
   backup round trip, Log card, sheet).
-- **Deferred:** meals in Search and the PDF/CSV export; the Sheet has no Meals tab; an old app
+- **CSV export (v336):** `mealsEaten`, `caloriesEaten`, `caloriesFullDay`, also for days with nothing else in them; the import leaves them alone.
+- **Deferred:** meals in Search and the PDF export; the Sheet has no Meals tab; an old app
   version's push drops `meals` from the Sheet until this phone saves again (same as every new list).
 
 ## Photo to calories (asked and built 2026-12-31, live since v334)
@@ -1070,6 +1071,17 @@ Meals ▸ **Photo to calories**, or **Photo** on the Log's meals card. Photo →
   A picture cannot show oil or the depth of a bowl, so the amount is always the person's tap. Calories straight from a picture were measured and are useless
   (CalorieK, MIT: 181 kcal off on everyday photos that average 233).
 - **Tests:** `tests/food-test.mjs` (table, sums, engine source), `tests/food-flow.mjs` (43 checks, three engines, with a small made-up file from `tests/fake-eye.mjs`).
+
+## The short Log (v336, built 2026-12-31)
+
+A new person's Log had eight cards and 216 words on day one, most of it empty, and said "10%". The short one has four cards and 121 words (360 px wide: 2,655 → 1,938 px).
+- **Shown:** the top panel, mood grid, checklist, journal. **Behind one row, "More you can log":** Tasks, Workout, Steps and sleep (Android app only), Trips, What went well, Photos & voice, Week review.
+- A name tapped once stays on the Log (`open`). A section with something in it for that day shows by itself (`easyShows`). "Show everything" ends it.
+- **The ring** says "✓ Today is logged" after one tap (`todayRingHTML`, `short`), "– One tap logs today" before it. No red stars (`#s-today.easy .req`). All ten filled in is still "Today fully logged".
+- **Who has it:** only people who go through the welcome with an empty diary from v336 on. Everybody else: Customize ▸ Log screen sections ▸ **Short Log** (off).
+- `dp.easylog` = `{ on, open: [ids] }`, this phone only (not in backups or sync). A section switched on again in Customize is opened too. Not used by the Dial design.
+- Why: two of three people uninstall, and effort is the first reason people stop tracking. Judge it by uninstalls ÷ new installs and by installs kept 7 and 30 days, four to six weeks
+  after the release, and not across New Year alone. Test: `tests/easy-flow.mjs`.
 
 ## Calories, day after day (v335, live 2026-12-31)
 

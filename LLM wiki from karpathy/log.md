@@ -1,3 +1,12 @@
+## 2026-12-31 — Built: v336, the short Log for new people, meals in the CSV (AG-772, AG-773)
+
+- **The short Log:** [features.md](features.md) ▸ The short Log. New people only; nobody who is here already sees a change. It came from the first-days report (change 4), which said to
+  ship it alone once "no tour, ask later" (v323, v324) had settled.
+- **CSV export:** what was eaten, the day's calories, and whether the day was full.
+- **New Year checked before it came:** every screen (2,600 steps), calories, photo and "Your words" at 1 January 2027, 08:00, and running over midnight: no errors. `NOW=2027-01-01T08:00:00`
+  now works for `calories-flow`, `food-flow`, `words-flow` and `smoke-flow` too.
+- **A test that starts a minute before midnight can fail by itself:** `calories-flow` looks for "today's" meal, and today moves on. Not a bug.
+
 ## 2026-12-31 — Search engines told, GitHub page filled in, one list asked (AG-766)
 
 - On Kishore's yes: all 31 pages of `sitemap.xml` sent with `tools/ping-search.mjs --send <pages>` (answer 202). From now on only the pages a release changed, after the deploy.
