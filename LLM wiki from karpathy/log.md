@@ -1,3 +1,10 @@
+## 2026-12-31 — Search engines told, GitHub page filled in, one list asked (AG-766)
+
+- On Kishore's yes: all 31 pages of `sitemap.xml` sent with `tools/ping-search.mjs --send <pages>` (answer 202). From now on only the pages a release changed, after the deploy.
+- The public daily-pulse page on GitHub has a description, a link to `landing.html` and 12 topics (it still said "Daily Pulse — production").
+- Request 878 at `hemanth/awesome-pwa` is open.
+- **Before writing a request to a list, check that it takes any:** `gh api repos/<owner>/<repo> -q .has_pull_requests`. awesome-quantified-self has them switched off.
+
 ## 2026-12-31 — LIVE: v335, calories day after day (AG-765)
 
 - v335 live 21:13 (`web-v335`, commit `9bb494e`) on Kishore's "yes deploy v335 once all the checks are green". All four check groups were green on that commit first.
