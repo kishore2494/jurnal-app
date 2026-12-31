@@ -2467,6 +2467,7 @@ const WHATS_NEW = {
   v: 'w76',
   items: [
     '🔓 <b>Daylog is open source</b> — the whole app can be read by anyone, so you do not have to take our word for what happens to your diary. The code is at github.com/kishore2494/daylog, and every borrowed part is named in Settings ▸ Licences.',
+    '🛡️ <b>Safer restore</b> — a backup file can only bring back your days now. If it also holds a link to a Sheet, Daylog shows you the address and asks first, and hidden code in a file from someone else cannot run.',
     '📥 <b>All the AI in one place</b> — Settings ▸ AI on this phone: calories from a photo, your voice as text, and understanding what you write. Download all three at once or only the ones you want, see what is ready, and delete them again. Each works without internet, and nothing you log is sent.',
     '🏠 <b>A home page, if you want to try it</b> — Settings ▸ Labs ▸ Home page. Daylog then opens on one page: your mood in one tap, your checklist, and a tile for every part with today’s number on it. Switch it off any time.',
     '🌱 <b>A short Log, if you want one</b> — only your mood, your checklist and your journal. Everything else waits behind one row of names, and what you use stays. Yours has not changed: switch it on in Customize ▸ Log screen sections. New people start with it. Export CSV also carries what you ate and the calories of each day now.',
@@ -16534,15 +16535,15 @@ function bandDayHTML(d) {
     if (h.rhr != null && !shown) kv(h.rhrEst ? 'Resting heart rate (from heart-rate readings)' : 'Resting heart rate', h.rhr + ' bpm');
     if (h.hrv != null && !shown) kv('HRV', Math.round(h.hrv) + ' ms');
     if (h.spo2 != null) kv('Blood oxygen', (+h.spo2).toFixed(1) + ' %');
-    if (h.resp != null) kv('Breathing rate', h.resp.toFixed(1) + ' /min');
+    if (h.resp != null) kv('Breathing rate', (+h.resp).toFixed(1) + ' /min');
     if (h.skinT != null) kv('Skin temperature', (h.skinT > 0 ? '+' : h.skinT < 0 ? '−' : '') + Math.abs(h.skinT).toFixed(2) + ' °C vs usual');
     if (h.akcal != null) kv('Active calories', Math.round(h.akcal) + ' kcal');
     if (h.vo2 != null) kv('VO₂ max (band estimate)', h.vo2.toFixed(1));
     if (h.bodyT != null) { const u = bandUsual(d, 'bodyT'), df = u == null ? null : h.bodyT - u;
-      kv('Body temperature', h.bodyT.toFixed(1) + ' °C' + (df == null ? '' : ` (${Math.abs(df) < 0.05 ? 'same as' : (df > 0 ? '+' : '−') + Math.abs(df).toFixed(1) + ' vs'} usual)`)); }
+      kv('Body temperature', (+h.bodyT).toFixed(1) + ' °C' + (df == null ? '' : ` (${Math.abs(df) < 0.05 ? 'same as' : (df > 0 ? '+' : '−') + Math.abs(df).toFixed(1) + ' vs'} usual)`)); }
     if (h.bpSys != null && h.bpDia != null) kv('Blood pressure', h.bpSys + '/' + h.bpDia + ' mmHg');
-    if (h.wt != null) kv('Weight', h.wt.toFixed(1) + ' kg');
-    if (h.fat != null) kv('Body fat', h.fat.toFixed(1) + ' %');
+    if (h.wt != null) kv('Weight', (+h.wt).toFixed(1) + ' kg');
+    if (h.fat != null) kv('Body fat', (+h.fat).toFixed(1) + ' %');
     if (h.fl != null) kv('Floors climbed', Math.round(h.fl));
   }
   return (st ? sleepStageBarHTML(st) : '') + (shown ? bandReadyLineHTML(d) : '') + rows.join('');

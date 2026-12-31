@@ -1,3 +1,14 @@
+## 2027-01-01 — Built: v338, open source under GPL-3.0, and data from outside made harmless (AG-785)
+
+- Kishore: "yes release it under GPL-3.0 and prepare the F-Droid version". Everything about the public repository and the two editions: [open-source.md](open-source.md).
+- **An outside read of the whole code found a hole that is in the live app until v338 is deployed:** a prepared backup file could bring in a Google Sheet address, which the app loads as a script. A second attack
+  (every text, number and key of a backup replaced by a mark) put its own HTML on a screen through 47 kinds of fields. Now the link is asked about, `tameIn` cleans ids, keys, colours, numbers and dates, and the page
+  runs script files only. The attack is a test: `tests/poison-flow.mjs`. Rules: [gotchas.md](gotchas.md) ▸ Data from outside.
+- **Android's own backup** left out everything as soon as an AI file was downloaded (over 25 MB). Fixed for Play build 137 and the F-Droid edition; the privacy page says what Android copies.
+- Stats kept the title of the screen before in the top bar. Settings ▸ Backup & restore ended with "undefined" for a moment on this branch only (`website pages` found it).
+- The guide's pictures are new (the old ones were from August and said "Daily Pulse"). The Focus photos came from Unsplash and Pexels, which is not a free licence: replaced, see `site/focus/CREDITS.md`.
+- The 31 form tips of the workout plan are written anew in our own words, since nobody could say any more where the old ones came from.
+
 ## 2027-01-01 — LIVE: v337, AI on this phone, and Home behind Labs (AG-781)
 
 - v337 live 01:47 (`web-v337`, commit `4035ef6`) on Kishore's "yes deployee". All four check groups were green on that commit first; 11 files on the live site are the same as here.

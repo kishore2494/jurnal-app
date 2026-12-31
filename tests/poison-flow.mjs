@@ -179,7 +179,7 @@ const WALK = async ({ deep, extras }) => {
           done.add(sig); return true; });
         if (!el) break; k++;
         await step('tap ' + s + ' ▸ ' + ((el.getAttribute('aria-label') || el.innerText || el.tagName).replace(/\s+/g, ' ').slice(0, 30)), () => el.click());
-        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       }
     }
   }
