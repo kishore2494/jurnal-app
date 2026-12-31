@@ -35,8 +35,7 @@
     return looking = (async () => { try { const r = await fetch(BASE + 'speech.json', { cache: 'no-cache' }), j = r.ok ? await r.json() : null, was = open(); put({ looked: Date.now(), open: j && !j.off && j.api === API ? 1 : null }); if (open() !== was) redraw(); } catch (e) {} looking = null; })();
   }
   const offer = async () => can() && (open() || (await Promise.race([look(), nap(2500)]), open()));   // the Talk button on the Log
-  let note = '', now = null, busy = false, prog = 0, panel = false, last = '', shown = '';   // prog: how much of the download is here, 0 to 1; last: the day a text was added to since the app opened
-    // now: { id, at } the recording being written down
+  let note = '', now = null, busy = false, prog = 0, panel = false, last = '', shown = '';   // now: { id, at } the recording being written down; prog: how much of the download is here, 0 to 1; last: the day a text was added to since the app opened
 
   /* ---------- the files ---------- */
   const wifi = () => { const c = navigator.connection; return !c || (!c.saveData && c.type !== 'cellular'); }, hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -189,7 +188,9 @@
   function dayHTML(day) {
     if (!on()) return ''; const mine = id => { const r = _recs.get(id), v = r ? null : vnote(id); return r ? r.day === day : !!v && v.ctx === 'log' && v.day === day; };
     if (now && now.id && mine(now.id)) return `<div class="sp-row" data-sp-at="${now.id}">${work()}</div>`;
-    if (queue().some(mine)) return `<div class="sp-row"><span>${ready() ? why ? E(why) : 'It is written down in a moment' : note ? E(note) : 'It is written down when the language file is here'}</span>${prog && !ready() ? bar(prog) : ''}</div>`;
+    if (queue().some(mine)) return `<div class="sp-row"><span>${S().off ? 'Not written down for now. Your recording is safe.' : ready() ? why ? E(why) : 'It is written down in a moment' : note ? E(note) : 'It is written down when the language file is here'}</span>${prog && !ready() ? bar(prog) : ''}</div>`;
+    const r = [..._recs.values()].filter(x => x.day === day && x.state === 'done' && !x.del).sort((a, b) => b.ts - a.ts)[0], bad = r && !r.transcript && r.said && !r.missing && !r.cloud ? r.said.err ? 'The last recording could not be written down.' : !r.said.n ? 'No words found in the last recording.' : '' : '';
+    if (bad) return `<div class="sp-row"><span>${bad}</span> <button type="button" class="sp-now" data-sp-one="${r.id}">Try again</button></div>`;
     return last === day ? `<div class="sp-row sp-did">${icon('tick', 16)}<span>Added to this day. Read it once: names can come out wrong.</span></div>` : '';
   }
   const actHTML = r => on() && !r.missing && !r.cloud && !r.transcript && !r.said && !queue().includes(r.id) ? `<button type="button" class="rec-act" data-sp-one="${r.id}">${icon('note', 16)} Write it down</button>` : '';
