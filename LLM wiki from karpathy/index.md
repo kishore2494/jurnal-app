@@ -15,7 +15,7 @@ One-line catalog of every page. Start here.
 - **[recurring-thoughts-plan.md](recurring-thoughts-plan.md)** — steps 1–3 built, 4–5 proposals: what the reel's app Elseself really does, the research on repeating thoughts, five steps for Daylog in order.
 - **[small-ai-research.md](small-ai-research.md)** — the small language model: ten uses with the brain science behind them, and what was left out.
 - **[small-ai-training.md](small-ai-training.md)** — which model, all comparisons, how it is trained and on what text, how good it is.
-- **[small-ai-models.md](small-ai-models.md)** — how a model file reaches phones by itself, what a new model changes, going back, the off switch.
+- **[small-ai-models.md](small-ai-models.md)** — how a model file reaches phones by itself, what a new model changes, going back, the off switch; the photo file too.
 - **[on-device-ai-plan.md](on-device-ai-plan.md)** — the first plan (26 Dec). Step 1 is replaced by the three pages above; step 2, a small writer, became "Your week, told" ([hidden-patterns.md](hidden-patterns.md)).
 - **[hidden-patterns.md](hidden-patterns.md)** — "What your days know" and "Your week, told" (Labs, v326): how patterns are found and kept honest, the numbers, how a week becomes a text.
 - **[auto-time.md](auto-time.md)** — the Time screen that fills itself in (v327): the three layers, who gets the time, what stays on the phone, how to add a source, what Android build 135 adds.

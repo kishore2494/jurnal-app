@@ -17,7 +17,7 @@ Nav = **5 pinned tabs + a More overflow grid** (v56). `dp.navcfg` items carry `p
 | Cal | cal | renderCal | dp.entries, dp.gym, dp.timelog, dp.events | month grid tinted by mood + dots; dated events with alarms |
 | Write | write | renderWrite | dp.docs | block editor: heading/text/checklist/bullet, dictation, drag; photo/video/voice blocks (v254); lists articles only |
 | Memories | memories | renderMemories | dp.docs (`kind:'memory'`) | v254 (unreleased): pages with date/place/people/tags, `[[links]]` + backlinks, timeline, bulk import, videos |
-| Meals | meals | renderMeals | dp.meals, dp.meallib, dp.mealshop | unreleased (2026-11-15): weekly planner, shopping list, Today's meals on the Log — see ▸ Meals |
+| Meals | meals | renderMeals | dp.meals, dp.meallib, dp.mealshop | live since v259: weekly planner, shopping list, Today's meals on the Log — see ▸ Meals |
 | Your words (v333, needs Hidden patterns on) | (sheet over Stats) | `Words.open` in mirror.js | dp.mirror | how you talk, how you think, 20 questions about you: [your-words.md](your-words.md) |
 | History | history | renderHistory | dp.entries | (hidden from nav by default; reachable via More) |
 | More | settings | renderSettings | dp.settings | sync, reminders, ntfy, data backup, feedback, **Customize** (renderCustom → `#s-custom`), guide link |
@@ -1007,7 +1007,7 @@ bulk import; big files stay **on the phone only** (no Drive, no compression).
   memories, shows the first memory's title (+N more) and uses a memory photo when the Log has none.
   Gotcha found: `list.map(memCardHTML)` passed the array index as the new 2nd argument; call it as `m => memCardHTML(m)`.
 
-## Meals (built 2026-11-15 on branch worktree-agent-a7d95bec3ba692ed9, NOT deployed)
+## Meals (live since v259)
 
 Kishore: "we may can have the meal planned". A weekly meal planner, in the ☰ menu under More
 features (`adv: true`; the fresh-install test caps visible destinations at 9). Code: the
@@ -1041,36 +1041,35 @@ features (`adv: true`; the fresh-install test caps visible destinations at 9). C
 - **Deferred:** meals in Search and the PDF/CSV export; the Sheet has no Meals tab; an old app
   version's push drops `meals` from the Sheet until this phone saves again (same as every new list).
 
-## Photo to calories (asked 2026-12-31, measured the same day, nothing built)
+## Photo to calories (asked and built 2026-12-31, v334, not live yet)
 
-Kishore asked whether a small model on the phone can do it. **Naming the dish: yes, without any training.** Measured by us (`ai-lab/food/`, outside
-this repository; GitHub runner): the model gets the picture and a list of 215 dishes as words and sorts them. Right first / right among five:
+Meals ▸ **Photo to calories**, or **Photo** on the Log's meals card. Photo → five guesses → tap the dish → tap the amount → a range such as
+"about 500 kcal, likely between 380 and 630" on the meal. Everything on the device; the photo is not sent and not kept. Typing a dish works without any download.
+- **Code:** `food.js` (`Food.open`, loaded on the first tap by `foodOpen()`), `food.css`, `food-table.js` (the dishes), `food-worker.js` + `photo-eye.js` (the reader).
+- **Stored:** on the meal, `cal: { d, u, g, q, k, lo, hi }` in `dp.meals`; `dp.food` = which file is here, on this device only. The day's sum counts eaten meals only.
+  No goal, no red or green, "Not medical advice".
+- **The table:** 295 dishes, 215 to start with plus 80 the picture sets do not have (parotta, thepla, bisi bele bath…). USDA FNDDS (public domain), or a plain recipe of
+  its foods where it has no such dish. Source and maker: `tools/food-table/`; check: `tests/food-test.mjs`. The Indian table INDB has no licence and is not used.
+- **The reader:** SigLIP 2 base patch32-256 (Google, Apache 2.0), picture half only, 4 bits, 54.7 MB, in an engine of our own (`tools/photo-eye/`, 21 KB, no library).
+  Every dish name is a finished list of 768 numbers inside the file, so a new dish is a new line, not a new training.
+- **How good:** the finished file in the finished engine, 2,123 photos it was not tuned on. Right first / among five:
 
-| Model | File | 15 Indian dishes (590 pictures) | 43 Indian dishes (425) | 101 world dishes (808) |
-|---|---|---|---|---|
-| **SigLIP 2 base, patch32-256** (Google, Apache 2.0) | full | 89% / 99% | 87% / 96% | 89% / 98% |
-| the same, 4 bits (`vision_model_q4.onnx`), a third of the pictures | **70 MB** | 87% / 98% | 80% / 96% | 87% / 98% |
-| **SigLIP 2 base, patch16-224** | full | 91% / 99.8% | 88% / 98% | 93% / 99% |
-| the same, 4 bits, a third of the pictures | **63 MB** | 94% / 99.5% | 85% / 97% | 91% / 99% |
-| patch32-256, 8 bits (`vision_model_quantized.onnx`) | 96 MB | 37% / 56% | 47% / 74% | 39% / 62% |
-| TinyCLIP ViT-40M-32 (MIT) | full | 74% / 95% | 73% / 90% | 73% / 92% |
-| OpenVision tiny (Apache 2.0) | full | 53% / 83% | 48% / 83% | 51% / 78% |
-| TinyCLIP ViT-8M-16 (MIT) | full | 27% / 62% | 38% / 70% | 54% / 81% |
+  | | 15 Indian dishes (590) | 43 Indian dishes (425) | 101 world dishes (808) |
+  |---|---|---|---|
+  | the original, full size | 87.3% / 98.6% | 84.2% / 95.8% | 87.3% / 98.1% |
+  | **ours, 54.7 MB** | **87.8% / 98.8%** | **83.5% / 95.1%** | **88.4% / 97.8%** |
+  | 4 bits rounded the plain way | 75.6% / 94.7% | 73.6% / 91.1% | 75.1% / 92.2% |
 
-- The ready 8-bit files are broken for this (both sizes): use the 4-bit ones. One picture on one core of the runner: patch32 0.1 seconds, patch16 0.36.
-  patch16 is the better and smaller one; the realme decides whether it is quick enough. A cheap phone is not measured yet.
-- OpenVision small gave exactly 0% everywhere: a broken run, not a score, so it is not in the table.
-- The word side is never needed on the phone: each dish is a list of 768 numbers made beforehand, so a new dish is a new line, not a new model.
-- Pictures from the internet show the dish large and well lit; a dark plate at home will be worse. The sets were used for measuring only.
-- **Calories straight from the picture do not work:** CalorieK (MIT) says 56 kcal off on its own test plates, but 181 kcal off on everyday
-  photos with an average of 233 kcal (its own model card). Oil and the depth of a bowl cannot be seen.
-- **Calories come from a table:** USDA FNDDS (public domain, 5,432 dishes, kcal per 100 g and weights such as "1 idli = 38 g") has biryani, dosa,
-  idli, samosa, naan, paratha, puri, dal, sambar, upma, vada, palak paneer, pakora, chutney and barfi. Missing: poha, pongal, rasam, kheer, halwa,
-  jalebi, gulab jamun, laddu, butter chicken, momos, pulao; to be worked out from a plain recipe with ingredients of the same table.
-  The Indian table INDB (1,014 recipes) states no licence on its GitHub page and is built on tables that must be asked for: not used.
-- **Shape that follows:** photo → five guesses → tap the dish → tap the amount (pieces, bowl, plate) → a range such as "250 to 320 kcal", kept with
-  the day like the other numbers, so Hidden patterns can compare food with sleep and mood. No red or green, no goal unless the person sets one.
-- **Next:** speed and memory of the 4-bit file on the realme, then the table, then the screen. The parked Meals planner (above) could show the result.
+  "I do not see a dish" came up for 99.7% of 300 photos without food, and wrongly for 0 to 0.5% of the meals.
+- **The rounding is what made it work** (GPTQ: the error of each column is taken up by the columns after it, tuned on 406 other pictures; `tools/photo-eye/make-file.py`).
+- **It learns a person's own meals:** the 768 numbers of a confirmed photo stay on the device (up to 150, Cache `daylog-food-1`) and lift that dish next time.
+  Measured with 20 dishes a person: 73% first without, 89% after one confirmed photo of a dish, 92% after four.
+- **On the realme C11 (2 GB):** 5 to 6 seconds a photo in the real app, 98 MB while it works, given back after a quiet minute. 10 of 10 food photos had the right dish among
+  the five. The engine times its four ways of multiplying at the start: relaxed SIMD is slower on that phone and wrong on inbook's processor.
+- **Limits:** photos from the internet are well lit; a dark plate at home will be worse. One photo gives one dish at a time ("What else is on the plate?" goes on).
+  A picture cannot show oil or the depth of a bowl, so the amount is always the person's tap. Calories straight from a picture were measured and are useless
+  (CalorieK, MIT: 181 kcal off on everyday photos that average 233).
+- **Tests:** `tests/food-test.mjs` (table, sums, engine source), `tests/food-flow.mjs` (43 checks, three engines, with a small made-up file from `tests/fake-eye.mjs`).
 
 ## Write ▸ photos (v253)
 

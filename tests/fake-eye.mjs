@@ -13,5 +13,5 @@ export async function fakeEye(names, no, ties) {   // ties: { 'biryani': [r, g, 
   let b = build(); const eye = await Eye.load(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
   for (const [n, c] of Object.entries(ties)) { const px = new Uint8Array(S * S * 4); for (let i = 0; i < px.length; i += 4) { px[i] = c[0]; px[i + 1] = c[1]; px[i + 2] = c[2]; px[i + 3] = 255; } const v = eye.see(px), m = Math.max(...v.map(Math.abs)), i = all.indexOf(n); if (i < 0) throw new Error(n); for (let k = 0; k < D; k++) nv[i * D + k] = Math.round(v[k] / m * 127); }
   b = build(); const cut = Math.ceil(b.length / 3), P3 = [0, 1, 2].map(i => b.subarray(i * cut, (i + 1) * cut));
-  return { files: P3, list: { api: 1, eye: { id: 'eye-test', file: 'food/eye-test', parts: P3.map(x => [x.length, createHash('sha256').update(x).digest('hex')]) } }, whole: b };
+  return { files: P3, list: { api: 1, eye: { id: 'eye-test', sees: 'test', file: 'food/eye-test', parts: P3.map(x => [x.length, createHash('sha256').update(x).digest('hex')]) } }, whole: b };
 }

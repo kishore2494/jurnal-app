@@ -41,5 +41,5 @@ fmt=lambda g: ('%g'%g)
 rows=['|'.join([o['n'],str(o['k']),str(o['s']),';'.join(f'{a}={fmt(g)}' for a,g in o['a']),'1' if o['src']=='recipe' else '0']) for o in O]
 open('food-table.js','w').write('''/* What a dish has in it, for Photo to calories (food.js): name | kcal in 100 g | how far off it can be, % | the usual amounts in grams | 1 = a plain recipe.
    Worked out from the USDA's public table of foods as eaten (FNDDS 2021-2023, public domain): straight from it, or, for a dish it does not
-   have, from a plain recipe of foods it does have (1). Averages: a cook's hand with the oil changes them. Made by ai-lab/food/table/make.py. */
+   have, from a plain recipe of foods it does have (1). Averages: a cook's hand with the oil changes them. Made by tools/food-table/make.py. */
 var FOOD_TABLE = `'''+'\n'.join(rows)+'`;\n')

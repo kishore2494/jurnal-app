@@ -54,3 +54,11 @@ WebKit's **private window** loses files this big within a minute, so `tests/mind
 makes the one file, `engine/check.mjs` compares it with the original program, `engine/publish.py` cuts it into pieces and
 writes `models.json`. **Rule: a new model goes out only if it beats the one in use on the same tests, and no job gets clearly
 worse.** Training text comes from free public sets only; never from a person's entries.
+
+## The file of Photo to calories
+
+Same page, own list: `daylog-models/food.json` = `{ api: 1, eye: { id, sees, file, parts: [[bytes, sha256], …] } }`, pieces `<file>.0`, `.1`… Made with
+`node tools/photo-eye/pack.mjs <eye.bin> <folder> <id>`.
+- A new `id` there is fetched quietly the next time somebody opens Photo to calories, not on mobile data, and used from the next start of the reader.
+- `sees` names the kind of picture numbers. As long as it stays the same, the photos a person confirmed keep counting; another network needs another `sees`.
+- `"off": true` stops new downloads; typing a dish always works. An app with another `api` leaves the file alone.

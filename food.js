@@ -20,6 +20,8 @@
 
   /* ---------- the table ---------- */
   const LIST = FOOD_TABLE.split('\n').map(l => { const [n, k, s, a, r] = l.split('|'); return { n, k: +k, s: +s, r: +r, a: a.split(';').map(x => { const i = x.lastIndexOf('='); return [x.slice(0, i), +x.slice(i + 1)]; }) }; });
+  const PIC = { '🥟': 'samosa,momos,dumplings,gyoza,modak,kachori,ravioli,veg puff,samosa chaat', '🍛': 'malai kofta,paneer butter masala,shahi paneer,kadai paneer,palak paneer,aloo gobi,aloo masala,dum aloo,bhindi masala,baingan bharta,misal pav,mutton curry,butter chicken,chicken curry,egg curry,fish curry,prawn curry,keema,thali,bisi bele bath', '🍢': 'paneer tikka,kebab,takoyaki,tandoori chicken,chicken 65,gobi manchurian', '🧆': 'pakora,bajji,bonda,medu vada,vada pav,dahi vada,falafel,cutlet,dabeli,pani puri,bhel puri,sev puri,meatballs,fried calamari,crab cakes', '🥘': 'pav bhaji,paella,huevos rancheros,baked beans,kothu parotta,stir fried vegetables', '🫓': 'poori,uttapam,parotta,papad,puttu,dhokla,ragi mudda', '🍥': 'jalebi,murukku', '🍮': 'gulab jamun,kheer,payasam,rasmalai,rasgulla,halwa,gajar halwa,creme brulee,panna cotta,chocolate mousse,bread pudding,tiramisu', '🍬': 'laddu,barfi,mysore pak,ghevar,baklava,macarons,dates', '🍦': 'kulfi,frozen yogurt', '🍨': 'ice cream', '🥣': 'coconut chutney,green chutney,rasam,curd,soup,poha,corn flakes,granola with yogurt,hummus,clam chowder,lobster bisque,french onion soup,miso soup,hot and sour soup,tomato soup,chicken soup,risotto,mashed potato', '🍊': 'orange,pomelo or grapefruit', '🍇': 'grapes,raisins', '🍉': 'watermelon', '🥭': 'papaya,mango', '🍍': 'pineapple', '🍐': 'pear,guava', '🍓': 'strawberries', '🥝': 'kiwi', '🥑': 'avocado,guacamole,avocado toast', '🍒': 'pomegranate,lychee or longan', '🍈': 'jackfruit', '🥥': 'coconut water', '🍪': 'biscuits', '🥔': 'baked potato,potato chips', '🍠': 'sweet potato', '🍫': 'chocolate bar,brownie', '🥜': 'almonds,cashews,mixture,peanuts', '🧃': 'juice,sugarcane juice', '🥤': 'soft drink,energy drink,milkshake,smoothie,protein shake,cold coffee', '🍋': 'lemonade', '🍺': 'beer', '🍷': 'wine', '🥃': 'whisky', '☕': 'hot chocolate', '🌯': 'shawarma,breakfast burrito,burrito', '🥩': 'baby back ribs,filet mignon,foie gras,prime rib,steak,beef carpaccio,beef tartare,pork chop', '🍩': 'donuts,beignets,churros', '🍲': 'bibimbap,kimchi,pho', '🥖': 'bruschetta,garlic bread,bun', '🥐': 'cannoli,croissant', '🍰': 'carrot cake,cheesecake,red velvet cake,strawberry shortcake,plain cake,chocolate cake', '🎂': 'birthday cake', '🧁': 'cup cakes,muffin', '🥧': 'apple pie', '🦪': 'mussels,oysters,scallops,ceviche,escargots', '🥪': 'croque madame,pulled pork sandwich,grilled cheese sandwich', '🌱': 'edamame', '🍟': 'french fries,poutine,onion rings', '🍝': 'gnocchi,lasagna,macaroni and cheese', '🍣': 'grilled salmon,sashimi,sushi,tuna tartare', '🌭': 'hot dog,sausages', '🌮': 'nachos,tacos,chicken quesadilla', '🍜': 'pad thai', '🥞': 'pancakes', '🧇': 'waffles', '🦆': 'peking duck', '🥯': 'bagel', '🍿': 'popcorn', '🌽': 'sweet corn', '🍱': 'tofu dish', '🥗': 'chicken salad' };   // where the meals' own guess (mealGuess) has only a bowl, or the wrong thing
+  const PICS = {}; for (const k in PIC) PIC[k].split(',').forEach(d => { PICS[d] = k; });
   const BY = new Map(LIST.map(f => [f.n, f])), round = x => x < 100 ? Math.max(5, Math.round(x / 5) * 5) : Math.round(x / 10) * 10;
   const calc = (f, g, q) => { const k = f.k * g * q / 100; return k < 3 ? { k: 0, lo: 0, hi: 5 } : { k: round(k), lo: round(k * (1 - f.s / 100)), hi: round(k * (1 + f.s / 100)) }; };
   const STEPS = [.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20], many = q => q === .5 ? '½' : q % 1 ? Math.floor(q) + '½' : String(q);
@@ -47,7 +49,7 @@
         if (!(await c.match(urls[i]))) { let b; for (let n = 0; ; n++) try { const r = await fetch(urls[i], { cache: 'no-store' }); if (!r.ok) throw new Error('part ' + r.status); b = await r.arrayBuffer(); if (hex(await crypto.subtle.digest('SHA-256', b)) !== w.parts[i][1]) throw new Error('damaged'); break; } catch (e) { if (n > 1) throw e; await nap(1200 * (n + 1)); } await c.put(urls[i], new Response(b)); }
         got += w.parts[i][0]; me.on(got, w.size);
       }
-      put({ id: w.id, parts: urls }); for (const q of await c.keys()) if (!urls.includes(q.url) && q.url !== SEEN) await c.delete(q);
+      put({ id: w.id, eye: w.sees || w.id, parts: urls }); for (const q of await c.keys()) if (!urls.includes(q.url) && q.url !== SEEN) await c.delete(q);
     } finally { getting = null; } })(); return me.p;
   }
 
@@ -61,10 +63,10 @@
   }
   const start = () => ready || (ready = ask({ load: { cache: CACHE, parts: S().parts } }), ready.catch(() => { ready = null; }), ready);
 
-  /* ---------- what was on earlier photos: [[dish, 768 whole numbers as text]…], newest first, only for the file they were made with ---------- */
+  /* ---------- what was on earlier photos: [[dish, 768 whole numbers as text]…], newest first, only for the kind of reader they were made with (food.json: eye.sees); a better file of the same kind keeps them ---------- */
   const SEEN = BASE + 'food-seen', cos = (a, b) => { let s = 0, x = 0, y = 0; for (let i = 0; i < a.length; i++) { s += a[i] * b[i]; x += a[i] * a[i]; y += b[i] * b[i]; } return s / Math.sqrt(x * y || 1); };
-  async function seen() { try { const r = await (await caches.open(CACHE)).match(SEEN), j = r && await r.json(); return j && j.id === S().id ? j.list : []; } catch (e) { return []; } }
-  async function remember(dish, v) { try { const l = await seen(); l.unshift([dish, btoa(String.fromCharCode(...new Uint8Array(v.buffer, v.byteOffset, v.length)))]); await (await caches.open(CACHE)).put(SEEN, new Response(JSON.stringify({ id: S().id, list: l.slice(0, 150) }))); } catch (e) {} }
+  async function seen() { try { const r = await (await caches.open(CACHE)).match(SEEN), j = r && await r.json(); return j && j.id === S().eye ? j.list : []; } catch (e) { return []; } }
+  async function remember(dish, v) { try { const l = await seen(); l.unshift([dish, btoa(String.fromCharCode(...new Uint8Array(v.buffer, v.byteOffset, v.length)))]); await (await caches.open(CACHE)).put(SEEN, new Response(JSON.stringify({ id: S().eye, list: l.slice(0, 150) }))); } catch (e) {} }
   function rank(r, mem) {   // closeness to the name, plus a lift from the closest earlier photo of that dish
     const at = new Map(r.names.map((n, i) => [n, i])), up = {}; let best = 0; for (const [d, b] of mem) { const c = cos(r.v, Int8Array.from(atob(b), x => x.charCodeAt(0))); best = Math.max(best, c); if (at.has(d) && c > .5) up[d] = Math.max(up[d] || 0, (c - .5) * .2); }
     const f = r.names.slice(0, r.foods).map((n, i) => [n, r.s[i] + (up[n] || 0), r.s[i]]).sort((a, b) => b[1] - a[1]); let no = -1, top = -1; for (let i = 0; i < r.s.length; i++) if (i < r.foods) top = Math.max(top, r.s[i]); else no = Math.max(no, r.s[i]);
@@ -83,12 +85,13 @@
   /* ---------- the sheet ---------- */
   let st = null;   // { step, day, slot, file, url, guess: [dish], none, added: [meal ids], dish, u, q, edit: meal id }
   const el = () => document.getElementById('fd-sheet'), isOpen = () => !!st;
-  const icon2 = (n, s) => mlSvg(n, s || 18), emo = d => mealGuess(d).emoji;
+  const icon2 = (n, s) => mlSvg(n, s || 18), emo = d => PICS[d] || mealGuess(d).emoji;
   function open(o) {
     if (!el()) { const d = document.createElement('div'); d.id = 'fd-sheet'; d.className = 'sharesheet ml-scrim'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Photo to calories'); document.body.appendChild(d); d.addEventListener('click', tap); d.addEventListener('input', typed); }
     const h = new Date().getHours(); st = Object.assign({ step: 'start', day: todayStr(), slot: h < 11 ? 'b' : h < 16 ? 'l' : h < 19 ? 's' : 'd', added: [], q: 1, u: 0 }, o);
     if (st.edit) { const p = mealPlan().find(x => x.id === st.edit); if (!p) { st = null; return; } st.day = p.day; st.slot = p.slot; const c = p.cal, f = c ? BY.get(c.d) : null; if (f) { const i = f.a.findIndex(a => a[0] === c.u); pick(f, i < 0 ? 0 : i, c.q); } else { const m = match(p.name); if (m) pick(m); else { st.step = 'type'; st.text = p.name; } } }
-    if (can()) { list().then(() => { if (st && (st.step === 'start' || st.step === 'need')) paint(); }, () => {}); have().then(y => { if (st) { st.have = y; if (y) start().catch(() => {}); } }); }
+    if (can()) { list().then(w => { if (st && (st.step === 'start' || st.step === 'need')) paint(); const c = navigator.connection; if (S().id && S().id !== w.id && (!c || (!c.saveData && c.type !== 'cellular'))) get(() => {}).catch(() => {}); }, () => {});   // a better file is out: fetched quietly, used from the next start of the reader
+      have().then(y => { if (st) { st.have = y; if (y) start().catch(() => {}); } }); }
     paint(); el().classList.add('on');
   }
   function close() { if (st && st.url) URL.revokeObjectURL(st.url); st = null; const e = el(); if (e) { e.classList.remove('on'); e.innerHTML = ''; } mealsRefresh(); }
@@ -141,7 +144,7 @@
   async function look() {
     const me = st; st.step = 'look'; st.err = ''; paint();
     try { await start(); const r = await ask({ see: st.data }, [], x => { if (st === me) bar(x); }), k = rank(r, await seen()); if (st !== me) return; st.guess = k.top.map(x => BY.get(x)).filter(Boolean); st.none = k.none; st.v = r.v; st.step = 'guess'; paint(); buzz(8); }
-    catch (e) { if (st !== me) return; const gone = /missing/.test(e.message); if (gone) put({ id: null, parts: null }); else try { logErr('food', e); } catch (x) {} st.step = 'need'; st.err = gone ? 'The file is no longer on this device: the browser cleared it to make room.' : 'This device could not read the photo. Typing the dish works.'; paint(); }
+    catch (e) { if (st !== me) return; const gone = /missing/.test(e.message); if (gone) put({ id: null, eye: null, parts: null }); else try { logErr('food', e); } catch (x) {} st.step = 'need'; st.err = gone ? 'The file is no longer on this device: the browser cleared it to make room.' : 'This device could not read the photo. Typing the dish works.'; paint(); }
   }
   async function fetchIt() {
     const me = st; st.busy = true; st.err = ''; paint(); if (!navigator.onLine) { st.busy = false; st.err = 'You are offline. The file is needed once, then this works without internet.'; paint(); return; }
@@ -152,7 +155,7 @@
   function add() {
     const f = st.dish, a = f.a[st.u], cal = Object.assign({ d: f.n, u: a[0], g: a[1], q: st.q }, calc(f, a[1], st.q)); buzz(12);
     if (st.edit) { const plan = mealPlan(), p = plan.find(x => x.id === st.edit); if (p) { p.cal = cal; if (!mealSavePlan(plan)) { toast('Could not save: this phone has no room left.', true); return; } } close(); toast(`${up1(f.n)}: about ${num(cal.k)} kcal`); return; }
-    const past = st.day <= todayStr(), it = mealAdd(st.day, st.slot, { name: up1(f.n) }, Object.assign({ cal }, past ? { eaten: true } : {})); if (!it) { toast('Could not save: this phone has no room left.', true); return; }
+    const past = st.day <= todayStr(), it = mealAdd(st.day, st.slot, { name: up1(f.n), emoji: emo(f.n) }, Object.assign({ cal }, past ? { eaten: true } : {})); if (!it) { toast('Could not save: this phone has no room left.', true); return; }
     st.added.push(it.id); st.last = `Added ${f.n}, about ${num(cal.k)} kcal`; (st.done = st.done || []).push(f.n); mealsRefresh(); if (st.v) remember(f.n, st.v);
     if (st.guess) { st.step = 'guess'; paint(); } else { const id = it.id, t = st.last; close(); undoToast(t, () => { mealSavePlan(mealPlan().filter(x => x.id !== id)); mealsRefresh(); }); }
   }
@@ -166,6 +169,6 @@
     else if (a === 'get') fetchIt(); else if (a === 'add') add(); else if (a === 'less' || a === 'more') { st.q = STEPS[Math.max(0, Math.min(STEPS.length - 1, STEPS.indexOf(st.q) + (a === 'more' ? 1 : -1)))]; buzz(5); paint(); const x = el().querySelector(`[data-fd="${a}"]`); if (x && !x.disabled) x.focus({ preventScroll: true }); }
   }
   function typed(e) { if (e.target.id !== 'fd-q' || !st) return; st.text = e.target.value; const r = document.getElementById('fd-res'); if (r) r.innerHTML = found(); }
-  async function forget() { end(); put({ id: null, parts: null }); try { await caches.delete(CACHE); } catch (e) {} }
-  window.Food = { open, back, isOpen, close, forget, _t: { LIST, find, match, calc, amount, seen, rank, st: () => st } };
+  async function forget() { end(); put({ id: null, eye: null, parts: null }); try { await caches.delete(CACHE); } catch (e) {} }
+  window.Food = { open, back, isOpen, close, forget, _t: { PIC, LIST, find, match, calc, amount, seen, rank, st: () => st } };
 })();

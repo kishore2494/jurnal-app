@@ -8,6 +8,7 @@ for (const f of T.LIST) {
   ok('calories per 100 g ' + f.n, f.k >= 0 && f.k <= 720, f.k); ok('how far off ' + f.n, f.s >= 5 && f.s <= 50, f.s); ok('amounts ' + f.n, f.a.length && f.a.every(a => a[0] && a[1] > 0 && a[1] <= 1000), f.a);
   const c = T.calc(f, f.a[0][1], 1); ok('low, middle, high ' + f.n, c.lo <= c.k && c.k <= c.hi, c); ok('the usual amount is a sane meal ' + f.n, c.k <= 1500, c.k); ok('it finds itself ' + f.n, T.find(f.n).some(x => x.n === f.n));
 }
+const pics = Object.values(T.PIC).join(',').split(','); ok('a picture for every dish it names, none twice', pics.every(by) && new Set(pics).size === pics.length, pics.filter((d, i) => !by(d) || pics.indexOf(d) !== i));
 /* what a person would expect, to within a third */
 for (const [d, amount, kcal] of [['idli', 'idli', 55], ['chapati', 'chapati', 120], ['samosa', null, 250], ['banana', null, 105], ['biryani', 'plate', 500], ['pizza', null, 285], ['white rice', null, 210], ['masala dosa', null, 390]]) {
   const f = by(d); ok('in the table ' + d, f); if (!f) continue; const a = amount ? f.a.find(x => x[0] === amount) : f.a[0]; ok('amount of ' + d, a, f.a); const k = T.calc(f, (a || f.a[0])[1], 1).k; ok(d + ' is about ' + kcal, k > kcal * .67 && k < kcal * 1.34, k); }
