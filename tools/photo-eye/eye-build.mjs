@@ -1,0 +1,4 @@
+// node eye-build.mjs (in a folder with assemblyscript): both cores, put into eye.js as text -> photo-eye.js (what the app loads)
+import { execFileSync } from 'node:child_process'; import { readFileSync, writeFileSync } from 'node:fs';
+for (const [f, r] of [['eye-core', []], ['eye-core-dot', ['--enable', 'relaxed-simd']]]) execFileSync(process.execPath, ['node_modules/assemblyscript/bin/asc.js', f + '.ts', '--enable', 'simd', ...r, '--runtime', 'stub', '--noAssert', '-O3', '--optimizeLevel', '3', '-o', f + '.wasm'], { stdio: 'inherit' });
+const b = f => readFileSync(f).toString('base64'); writeFileSync('photo-eye.js', readFileSync('eye.js', 'utf8').replace('/*DOT*/', () => b('eye-core-dot.wasm')).replace('/*CORE*/', () => b('eye-core.wasm'))); console.log('photo-eye.js', readFileSync('photo-eye.js').length, 'bytes');

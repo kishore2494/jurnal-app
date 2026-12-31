@@ -14,7 +14,7 @@
 </head>
 <body>
   <h1>🔒 Daylog — Privacy Policy</h1>
-  <p><i>Effective date: 30 December 2026</i></p>
+  <p><i>Effective date: 31 December 2026</i></p>
 
   <div class="card">
     <p><b>The short version: your data never leaves your device unless you explicitly turn on one of three things: your own Google Drive sync, your own Google-Sheet sync, or ntfy background reminders. We run no servers, collect nothing, and can't see your data even if we wanted to.</b></p>
@@ -58,6 +58,11 @@
       21 MB from Daylog's own website, a small language model, and looks there once a day whether a newer one exists. That file reads your entries
       <b>on your device</b>. Your text and what it finds are never sent anywhere. As with any download, the website's host (GitHub)
       sees your IP address, not your entries. Switching it off deletes the file and everything it worked out.</li>
+    <li><b>Photo to calories</b> (optional, only when you open it in Meals): you take or choose a photo of your food, and a small image model on
+      your device suggests which dish it is. The first time, and only after you tap Get the file, the app downloads that model
+      from Daylog's own website: the website's host (GitHub) sees your IP address, never your photo. The photo is read <b>on your device</b>, is not kept and
+      is not sent anywhere. To get better at your own meals, Daylog keeps a list of numbers worked out from photos whose dish you confirmed; it stays on this
+      device. The dish and the calories you add are part of your meals, like any other entry. <b>Delete all my data</b> in Settings removes all of it.</li>
     <li><b>Background reminders via ntfy (optional, off by default):</b> if you enable this, reminder titles/labels you write (e.g. "Log my day") are sent to the public push service <a href="https://ntfy.sh">ntfy.sh</a> on a random secret topic so your phone can ring. Only reminder labels are sent — never your journal or tracked data.</li>
     <li><b>Fonts:</b> none. The typefaces ship inside the app and are loaded from your own
       device. They used to come from Google Fonts on every launch, which told Google your IP

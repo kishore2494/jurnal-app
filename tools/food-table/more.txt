@@ -1,0 +1,81 @@
+# name | code or recipe | off by % | amounts | how to say it to the model
+parotta | 51300185 | 20 | parotta=90 | parotta, flaky layered Kerala flatbread
+kothu parotta | 51300185*48 egg2*16 oni*14 tom*8 oil*6 chk2*8 | 25 | plate=300; small plate=180 | kothu parotta, chopped flatbread stir fried with egg
+aloo paratha | 51300185*62 pot*32 oil*3 w*3 | 20 | paratha=130 | aloo paratha, flatbread stuffed with potato, with curd
+thepla | 51300185*90 spi*10 | 20 | piece=45 | thepla, thin spiced fenugreek flatbread
+idli sambar | 55702000*36 lent*12 caul*6 tom*6 coc*5 oil*1.5 w*33.5 | 25 | plate (2 idlis)=220; plate (3 idlis)=330 | idli sambar, steamed rice cakes with lentil stew and chutney
+dahi vada | 58175000*42 yog*48 sug*4 w*6 | 25 | piece=80; plate (2 pieces)=160 | dahi vada, lentil dumplings covered with yogurt
+misal pav | bun*26 41108010*24 sev*6 oil*3.5 oni*9 tom*8 w*23.5 | 25 | plate (2 pav)=330 | misal pav, spicy sprouts curry topped with sev, with buns
+sabudana khichdi | tapi*33 pot*18 pnut*9 oil*6 w*34 | 20 | plate=200; small bowl=130 | sabudana khichdi, tapioca pearls with peanuts and potato
+bisi bele bath | rice*44 lent*16 ghee*4 caul*8 oni*6 pnut*1 w*21 | 25 | plate=280; small bowl=160 | bisi bele bath, soft spiced lentil rice with vegetables
+tomato rice | rice*80 oil*5 tom*9 oni*6 | 20 | plate=250; small bowl=150 | tomato rice, red spiced rice
+egg bhurji | egg2*74 oil*7 oni*11 tom*8 | 20 | 2 eggs=135; 1 egg=70 | egg bhurji, spiced scrambled eggs with onion and tomato
+bread omelette | bread*42 egg2*46 oil*6 oni*6 | 20 | plate (2 slices, 2 eggs)=170; half=85 | bread omelette, an omelette between slices of bread
+veg puff | 53452400*50 pot*32 oni*10 w*8 | 20 | puff=90 | vegetable puff, a square flaky pastry with filling
+cutlet | pot*62 flour*9 oil*11 peas*8 oni*6 w*4 | 25 | cutlet=70 | vegetable cutlet, crumbed fried potato patty
+kachori | flour*40 oil*19 lent*22 w*19 | 20 | kachori=60 | kachori, round puffed fried pastry with filling
+bonda | besan*20 pot*48 oil*12 oni*6 w*14 | 25 | bonda=60 | aloo bonda, round batter fried potato balls
+murukku | sev*100 | 15 | piece=15; handful=30 | murukku chakli, crunchy fried spiral snack
+mixture | sev*78 pnut*22 | 10 | handful=30; small bowl=50 | namkeen mixture, Indian crunchy snack mix with peanuts and sev
+papad | besan*78 oil*14 w*8 | 25 | papad=12 | papad, thin crisp round cracker
+banana chips | 71905410 | 10 | handful=20; small pack=35 | banana chips, thin yellow fried slices
+mysore pak | besan*20 ghee*34 sug*38 w*8 | 15 | piece=35 | mysore pak, yellow ghee fudge blocks
+gajar halwa | car*56 mdry*10 sug*18 ghee*9 pnut*2 w*5 | 25 | small bowl=120; bowl=200 | gajar halwa, orange grated carrot pudding with nuts
+sprouts salad | 41108010*58 oni*14 tom*16 w*12 | 25 | small bowl=120; bowl=200 | sprouted moong bean salad
+kadhi | yog*36 besan*6 oil*4 w*54 | 30 | small bowl=150; bowl=250 | kadhi, yellow yogurt curry with fritters
+keema | goat*56 oil*8 oni*14 tom*10 peas*6 w*6 | 25 | small bowl=150; bowl=230 | keema, spiced minced meat curry
+prawn curry | shr*48 oil*5 cmilk*12 oni*12 tom*12 w*11 | 25 | small bowl=150; bowl=250 | prawn curry, shrimp in gravy
+prawn fry | shr*78 oil*11 rflour*8 w*3 | 25 | small plate=100; plate=160 | fried prawns
+roast chicken | 24102010 | 20 | piece=100; quarter chicken=170; half chicken=330 | roast chicken
+ragi mudda | rflour*28 w*72 | 15 | ball=200 | ragi mudda, a dark brown finger millet ball
+plain cake | 53100100 | 15 | slice=70; large slice=110 | a slice of plain sponge cake
+birthday cake | 53105270 | 15 | slice=100; small slice=60 | birthday cake with cream icing
+brownie | 53204010 | 15 | piece=50 | chocolate brownie
+croissant | 51166000 | 15 | croissant=57; large croissant=75 | croissant
+muffin | 52301000 | 15 | muffin=110; small muffin=60 | muffin
+bagel | 51180010 | 15 | bagel=105 | bagel
+bun | 51154100 | 15 | bun=52; large bun=80 | plain bread bun or roll
+popcorn | 54403001 | 20 | small tub=35; large tub=90 | popcorn
+cereal bar | 53712100 | 15 | bar=40 | granola bar
+granola with yogurt | 57227000*26 yog*56 63223020*18 | 25 | bowl=230; small bowl=140 | granola with yogurt and fruit
+dates | 62110100 | 10 | date=8; handful=40 | dates, brown dried fruit
+cashews | 42104000 | 10 | handful=30; nut=1.5 | cashew nuts
+raisins | 62125100 | 10 | handful=30 | raisins
+guava | 63125010 | 15 | guava=120 | guava
+pineapple | 63141010 | 10 | small bowl=150; slice=56 | pineapple slices
+pear | 63137010 | 15 | pear=170 | pear
+strawberries | 63223020 | 10 | small bowl=130; strawberry=18 | strawberries
+kiwi | 63126500 | 10 | kiwi=75 | kiwi fruit
+avocado | 63105010 | 15 | avocado=150; half=75 | avocado
+pomegranate | 63145010 | 10 | small bowl=120; fruit=200 | pomegranate seeds
+pomelo or grapefruit | 61101010 | 15 | half=140; small bowl=150 | grapefruit
+lychee or longan | 63129000x sug*16 w*84 | 15 | small bowl=120 | lychees
+jackfruit | sug*23 w*77 | 15 | small bowl=130; piece=25 | jackfruit pieces, yellow
+sweet corn | 75216120 | 20 | cup=120; ear=110 | sweet corn, corn on the cob
+sweet potato | 73401000 | 15 | sweet potato=150 | boiled or baked sweet potato
+baked potato | 71100100 | 20 | potato=200 | baked potato
+mashed potato | 71501000 | 20 | small bowl=150; bowl=220 | mashed potato
+coconut water | 42403010 | 15 | coconut=300; glass=220 | tender coconut with a straw, coconut water
+lemonade | sug*7 w*93 | 30 | glass=220 | lemonade, lime juice with water
+sugarcane juice | sug*12 w*88 | 20 | glass=250 | sugarcane juice, pale green juice in a glass
+milkshake | milk*68 ice*25 sug*6 w*1 | 25 | glass=280; large glass=400 | thick milkshake in a tall glass
+cold coffee | milk*70 ice*12 sug*8 w*10 | 25 | glass=250 | cold coffee with milk and ice
+hot chocolate | 11512005 | 20 | mug=240 | hot chocolate in a mug
+protein shake | 95120010 | 20 | shaker=300 | protein shake in a shaker bottle
+energy drink | 95311000 | 10 | can=250; large can=480 | energy drink can
+wine | 93401010 | 10 | glass=150 | glass of wine
+whisky | 93502000 | 10 | small peg (30 ml)=28; large peg (60 ml)=56 | whisky in a glass
+scrambled eggs | 32129990 | 20 | 2 eggs=110; 3 eggs=165 | scrambled eggs
+sausages | 25221400 | 15 | sausage=45; small sausage=20 | grilled sausages
+meatballs | 27118110 | 20 | meatball=40; plate (5)=200 | meatballs in sauce
+burrito | 58102300 | 20 | burrito=250 | burrito
+wrap | 27500300 | 20 | wrap=200; half=100 | tortilla wrap with filling
+stir fried vegetables | 75340020 | 25 | plate=200; small bowl=120 | stir fried vegetables
+tofu dish | tofu*70 oil*5 cabb*12 car*6 w*7 | 25 | plate=200; small bowl=120 | tofu cubes with vegetables
+chicken salad | chk2*32 cuc*28 tom*20 cabb*12 oil*6 w*2 | 25 | bowl=280; small bowl=170 | chicken salad with leaves
+avocado toast | bread*42 63105010*50 oil*2 w*6 | 20 | slice=90 | avocado toast
+peanut butter toast | bread*68 42202000*32 | 15 | slice=45 | toast with peanut butter
+tomato soup | 74602010*92 crm*4 but*1 w*3 | 30 | bowl=250; small bowl=150 | tomato soup
+chicken soup | 58403040 | 30 | bowl=250; small bowl=150 | clear chicken soup
+baked beans | 41201010 | 15 | small bowl=130 | baked beans in tomato sauce
+kimchi | 75502520 | 25 | small bowl=70 | kimchi

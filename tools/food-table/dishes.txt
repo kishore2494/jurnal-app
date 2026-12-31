@@ -1,0 +1,216 @@
+# name | FNDDS code, or a recipe (grams of cooked things; w = water) | how far off it can be, % | amounts (the first is the usual one)
+biryani | rice*56 chk2*20 oil*6 oni*8 yog*4 w*6 | 25 | plate=300; small plate=200; full plate=450
+chole bhature | 51300180*32 bean*42 oil*4 oni*8 w*14 | 25 | plate (2 bhature)=380; bhatura with chole=220
+dabeli | bun*42 pot*36 pnut*6 sev*4 oil*6 sug*3 w*3 | 20 | dabeli=125
+dal | lent*56 oil*4 tom*8 oni*5 w*27 | 30 | small bowl=150; bowl=250; ladle=60
+dal makhani | lent*55 crm*8 but*5 tom*14 oni*6 w*12 | 25 | small bowl=150; bowl=250
+dhokla | besan*36 sug*4 oil*6 coc*2 w*52 | 20 | piece=40
+masala dosa | 58174100 | 25 | dosa=220; large dosa=330
+plain dosa | 55702100 | 20 | dosa=80; large dosa=130
+jalebi | flour*32 sug*42 oil*12 w*14 | 20 | piece=30; small plate=100
+kathi roll | 51300185*45 chk*28 oni*14 oil*3 tom*10 | 25 | roll=200
+malai kofta | pan*18 pot*22 crm*12 oil*7 tom*20 oni*12 w*9 | 30 | small bowl=150; bowl=250
+naan | 51108100 | 15 | naan=90; half=45
+butter naan | 51108100*93 but*7 | 15 | naan=95; half=48
+chapati | 51300175 | 15 | chapati=40; large=60
+paratha | 51300185 | 20 | paratha=80; stuffed paratha=130
+poori | 51300180 | 15 | poori=30
+pakora | besan*28 pot*30 oni*14 oil*14 w*14 | 25 | piece=20; small plate=100
+bajji | besan*28 chil*42 oil*15 w*15 | 25 | piece=45
+paneer butter masala | pan*32 but*6 crm*8 tom*28 oni*14 w*12 | 25 | small bowl=150; bowl=250
+shahi paneer | pan*32 crm*12 oil*4 oni*18 tom*14 w*20 | 25 | small bowl=150; bowl=250
+kadai paneer | pan*32 oil*7 tom*24 oni*18 chil*14 w*5 | 25 | small bowl=150; bowl=250
+palak paneer | pan*24 spi*52 oil*5 oni*10 crm*3 w*6 | 25 | small bowl=150; bowl=250
+paneer tikka | pan*66 yog*12 oil*4 oni*9 chil*9 | 20 | piece=30; plate (6 pieces)=180
+pani puri | 51300180*22 pot*28 bean*10 w*40 | 25 | piece=25; plate (6 pieces)=150
+bhel puri | puff*20 sev*14 pot*22 oni*12 tom*12 sug*6 pnut*3 w*11 | 25 | plate=150; small plate=100
+sev puri | 51300180*26 sev*14 pot*28 oni*12 tom*10 sug*4 w*6 | 25 | plate (6 pieces)=150; piece=25
+pav bhaji | bun*30 but*6 pot*30 tom*14 caul*7 peas*5 w*8 | 25 | plate (2 pav)=350; pav with bhaji=190
+vada pav | bun*38 pot*36 besan*9 oil*9 coc*2 w*6 | 20 | vada pav=140
+samosa chaat | 58124500*45 yog*18 bean*16 sug*4 sev*4 oni*7 w*6 | 25 | plate=250; small plate=150
+aloo gobi | pot*42 caul*36 oil*6 oni*9 tom*7 | 25 | small bowl=130; bowl=200
+aloo masala | pot*78 oil*6 oni*12 w*4 | 25 | small bowl=130; bowl=200
+dum aloo | pot*50 oil*8 yog*10 oni*12 tom*14 w*6 | 25 | small bowl=150; bowl=250
+bhindi masala | okra*72 oil*9 oni*12 tom*7 | 25 | small bowl=100; bowl=180
+baingan bharta | egg*66 oil*7 oni*13 tom*14 | 25 | small bowl=130; bowl=200
+mixed vegetable curry | 75440600 | 30 | small bowl=150; bowl=240
+chai | milk*50 sug*5 w*45 | 25 | cup=150; small glass=90; mug=250
+filter coffee | milk*62 sug*5 w*33 | 25 | tumbler=120; mug=250
+black coffee | 92101000 | 50 | cup=200
+buttermilk | yog*30 w*70 | 25 | glass=200
+lassi | yog*68 sug*8 w*24 | 20 | glass=250; small glass=180
+chole | chk*52 oil*6 oni*13 tom*14 w*15 | 25 | small bowl=150; bowl=250
+rajma | kid*50 oil*5 oni*12 tom*14 w*19 | 25 | small bowl=150; bowl=250
+coconut chutney | coc*42 chkd*4 oil*3 w*51 | 25 | tablespoon=15; small bowl=50
+green chutney | spi*62 coc*6 chil*14 w*18 | 30 | tablespoon=15; small bowl=50
+sambar | lent*28 caul*14 egg*10 tom*10 oil*2.5 w*35.5 | 30 | small bowl=150; bowl=250; ladle=70
+rasam | lent*4 tom*14 oil*1.5 w*80.5 | 40 | small bowl=150; glass=200
+fish curry | 27150320*100 oil*2 | 25 | small bowl=150; bowl=250
+fish fry | fish*78 oil*11 rflour*8 w*3 | 25 | piece=90; small piece=50
+mutton curry | goat*48 oil*7 oni*15 tom*12 w*18 | 25 | small bowl=150; bowl=250
+butter chicken | chk2*44 but*5 crm*8 tom*24 oni*8 w*11 | 25 | small bowl=150; bowl=250
+tandoori chicken | chk2*86 yog*9 oil*3 w*2 | 20 | leg piece=110; half chicken=300
+chicken 65 | chk2*70 oil*12 rflour*9 yog*5 w*4 | 25 | plate=200; small plate=120; piece=25
+chicken curry | 27146150*100 oil*2 | 25 | small bowl=150; bowl=250
+egg curry | eggb*46 oil*6 oni*16 tom*16 w*16 | 25 | egg with gravy=110; 2 eggs with gravy=220
+boiled eggs | 31103010 | 10 | egg=50
+fried egg | 31105030 | 15 | egg=50
+ghevar | flour*26 ghee*20 sug*34 mdry*6 w*14 | 20 | piece=80
+gulab jamun | mdry*22 flour*10 ghee*10 sug*36 w*22 | 20 | piece=45
+kheer | milk*66 mdry*4 sug*10 rice*18 pnut*1 w*1 | 25 | small bowl=150; bowl=220
+payasam | milk*62 verm*10 sug*12 ghee*3 pnut*2 w*11 | 25 | small bowl=150; glass=180
+kulfi | milk*54 cond*28 crm*14 pnut*2 w*2 | 20 | kulfi=80
+rasmalai | pan*24 milk*48 sug*14 mdry*4 w*10 | 25 | piece=70
+rasgulla | pan*24 sug*30 w*46 | 20 | piece=50
+modak | rflour*26 coc*18 jag*20 w*36 | 20 | piece=45
+laddu | besan*36 ghee*22 sug*36 pnut*3 w*3 | 15 | laddu=40
+barfi | 13252500 | 15 | piece=40
+halwa | semo*22 ghee*14 sug*20 w*44 | 25 | small bowl=100; bowl=180
+idli | 55702000 | 15 | idli=40
+medu vada | 58175000 | 20 | vada=45
+upma | semo*24 oil*6 oni*7 peas*4 pnut*1.5 w*57.5 | 25 | small bowl=150; plate=250
+pongal | rice*46 lent*16 ghee*6 pnut*1 w*31 | 25 | small bowl=150; plate=250
+uttapam | 55702100*78 oni*12 tom*8 oil*2 | 20 | uttapam=130
+appam | rflour*32 cmilk*14 sug*2 w*52 | 20 | appam=65
+puttu | rflour*42 coc*12 w*46 | 20 | piece=120
+poha | rflour*30 oil*6 oni*9 pot*7 pnut*3 w*45 | 25 | small bowl=130; plate=220
+momos | flour*34 caul*18 chk2*14 oni*8 oil*4 w*22 | 25 | piece=22; plate (6 pieces)=130
+kebab | goat*66 chk2*14 oni*10 oil*5 besan*3 w*2 | 25 | skewer=80; piece=40
+white rice | 56205008 | 15 | small bowl=130; plate=200; large plate=300
+curd rice | rice*54 yog*36 oil*1.5 w*8.5 | 20 | small bowl=180; plate=280
+lemon rice | rice*88 oil*5 pnut*4 w*3 | 20 | small bowl=150; plate=250
+khichdi | rice*40 lent*28 ghee*3.5 w*28.5 | 25 | small bowl=180; plate=280
+vegetable pulao | rice*76 oil*4 peas*8 car*8 oni*4 | 20 | small bowl=150; plate=250
+curd | 11411100 | 15 | small bowl=100; bowl=200
+thali | rice*28 51300175*14 lent*16 pot*8 caul*8 yog*8 oil*4 sug*2 w*12 | 35 | thali=600; small thali=450; large thali=850
+hakka noodles | 58136110x noo*66 oil*5 cabb*14 car*8 oni*7 | 20 | plate=280; small plate=180
+instant noodles | 58407034 | 20 | small bowl=200; bowl=320
+gobi manchurian | caul*56 flour*12 oil*12 oni*8 sug*3 w*9 | 25 | plate=200; small plate=120
+bread toast | bread*86 but*9 jam*5 | 20 | slice=32
+sandwich | bread*48 but*4 tom*18 oni*6 cuc*18 chz*6 | 25 | sandwich=150; half=75
+oats porridge | oat*62 milk*32 sug*4 w*2 | 25 | bowl=250; small bowl=150
+corn flakes | corn*17 milk*80 sug*3 | 20 | bowl=200; small bowl=130
+fruit salad | ban*24 app*26 pap*18 grp*14 ora*18 | 20 | small bowl=150; bowl=250
+banana | 63107010 | 15 | banana=100; small banana=60; large banana=130
+apple | 63101000 | 15 | apple=165; half=80
+mango | 63129010 | 15 | mango=200; half=100; small bowl=120
+orange | 61119010 | 15 | orange=130
+grapes | 63123000 | 10 | small bowl=100; handful=50
+watermelon | 63149010 | 10 | slice=250; small bowl=150
+papaya | 63133010 | 10 | small bowl=150; slice=80
+green salad | cuc*42 tom*28 oni*12 car*18 | 30 | small bowl=100; bowl=180
+biscuits | 53201000 | 15 | biscuit=10; pack=60
+potato chips | 71200010 | 10 | small pack=28; handful=15; large pack=85
+chocolate bar | 91705010 | 10 | bar=40; piece=8
+peanuts | 42111000 | 10 | handful=30
+almonds | 42110000 | 10 | handful=30; nut=1.3
+juice | 64100100 | 20 | glass=220; small glass=150
+soft drink | 92410310 | 10 | glass=220; can=330; bottle=500
+milk | 11111000 | 15 | glass=200; cup=150
+beer | 93101000 | 15 | glass=330; large bottle=650
+smoothie | milk*52 ban*32 sug*5 ice*8 w*3 | 25 | glass=250; large glass=350
+soup | 75649110*88 oil*1.5 flour*2 w*8.5 | 35 | bowl=250; small bowl=150
+pasta | 58146221 | 25 | plate=250; small plate=150
+fried chicken | 24147510x chk2*72 oil*11 flour*12 w*5 | 20 | leg piece=90; breast piece=150; wing=45
+grilled chicken breast | 24123300 | 15 | breast=130; half=65
+shawarma | 27516010x 51301x bread*34 chk2*34 may*7 cabb*12 tom*7 cuc*6 | 25 | shawarma=220
+burger | 27510521 | 20 | burger=150; large burger=230
+apple pie | 53301000 | 15 | slice=150; small slice=75
+baby back ribs | 22701000 | 20 | rib=35; half rack=210
+baklava | 53441110 | 15 | piece=60
+beef carpaccio | tend*72 oil*12 chz*5 cuc*11 | 25 | plate=100
+beef tartare | tend*82 egg2*8 oil*4 oni*6 | 25 | portion=120
+beet salad | beet*72 oil*7 chz*7 cuc*14 | 30 | bowl=180; small bowl=100
+beignets | 53520510 | 15 | piece=45
+bibimbap | 58150100x rice*46 tend*13 egg2*9 cabb*13 car*9 oil*3 sug*1 w*6 | 25 | bowl=450
+bread pudding | 13210110 | 20 | piece=150
+breakfast burrito | 58100340x tort*32 egg2*34 chz*10 pot*16 oil*3 tom*5 | 25 | burrito=230
+bruschetta | 51136000 | 20 | slice=45
+caesar salad | cuc*60 chz*7 may*11 bread*10 chk2*12 | 30 | bowl=220; small bowl=130
+cannoli | 53440000x flour*24 ric*46 sug*16 oil*9 w*5 | 20 | piece=80
+caprese salad | tom*52 moz*36 oil*7 spi*5 | 25 | plate=200
+carrot cake | 53104260 | 15 | slice=120
+ceviche | 27151030 | 25 | bowl=250; small bowl=150
+cheesecake | 53104500 | 15 | slice=130
+cheese plate | 14104100 | 15 | plate=100; piece=20
+chicken quesadilla | 58104730x tort*38 chk2*28 chz*24 oni*8 oil*2 | 20 | piece=45; whole=180
+chicken wings | 24164200 | 20 | wing=35; plate (6 wings)=210
+chocolate cake | 53105270 | 15 | slice=115
+chocolate mousse | crm*42 dark*26 egg2*20 sug*10 w*2 | 20 | small bowl=100
+churros | 53520200 | 15 | piece=45
+clam chowder | 28355110 | 20 | bowl=250
+club sandwich | 27540123 | 20 | sandwich=230; half=115
+crab cakes | 27250040 | 20 | piece=85
+creme brulee | crm*48 egg2*16 sug*16 milk*20 | 20 | small bowl=120
+croque madame | bread*34 ham*18 chz*20 egg2*20 but*4 milk*4 | 20 | sandwich=230
+cup cakes | 53100100 | 15 | cup cake=70
+deviled eggs | 32102000 | 15 | half egg=30
+donuts | 53520000 | 15 | donut=65
+dumplings | 58112510x flour*30 caul*18 chk2*22 oil*5 w*25 | 25 | piece=25; plate (6 pieces)=150
+edamame | 41420020 | 15 | small bowl=100
+eggs benedict | bread*30 egg2*42 ham*14 but*12 w*2 | 20 | 1 egg=130; 2 eggs=260
+escargots | snail*68 but*28 w*4 | 25 | plate (6 pieces)=70
+falafel | chk*56 besan*12 oil*15 oni*8 w*9 | 20 | piece=25; plate (5 pieces)=125
+filet mignon | 21103180 | 15 | steak=160
+fish and chips | fish*32 flour*8 oil*9 fries*46 w*5 | 25 | plate=400; small plate=250
+foie gras | 25112200x but*28 liv*72 | 20 | slice=50
+french fries | 71400990 | 15 | small=80; medium=120; large=160
+french onion soup | 75608100x oni*30 bread*8 chz*7 but*2 w*53 | 25 | bowl=300
+french toast | 55301000 | 15 | slice=65
+fried calamari | fish*66 flour*14 oil*12 w*8 | 25 | plate=150
+fried rice | 58150310 | 20 | plate=300; small bowl=170
+frozen yogurt | 11459990 | 15 | cup=160; scoop=70
+garlic bread | 51121015 | 15 | slice=40
+gnocchi | 58122220*72 tom*18 oil*3 chz*4 w*3 | 25 | plate=250
+greek salad | cuc*32 tom*28 chz*12 oni*8 oil*7 chil*13 | 25 | bowl=250; small bowl=150
+grilled cheese sandwich | 14640100 | 15 | sandwich=120; half=60
+grilled salmon | 26137120 | 20 | fillet=140
+guacamole | 63409010 | 20 | tablespoon=15; small bowl=70
+gyoza | 58111110 | 20 | piece=25; plate (6 pieces)=150
+hot and sour soup | 28340750 | 30 | bowl=250
+hot dog | 27564000x bun*42 frank*50 oni*8 | 15 | hot dog=110
+huevos rancheros | 32105180 | 25 | plate=250
+hummus | 41205070 | 15 | tablespoon=15; small bowl=70
+ice cream | 13110100 | 15 | scoop=65; cup=130
+lasagna | 58130011 | 20 | piece=230
+lobster bisque | lob*18 crm*14 flour*3 tom*10 w*55 | 25 | bowl=250
+lobster roll sandwich | bun*38 lob*48 may*9 cuc*5 | 20 | roll=170
+macaroni and cheese | 58145110x noo*56 chz*17 milk*20 but*3 flour*2 w*2 | 20 | bowl=230; small bowl=140
+macarons | 53225000 | 15 | piece=18
+miso soup | 41601070 | 25 | bowl=240
+mussels | 26313110x mus*52 but*4 w*44 | 25 | bowl=300
+nachos | 58104105 | 20 | plate=250; small plate=130
+omelette | egg2*90 oil*4 oni*4 tom*2 | 15 | 2 eggs=120; 1 egg=60; 3 eggs=180
+onion rings | 75415022 | 20 | plate=120; ring=10
+oysters | 26315100 | 20 | oyster=15; plate (6)=90
+pad thai | 58137210 | 20 | plate=320; small plate=200
+paella | 27360090x 27350020 | 20 | plate=300
+pancakes | 55101000 | 20 | pancake=50; plate (3 pancakes)=170
+panna cotta | crm*46 milk*36 sug*14 w*4 | 20 | small bowl=120
+peking duck | 24301010 | 20 | plate=150
+pho | 28310330 | 25 | bowl=600; small bowl=350
+pizza | 58106250 | 15 | slice=110; large slice=150; small pizza=350
+pork chop | 22101020 | 20 | chop=130
+poutine | fries*62 chz*14 w*20 flour*2 but*2 | 20 | plate=350; small plate=200
+prime rib | rib*100 | 20 | slice=220
+pulled pork sandwich | bun*36 pork*46 sug*4 tom*8 w*6 | 20 | sandwich=200
+ramen | noo*28 egg2*6 pork*7 oil*1.5 w*57.5 | 25 | bowl=600; small bowl=350
+ravioli | 58131510*70 tom*22 oil*3 chz*5 | 20 | plate=250
+red velvet cake | 53105270 | 15 | slice=115
+risotto | rice*66 but*5 chz*6 oni*5 w*18 | 20 | plate=280
+samosa | 58124500 | 20 | samosa=80; small samosa=35
+sashimi | 26137100*55 26153100*45 | 15 | piece=18; plate (6 pieces)=110
+scallops | 26317121 | 20 | piece=20; plate (5)=100
+seaweed salad | 75127500*82 oil*5 sug*4 w*9 | 30 | small bowl=90
+shrimp and grits | 56200990*62 shr*22 but*5 chz*3 w*8 | 25 | bowl=350
+spaghetti bolognese | noo*52 meat*18 tom*20 oil*3 chz*2 w*5 | 20 | plate=330; small plate=200
+spaghetti carbonara | noo*64 egg2*12 bac*8 chz*7 oil*3 w*6 | 20 | plate=300; small plate=180
+spring rolls | 58110130x flour*28 cabb*34 car*12 oil*14 w*12 | 25 | roll=65; small roll=25
+steak | stk*100 | 15 | steak=200; small steak=130
+strawberry shortcake | 53123070 | 20 | piece=170
+sushi | 58151100x rice*68 26137100*16 cuc*8 sug*2 w*6 | 15 | piece=30; plate (8 pieces)=240
+tacos | 58102000 | 20 | taco=100
+takoyaki | flour*26 oct*12 egg2*12 oil*7 may*4 w*39 | 20 | piece=25; plate (6 pieces)=150
+tiramisu | 13252600x crm*26 sug*18 egg2*14 bread*16 ric*20 w*6 | 20 | piece=140
+tuna tartare | 26153100*78 oil*5 cuc*17 | 20 | portion=130
+waffles | 55201000x 55200010 | 15 | waffle=75

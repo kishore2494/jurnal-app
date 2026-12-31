@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v333';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v334';   // shown in More ▸ About so you can confirm the build on each device
 
 /* Corruption-proof localStorage reads: one interrupted write (force-kill mid-save is a
    real Android failure mode) must degrade to defaults, never white-screen the boot. */
@@ -2511,8 +2511,9 @@ function renderDeepSections() {
    Testers get silent web updates; this makes improvements visible so they keep
    giving feedback. Bump WHATS_NEW.v to re-show with new items. */
 const WHATS_NEW = {
-  v: 'w71',
+  v: 'w72',
   items: [
+    '📷 <b>Photo to calories</b> — take a photo of your plate and Daylog names the dish: 295 of them, from idli and biryani to pizza. Tap the right one, tap how much, and the meal shows a range, such as about 500 kcal. The photo is read on your phone, not sent and not kept. No photo at hand? Type the dish. Menu ▸ <b>Meals</b> ▸ Photo to calories.',
     '💬 <b>Your words</b> (testing) — how you talk and how you think, from what you say and write: your pace, your pauses, the filler words you lean on, where you say always and never, and what is different on low days. One sentence gets a second look, with a few good questions. Tell a story three times, shorter each time. And twenty questions about you, with your days beside the answers. It all happens on this device. At the top of Stats with Hidden patterns.',
     '🎙️ <b>One Talk button on the Log</b> — tap it, talk, tap Done, and your words stand in the journal of that day. It records right there, shows how far the writing is, and the first tap asks what you want: written down for you, typed while you speak, or just the sound. You can change that under the button.',
     '✨ <b>Clearer screens</b> — empty screens say in one line what belongs there, with examples to tap. Settings pages have one way back and less to read, the Time screen steps through days with arrows, and Stats always shows the tab you are on.',
@@ -17731,7 +17732,7 @@ const DISC_LIST = [
   { s: 'gym', e: '💪', t: 'Gym', l: 'Your workout plan and a 3D muscle map that shows what is ready to train today.' },
   { s: 'money', e: '💰', t: 'Money', l: 'Note what you spend and earn, set budgets, and see where your money goes each month.' },
   { s: 'trips', e: '🚶', t: 'Trips', l: 'Record a walk, run or ride with GPS and see the route, pace and distance.' },
-  { s: 'meals', e: '🥗', t: 'Meals', l: 'Plan your meals for the week and get a shopping list from them.' },
+  { s: 'meals', e: '🥗', t: 'Meals', l: 'A photo of your plate gives the calories. Plan the week and get a shopping list.' },
   { s: 'notes', e: '📝', t: 'Notes', l: 'Quick notes and lists, searchable with everything else you write.' },
   { s: 'memories', e: '📸', t: 'Memories', l: 'Keep the moments worth remembering, with photos, and see them again on this day next year.' },
   { s: 'brain', e: '🧠', t: 'Brain gym', l: 'Short games for your mind: speed maths, number memory and colour clash. Your scores show up next to your sleep.' },
@@ -27442,7 +27443,7 @@ function mealsLogCard(day) {
     const slot = MEAL_SLOTS.find(s => s.k === p.slot) || MEAL_SLOTS[0];
     return `<div class="ml-lrow ml-s-${p.slot} ${p.eaten ? 'eaten' : ''}">
       <span class="ml-emo" aria-hidden="true">${escapeHtml(p.emoji || '🍲')}</span>
-      <span class="ml-lt"><b>${escapeHtml(p.name)}</b><span>${slot.label}${p.cal ? ` · ${mealCalText(p)}` : ''}${p.was ? ` · instead of ${escapeHtml(p.was)}` : ''}</span></span>
+      <span class="ml-lt"><b>${escapeHtml(p.name)}</b><span${p.cal ? ' class="two"' : ''}>${slot.label}${p.cal ? ` · <span class="ml-nb">${mealCalText(p)}</span>` : ''}${p.was ? ` · instead of ${escapeHtml(p.was)}` : ''}</span></span>
       ${canEat ? `<button class="ml-ibtn" data-ml-swap="${escapeHtml(p.id)}" aria-label="Had something else instead of ${escapeHtml(p.name)}">${mlSvg('swap', 17)}</button>
       <button class="ml-eat ${p.eaten ? 'on' : ''}" data-ml-eat="${escapeHtml(p.id)}" aria-pressed="${!!p.eaten}" aria-label="${p.eaten ? 'Eaten' : 'Mark eaten'}: ${escapeHtml(p.name)}">${mlSvg('tick', 17)}</button>` : ''}
     </div>`;
@@ -28302,7 +28303,7 @@ const NAV_DEF = [
   { k: 'plans',    ico: 'list',     label: 'Plans',   adv: true, blurb: 'Checklists for anything with steps.' },
   { k: 'projects', ico: 'layers',   label: 'Projects', adv: true, blurb: 'Bigger efforts with milestones — and the hours you actually logged against them.' },
   { k: 'money',    ico: 'wallet',   label: 'Money',   adv: true, blurb: 'Accounts, spending and net worth, with patterns against your mood and sleep.' },
-  { k: 'meals',    ico: 'utensils', label: 'Meals',   adv: true, blurb: "Plan the week's meals, get the shopping list, tick off what you ate." },
+  { k: 'meals',    ico: 'utensils', label: 'Meals',   adv: true, blurb: "Calories from a photo, the week's meals and the shopping list." },
   { k: 'ask',      ico: 'sparkle',  label: 'Ask',     adv: true, blurb: 'Ask questions about your own data. No AI model, works offline.' },
   { k: 'focus',    ico: 'target',   label: 'Focus',   primary: true },
   { k: 'waves',    ico: 'radio',    label: 'Waves', adv: true, blurb: 'Ambient sounds for focus.' },

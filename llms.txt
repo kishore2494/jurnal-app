@@ -19,7 +19,7 @@ Daylog is free on Google Play and also runs in a browser as an installable web a
 - Insights computed on the phone: for example "Your mood runs 1.2 lower on heavy screen days", a sleep sweet spot, and next-day effects such as "Your mood runs 0.7 higher the day after more walking", each with a minimum sample size and a confidence rating.
 - A one-tap 24-hour time tracker that turns the day into a colour-coded timeline.
 - Android extras: a home-screen widget shows whether today is logged, the streak and today's tasks; tapping one of its five faces opens Daylog with that mood saved. Log reminders carry Good, Okay and Low buttons: one tap saves the mood and opens the Log. On Sundays the reminder sums up the week (days logged, best mood day).
-- Focus timers (Pomodoro and timeboxing), a gym log with animated exercise demos, a money tracker (accounts, spending, budgets, bank CSV import), a weekly meal planner with a shopping list, a calendar with reminders and full-screen alarms, notes, plans, projects and an article editor.
+- Focus timers (Pomodoro and timeboxing), a gym log with animated exercise demos, a money tracker (accounts, spending, budgets, bank CSV import), a weekly meal planner with a shopping list, calories from a photo of the plate (the photo is read on the device and not kept; the person confirms the dish and the amount), a calendar with reminders and full-screen alarms, notes, plans, projects and an article editor.
 - Look-back views: year in pixels, a month-in-review deck, a trophy case of awards, and share cards drawn on the phone.
 - Eight looks to choose from (Midnight, Paper, Luxe, Aurora, Bloom, Clay, Dot and Glass), each with its own typeface, cards and colours.
 
