@@ -1,12 +1,12 @@
 ## 2026-12-31 — v330 LIVE: a language picked during the download is fetched
 
-- **v330 live 13:47**, commit `53dc5c1`, tag `web-v330`, on Kishore's "yes deploy v330". Eighteen live files equal the commit.
+- **v330 live 13:47**, commit `53dc5c1`, tag `web-v330`, on Kishore's "yes deploy v330". Sixteen live files equal the commit.
 - The case that failed on v329 (switch on, then another language while the first still downloads) was tried on the live site with Tamil: works.
 - The journal box on Log grows with its text, up to 60% of the screen (`field-sizing`; an older browser keeps the fixed box).
 
 ## 2026-12-31 — v329 LIVE: recordings become text; the 22 language files are published
 
-- **v329 live 13:20**, commit `418dcf4`, tag `web-v329`, on Kishore's "yes publish the language files and deploy v329". Eighteen live files equal the commit.
+- **v329 live 13:20**, commit `418dcf4`, tag `web-v329`, on Kishore's "yes publish the language files and deploy v329". Sixteen live files equal the commit.
 - **Language files:** on the daylog-models page, built by its own workflow (207 pieces, 785 MB, every size right; the helper files, English,
   Hindi and the word model compared by fingerprint). How to pause it: [speech-to-text.md](speech-to-text.md) ▸ Changing the language files.
 - **Tried on the live site** in a phone-sized browser with public test recordings: English fetched in 20 seconds, a 5-minute m4a in the
