@@ -50,5 +50,5 @@ F-Droid can publish the app with **our** signature if its own build gives the sa
 3. Tag `v<version>`; "F-Droid" runs lint, scanner, build and the comparison. F-Droid finds new tags by itself.
 
 ## Licences
-[licences.html](../licences.html) in the app, `CREDITS.md` in both repositories. The one part that was not free: the Focus photos (Unsplash and Pexels licences). Anything new must be under a free licence: CC0, CC BY, CC BY-SA, MIT, Apache 2.0, OFL, BSD. **Not** Unsplash, Pexels, Pixabay, NC or ND.
+[licences.html](../licences.html) in the app, `CREDITS.md` in both repositories. The one part that was not free, the Focus photos (Unsplash and Pexels licences), was replaced in v338 by photos from Wikimedia Commons; their authors are named in licences.html and `site/focus/CREDITS.md`. A replaced file there needs a new `MEDIA_CACHE` name in sw.js. Anything new must be under a free licence: CC0, CC BY, CC BY-SA, MIT, Apache 2.0, OFL, BSD. **Not** Unsplash, Pexels, Pixabay, NC or ND.
 F-Droid marks two things on the app's page: "NonFreeNet" (the AI files come from GitHub Pages) and "TetheredNet" (the street map comes from one fixed server). That is their rule for every app, not a refusal.

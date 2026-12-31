@@ -8188,7 +8188,7 @@
         _fs.el.getAttribute('role') === 'region' && !_fs.el.hasAttribute('aria-modal') && hcl('fs-dock') && !hcl('fs-on') && _fs.el.nextElementSibling === document.getElementById('nav'));
       ok('…its top bar holds the Focus space / Timebox switch, the speaker and full screen', q('.fs-top [data-focusmode="space"]').getAttribute('aria-pressed') === 'true' && !!q('.fs-top [data-focusmode="timebox"]') && !!q('.fs-top [data-fs-mute]') && q('.fs-top [data-fs-full]').getAttribute('aria-pressed') === 'false');
       ok('…with a small Simple timer button, and no Pomodoro card on the screen under it', !!q('.fs-mid [data-focusmode="pomo"]') && /Simple timer/.test(q('.fs-mid [data-focusmode="pomo"]').textContent) && !sfx().querySelector('.pomo-card'));
-      ok('…on the scene last used', q('.fs-scene-n').textContent === 'Ocean deck' && _fs.scene === 'ocean');
+      ok('…on the scene last used', q('.fs-scene-n').textContent === 'Ocean pier' && _fs.scene === 'ocean');
       ok('…showing the running Pomodoro: phase, round and the time left', q('.fs-phase').textContent === 'Focus · round 2 of 4' && /^(09:5\d|10:00)$/.test(q('.fs-time').textContent), [q('.fs-phase').textContent, q('.fs-time').textContent]);
       ok('…with its controls (pause, skip, end)', !!q('[data-fsp="pause"]') && !!q('[data-fsp="skip"]') && !!q('[data-fsp="reset"]') && !q('[data-fsp="start"]'));
       show('focus');   // a re-render (a Pomodoro tap, a sync) keeps the same space

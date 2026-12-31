@@ -1,33 +1,26 @@
 # Focus space media: sources and licences
 
-Every file in this folder comes from a source whose licence allows commercial use in an app
-**without attribution**: the Unsplash License, the Pexels License, or Creative Commons 0
-(public domain dedication) on Freesound. No credit is required in the app. This file is kept
-for provenance only, so anyone can trace each file back to its source page and licence.
+Every file in this folder is free to use, change and pass on, also in a program under GPL-3.0: public domain, CC0, or a Creative
+Commons licence that asks for a credit (CC BY, CC BY-SA). The app shows the credits in Settings ▸ Licences (`licences.html`).
 
-All items were retrieved on 2026-12-02. Each item's own page was read and its licence confirmed
-(Unsplash items are under the free Unsplash License, not Unsplash+).
-
-Licence links:
-- Unsplash License: https://unsplash.com/license
-- Pexels License: https://www.pexels.com/license/
-- Creative Commons 0 (CC0 1.0): https://creativecommons.org/publicdomain/zero/1.0/
+The photos are from Wikimedia Commons. On 1 January 2027 the licence of each one was read on its own page there. They replace the photos of
+version 337 and earlier, which came from Unsplash and Pexels: free of charge, but not under a free licence.
 
 ## Background photos (1200×1600 WebP, 3:4 portrait)
 
-| File | Title on source page | Author | Source page | Licence | Retrieved | What was done |
-|---|---|---|---|---|---|---|
-| library.webp | Wooden chair in historic library | Cécile (@trangtrag) | https://unsplash.com/photos/STGuCAbojjQ | Unsplash License (https://unsplash.com/license) | 2026-12-02 | Full frame (already 3:4) resized to 1200×1600; a small modern white device on the right-hand shelf was cloned out with neighbouring books; WebP q82. |
-| cafe.webp | Cozy Evening at a Turkish Cafe | erdem erdag | https://www.pexels.com/photo/cozy-evening-at-a-turkish-cafe-29446768/ | Pexels License (https://www.pexels.com/license/) | 2026-12-02 | Centre crop to 3:4, resized to 1200×1600; WebP q82. |
-| city.webp | Blurred Skyscrapers Behind Window at Night | el jusuf (pamanjoe) | https://www.pexels.com/photo/blurred-skyscrapers-behind-window-at-night-19643698/ | Pexels License (https://www.pexels.com/license/) | 2026-12-02 | Centre crop to 3:4, resized to 1200×1600; WebP q82. |
-| snow.webp | Brown Wooden House in the Middle of Forest during Night Time | Aleksey Kuprikov | https://www.pexels.com/photo/brown-wooden-house-in-the-middle-of-forest-during-night-time-3551230/ | Pexels License (https://www.pexels.com/license/) | 2026-12-02 | Full frame (already 3:4) resized to 1200×1600; a house number on the trim was cloned out; WebP q82. |
-| space.webp | Orion nebula in night sky | Alexander Andrews (@alex_andrews) | https://unsplash.com/photos/fsH1KjbdjE8 | Unsplash License (https://unsplash.com/license) | 2026-12-02 | Centre crop to 3:4, resized to 1200×1600; WebP q82. |
-| forest.webp | House in Deep Forest | Nadin Sh | https://www.pexels.com/photo/house-in-deep-forest-18047075/ | Pexels License (https://www.pexels.com/license/) | 2026-12-02 | 3:4 crop (slight zoom, shifted right so the cabin sits nearer the centre), resized to 1200×1600; WebP q82. |
-| ocean.webp | Scenic View of a Jetty and Sea at Dusk | Ozan Tabakoğlu | https://www.pexels.com/photo/scenic-view-of-a-jetty-and-sea-at-dusk-19421249/ | Pexels License (https://www.pexels.com/license/) | 2026-12-02 | Lower 3:4 crop (horizon at ~60 % height, jetty at the bottom), resized to 1200×1600; WebP q82. |
-| mountain.webp | Mountain refuge illuminated at night under starry sky | Marco Grosso (@marcozzolo90) | https://unsplash.com/photos/mountain-refuge-illuminated-at-night-under-starry-sky-m41uew-oMlU | Unsplash License (https://unsplash.com/license) | 2026-12-02 | 3:4 crop keeping the sky (hut at ~52 % height), resized to 1200×1600; WebP q82. |
+| File | Scene | Title | Author | Licence | What was changed |
+|---|---|---|---|---|---|
+| library.webp | Old library | [Library - Ham House - London, UK - DSC07812.jpg](https://commons.wikimedia.org/wiki/File:Library_-_Ham_House_-_London,_UK_-_DSC07812.jpg) | Daderot | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | cropped to 3:4, resized to 1200×1600 |
+| cafe.webp | Rainy café | [Fresh coffee served in a glass cup on a wooden table.jpg](https://commons.wikimedia.org/wiki/File:Fresh_coffee_served_in_a_glass_cup_on_a_wooden_table.jpg) | Shixart1985 | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | cropped to 3:4, resized to 1200×1600, darkened to 80 % |
+| snow.webp | Snow cabin | [Cozy cabin at night (51080375076).jpg](https://commons.wikimedia.org/wiki/File:Cozy_cabin_at_night_(51080375076).jpg) | Lisa Hupp, U.S. Fish and Wildlife Service | [Public domain](https://creativecommons.org/publicdomain/mark/1.0/) | cropped to 3:4, resized to 1200×1600 |
+| city.webp | Rainy city night | [Clear glass with water dews.jpg](https://commons.wikimedia.org/wiki/File:Clear_glass_with_water_dews.jpg) | Juairiaa | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | cropped to 3:4, resized to 1200×1600 |
+| space.webp | Starship window | [Orion nebula tõrva.jpg](https://commons.wikimedia.org/wiki/File:Orion_nebula_t%C3%B5rva.jpg) | Taavi Niittee | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | cropped to 3:4, resized to 1200×1600, darkened to 80 % |
+| forest.webp | Forest cabin | [Eldrige Guard Station under stars Custer Gallatin NF 5 (54148952683).jpg](https://commons.wikimedia.org/wiki/File:Eldrige_Guard_Station_under_stars_Custer_Gallatin_NF_5_(54148952683).jpg) | U.S. Forest Service, Northern Region | [Public domain](https://creativecommons.org/publicdomain/mark/1.0/) | cropped to 3:4, resized to 1200×1600, darkened to 80 % |
+| ocean.webp | Ocean pier | [Sandgate Pier at dusk Moora Park Shorncliffe IMGP0274.jpg](https://commons.wikimedia.org/wiki/File:Sandgate_Pier_at_dusk_Moora_Park_Shorncliffe_IMGP0274.jpg) | John Robert McPherson | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | cropped to 3:4, resized to 1200×1600, darkened to 98 % |
+| mountain.webp | Mountain camp | [Milky way in Elbrus.jpg](https://commons.wikimedia.org/wiki/File:Milky_way_in_Elbrus.jpg) | oliwok | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | cropped to 3:4, resized to 1200×1600, softened slightly so that the file stays small |
 
-`<scene>-t.webp` (150×200, WebP q58) is the scene picker's thumbnail of the same photo, made from
-the file above it with `cwebp -resize 150 200`. Same source and licence.
+`<scene>-t.webp` (150×200) is the small picture in the list of scenes, made from the file above it: same author, same licence. The changed
+versions of photos under CC BY-SA 4.0 (space.webp, space-t.webp) are under CC BY-SA 4.0 again.
 
 The moving layers on top of each scene (rain on glass, snow, dust, fireflies, stars, embers, city
 lights, sparkles) are drawn by Daylog's own code on a canvas: no third-party media.

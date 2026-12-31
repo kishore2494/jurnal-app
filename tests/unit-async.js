@@ -783,7 +783,7 @@
         Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: () => { wl.req++; return Promise.resolve({ release() { wl.rel++; return Promise.resolve(); }, addEventListener() {} }); } } });
         HTMLCanvasElement.prototype.getContext = function () { return ctx2d; };
         localStorage.setItem('dp.pomo', JSON.stringify({ cfg: Object.assign({}, POMO_DEFAULTS, { act: '' }), run: null, done: { d: todayStr(), n: 0 } }));
-        fsSaveCfg(Object.assign(fsCfg(), { scene: 'ocean', mixes: {}, muted: false, view: 'space' }));   // Ocean deck: waves and wind, both made here
+        fsSaveCfg(Object.assign(fsCfg(), { scene: 'ocean', mixes: {}, muted: false, view: 'space' }));   // Ocean pier: waves and wind, both made here
         navigateTo('today'); const mb0 = _mediaBusy; focusMode = null; navigateTo('focus'); await flush();
         ok('switching to the Focus tab starts no sound: no audio at all with no session running', fsIsOpen() && au.made === 0 && _fsAu === null && !_fs.audible && spk() === 'true', au);
         ok('…and holds no wake lock (docked with no session, the screen may sleep like on any tab)', wl.req === 0 && !_fs.wake);

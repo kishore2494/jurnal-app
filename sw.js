@@ -40,7 +40,7 @@ self.addEventListener('install', (e) => {
 /* Focus space scenes and sound loops (site/focus/) are about 1.8 MB that most people never open,
    so they are NOT in ASSETS. Each is cached the first time it is fetched, cache-first, in a cache
    of its own that a release keeps. Change the name only if a file there is replaced. */
-const MEDIA_CACHE = 'daylog-focus-media-1';
+const MEDIA_CACHE = 'daylog-focus-media-2';
 const MODEL_CACHE = 'daylog-model-1';   // the language model (mind.js fetches, checks and deletes it; a release keeps it)
 const SPEECH_CACHE = 'daylog-speech-1';   // the same for speech to text (speech.js)
 const FOOD_CACHE = 'daylog-food-1';   // the same for Photo to calories (food.js)

@@ -10625,14 +10625,14 @@ setInterval(() => {
    ============================================================ */
 const FS_DIR = 'site/focus/';
 const FS_SCENES = [   // mix: the scene's own sounds and their volumes (0–1); pos: which part of the photo a narrow screen keeps
-  { id: 'library',  name: 'Old library',     layer: 'dust',      mix: { fire: 0.5, rain: 0.4 } },
+  { id: 'library',  name: 'Old library',     layer: 'dust',      mix: { fire: 0.5, rain: 0.4 }, pos: '45% 50%' },
   { id: 'cafe',     name: 'Rainy café',      layer: 'rain',      mix: { cafe: 0.6, rain: 0.5 } },
-  { id: 'snow',     name: 'Snow cabin',      layer: 'snow',      mix: { wind: 0.55, fire: 0.45 } },
-  { id: 'city',     name: 'Neon city night', layer: 'neon',      mix: { rain: 0.6, brown: 0.35 } },
+  { id: 'snow',     name: 'Snow cabin',      layer: 'snow',      mix: { wind: 0.55, fire: 0.45 }, pos: '66% 50%' },
+  { id: 'city',     name: 'Rainy city night', layer: 'neon',      mix: { rain: 0.6, brown: 0.35 } },
   { id: 'space',    name: 'Starship window', layer: 'stars',     mix: { brown: 0.65 } },
-  { id: 'forest',   name: 'Forest cabin',    layer: 'fireflies', mix: { birds: 0.6, wind: 0.3 }, pos: '70% 50%' },
-  { id: 'ocean',    name: 'Ocean deck',      layer: 'sparkle',   mix: { waves: 0.7, wind: 0.2 }, pos: '50% 70%', horizon: 0.6 },
-  { id: 'mountain', name: 'Mountain hut',    layer: 'embers',    mix: { wind: 0.55, fire: 0.4 }, pos: '50% 40%' },
+  { id: 'forest',   name: 'Forest cabin',    layer: 'fireflies', mix: { birds: 0.6, wind: 0.3 }, pos: '56% 50%' },
+  { id: 'ocean',    name: 'Ocean pier',      layer: 'stars',     mix: { waves: 0.7, wind: 0.2 }, pos: '60% 60%', horizon: 0.72 },
+  { id: 'mountain', name: 'Mountain camp',   layer: 'embers',    mix: { wind: 0.55, fire: 0.4 }, pos: '40% 50%' },
   { id: 'photo',    name: 'Your photo',      layer: 'rain',      mix: { rain: 0.5 } },
 ];
 const FS_SOUNDS = [
@@ -10977,14 +10977,15 @@ const FS_FX = {
     } },
   stars: { n: 120,
     init(fx) { fx.spr.s = fsGlow('220,232,255', 16, true); },
-    make(fx, first) { const z = Math.pow(Math.random(), 2.2); return { x: first ? Math.random() * fx.W : fx.W + 4, y: Math.random() * fx.H, z, r: 0.5 + z * 1.9, ph: Math.random() * 6.28 }; },
+    make(fx, first) { const z = Math.pow(Math.random(), 2.2), h = fx.horizon; return { x: first ? Math.random() * fx.W : fx.W + 4, y: fx.H * (h == null ? Math.random() : Math.pow(Math.random(), 1.3) * h * 0.8), z, r: 0.5 + z * 1.9, ph: Math.random() * 6.28 }; },
     draw(fx, dt) {
       const x = fx.x, s = fx.spr.s; x.fillStyle = '#e8efff';
       fx.ps.forEach((p, i) => {
-        p.x -= (2 + p.z * 26) * dt; p.y += (0.5 + p.z * 4) * dt;   // the ship drifts: near stars pass faster
+        const h = fx.horizon;   // a photo with a horizon: the first stars of the evening, standing still and fainter towards it
+        if (h == null) { p.x -= (2 + p.z * 26) * dt; p.y += (0.5 + p.z * 4) * dt; }   // the ship drifts: near stars pass faster
         if (p.y > fx.H + 4) { fx.ps[i] = Object.assign(this.make(fx, true), { y: -4 }); return; }
         if (p.x < -4) { fx.ps[i] = this.make(fx); return; }
-        x.globalAlpha = (0.35 + p.z * 0.65) * (0.65 + 0.35 * Math.sin(fx.t * (0.8 + p.z * 2) + p.ph));
+        x.globalAlpha = (0.35 + p.z * 0.65) * (0.65 + 0.35 * Math.sin(fx.t * (0.8 + p.z * 2) + p.ph)) * (h == null ? 1 : Math.max(0, 1 - p.y / (fx.H * h)));
         if (p.z > 0.45 && s) { const d = p.r * 4; x.drawImage(s, p.x - d / 2, p.y - d / 2, d, d); }
         else x.fillRect(p.x, p.y, p.r, p.r);
       });
@@ -11207,7 +11208,7 @@ function fsScenesHTML(F) {
   const mine = F.scene === 'photo' && ph ? `<div class="fs-sub">Moving layer</div>
     <div class="fs-chips">${FS_LAYERS.map(([k, l]) => `<button type="button" class="fs-chip2${F.cfg.photoLayer === k ? ' on' : ''}" data-fs-layer="${k}" aria-pressed="${F.cfg.photoLayer === k}">${l}</button>`).join('')}</div>
     <div class="fs-row2"><button type="button" class="fs-pill" data-fs-photo>Change photo</button><button type="button" class="fs-link" data-fs-photo-del>Remove it</button></div>` : '';
-  return `<div class="fs-tiles">${tiles}</div>${mine}<div class="fs-note">${ph || F.scene === 'photo' ? 'Your photo stays on this phone.' : 'A scene is saved for offline use the first time it opens.'}</div>`;
+  return `<div class="fs-tiles">${tiles}</div>${mine}<div class="fs-note">${ph || F.scene === 'photo' ? 'Your photo stays on this phone.' : FOSS ? 'Who took the photos: Settings ▸ Licences.' : 'A scene is saved for offline use the first time it opens. Who took the photos: Settings ▸ Licences.'}</div>`;
 }
 function fsPanelPaint(F) {
   if (!F.panel) return;
