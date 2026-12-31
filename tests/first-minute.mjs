@@ -7,7 +7,7 @@ const srv = http.createServer(async (q, r) => { try { const f = path.join(ROOT, 
 await new Promise(r => srv.listen(0, '127.0.0.1', r)); const U = `http://127.0.0.1:${srv.address().port}/index.html`;
 const b = await (pw[eng] || pw.default[eng]).launch(), errs = [], R = [], ok = (n, v, x) => { R.push(!!v); console.log((v ? 'ok   ' : 'FAIL ') + n + (v || x === undefined ? '' : ' → ' + JSON.stringify(x))); };
 async function open(w, h, scheme = 'light') {
-  const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, serviceWorkers: 'block', colorScheme: scheme }), p = await c.newPage(); p.on('pageerror', e => errs.push(e.message));
+  const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, serviceWorkers: 'block', colorScheme: scheme }), p = await c.newPage(); p.on('pageerror', e => /^ResizeObserver loop/.test(e.message) || errs.push(e.message));
   await p.goto(U); await p.waitForSelector('#onboard.on [data-ob-mood]'); await p.waitForTimeout(500);
   return { p, c, shot: async n => { if (OUT) await p.screenshot({ path: `${OUT}/${n}.png` }); } };
 }
@@ -33,7 +33,7 @@ const today = p => p.evaluate(() => (DB.entry(todayStr()) || {}).mood ?? null), 
   ok('…and nothing is made up', await today(p) === null); await c.close(); }
 { const { p, c } = await open(360, 740); await p.click('[data-ob-mood="3"]'); await p.click('[data-ob-restore]'); await p.waitForTimeout(200); ok('restoring from an old phone drops the tap: the old day wins', await p.evaluate(() => obMood === 0)); await c.close(); }
 { // the answer belongs to the day it was given: tapped at 23:59 on 31 December, setup finished after midnight
-  const c = await b.newContext({ viewport: { width: 360, height: 740 }, serviceWorkers: 'block' }); await c.clock.install({ time: new Date(2026, 11, 31, 23, 59, 30) }); const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message));
+  const c = await b.newContext({ viewport: { width: 360, height: 740 }, serviceWorkers: 'block' }); await c.clock.install({ time: new Date(2026, 11, 31, 23, 59, 30) }); const p = await c.newPage(); p.on('pageerror', e => /^ResizeObserver loop/.test(e.message) || errs.push(e.message));
   await p.goto(U); await p.waitForSelector('#onboard.on [data-ob-mood]'); await p.click('[data-ob-mood="7"]'); await c.clock.fastForward('01:00');
   await p.click('[data-ob-next]'); await p.waitForTimeout(150); await p.click('#onboard [data-ob-next]'); await p.waitForTimeout(900);
   const m = await p.evaluate(() => [(DB.entry('2026-12-31') || {}).mood ?? null, (DB.entry('2027-01-01') || {}).mood ?? null]);

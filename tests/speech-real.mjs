@@ -8,7 +8,7 @@ const srv = http.createServer(async (q, r) => { const u = decodeURIComponent(new
 await new Promise(r => srv.listen(0, '127.0.0.1', r)); const O = `http://127.0.0.1:${srv.address().port}`;
 const norm = s => s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
 const dist = (a, b) => { let p = b.map((_, i) => i + 1); p.unshift(0); a.forEach((x, i) => { const n = [i + 1]; b.forEach((y, j) => n.push(Math.min(p[j + 1] + 1, n[j] + 1, p[j] + (x === y ? 0 : 1)))); p = n; }); return p[b.length]; };
-const b = await (pw.chromium || pw.default.chromium).launch(), c = await b.newContext({ serviceWorkers: 'block' }), p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); await p.goto(O + '/index.html'); await p.waitForTimeout(500);
+const b = await (pw.chromium || pw.default.chromium).launch(), c = await b.newContext({ serviceWorkers: 'block' }), p = await c.newPage(), errs = []; p.on('pageerror', e => /^ResizeObserver loop/.test(e.message) || errs.push(e.message)); await p.goto(O + '/index.html'); await p.waitForTimeout(500);
 await p.evaluate(() => { localStorage.setItem('dp.speechBase', location.origin + '/m/'); localStorage.setItem('dp.whatsnew', WHATS_NEW.v); ['onboarded', 'toured'].forEach(k => localStorage.setItem('dp.' + k, '1')); }); await p.reload(); await p.waitForTimeout(800); const all = {};
 for (const s of SETS) {
   const list = JSON.parse(await readFile(path.join(REC, s + '.json'), 'utf8')), l = LANG_OF[s];

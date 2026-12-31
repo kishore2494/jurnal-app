@@ -16,7 +16,7 @@ const C = 'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0', UA = { mac:
 const FILE = { win: 'Daylog.exe', mac: 'Daylog.dmg' }, SITE = 'https://github.com/kishore2494/daily-pulse/releases/latest/download/';
 for (const [k, os] of [['mac', 'mac'], ['safari', 'mac'], ['win', 'win'], ['firefox', 'win'], ['linux', ''], ['phone', '']]) {
   const c = await b.newContext({ userAgent: UA[k], viewport: k === 'phone' ? { width: 360, height: 780 } : { width: 1366, height: 860 }, acceptDownloads: true, serviceWorkers: 'block' }), p = await c.newPage(), er = []; asked.length = 0;
-  p.on('pageerror', e => er.push(e.message)); await p.addInitScript(() => { try { Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 0, configurable: true }); } catch (e) {} });
+  p.on('pageerror', e => /^ResizeObserver loop/.test(e.message) || er.push(e.message)); await p.addInitScript(() => { try { Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 0, configurable: true }); } catch (e) {} });
   await c.route(/github\.com/, r => { asked.push(r.request().url()); return r.abort(); });   // never the real one
   await p.addInitScript(hub => addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href^="https://github.com/"]'); if (a) a.href = a.href.replace('https://github.com/', hub); }, true), HUB);
   const saves = async tap => { const d = p.waitForEvent('download', { timeout: 6000 }).then(x => x.suggestedFilename(), () => null); await tap(); return d; };

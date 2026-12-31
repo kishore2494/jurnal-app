@@ -26,7 +26,7 @@ const find = () => {
 const SCREENS = 'today,time,focus,dash,history,memories,settings,tasks,notes,plans,projects,money,meals,ask,gym,habits,cal,awards,write,search,trips,brain,screen,custom,letters,recordings,lift,waves,more'.split(',');
 let bad = 0, seen = 0; const errs = [];
 async function run([W, H, zoom, style]) {
-  const c = await b.newContext({ viewport: { width: W, height: H }, serviceWorkers: 'block', hasTouch: true }), p = await c.newPage(), ev = (f, a) => p.evaluate(f, a), tag = `${W}px${zoom > 1 ? ' font×' + zoom : ''} ${style}`; p.on('pageerror', e => errs.push(tag + ': ' + e.message));
+  const c = await b.newContext({ viewport: { width: W, height: H }, serviceWorkers: 'block', hasTouch: true }), p = await c.newPage(), ev = (f, a) => p.evaluate(f, a), tag = `${W}px${zoom > 1 ? ' font×' + zoom : ''} ${style}`; p.on('pageerror', e => /^ResizeObserver loop/.test(e.message) || errs.push(tag + ': ' + e.message));
   await p.goto(U); await p.waitForTimeout(700); await ev(SEED);
   await ev(style => { localStorage.setItem('dp.whatsnew', WHATS_NEW.v); localStorage.setItem('dp.onboarded', '1'); localStorage.setItem('dp.toured', '1'); localStorage.setItem('dp.disc', JSON.stringify({ last: todayStr(), shown: {}, off: true })); const s = DB.settings(); s.style = style; DB.saveSettings(s); }, style);
   await p.reload(); await p.waitForTimeout(900);

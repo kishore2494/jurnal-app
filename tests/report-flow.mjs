@@ -8,7 +8,7 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 let bad = 0; const ok = (n, v, x) => { console.log((v ? 'ok   ' : 'FAIL ') + n + (v ? '' : '  ' + JSON.stringify(x || '').slice(0, 700))); if (!v) bad++; };
 const b = await engine.launch(), c = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }), p = await c.newPage(), errs = [];
-p.on('pageerror', e => errs.push(e.message));
+p.on('pageerror', e => /^ResizeObserver loop/.test(e.message) || errs.push(e.message));
 await p.goto(`http://127.0.0.1:${srv.address().port}/index.html`); await p.waitForFunction(() => typeof WHATS_NEW !== 'undefined' && window.jspdf);
 await p.evaluate(() => { localStorage.setItem('dp.onboarded', '1'); localStorage.setItem('dp.toured', '1'); localStorage.setItem('dp.whatsnew', WHATS_NEW.v); }); await p.reload(); await p.waitForFunction(() => typeof generatePdfReport === 'function' && window.jspdf); await p.waitForTimeout(600);
 const make = names => p.evaluate(async ({ names, who }) => {

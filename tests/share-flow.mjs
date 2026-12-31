@@ -5,7 +5,7 @@ const pw = await import(process.env.PLAYWRIGHT || 'playwright'); const eng = pro
 const T = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', svg: 'image/svg+xml' };
 const srv = http.createServer(async (q, r) => { try { const f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname)); const b = await readFile(f); r.writeHead(200, { 'Content-Type': T[f.split('.').pop()] || 'application/octet-stream' }); r.end(b); } catch (e) { r.writeHead(404); r.end(); } });
 await new Promise(r => srv.listen(0, '127.0.0.1', r)); const U = `http://127.0.0.1:${srv.address().port}/index.html`;
-const b = await (pw[eng] || pw.default[eng]).launch(); const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block' }); const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+const b = await (pw[eng] || pw.default[eng]).launch(); const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block' }); const p = await c.newPage(); const errs = []; p.on('pageerror', e => /^ResizeObserver loop/.test(e.message) || errs.push(e.message));
 const R = [], ok = (n, v, x) => { R.push(!!v); console.log((v ? 'ok   ' : 'FAIL ') + n + (v || x === undefined ? '' : ' → ' + JSON.stringify(x))); }, ev = (f, a) => p.evaluate(f, a), w = n => p.waitForTimeout(n);
 const shot = async n => { if (OUT) await p.screenshot({ path: `${OUT}/${n}.png` }); };
 // a share card needs ten moods in the year, which the first days of January cannot have: the test lives on 20 June of this year

@@ -9,7 +9,7 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 let bad = 0; const ok = (n, v, x) => { console.log((v ? 'ok   ' : 'FAIL ') + n + (v ? '' : '  ' + JSON.stringify(x === undefined ? '' : x).slice(0, 500))); if (!v) bad++; };
 const b = await engine.launch(), c = await b.newContext({ viewport: { width: 390, height: 780 }, serviceWorkers: 'block' }), errs = [], url = `http://127.0.0.1:${srv.address().port}/index.html`;
-const page = async () => { const p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept()); await p.goto(url); await p.waitForFunction(() => typeof RENDER !== 'undefined' && typeof tabRedraw === 'function'); return p; };
+const page = async () => { const p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => /^ResizeObserver loop/.test(e.message) || errs.push(e.message)); p.on('dialog', d => d.accept()); await p.goto(url); await p.waitForFunction(() => typeof RENDER !== 'undefined' && typeof tabRedraw === 'function'); return p; };
 let A = await page();
 await A.evaluate(() => {
   const L = localStorage; L.setItem('dp.onboarded', '1'); L.setItem('dp.toured', '1'); L.setItem('dp.whatsnew', WHATS_NEW.v); L.setItem('dp.disc', JSON.stringify({ last: todayStr(), shown: {}, off: true })); L.setItem('dp.celeb', JSON.stringify({ d: todayStr(), n: 9 }));

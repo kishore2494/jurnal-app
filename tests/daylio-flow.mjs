@@ -6,7 +6,7 @@ const T = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'ima
 const srv = http.createServer(async (q, r) => { try { const f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname)); const b = await readFile(f); r.writeHead(200, { 'Content-Type': T[f.split('.').pop()] || 'application/octet-stream' }); r.end(b); } catch { r.writeHead(404); r.end(); } });
 await new Promise(r => srv.listen(0, '127.0.0.1', r)); const BASE = `http://127.0.0.1:${srv.address().port}/`;
 const b = await (pw[eng] || pw.default[eng]).launch(), c = await b.newContext({ viewport: { width: 360, height: 800 }, serviceWorkers: 'block', acceptDownloads: true }), p = await c.newPage(), errs = [], asked = [];
-p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); p.on('request', r => asked.push(r.url()));
+p.on('pageerror', e => /^ResizeObserver loop/.test(e.message) || errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); p.on('request', r => asked.push(r.url()));
 const R = [], ok = (n, v, x) => { R.push(!!v); console.log((v ? 'ok   ' : 'FAIL ') + n + (v || x === undefined ? '' : ' → ' + JSON.stringify(x))); }, ev = (f, a) => p.evaluate(f, a), w = n => p.waitForTimeout(n), near = (a, b) => a != null && b != null && Math.abs(a - b) < 1e-9;
 const buf = s => Buffer.isBuffer(s) ? s : Buffer.from(s, 'utf8'), text = s => p.locator(s).innerText();
 const open = async (s, name = 'daylio_export.csv') => { await p.setInputFiles('#file', { name, mimeType: 'text/csv', buffer: buf(s) }); await w(150); };

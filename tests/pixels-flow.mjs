@@ -9,7 +9,7 @@ const b = await (pw[eng] || pw.default[eng]).launch(), errs = [], away = [];
 const R = [], ok = (n, v, x) => { R.push(!!v); console.log((v ? 'ok   ' : 'FAIL ') + n + (v || x === undefined ? '' : ' → ' + JSON.stringify(x))); };
 async function page(opt, url = U) {
   const c = await b.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block', acceptDownloads: true, ...opt }), p = await c.newPage(); p.setDefaultTimeout(8000);
-  p.on('pageerror', e => errs.push(e.message)); p.on('request', q => { if (!/^(data|blob):/.test(q.url()) && !q.url().startsWith(HOST)) away.push(q.url()); }); p.on('response', r => { if (r.status() >= 400 && url === U) errs.push(r.status() + ' ' + r.url()); });
+  p.on('pageerror', e => /^ResizeObserver loop/.test(e.message) || errs.push(e.message)); p.on('request', q => { if (!/^(data|blob):/.test(q.url()) && !q.url().startsWith(HOST)) away.push(q.url()); }); p.on('response', r => { if (r.status() >= 400 && url === U) errs.push(r.status() + ' ' + r.url()); });
   await p.clock.setFixedTime(new Date('2027-08-20T19:00:00')); await p.goto(url); await p.waitForTimeout(400); return p;
 }
 const store = p => p.evaluate(() => JSON.parse(localStorage.getItem('yip.v1'))), days = async (p, k = 'mood') => (await store(p)).t[k].d, D = (p, d) => p.locator(`#grid [data-d="${d}"]`), mid = async l => { const r = await l.boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };

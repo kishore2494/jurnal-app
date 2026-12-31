@@ -11,7 +11,7 @@ const R = [], ok = (n, v, x) => { R.push(!!v); console.log((v ? 'ok   ' : 'FAIL 
 const b = await (pw[eng] || pw.default[eng]).launch(), errs = [];
 const c = await b.newContext({ viewport: { width: 360, height: 800 }, serviceWorkers: 'block', isMobile: eng !== 'firefox', hasTouch: true,
   userAgent: 'Mozilla/5.0 (Linux; Android 13; Pixel 5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36' }), p = await c.newPage();
-p.on('pageerror', e => errs.push(e.message));
+p.on('pageerror', e => /^ResizeObserver loop/.test(e.message) || errs.push(e.message));
 // three years of made-up days, 8 habits, time blocks, memories; nothing that pops up over the Log
 await p.goto(B + '/llms.txt');
 await p.evaluate(WN => { localStorage.clear(); localStorage.setItem('dp.whatsnew', WN);

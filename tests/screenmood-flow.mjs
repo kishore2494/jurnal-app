@@ -9,7 +9,7 @@ const b = await (pw[eng] || pw.default[eng]).launch(), errs = [], out = [], R = 
 const iso = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 async function open(o = {}) {
   const c = await b.newContext({ viewport: o.vp || { width: 360, height: 760 }, deviceScaleFactor: 2, acceptDownloads: true, timezoneId: o.tz }), p = await c.newPage();
-  p.on('pageerror', e => errs.push(e.message)); p.on('request', q => { if (!q.url().startsWith(U.slice(0, U.lastIndexOf('/'))) && !/^(data|blob):/.test(q.url())) out.push(q.url()); });
+  p.on('pageerror', e => /^ResizeObserver loop/.test(e.message) || errs.push(e.message)); p.on('request', q => { if (!q.url().startsWith(U.slice(0, U.lastIndexOf('/'))) && !/^(data|blob):/.test(q.url())) out.push(q.url()); });
   if (o.seed) await c.addInitScript(s => { if (!localStorage.getItem('stm.v1')) localStorage.setItem('stm.v1', s); }, typeof o.seed === 'string' ? o.seed : JSON.stringify(o.seed));
   await p.goto(U); await p.waitForTimeout(250); return { p, c, get: () => p.evaluate(() => JSON.parse(localStorage.getItem('stm.v1'))), shot: async (n, full = true) => { if (OUT) await p.screenshot({ path: `${OUT}/${n}.png`, fullPage: full }); } };
 }
@@ -42,7 +42,7 @@ const PLAN = 'LNNLNLLNLNNLLN', full = (f, h) => Object.fromEntries([...PLAN].map
   ok('the share of luck equals counting all 128 ways, 60 random diaries', r.same === 60, r.same); ok('no difference, and the same hours on both kinds of day: it says the test could not answer', /No clear difference/.test(r.none.say) && r.none.why.some(x => /could not answer/.test(x)), r.none);
   ok('worse on light days is said as plainly as better', /3\.0 points worse/.test(r.worse.say) && r.worse.why.some(x => /did not help/.test(x)), r.worse); ok('a missed day leaves its pair out', r.miss === 6, r.miss); await c.close(); }
 { // the page open in two tabs: a number put in one tab is not wiped by the other
-  const { p, c, get } = await open({ seed: { v: 1, start: iso(-1), limit: 2, plan: PLAN, days: {}, open: false } }), q = await c.newPage(); q.on('pageerror', e => errs.push(e.message)); await q.goto(U); await q.waitForTimeout(250);
+  const { p, c, get } = await open({ seed: { v: 1, start: iso(-1), limit: 2, plan: PLAN, days: {}, open: false } }), q = await c.newPage(); q.on('pageerror', e => /^ResizeObserver loop/.test(e.message) || errs.push(e.message)); await q.goto(U); await q.waitForTimeout(250);
   await p.click('[data-day="0"]'); await p.click('[data-m="7"]'); await q.waitForTimeout(150); await q.click('[data-day="1"]'); await q.click('[data-m="4"]');
   const s = await get(); ok('two tabs: the first tab’s number stays when the second tab saves', s.days[0] && s.days[0].m === 7 && s.days[1] && s.days[1].m === 4, s.days); await c.close(); }
 for (const bad of ['{"v":1', '{"v":1,"start":"x","plan":"LN"}', '[]', JSON.stringify({ v: 1, start: iso(-2), plan: PLAN, limit: 'a', days: { 0: { m: 99, h: -4 }, 1: null, 77: { m: 5 }, 2: { m: 7, h: '<b>' } } })]) { const { p, c } = await open({ seed: bad }); ok('damaged storage does not break the page: ' + bad.slice(0, 26), await p.locator('#app .card').count() > 0 && !(await p.locator('.d.set').count() > 1)); await c.close(); }

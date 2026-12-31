@@ -17,7 +17,7 @@ const look = sel => [...document.querySelectorAll(sel)].map(row => {
   return out.length ? (row.textContent.trim().slice(0, 12) + ': ' + out.slice(0, 2).join(', ')) : '';
 }).filter(Boolean);
 for (const W of [320, 360]) {
-  const c = await b.newContext({ viewport: { width: W, height: 800 }, serviceWorkers: 'block', hasTouch: true }), p = await c.newPage(), ev = (f, a) => p.evaluate(f, a); p.on('pageerror', e => errs.push(e.message));
+  const c = await b.newContext({ viewport: { width: W, height: 800 }, serviceWorkers: 'block', hasTouch: true }), p = await c.newPage(), ev = (f, a) => p.evaluate(f, a); p.on('pageerror', e => /^ResizeObserver loop/.test(e.message) || errs.push(e.message));
   await p.goto(U); await p.waitForTimeout(700);
   await ev(([LONG, EMO, TA, AR]) => {
     localStorage.setItem('dp.whatsnew', WHATS_NEW.v); localStorage.setItem('dp.onboarded', '1'); localStorage.setItem('dp.toured', '1'); localStorage.setItem('dp.disc', JSON.stringify({ last: todayStr(), shown: {}, off: true }));

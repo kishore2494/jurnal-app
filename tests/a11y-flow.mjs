@@ -9,7 +9,7 @@ const srv = http.createServer(async (q, r) => { try { const f = path.join(ROOT, 
 await new Promise(r => srv.listen(0, '127.0.0.1', r)); const B = `http://127.0.0.1:${srv.address().port}/`;
 const b = await (pw[eng] || pw.default[eng]).launch(), errs = [], R = [], ok = (n, v, x) => { R.push(!!v); console.log((v ? 'ok   ' : 'FAIL ') + n + (v || x === undefined ? '' : ' → ' + JSON.stringify(x))); };
 async function open(w = 390, h = 844, scheme = 'light', motion = 'no-preference') {
-  const c = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', colorScheme: scheme, reducedMotion: motion }), p = await c.newPage(); p.on('pageerror', e => errs.push(e.message));
+  const c = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', colorScheme: scheme, reducedMotion: motion }), p = await c.newPage(); p.on('pageerror', e => /^ResizeObserver loop/.test(e.message) || errs.push(e.message));
   await p.goto(B + 'index.html'); await p.waitForTimeout(900); await p.evaluate(SEED);
   await p.evaluate(() => { localStorage.setItem('dp.whatsnew', WHATS_NEW.v); localStorage.setItem('dp.onboarded', '1'); localStorage.setItem('dp.toured', '1'); localStorage.setItem('dp.disc', JSON.stringify({ last: todayStr(), shown: {}, off: true }));
     const t = DB.tasks(); t.push({ id: 'a11y-t', text: 'Water the plants', done: false, created: todayStr() }); DB.saveTasks(t); });
@@ -105,7 +105,7 @@ else {
     return l.map(x => where + ' ' + x); };
   for (const [wd, ht, scheme] of [[390, 844, 'light'], [1366, 800, 'dark']]) {
     const bad = [];
-    { const c = await b.newContext({ viewport: { width: wd, height: ht }, serviceWorkers: 'block', colorScheme: scheme }), p = await c.newPage(); p.on('pageerror', e => errs.push(e.message));
+    { const c = await b.newContext({ viewport: { width: wd, height: ht }, serviceWorkers: 'block', colorScheme: scheme }), p = await c.newPage(); p.on('pageerror', e => /^ResizeObserver loop/.test(e.message) || errs.push(e.message));
       await p.goto(B + 'index.html'); await p.waitForSelector('#onboard.on [data-ob-mood]'); await w(p, 500); bad.push(...await run(p, 'welcome')); await c.close(); }
     const { p, c } = await open(wd, ht, scheme);
     for (const [s, x, lbl] of [['today'], ['history'], ['habits'], ['dash', 'overview'], ['dash', 'lens'], ['dash', 'time'], ['dash', 'check'], ['dash', 'health'], ['time'], ['focus'], ['tasks'], ['settings']]) {

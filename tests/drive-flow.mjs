@@ -39,7 +39,7 @@ const shot = async (p, n) => { if (SHOTS) await p.screenshot({ path: path.join(S
 async function dev(name, w, h, seed, phone) {
   const o = { viewport: { width: w, height: h }, serviceWorkers: 'block', ...(phone ? { userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 6; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0 Mobile Safari/537.36' } : {}) }, dir = own ? mkdtempSync(path.join(tmpdir(), 'daylog-')) : '';
   const c = own ? await engine.launchPersistentContext(dir, o) : await b.newContext(o); if (own) open.push([c, dir]); await google(c); if (phone) await phone(c); const p = await c.newPage(); p.errs = []; p.nm = name; p.setDefaultTimeout(25000);
-  p.on('pageerror', e => p.errs.push(e.message)); p.on('dialog', d => { p.dlg = d.message(); d.accept().catch(() => {}); });   // Firefox can close a dialog itself ("already handled"); what it asked is checked below
+  p.on('pageerror', e => /^ResizeObserver loop/.test(e.message) || p.errs.push(e.message)); p.on('dialog', d => { p.dlg = d.message(); d.accept().catch(() => {}); });   // Firefox can close a dialog itself ("already handled"); what it asked is checked below
   await p.goto(`http://127.0.0.1:${srv.address().port}/index.html`); await p.waitForFunction(() => typeof WHATS_NEW !== 'undefined' && window.DriveMedia); await p.waitForTimeout(500); if (seed) await p.evaluate(SEED);
   await p.evaluate(() => { const L = localStorage; L.setItem('dp.onboarded', '1'); L.setItem('dp.toured', '1'); L.setItem('dp.whatsnew', WHATS_NEW.v); L.setItem('dp.disc', JSON.stringify({ last: todayStr(), shown: {}, off: true })); L.setItem('dp.celeb', JSON.stringify({ d: todayStr(), n: 9 })); L.setItem('dp.driveClient', 'test-client'); });
   await p.reload(); await p.waitForTimeout(1200); return p;

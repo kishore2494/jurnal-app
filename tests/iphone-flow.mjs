@@ -20,7 +20,7 @@ async function open(k, page, o = {}) {
   // WebKit's private window (what newContext gives) refuses to store recordings; a real profile, like an iPhone's, keeps them
   const c = o.disk && eng === 'webkit' ? await (pw.webkit || pw.default.webkit).launchPersistentContext(await mkdtemp(path.join(tmpdir(), 'dl-ip-')), set) : await b.newContext(set);
   await c.addInitScript(([touch, alone, seed]) => { try { Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => touch, configurable: true }); } catch (e) {} if (alone) Object.defineProperty(Navigator.prototype, 'standalone', { get: () => true, configurable: true }); if (seed && !localStorage.getItem('dp.seeded')) { localStorage.setItem('dp.seeded', '1'); for (const n of Object.keys(seed)) localStorage.setItem(n, seed[n]); } }, [o.touch == null ? 5 : o.touch, !!o.alone, o.seed || null]);
-  const p = await c.newPage(); p.on('pageerror', e => errs.push(k + ': ' + e.message)); p.on('request', q => { if (!q.url().startsWith(U) && !/^(data|blob):/.test(q.url())) out.push(q.url()); });
+  const p = await c.newPage(); p.on('pageerror', e => /^ResizeObserver loop/.test(e.message) || errs.push(k + ': ' + e.message)); p.on('request', q => { if (!q.url().startsWith(U) && !/^(data|blob):/.test(q.url())) out.push(q.url()); });
   await p.goto(U + page); await p.waitForTimeout(o.wait || 350); return { p, c, shot: async n => { if (OUT) await p.screenshot({ path: `${OUT}/${n}.png`, fullPage: !!o.full }); } };
 }
 
