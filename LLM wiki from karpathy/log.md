@@ -1,4 +1,14 @@
-## 2026-12-31 — Built: v331, clearer screens (AG-712; not deployed)
+## 2026-12-31 — LIVE: v331, clearer screens (AG-712)
+
+- Deployed 16:40 (`web-v331`, commit `f2087a1`) on Kishore's "yes deploy v331". Live files are the same as the commit; the live site was opened at
+  phone size with made-up days: 17 checks, no errors. Not tried yet: a real phone, a real spoken recording.
+- **All checks were also run as if it were 1 January** (a temporary branch with `TZ: Pacific/Kiritimati` in the workflow files). The app was right:
+  the year picture stays on last year until the new year has a mood, and a share card needs ten moods in the year. Two tests assumed the running
+  year (`tests/unit.js`, `tests/share-flow.mjs`) and would have stopped every deploy on 1 to 9 January; the share test now lives on 20 June.
+- **The Mac restarted at 15:54** (memory and swap full; a script of another project took 6.3 GB). `/private/tmp` was emptied. Nothing was lost, because
+  every commit was pushed. Keep release scripts and worktrees out of `/private/tmp`. Heavy jobs on the Mac start through `~/bin/mac-slot`.
+
+## 2026-12-31 — Built: v331, clearer screens (AG-712; live, see above)
 
 - Kishore: "write down what I say and kind of these things, you need to improve the UI and UX in a lot of places". 45 screens were
   photographed at 390 px with the store sample data; these were the faults and what was done:
