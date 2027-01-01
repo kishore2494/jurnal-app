@@ -51,9 +51,10 @@ function salvageJSON(raw, byDay) {
   byDay = byDay || /^\{\W*\d{4}-\d\d-\d\d\W/.test(s);
   // where the next item, day or field starts, for the way past a garbled one
   const next = arr ? (s.includes('{"id":') ? /\{"id":/g : /^\[\s*\{/.test(s) ? /\{"/g : /,"/g) : byDay ? /"\d{4}-\d\d-\d\d":\{/g : /,"/g;
-  const take = t => {
+  const words = x => x.start == null && [x.text, x.title, x.name, x.label, x.t, x.note].some(Boolean);   // half an item of a list is only worth it for what was written (half a time block would run for ever)
+  const take = (t, half) => {
     let m; try { m = JSON.parse(arr ? '[' + t + ']' : '{' + t + '}'); } catch (e) { return false; }
-    if (arr) m.forEach(x => { if (x != null) { v.push(x); n++; } });
+    if (arr) m.forEach(x => { if (x != null && (!half || words(x))) { v.push(x); n++; } });
     else Object.keys(m).forEach(k => { if (k !== '__proto__' && (!byDay || /^\d{4}-\d\d-\d\d$/.test(k))) { v[k] = m[k]; n++; } });
     return true;
   };
@@ -69,8 +70,8 @@ function salvageJSON(raw, byDay) {
     }
     const ended = j < s.length; let from = i;   // from: how far it was good
     if (ended) { if (take(s.slice(i, j))) { if (s[j] === ',') { i = j + 1; continue; } from = j; } }
-    else if ((q || !/[\d.+-]$|\d[eE]$/.test(s)) && take(s.slice(i) + (q ? '"' : '') + st)) break;   // cut off here (not inside a number: 7.25 is not 7.2)
-    else if (cut > 0 && take(s.slice(i, cut) + cutSt)) from = cut;
+    else if ((q || !/[\d.+-]$|\d[eE]$/.test(s)) && take(s.slice(i) + (q ? '"' : '') + st, true)) break;   // cut off here (not inside a number: 7.25 is not 7.2)
+    else if (cut > 0 && take(s.slice(i, cut) + cutSt, true)) from = cut;
     next.lastIndex = Math.max(from, i + 1); const m = next.exec(s);   // garbled, or a stray quote or bracket swallowed all the rest
     if (m) i = m.index + (m[0][0] === ',' ? 1 : 0); else if (arr && ended && s[j] === ',') i = j + 1; else break;
   }

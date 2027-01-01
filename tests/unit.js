@@ -6101,6 +6101,7 @@
     ok('rescue: a number cut off is left out, not made into another one', J(salvageJSON('{"2026-01-01":{"mood":4,"sleepHours":7.2').v) === '{"2026-01-01":{"mood":4}}' && J(salvageJSON('{"2026-01-01":{"journal":"at 7.2').v) === '{"2026-01-01":{"journal":"at 7.2"}}');
     ok('rescue: a yes or no at the very end stays', J(salvageJSON('{"2026-01-01":{"mood":4,"done":true').v) === '{"2026-01-01":{"mood":4,"done":true}}');
     ok('rescue: a list of words and one of settings go on after a stray quote', J(salvageJSON('["one","tw"o","three","four"]').v) === '["one","three","four"]' && J(salvageJSON('{"a":1,"b":"x"y","c":3,"d":4}').v) === '{"a":1,"c":3,"d":4}');
+    ok('rescue: half a time block is left out, or it would run until today', J(salvageJSON('[{"id":"a","act":"work","start":1,"end":2},{"id":"b","act":"work","start":3,"en').v) === '[{"id":"a","act":"work","start":1,"end":2}]');
     ok('rescue: a list gives back its whole items', J(salvageJSON('[{"id":"a","t":"x,y"},{"id":"b","n":[1,2]},{"id":"c","t":"zz').v) === J([{ id: 'a', t: 'x,y' }, { id: 'b', n: [1, 2] }, { id: 'c', t: 'zz' }]));
     ok('rescue: nothing readable gives nothing, and no prototype is touched', salvageJSON('{"2026-').n === 0 && salvageJSON('xx').n === 0 && salvageJSON('').n === 0
       && salvageJSON('{"__proto__":{"evil":1},"a":1').v.evil === undefined && ({}).evil === undefined);
