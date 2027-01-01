@@ -20,7 +20,7 @@ Kishore's yes: 1 January 2027, "release it under GPL-3.0 and prepare the F-Droid
 |---|---|---|
 | Pages | inside the app (`https://localhost`) | loaded from the website |
 | Google libraries | none | Billing, Review, sign-in for Drive, activity recognition |
-| versionCode | web version × 10 (338 → 3380) | 137 and up |
+| versionCode | web version × 10 (339 → 3390) | 137 and up |
 
 - The build writes `window.DAYLOG_EDITION = 'foss'` into `index.html`; `app.js` has `FOSS`. Everything that differs hangs on it: no rating card, no Travel switch, no Sheet or Drive, no service worker, AI files from the full address, links to the project page.
 - **The F-Droid edition asks the network for nothing before a tap.** `tests/screens.mjs` opens every screen on an emulator without Google and fails if a request leaves the app. It found one on the first day: the AI page fetched `speech.json` by itself.
@@ -58,6 +58,8 @@ F-Droid can publish the app with **our** signature if its own build gives the sa
 1. The web version is live (deploy as always). Copy with `tools/open-source.mjs`, set `versionCode`/`versionName` of `defaultConfig`, add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (500 characters at most).
 2. Commit, push, wait for "build" (unit tests, device tests, every screen, the three AI files downloaded for real, the release opened without a connection).
 3. Tag `v<version>`; "F-Droid" runs lint, scanner, build and the comparison. F-Droid finds new tags by itself.
+4. **Every tag needs its release, or F-Droid cannot compare and publishes nothing:** `bash docs/release/open/key.sh sign <run id of "F-Droid" on the tag> <version>` (private folder, on the Mac), install it once on an emulator, then `gh release create v<version> --verify-tag` with `Daylog-<version>.apk`. The notes of 339 are the pattern (`docs/release/open/release-339.md`). Publishing needs Kishore's yes.
+   After a fresh install the mood from the welcome is saved with "Start logging" on its second page, not before.
 
 ## Licences
 [licences.html](../licences.html) in the app, `CREDITS.md` in both repositories. The one part that was not free, the Focus photos (Unsplash and Pexels licences), was replaced in v338 by photos from Wikimedia Commons; their authors are named in licences.html and `site/focus/CREDITS.md`. A replaced file there needs a new `MEDIA_CACHE` name in sw.js. Anything new must be under a free licence: CC0, CC BY, CC BY-SA, MIT, Apache 2.0, OFL, BSD. **Not** Unsplash, Pexels, Pixabay, NC or ND.

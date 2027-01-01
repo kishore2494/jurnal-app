@@ -1,3 +1,9 @@
+## 2027-01-01 — Released: Daylog 339 as an app file on GitHub (AG-804)
+
+- https://github.com/kishore2494/daylog/releases/tag/v339 : `Daylog-339.apk`, 10.3 MB, the open edition, signed with its own key. SHA-256 `e51097a4…a245db47`.
+- Before it went out: F-Droid's container and a plain machine gave the same file; installed on the Android 14 emulator; welcome, a mood, closed, opened again without a network: the day was there. Over a copy signed with another key Android refuses it, as it should.
+- The recipe now has `Binaries` and `AllowedAPKSigningKeys`, so F-Droid would hand out our file with our signature.
+
 ## 2027-01-01 — LIVE: v339, Compass (AG-801)
 
 - Kishore: "yes deploy v339 and publish the release". Web v339 live since 13:37 (commit `df5016f`, tag `web-v339`).
