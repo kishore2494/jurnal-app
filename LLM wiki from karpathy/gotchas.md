@@ -783,6 +783,9 @@ reminder question and the tour. Keep answers in memory until the finish.
 - **A tone can be gone** (deleted, on a card that was taken out, a picked one before the first unlock): `MediaPlayer` then throws, and the alarm only shook. Now it tries the phone's alarm, its ringtone, and last a beep made by us that needs no file
   (`AlarmActivity.beep`). Found by the emulator, whose own tone was not there yet in the first minutes.
 - **After a restart, `BOOT_COMPLETED` comes only when the PIN was typed.** The times of the alarms are therefore also in the storage that is readable before that (`FullScreenAlarmPlugin.mirror`), without what they say. That copy is written at every plan, every restart and every update.
+- **Never `requestDismissKeyguard` when an alarm opens.** `setShowWhenLocked` is enough to show it over the lock. The request made Android put the PIN pad over the alarm after a restart (Android 14 and 15): it rang on, and Dismiss was out of reach.
+- **AndroidX asks Google Play services for an emoji font at every start** (`EmojiCompatInitializer`, comes with appcompat). When Play services hang, Android closes the app together with them ("depends on provider … in dying proc"). The manifest takes the
+  initializer out; the pages have their own emoji font. Found because the Play edition vanished in the middle of a test on an emulator.
 - **A Handler's time stands still while the phone sleeps**: a limit of hours belongs on `AlarmManager` with `ELAPSED_REALTIME_WAKEUP` (the 12 hours of a trip).
 
 ## A phone whose web engine never got an update (1 January 2027)

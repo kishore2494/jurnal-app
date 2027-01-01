@@ -15,7 +15,7 @@
 - **A sixth outside read** (the public repository, as a stranger sees it) found no secret and no diary text, but four built programs without their source inside `words.js` and `photo-eye.js`. They are written anew in Rust
   (`engine/cores` of the open repository), bit for bit the same results ([open-source.md](open-source.md) ▸ No program without its source). Comments with quotes, folder names and store notes are cleaned. The privacy page now names
   every Health Connect kind the app can read (weight, body fat, blood pressure, body temperature and floors were missing), the licences page the parts inside jsPDF.
-- **Android:** an alarm whose tone is gone beeps instead of staying silent.
+- **Android:** an alarm whose tone is gone beeps instead of staying silent; after a restart the PIN pad no longer covers its Dismiss button; no emoji font is asked of Google Play services any more ([gotchas.md](gotchas.md) ▸ Reminders and alarms).
 - AI on this phone: a download can be stopped.
 - **Android's own backup** left out everything as soon as an AI file was downloaded (over 25 MB). Fixed for Play build 137 and the F-Droid edition; the privacy page says what Android copies.
 - Stats kept the title of the screen before in the top bar. Settings ▸ Backup & restore ended with "undefined" for a moment on this branch only (`website pages` found it).
