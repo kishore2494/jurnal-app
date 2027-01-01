@@ -1,3 +1,9 @@
+## 2027-01-01 — LIVE: v339, Compass (AG-801)
+
+- Kishore: "yes deploy v339 and publish the release". Web v339 live since 13:37 (commit `df5016f`, tag `web-v339`).
+- Checked on the live address: every main screen, Compass from the menu to the card and after a restart, the three AI downloads, calories, the short Log (20 of 20), and the update from v338 to v339 with a diary in it, five times: all green. Not yet seen on a real phone.
+- **The public copy is made with `tools/open-source.mjs`, never by hand.** A copy by hand put the feedback mail address into one commit there (`ea094ef`); the next commit took it out, and the build there now stops if it comes back.
+
 ## 2027-01-01 — Built: v339, Compass (AG-798)
 
 - Kishore asked about Telos and for questions that open people's minds. Read: Telos, LifeOS, NetworkChuck's prompt, Fabric. Built: Menu ▸ Compass, ten questions, the climbing line, twelve more questions, a text to copy. Everything, with the research: [compass.md](compass.md).
