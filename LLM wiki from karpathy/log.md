@@ -29,6 +29,10 @@
 - Stats kept the title of the screen before in the top bar. Settings ▸ Backup & restore ended with "undefined" for a moment on this branch only (`website pages` found it).
 - The guide's pictures are new (the old ones were from August and said "Daily Pulse"). The Focus photos came from Unsplash and Pexels, which is not a free licence: replaced, see `site/focus/CREDITS.md`.
 - The 31 form tips of the workout plan are written anew in our own words, since nobody could say any more where the old ones came from.
+- **The public repository is out** (07:05): github.com/kishore2494/daylog, with its own build (11 jobs) and F-Droid's own build there, both green; F-Droid's file is the same as ours, byte for byte.
+- **Play build 137 (version 97) is built, signed and tried, not uploaded** (needs Kishore's OK; notes: `store/PASTE-13-release-notes-137.txt`; the web v338 first, because the app lock asks for the covered picture from there).
+  Same permissions and parts as 136. On an Android 14 emulator: a mood, a reminder for 21:00 and a test alarm made in 136, updated to 137 with the phone's screen off and Daylog not opened: the alarm rang, Dismiss worked, mood and
+  reminder were there. The same log showed 136 being closed twice because Google Play services restarted (the emoji font); 137 does not hold on to it.
 
 ## 2027-01-01 — LIVE: v337, AI on this phone, and Home behind Labs (AG-781)
 

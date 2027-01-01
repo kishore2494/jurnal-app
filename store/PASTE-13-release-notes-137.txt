@@ -1,0 +1,5 @@
+Reminders you can rely on. An alarm stops when you leave it, still rings in the morning if the phone restarted at night, and Dismiss works over the lock screen. If the alarm sound is missing, it beeps.
+
+With the app lock on, the list of recent apps no longer shows your diary.
+
+A long pause no longer ends a recording, and Daylog no longer closes when Google Play services updates itself.
