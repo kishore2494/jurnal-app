@@ -10,7 +10,7 @@ window.Rings = (() => {
   'use strict';
   const TAU = Math.PI * 2, BG = '#0b1030', INK = '#f6f1e6', GOLD = '#ffb719', NIGHT = '#232b66', PLAIN = '#5a6494', SPAN = 365;
   const E = s => escapeHtml(String(s)), calm = () => bmReduced(), $ = s => el && el.querySelector(s);
-  const day = d => new Date(d + 'T12:00:00'), long = d => fmtDate(day(d), { weekday: 'long', day: 'numeric', month: 'long' }), mon = d => fmtDate(day(d), { month: 'short', year: 'numeric' });
+  const day = d => new Date(d + 'T12:00:00'), long = d => fmtDate(day(d), { weekday: 'long', day: 'numeric', month: 'long', ...(d.slice(0, 4) === todayStr().slice(0, 4) ? null : { year: 'numeric' }) }), mon = d => fmtDate(day(d), { month: 'short', year: 'numeric' });
   const ck = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
   const mins = v => /^\d\d:\d\d$/.test(v || '') ? +v.slice(0, 2) * 60 + +v.slice(3) : null, ang = m => Math.PI / 2 + m / 1440 * TAU, med = a => { const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
   const dur = m => { m = Math.round(m); return m < 60 ? m + ' minutes' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : ''); };

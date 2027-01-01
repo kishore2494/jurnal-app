@@ -119,7 +119,7 @@
 
   /* everything on this phone, as one table */
   async function mine() {
-    const today = todayStr(), n = 1200, ents = DB.entriesRO(), habits = (habitCfg() || []).filter(h => h && h.key && !h.hidden), hs = healthStore(), apps = stStore(), extra = lensExtraDefs(), rows = lensAddExtra(lensDays(ents, hs, apps, habits.map(h => h.key), today, n), ents, hs, apps, lensExtStores(today, n), extra, today, n);
+    const today = todayStr(), n = 1200, ents = DB.entriesRO(), habits = (habitCfg() || []).filter(h => h && h.key && !h.hidden), hs = healthRO(), apps = stStore(), extra = lensExtraDefs(), rows = lensAddExtra(lensDays(ents, hs, apps, habits.map(h => h.key), today, n), ents, hs, apps, lensExtStores(today, n), extra, today, n);
     let topics = null; try { if (window.Mind && Mind.ready()) topics = await Promise.race([Mind.areas(), new Promise(r => setTimeout(r, 5000))]); } catch (e) {}
     return table({ today, rows, defs: LENS_M.concat(extra), ents, habits, apps, meta: stMeta(), mem: memList(), topics });
   }

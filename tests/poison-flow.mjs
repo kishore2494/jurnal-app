@@ -158,7 +158,7 @@ const WALK = async ({ deep, extras }) => {
   if (extras) {
     for (const k of (typeof CARD_KINDS !== 'undefined' ? CARD_KINDS : []).map(c => c.k)) await step('share card ' + k, () => { shareSheetOpen(k); return tick(400); }, 200);
     try { shareSheetClose(); } catch (e) {}
-    await step('pdf report', async () => { window.saveFile = async () => 'download'; for (let i = 0; i < 20 && !(window.jspdf && window.jspdf.jsPDF); i++) await tick(100); return generatePdfReport(); }, 200);
+    await step('pdf report', async () => { window.saveFile = async () => 'download'; return generatePdfReport(); }, 400);
     await step('widget data', () => { window.Capacitor = window.Capacitor || {}; Capacitor.Plugins = Capacitor.Plugins || {}; Capacitor.Plugins.WidgetBridge = { update: o => { window.__widget = o; return Promise.resolve(); } }; pushWidgetData(); });
   }
   if (deep) {   // tap rows once: one element per kind of data-* attribute, per screen

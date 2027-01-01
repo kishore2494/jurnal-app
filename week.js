@@ -30,7 +30,7 @@
     const sc = x => { const w = words(x).map(q => Math.log((rare.n + 1) / (rare.df[q] || 1))).sort((a, b) => b - a).slice(0, 4); return w.length < 2 ? 0 : w.reduce((a, b) => a + b, 0) / 4; }; const best = L.map(x => ({ t: x.replace(/[.\s]+$/, ''), w: sc(x) })).sort((a, b) => b.w - a.w)[0]; return best && best.w > 0 ? best : null;
   }
   const hard = d => { if (T.example) return false; const e = DB.entriesRO()[d]; return !!(e && rtHard(lines(e))) || memList().some(m => memDate(m) === d && rtHard(memTitle(m))); };
-  const isLogged = d => { if (T.example) return num(col('mood').v[T.days.indexOf(d)]); const e = DB.entriesRO()[d]; return !!e && (+e.mood > 0 || +e.sleep > 0 || +e.energy > 0 || !!lines(e).trim() || !!(e.habits && Object.keys(e.habits).length)); };
+  const isLogged = d => { if (T.example) return num(col('mood').v[T.days.indexOf(d)]); const e = DB.entriesRO()[d]; return !!e && (+e.mood > 0 || +e.sleepHours > 0 || +e.energy > 0 || !!lines(e).trim() || !!(e.habits && Object.keys(e.habits).length)); };
   const pages = () => Math.floor(T.days.length / 7);
   function week(p) {
     const a = T.days.length - 7 * (p + 1), days = T.days.slice(a, a + 7), tough = days.some(hard); const before = T.example ? T.days.slice(0, a).filter(isLogged).length : Object.keys(DB.entriesRO()).filter(d => d < T.days[a] && isLogged(d)).length;   // all days ever: the table stops at 1,200
@@ -110,7 +110,7 @@
   function mark(p) { el.querySelectorAll('.wk-s').forEach((s, i) => s.classList.toggle('at', !!p && cur.c.parts[i] === p)); }
   // (a caption that needs a second line leaves less room for the words: fit them again)
   function capt() { const c = $('.wk-cap'); if (c.textContent === beads.cap) return; const h = c.offsetHeight; c.textContent = beads.cap; if (c.offsetHeight !== h) sizeText(); }
-  function sizeText() { const b = $('.wk-txt'), p = b.firstElementChild; if (!p) return; const max = innerWidth >= 900 ? 34 : voice === 'poem' ? 29 : 27; let z = max; p.style.fontSize = z + 'px'; while (z > 15 && p.offsetHeight > b.clientHeight) p.style.fontSize = --z + 'px'; }
+  function sizeText() { const b = $('.wk-txt'), p = b.firstElementChild; if (!p) return; const max = innerWidth >= 900 ? 34 : voice === 'poem' ? 29 : 27; const fits = z => { p.style.fontSize = z + 'px'; return p.offsetHeight <= b.clientHeight; }; if (fits(max)) return; let lo = 15, hi = max - 1; while (lo < hi) { const z = (lo + hi + 1) >> 1; if (fits(z)) lo = z; else hi = z - 1; } p.style.fontSize = lo + 'px'; }
   function finish() { if (!cur || cur.done || !cur.c) return; stopTimers(); $('.wk-txt').classList.add('now'); cur.done = true; mark(null); aim(beads, cur.wk, null); capt(); wake(); el.classList.add('told'); }
 
   /* ---------- read aloud: only with a voice that lives on this device ---------- */

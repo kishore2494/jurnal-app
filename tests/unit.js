@@ -6904,6 +6904,27 @@
       ok('restoreItems: the deleted item returns where it was, later edits and additions are kept',
         r.map(x => x.id + x.v).join() === 'a2,b1,c1,d1', JSON.stringify(r));
 
+      // review 7: five deletes were one tap with no way back
+      (function () {
+        const K = ['dp.timelog', 'dp.timelogDel', 'dp.events', 'dp.docs', 'dp.fintx', 'dp.finaccts', 'dp.tlDirty'], was = K.map(k => localStorage.getItem(k)), d0 = new Date(todayStr() + 'T00:30:00').getTime();
+        const press = (scr, attr, v) => { const b = document.createElement('button'); b.setAttribute(attr, v); document.getElementById(scr).appendChild(b); b.click(); b.remove(); };
+        try {
+          DB.saveTimelog([{ id: 's1', act: 'work', start: d0, end: d0 + 6e5, upd: 5 }, { id: 's2', act: 'read', start: d0 + 6e5, end: d0 + 12e5, upd: 5 }]); navigateTo('time'); ttSelSeg = 's1'; press('s-time', 'id', 'seg-del');
+          ok('undo: a deleted time block', DB.timelog().length === 1 && timelogDels().s1 > 0 && !!undo()); undo().click();
+          const s1 = DB.timelog().find(x => x.id === 's1'); ok('undo: …comes back as it was, newer than its own deletion', !!s1 && s1.end === d0 + 6e5 && s1.upd > 5 && !timelogDels().s1, [s1, timelogDels()]);
+          DB.saveTimelog([{ id: 'r1', act: 'work', start: Date.now() - 6e4, end: null, upd: 5 }]); ttSelSeg = 'r1'; press('s-time', 'id', 'seg-del'); DB.saveTimelog([{ id: 'r2', act: 'read', start: Date.now() - 1e3, end: null, upd: 6 }]); undo().click();
+          ok('undo: a running block that comes back after another was started is not a second running one', DB.timelog().filter(x => x.end == null).map(x => x.id).join() === 'r2' && DB.timelog().length === 2, DB.timelog());
+          DB.saveEvents([{ id: 'e1', date: todayStr(), time: '', label: 'Dentist', alarm: false }]); navigateTo('cal'); press('s-cal', 'data-ev-del', 'e1'); ok('undo: a deleted event', DB.events().length === 0); undo().click(); ok('undo: …comes back', DB.events().map(x => x.label).join() === 'Dentist');
+          DB.saveReminders([{ id: 'm1', time: '21:00', label: 'Log my day', enabled: true }]); navigateTo('settings'); press('s-settings', 'data-rem-del', 'm1'); ok('undo: a deleted reminder', DB.reminders().length === 0); undo().click(); ok('undo: …comes back', DB.reminders().map(x => x.time).join() === '21:00');
+          finSaveTx([{ id: 'x1', ac: 'a1', d: todayStr(), t: 'out', amt: 20 }, { id: 'x2', ac: 'a1', d: todayStr(), t: 'out', amt: 5 }]); navigateTo('money'); press('s-money', 'data-mn-tx-del', 'x1'); ok('undo: a deleted money record', finTx().map(x => x.id).join() === 'x2'); undo().click(); ok('undo: …comes back where it was', finTx().map(x => x.id).join() === 'x1,x2');
+          DB.saveDocs([{ id: 'd1', title: 'T', blocks: [{ id: 'b1', t: 'p', text: 'one' }, { id: 'b2', t: 'p', text: 'two' }, { id: 'b3', t: 'p', text: '' }], created: todayStr(), updated: '2026-01-01T00:00:00.000Z' }]); navigateTo('write'); curDoc = 'd1'; renderWrite();
+          press('s-write', 'data-blkdel', 'b1'); ok('undo: a deleted paragraph', DB.docs()[0].blocks.map(x => x.id).join() === 'b2,b3'); undo().click(); ok('undo: …comes back in its place', DB.docs()[0].blocks.map(x => x.id).join() === 'b1,b2,b3');
+          const t = document.getElementById('toast'); t.innerHTML = ''; press('s-write', 'data-blkdel', 'b3'); ok('undo: an empty one goes without a word', !undo() && DB.docs()[0].blocks.length === 2); curDoc = null;
+        } finally { K.forEach((k, i) => was[i] == null ? localStorage.removeItem(k) : localStorage.setItem(k, was[i])); ttSelSeg = null; }
+      })();
+      ok('a tag is found as before, with and without one in the text', hasTag('Walk #calm.', '#calm') && hasTag('#Calm', '#calm') && !hasTag('#calmness', '#calm') && !hasTag('calm', '#calm') && !hasTag('', '#calm') && hasTag('#தமிழ் day', '#தமிழ்') && !hasTag('#தமிழ்', '#தம'));
+      ok('in January the year in review comes before the film of December', /jan && yrCardY\(\)\) return 'year'[\s\S]*?filmCardYM\(\)/.test(nudgeCardKind.toString()) && /=== '01' && yrCardY\(\)[\s\S]*?filmCardYM\(\)/.test(nvCardKind.toString()));
+
       // a task delete can be undone, and the restored task wins over its delete record
       DB.saveTasks([{ id: 't1', text: 'one', done: false }, { id: 't2', text: 'two', done: true }]);
       navigateTo('tasks');

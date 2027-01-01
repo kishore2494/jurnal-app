@@ -9,8 +9,9 @@ await new Promise(r => srv.listen(0, '127.0.0.1', r));
 let bad = 0; const ok = (n, v, x) => { console.log((v ? 'ok   ' : 'FAIL ') + n + (v ? '' : '  ' + JSON.stringify(x || '').slice(0, 700))); if (!v) bad++; };
 const b = await engine.launch(), c = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }), p = await c.newPage(), errs = [];
 p.on('pageerror', e => /^ResizeObserver loop/.test(e.message) || errs.push(e.message));
-await p.goto(`http://127.0.0.1:${srv.address().port}/index.html`); await p.waitForFunction(() => typeof WHATS_NEW !== 'undefined' && window.jspdf);
-await p.evaluate(() => { localStorage.setItem('dp.onboarded', '1'); localStorage.setItem('dp.toured', '1'); localStorage.setItem('dp.whatsnew', WHATS_NEW.v); }); await p.reload(); await p.waitForFunction(() => typeof generatePdfReport === 'function' && window.jspdf); await p.waitForTimeout(600);
+await p.goto(`http://127.0.0.1:${srv.address().port}/index.html`); await p.waitForFunction(() => typeof WHATS_NEW !== 'undefined' && typeof pdfReady === 'function');
+await p.evaluate(() => { localStorage.setItem('dp.onboarded', '1'); localStorage.setItem('dp.toured', '1'); localStorage.setItem('dp.whatsnew', WHATS_NEW.v); }); await p.reload(); await p.waitForFunction(() => typeof generatePdfReport === 'function'); await p.waitForTimeout(600);
+ok('the PDF part is not loaded before it is needed, and comes when asked for', await p.evaluate(async () => !window.jspdf && await pdfReady() && !!window.jspdf.jsPDF));
 const make = names => p.evaluate(async ({ names, who }) => {
   HABITS.length = 0; names.forEach((l, i) => HABITS.push({ key: 'h' + i, emoji: '•', label: l }));
   const e = {}; for (let i = 0; i < 40; i++) { const h = {}; names.forEach((l, k) => { h['h' + k] = (i + k) % 3 > 0; }); e[addDays(todayStr(), -i)] = { mood: 6, energy: 5, sleepHours: 7, habits: h }; } DB.saveEntries(e);

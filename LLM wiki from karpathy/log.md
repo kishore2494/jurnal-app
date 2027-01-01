@@ -15,6 +15,10 @@
 - **A sixth outside read** (the public repository, as a stranger sees it) found no secret and no diary text, but four built programs without their source inside `words.js` and `photo-eye.js`. They are written anew in Rust
   (`engine/cores` of the open repository), bit for bit the same results ([open-source.md](open-source.md) ▸ No program without its source). Comments with quotes, folder names and store notes are cleaned. The privacy page now names
   every Health Connect kind the app can read (weight, body fat, blood pressure, body temperature and floors were missing), the licences page the parts inside jsPDF.
+- **A seventh outside read** (the whole of `app.js` and the other programs, New Year in three time zones, speed with 1,500 days on a slow phone; `docs/release/open/review7-report.md`). New Year and the leap day are right everywhere. Fixed: five deletes had no way back (time block,
+  event, reminder, money record, paragraph: now `deletedToast`), the year in review was hidden behind the film of December for the whole first week of January, a week with only sleep logged was told as "nothing was written" (`e.sleep` is not a field, `sleepHours` is),
+  Rings named a day of last year without its year, and picking only the bed time blanked hours that were typed or came from a band.
+- **Speed with years of days:** History 2.7 s → 0.6 s, Stats 3.0 → 1.0, Habits 1.4 → 0.4, Log 1.0 → 0.4 (Chrome slowed down six times). See [gotchas.md](gotchas.md) ▸ Reading the stores.
 - **Android:** an alarm whose tone is gone beeps instead of staying silent; after a restart the PIN pad no longer covers its Dismiss button; no emoji font is asked of Google Play services any more ([gotchas.md](gotchas.md) ▸ Reminders and alarms).
 - AI on this phone: a download can be stopped.
 - **Android's own backup** left out everything as soon as an AI file was downloaded (over 25 MB). Fixed for Play build 137 and the F-Droid edition; the privacy page says what Android copies.

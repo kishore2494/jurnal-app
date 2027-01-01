@@ -70,7 +70,6 @@
   <!-- From here on only script files run: ours, and Google's two for people who connected a Sheet or Drive. Text that turns out to hold HTML (a prepared backup file)
        can then not run anything. An inline script has to stand above this line; onclick="…" and javascript: links never work. -->
   <meta http-equiv="Content-Security-Policy" content="script-src-elem 'self' https://script.google.com https://script.googleusercontent.com https://accounts.google.com; script-src-attr 'none'; object-src 'none'; base-uri 'none'; frame-src https://accounts.google.com">
-  <script src="libs/jspdf.min.js" defer></script>
 </head>
 <body>
   <!-- Opening screen (12 Dec 2026): the logo for about a second while app.js builds the Log and

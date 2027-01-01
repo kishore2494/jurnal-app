@@ -1386,6 +1386,11 @@ function restoreItems(cur, before, ids) {
   return out;
 }
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+/* After a delete: say so and offer to take it back. `list` reads the store as it is at that moment, `save` writes it, `draw` shows it. */
+function deletedToast(ok, msg, before, id, list, save, draw) {
+  if (ok === false) return savedToast(ok, msg);
+  undoToast(msg, () => { savedToast(save(restoreItems(list(), before, new Set([id]))), 'It is back'); draw(); });
+}
 
 /* ---------- Streaks ---------- */
 /* A day counts as LOGGED only if something was actually recorded on it. An entry object can
@@ -1666,7 +1671,7 @@ function habitWeekStreak(key, n, ents) {
    habit (Loop Habit Tracker's model). One perfect day can't max it and one miss can't
    zero it — it measures the trend, not the last tick. Skipped days are passed over. */
 function habitStrength(key, ents) {
-  const e = ents || DB.entries(); const dates = Object.keys(e).sort();
+  const e = ents || DB.entriesRO(); const dates = Object.keys(e).sort();
   if (!dates.length) return 0;
   const mult = Math.pow(0.5, 1 / 13);
   const end = todayStr();
@@ -2597,6 +2602,7 @@ const WHATS_NEW = {
   items: [
     '🔓 <b>Daylog is open source</b> — the whole app can be read by anyone, so you do not have to take our word for what happens to your diary. The code is at github.com/kishore2494/daylog, and every borrowed part is named in Settings ▸ Licences.',
     '🛡️ <b>Safer restore</b> — a backup file can only bring back your days now. If it also holds a link to a Sheet, Daylog shows you the address and asks first, and hidden code in a file from someone else cannot run. And should the saved data itself ever be damaged, Daylog brings back every day it can still read and keeps the original.',
+    '↩️ <b>Deleted by mistake?</b> Tap Undo — it now also brings back a time block, a calendar event, a reminder, a money record and a paragraph. And with years of days in it, Daylog opens History, Stats, Habits and the Log two to four times faster.',
     '📥 <b>All the AI in one place</b> — Settings ▸ AI on this phone: calories from a photo, your voice as text, and understanding what you write. Download all three at once or only the ones you want, see what is ready, and delete them again. Each works without internet, and nothing you log is sent.',
     '🏠 <b>A home page, if you want to try it</b> — Settings ▸ Labs ▸ Home page. Daylog then opens on one page: your mood in one tap, your checklist, and a tile for every part with today’s number on it. Switch it off any time.',
     '🌱 <b>A short Log, if you want one</b> — only your mood, your checklist and your journal. Everything else waits behind one row of names, and what you use stays. Yours has not changed: switch it on in Customize ▸ Log screen sections. New people start with it. Export CSV also carries what you ate and the calories of each day now.',
@@ -2955,8 +2961,11 @@ document.addEventListener('click', (ev) => {
 
 /* "#calm" is in the text as a tag of its own, not as the start of "#calmness" */
 function hasTag(text, tag) {   // \p{M}: the vowel signs of Tamil, Hindi … are part of a word (audit 4: "#தம" matched inside "#தமிழ்")
-  return new RegExp('(^|[^\\p{L}\\p{M}\\p{N}_#-])' + tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{M}\\p{N}_-])', 'iu').test(String(text || ''));
+  const s = String(text || ''); if (tag[0] === '#' && !s.includes('#')) return false;   // most days have no tag at all
+  let re = _tagRe.get(tag); if (!re) { if (_tagRe.size > 300) _tagRe.clear(); _tagRe.set(tag, re = new RegExp('(^|[^\\p{L}\\p{M}\\p{N}_#-])' + tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{M}\\p{N}_-])', 'iu')); }
+  return re.test(s);
 }
+const _tagRe = new Map();
 /* The #tags in a text, read with hasTag's edges, so a tag counted on Your topics, Your year, a
    chapter or a day page always finds its days on its Threads page (audit 4: "#self-care" was
    counted as "#self" and "#café" as "#caf", and their pages found no day at all). Any script
@@ -4619,9 +4628,10 @@ document.addEventListener('change', (ev) => {
   const bw = ev.target.closest('[data-bed], [data-wake]');
   if (bw) {
     const key = bw.dataset.bed || bw.dataset.wake;
+    const had = draft.bedTime && draft.wakeTime;
     if (bw.dataset.bed !== undefined && bw.hasAttribute('data-bed')) draft.bedTime = bw.value; else draft.wakeTime = bw.value;
     const cell = bw.closest('.bw-cell'); if (cell) cell.classList.toggle('bw-empty', !bw.value);
-    draft[key] = bedwakeHours(draft.bedTime, draft.wakeTime);
+    if (had || (draft.bedTime && draft.wakeTime)) draft[key] = bedwakeHours(draft.bedTime, draft.wakeTime);   // with the first of the two only, hours that were typed or came from a band stay
     const disp = document.querySelector(`[data-bw-dur="${key}"]`);
     if (disp) { const d = draft[key], has = d !== '' && d != null; disp.textContent = has ? (Math.floor(d) + 'h ' + Math.round((d - Math.floor(d)) * 60) + 'm') : '—'; disp.classList.toggle('bw-dur-empty', !has); }
     autosaveDraft(); return;
@@ -6583,9 +6593,14 @@ document.addEventListener('click', (ev) => {
     const id = Auto.keep(seg.id, { act }); ttSelSeg = null; renderTime(); savedToast(!!id, 'Saved as your own block'); return;
   }
   if (ev.target.id === 'seg-del') {
-    timelogForget(ttSelSeg);
-    DB.saveTimelog(DB.timelog().filter(s => s.id !== ttSelSeg));
-    ttSelSeg = null; renderTime(); refreshTimerNotif(); toast('Block deleted'); return;   // it may have been the running one
+    const id = ttSelSeg, before = DB.timelog(); timelogForget(id);
+    const wrote = DB.saveTimelog(before.filter(s => s.id !== id)), draw = () => { if (document.getElementById('s-time').classList.contains('on')) renderTime(); refreshTimerNotif(); };   // it may have been the running one
+    ttSelSeg = null; draw();
+    deletedToast(wrote, 'Block deleted', before, id, () => DB.timelog(), t => {
+      const del = timelogDels(), s = t.find(x => x.id === id); delete del[id]; safeSet('dp.timelogDel', JSON.stringify(del));
+      if (s) { s.upd = Date.now(); if (s.end == null && t.some(x => x.id !== id && x.end == null)) s.end = Date.now(); }   // newer than its deletion, for the other devices; and one timer at a time
+      return DB.saveTimelog(t);
+    }, draw); return;
   }
   if (ev.target.id === 'tt-manual-toggle') { ttShowManual = !ttShowManual; renderTime(); return; }
   if (ev.target.id === 'tt-m-save') {
@@ -6874,7 +6889,7 @@ function dpSlope(ys, xs) { const n = ys.length; if (n < 5) return null; const X 
    Every pattern has an honest minimum-sample guard; nothing is claimed
    from thin data. Runs 100% on-device. Returns [{ico, head, sub, w}]. ---------- */
 function computePatterns() {
-  const e = DB.entries(); const dates = Object.keys(e).sort();
+  const e = DB.entriesRO(); const dates = Object.keys(e).sort();
   const out = [];
   const num = (d, k) => { const v = e[d] && e[d][k]; return v != null && v !== '' && !isNaN(+v) ? +v : null; };
   const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
@@ -6980,7 +6995,7 @@ function computePatterns() {
   // manual logging at all. Same honesty rules as the rest: real minimum samples, and we
   // never claim a direction we cannot see.
   (function healthInsights() {
-    const hs = healthStore();
+    const hs = healthRO();
     const has = (k) => Object.keys(hs).filter(d => hs[d] && hs[d][k] != null).length;
 
     // Split on the user's OWN median, never a magazine number. Somebody who averages
@@ -7084,7 +7099,7 @@ function computePatterns() {
       s => `After nights with more than <b>${fmtMin(Math.round(s.med))}</b> of deep sleep your energy averaged <b>${s.hi.toFixed(1)}</b>, against <b>${s.lo.toFixed(1)}</b> after the rest (${s.nHi}+${s.nLo} nights). Stages are your band's estimate.`);
   })();
 
-  const hsAll = healthStore(); const scrPairs = [];
+  const hsAll = healthRO(); const scrPairs = [];
   Object.keys(hsAll).forEach(d => { const sc = hsAll[d].screenMin, m = num(d, 'mood'); if (sc != null && m != null) scrPairs.push([sc, m]); });
   // Same honesty floor as the other insights (a reader rightly flagged that 6 days
   // was noise): at least 14 days with both numbers, 5 in each third, the day count shown,
@@ -7898,7 +7913,7 @@ let _dashMoreBody = null;   // builds the "More stats" fold's cards; called only
 function dashTitle() { document.getElementById('screen-title').textContent = 'Stats'; document.getElementById('screen-sub').textContent = 'Your trends & analysis'; }
 function renderDash() {
   dashTitle();
-  const e = DB.entries();
+  const e = DB.entriesRO();
   const N = dashRange;
   const days = []; for (let i = N - 1; i >= 0; i--) days.push(addDays(todayStr(), -i));
   /* Every card that follows the Range picker says so in these exact words, which are also the
@@ -7911,7 +7926,7 @@ function renderDash() {
   const avg = key => { const v = allDates.map(d=>e[d][key]).filter(x=>x!=null&&x!==''); return v.length ? (v.reduce((a,b)=>a+ +b,0)/v.length).toFixed(1) : '–'; };
 
   // ---- Health-store helpers (steps / screen time / calories / active / HR from auto-tracking) ----
-  const hstore = healthStore();
+  const hstore = healthRO();
   const hFor = d => hstore[d] || {};
   const hSeries = key => days.map(d => ({ x: d, y: hFor(d)[key] != null ? hFor(d)[key] : null }));
   const hAvgR = (ds, key) => { const v = ds.map(d => hFor(d)[key]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
@@ -9043,7 +9058,15 @@ document.addEventListener('click', (ev) => {
       mediaDelete(blk.mid).then(ok => { if (ok) docDropBlocks(cur, z => z.id === blk.id); });
       return;
     }
-    if (d) { d.blocks = (d.blocks || []).filter(z => z.id !== bd.dataset.blkdel); d.updated = new Date().toISOString(); DB.saveDocs(ds); docRerender(); } return; }
+    if (d) {
+      const id = bd.dataset.blkdel, docId = cur, at = (d.blocks || []).findIndex(z => z.id === id);
+      d.blocks = (d.blocks || []).filter(z => z.id !== id); d.updated = new Date().toISOString(); const wrote = DB.saveDocs(ds); docRerender();
+      if (wrote === false) savedToast(wrote);
+      else if (blk && String(blk.text || '').trim()) undoToast('Removed', () => {
+        const now = DB.docs(), x = now.find(z => z.id === docId); if (!x || (x.blocks || []).some(z => z.id === id)) return;
+        x.blocks = x.blocks || []; x.blocks.splice(Math.min(at, x.blocks.length), 0, blk); x.updated = new Date().toISOString(); savedToast(DB.saveDocs(now), 'It is back'); if (docCurId() === docId) docRerender();
+      });
+    } return; }
 });
 /* typing saves live; the mic button always targets the block you touched last */
 document.addEventListener('focusin', (ev) => {
@@ -12279,7 +12302,10 @@ document.addEventListener('click', (ev) => {
     toast('Event added 📌'); return;
   }
   const ed = ev.target.closest('[data-ev-del]');
-  if (ed) { const wrote10 = DB.saveEvents(DB.events().filter(x => x.id !== ed.dataset.evDel)); renderCal(); setupReminders(); savedToast(wrote10, 'Event deleted'); return; }
+  if (ed) {
+    const id = ed.dataset.evDel, before = DB.events(), draw = () => { if (document.getElementById('s-cal').classList.contains('on')) renderCal(); setupReminders(); };
+    const wrote = DB.saveEvents(before.filter(x => x.id !== id)); draw(); deletedToast(wrote, 'Event deleted', before, id, () => DB.events(), l => DB.saveEvents(l), draw); return;
+  }
 });
 
 /* ---------- Settings ▸ Storage: what Daylog keeps on this phone ----------
@@ -13043,7 +13069,10 @@ document.addEventListener('click', async (ev) => {
   const rm = ev.target.closest('[data-rem-mode]');
   if (rm) { const r = DB.reminders(); const x = r.find(z => z.id === rm.dataset.remMode); if (x) { x.mode = (x.mode || 'alarm') === 'alarm' ? 'notify' : 'alarm'; DB.saveReminders(r); renderSettings(); syncReminders(); setupReminders(); toast(x.mode === 'alarm' ? 'Full-screen alarm ⏰' : 'Just a notification 🔔'); } return; }
   const rd = ev.target.closest('[data-rem-del]');
-  if (rd) { const wrote11 = DB.saveReminders(DB.reminders().filter(z => z.id !== rd.dataset.remDel)); renderSettings(); syncReminders(); setupReminders(); savedToast(wrote11, 'Reminder deleted'); return; }
+  if (rd) {
+    const id = rd.dataset.remDel, before = DB.reminders(), draw = () => { if (document.getElementById('s-settings').classList.contains('on')) renderSettings(); syncReminders(); setupReminders(); };
+    const wrote = DB.saveReminders(before.filter(z => z.id !== id)); draw(); deletedToast(wrote, 'Reminder deleted', before, id, () => DB.reminders(), l => DB.saveReminders(l), draw); return;
+  }
   if (ev.target.id === 'rem-test') {
     unlockAudio();
     if ('Notification' in window && Notification.permission !== 'granted') Notification.requestPermission();
@@ -13259,8 +13288,14 @@ function pdfText(doc, text, x, y, max, step, place) {
   });
   return lines.length;
 }
+/* jsPDF (360 KB) is loaded when a report is made, not at every start of the app */
+let _pdfLoad = null;
+const pdfReady = () => _pdfLoad = _pdfLoad || new Promise(r => {
+  const s = document.createElement('script'); s.src = 'libs/jspdf.min.js';
+  s.onload = () => r(!!(window.jspdf && window.jspdf.jsPDF)); s.onerror = () => { _pdfLoad = null; s.remove(); r(false); }; document.head.appendChild(s);
+});
 async function generatePdfReport() {
-  if (!(window.jspdf && window.jspdf.jsPDF)) { toast('PDF engine still loading — try once more', true); return; }
+  if (!(window.jspdf && window.jspdf.jsPDF) && !await pdfReady()) { toast('The PDF part did not load. Try once more', true); return; }
   const e = DB.entries(); const dates = contentDates(e);   // as Stats counts them: a day with only an intention or an unticked habit is not a logged day
   if (!dates.length) { toast('Log a day or two first — nothing to report yet', true); return; }
   const { jsPDF } = window.jspdf;
@@ -16370,7 +16405,8 @@ function autoTrackCfg() { return Object.assign({}, AUTOTRACK_DEF, DB.settings().
 function saveAutoTrack(patch) { const s = DB.settings(); s.autoTrack = Object.assign(autoTrackCfg(), patch); DB.saveSettings(s); }
 function healthStore() { try { return safeParse(localStorage.getItem('dp.health'), {}); } catch (e) { return {}; } }
 function saveHealthStore(h) { const ok = safeSet('dp.health', JSON.stringify(h)); return ok; }
-function healthFor(date) { return healthStore()[date] || null; }
+const healthRO = () => { const v = roParse('dp.health', {}); return v && typeof v === 'object' ? v : {}; };   // read-only: see roParse
+function healthFor(date) { return healthRO()[date] || null; }
 /* ---------- Band data — Play build 127 (built 2026-12-10) ----------
    Some bands have no screen, and their phone app writes to Health Connect. Build 127 reads what a
    band writes, as a SEPARATE Health Connect permission set, asked for only when the person turns on
@@ -16658,7 +16694,7 @@ function bandTrendHTML(vals, color, unit) {
 }
 /* Your usual for a band number: the median of the 28 days before [d], from 7 readings up; else null. */
 function bandUsual(d, k) {
-  const hs = healthStore(), from = addDays(d, -28);
+  const hs = healthRO(), from = addDays(d, -28);
   const v = Object.keys(hs).filter(x => x >= from && x < d).map(x => hs[x] && hs[x][k]).filter(x => typeof x === 'number' && isFinite(x));
   return v.length >= 7 ? dpMedian(v) : null;
 }
@@ -16668,7 +16704,7 @@ function bandDayHTML(d) {
   const h = healthFor(d); if (!h) return '';
   const st = at.sleep ? sleepStagesOf(h) : null, rows = [];
   const kv = (l, v) => rows.push(`<div class="hb-kv"><span>${l}</span><b>${v}</b></div>`);
-  const rd = at.band ? bandReadinessText(bandReadiness(healthStore(), d)) : null, shown = !!(rd && rd.state);   // the recovery line already holds resting HR and HRV
+  const rd = at.band ? bandReadinessText(bandReadiness(healthRO(), d)) : null, shown = !!(rd && rd.state);   // the recovery line already holds resting HR and HRV
   if (at.band) {
     if (h.rhr != null && !shown) kv(h.rhrEst ? 'Resting heart rate (from heart-rate readings)' : 'Resting heart rate', h.rhr + ' bpm');
     if (h.hrv != null && !shown) kv('HRV', Math.round(h.hrv) + ' ms');
@@ -17290,8 +17326,8 @@ function rtHTML(ents, today) {
     <div class="hint rt-foot">Found on your phone in what you wrote. ${window.Mind && Mind.ready() ? 'Nothing sent.' : 'No AI, nothing sent.'} Tap one to see its days and what was around it. A pattern, not a cause.</div>${hidden}</div>`;
 }
 function lensHTML() {
-  const today = todayStr(), ents = DB.entries(), habits = (habitCfg() || []).filter(h => h && h.key && !h.hidden);
-  const hs = healthStore(), apps = stStore(), defs = lensExtraDefs();
+  const today = todayStr(), ents = DB.entriesRO(), habits = (habitCfg() || []).filter(h => h && h.key && !h.hidden);
+  const hs = healthRO(), apps = stStore(), defs = lensExtraDefs();
   const days = lensAddExtra(lensDays(ents, hs, apps, habits.map(h => h.key), today, 365), ents, hs, apps, lensExtStores(today, 365), defs, today, 365);
   const parts = [lensWeekHeat(days), lensShift(days, today), lensChance(days, defs), lensHabitMap(days, ents, habits), lensRidge(days), rtHTML(ents, today), window.Mind && Mind.ready() ? '<div id="mind-area"></div>' : '', lensTimeTree(today), lensScreenTree(apps, today), lensAll(days, defs, today)].filter(Boolean);
   return `<div class="lens-intro hint">New angles on everything you log, your phone counts and your band measures. Only you, against yourself.</div>
@@ -17880,7 +17916,7 @@ function freshHTML() {
       <div class="fresh-txt"><div class="fresh-t">${title}</div><div class="fresh-l">${line}</div></div>
       <button type="button" class="fresh-x" data-fresh-x="${lm.k}" aria-label="Dismiss">✕</button>
     </div>
-    ${lm.kind === 'month' && filmMonthOk(ymPrev(ymOf(todayStr()))) ? `<button type="button" class="btn btn-primary btn-sm film-go" data-film-open="${ymPrev(ymOf(todayStr()))}">${icon('playFill', 15)} Watch ${MR_MON[+ymPrev(ymOf(todayStr())).slice(5, 7) - 1]} as a film</button>` : ''}
+    ${lm.kind === 'year' && yrCardY() ? `<button type="button" class="btn btn-primary btn-sm film-go" data-yr-open="${yrCardY()}">See ${yrCardY()}</button>` : ''}${lm.kind === 'month' && filmMonthOk(ymPrev(ymOf(todayStr()))) ? `<button type="button" class="btn btn-primary btn-sm film-go" data-film-open="${ymPrev(ymOf(todayStr()))}">${icon('playFill', 15)} Watch ${MR_MON[+ymPrev(ymOf(todayStr())).slice(5, 7) - 1]} as a film</button>` : ''}
   </div>`;
 }
 
@@ -18186,6 +18222,8 @@ function nudgeCardKind() {
   if (labsNew()) return nvCardKind();                                   // NEW VERSION: its own order
   if (freshLandmark() && !freshSeen()[freshLandmark().k]) return '';   // a landmark card owns today
   try { if (notifAskKind()) return ''; } catch (e) {}
+  const jan = todayStr().slice(5, 7) === '01';                          // in January the year comes before the film of December, which hid it for the whole first week
+  try { if (jan && yrCardY()) return 'year'; } catch (e) {}
   try { if (filmCardYM()) return 'film'; } catch (e) {}                 // last month's film, first week only
   try { if (yrCardY()) return 'year'; } catch (e) {}                   // the year in review, 1 Dec – 10 Jan
   try { if (backGap() && localStorage.getItem('dp.backSeen') !== todayStr()) return 'back'; } catch (e) {}   // after 3+ days away
@@ -18575,6 +18613,7 @@ function nvCardKind() {
   const t = todayStr(), lm = freshLandmark(), wk = nvWeekDue();
   if (lm && !freshSeen()[lm.k] && !(lm.kind === 'week' && wk)) return '';   // a landmark owns today
   try { if (notifAskKind()) return ''; } catch (e) {}
+  try { if (t.slice(5, 7) === '01' && yrCardY()) return 'year'; } catch (e) {}   // in January the year first, then the film of December
   try { if (filmCardYM()) return 'film'; } catch (e) {}
   try { if (yrCardY()) return 'year'; } catch (e) {}
   try { if (backGap() && localStorage.getItem('dp.backSeen') !== t) return 'back'; } catch (e) {}
@@ -21905,7 +21944,7 @@ function saveGoals(g) { const ok = listSave('dp.goals', g); pushState(); return 
 
 /* Shared context so nine measures do not each re-read the store. */
 function goalCtx() {
-  const e = DB.entries(), hs = healthStore(), log = DB.timelog();
+  const e = DB.entriesRO(), hs = healthRO(), log = DB.timelogRO();
   return { e, hs, log: Array.isArray(log) ? log : [],
     hkeys: habitCfg().filter(h => !h.hidden).map(h => h.key),
     num: (d, k) => { const v = e[d] && e[d][k];
@@ -22121,7 +22160,7 @@ function ymDays(ym) {
 
 /* Every month that has at least one logged day, newest first. */
 function mrMonths() {
-  const e = DB.entries(), hs = healthStore(), set = {};
+  const e = DB.entriesRO(), hs = healthRO(), set = {};
   Object.keys(e).forEach(d => { if (/^\d{4}-\d{2}-\d{2}$/.test(d)) set[ymOf(d)] = 1; });
   Object.keys(hs).forEach(d => { if (/^\d{4}-\d{2}-\d{2}$/.test(d)) set[ymOf(d)] = 1; });
   return Object.keys(set).sort().reverse();
@@ -22130,7 +22169,7 @@ function mrMonths() {
 /* All the numbers for one month, in one pass per store. `partial` is true when the month is
    still running — the deck says so rather than presenting a half month as a whole one. */
 function monthReview(ym) {
-  const e = DB.entries(), hs = healthStore(), log = DB.timelog();
+  const e = DB.entriesRO(), hs = healthRO(), log = DB.timelog();
   const total = ymDays(ym);
   const days = [];
   for (let i = 1; i <= total; i++) days.push(ym + '-' + String(i).padStart(2, '0'));
@@ -22368,7 +22407,7 @@ function yrOwnText(j) {
 function habitDays(logged, h, e) { return h.added ? logged.filter(d => d >= h.added || hVal(e[d], h.key) === H_DONE) : logged; }
 function yearReview(y) {
   y = /^\d{4}$/.test(String(y)) ? String(y) : todayStr().slice(0, 4);   // a bad year looped forever (NaN dates)
-  const e = DB.entriesRO(), hs = healthStore(), today = todayStr();
+  const e = DB.entriesRO(), hs = healthRO(), today = todayStr();
   const partial = y === today.slice(0, 4), last = partial ? today : y + '-12-31';
   const days = [];
   for (let d = y + '-01-01'; d <= last; d = addDays(d, 1)) days.push(d);
@@ -22643,7 +22682,7 @@ function thAround(on, base, src) {
   return res;
 }
 function thSources(tag) {
-  const today = todayStr(), ents = DB.entriesRO(), habits = (habitCfg() || []).filter(h => h && h.key && !h.hidden), hs = healthStore(), apps = stStore(), extra = lensExtraDefs();
+  const today = todayStr(), ents = DB.entriesRO(), habits = (habitCfg() || []).filter(h => h && h.key && !h.hidden), hs = healthRO(), apps = stStore(), extra = lensExtraDefs();
   return { today, tag, ents, habits, apps, meta: stMeta(), mem: memList(), defs: LENS_M.concat(extra),
     days: lensAddExtra(lensDays(ents, hs, apps, habits.map(h => h.key), today, 365), ents, hs, apps, lensExtStores(today, 365), extra, today, 365) };
 }
@@ -22959,7 +22998,7 @@ function vsWindow(n, off) {
 /* Reads each store ONCE and hands out window-scoped accessors. Every value comes back as
    { v, n } — the number, and how many days actually carried data — or null. */
 function vsCtx() {
-  const e = DB.entries(), hs = healthStore(), log = DB.timelog();
+  const e = DB.entriesRO(), hs = healthRO(), log = DB.timelog();
   const hkeys = habitCfg().filter(h => !h.hidden).map(h => h.key);
   const num = (d, k) => { const v = e[d] && e[d][k];
     return (v != null && v !== '' && !isNaN(+v)) ? +v : null; };
@@ -23173,7 +23212,7 @@ const AWARD_FAMILIES = [
    shipped. 'strength' is the one exception — the EMA would have to be recomputed for
    every past day, so it reports current value only and its date reads "earned earlier". */
 function awardSeries(grp, ents, health) {
-  const e = ents || DB.entries(), dates = Object.keys(e).sort();
+  const e = ents || DB.entriesRO(), dates = Object.keys(e).sort();
   const out = []; let acc = 0;
   if (grp === 'days')    { dates.forEach(d => { if (entryHasContent(e[d])) out.push([d, ++acc]); }); return out; }
   if (grp === 'journal') { dates.forEach(d => { if ((e[d].journal || '').trim()) acc++; out.push([d, acc]); }); return out; }
@@ -23213,7 +23252,7 @@ function awardSeries(grp, ents, health) {
       return out; }
   if (grp === 'focus')   { dates.forEach(d => { const raw = e[d].deepWorkHours;
       if (raw != null && raw !== '' && !isNaN(+raw)) acc += +raw; out.push([d, Math.round(acc)]); }); return out; }
-  if (grp === 'steps')   { const hs = health || healthStore();
+  if (grp === 'steps')   { const hs = health || healthRO();
       Object.keys(hs).sort().forEach(d => { const v = hs[d] && hs[d].steps;
         if (v != null && !isNaN(+v)) acc += +v; out.push([d, acc]); }); return out; }
   /* Weekly run, dated to the last day of each qualifying week so the trophy case shows a
@@ -23244,7 +23283,7 @@ function awardSeries(grp, ents, health) {
    biggest cost on the entry-save path. Same clamped window and same skip semantics as
    habitStrength(), which stays the canonical single-habit version. */
 function bestHabitStrength(ents) {
-  const e = ents || DB.entries();
+  const e = ents || DB.entriesRO();
   const keys = habitCfg().filter(h => !h.hidden).map(h => h.key);
   const dates = Object.keys(e).sort();
   if (!keys.length || !dates.length) return 0;
@@ -23269,8 +23308,8 @@ function bestHabitStrength(ents) {
    each of the seven series re-reading and re-parsing localStorage. */
 function awardList(ents) {
   const out = [];
-  const e = ents || DB.entries();
-  const hs = healthStore();
+  const e = ents || DB.entriesRO();
+  const hs = healthRO();
   const seen = awardLog();                    // the ledger: award id -> date first earned
   AWARD_FAMILIES.forEach(f => {
     const ser = f.grp === 'strength' ? [] : awardSeries(f.grp, e, hs);
@@ -23328,7 +23367,7 @@ function syncAwards(savedDate) {
      PREDATES the day just written, which also behaves correctly when the first save is a
      backfilled past date. */
   const sd = savedDate || todayStr();
-  const ents = DB.entries();                  // read the store ONCE for the whole scan
+  const ents = DB.entriesRO();                  // read the store ONCE for the whole scan
   const firstRun = !localStorage.getItem('dp.awardsInit') &&
                    Object.keys(ents).some(d => d !== sd);
   awardList(ents).filter(a => a.earned).forEach(a => {
@@ -26738,7 +26777,10 @@ document.addEventListener('click', (ev) => {
   const tx = t.closest('[data-mn-tx]');
   if (tx) { mnTxEdit = mnTxEdit === tx.dataset.mnTx ? null : tx.dataset.mnTx; renderMoney(); return; }
   const txd = t.closest('[data-mn-tx-del]');
-  if (txd) { const wrote12 = finSaveTx(finTx().filter(x => x.id !== txd.dataset.mnTxDel)); mnTxEdit = null; renderMoney(); savedToast(wrote12, 'Deleted'); return; }
+  if (txd) {
+    const id = txd.dataset.mnTxDel, before = finTx(), draw = () => { if (document.getElementById('s-money').classList.contains('on')) renderMoney(); };
+    const wrote = finSaveTx(before.filter(x => x.id !== id)); mnTxEdit = null; draw(); deletedToast(wrote, 'Record deleted', before, id, finTx, finSaveTx, draw); return;
+  }
 
   if (t.id === 'mn-imp-cancel') { mnImport = null; renderMoney(); return; }
   if (t.id === 'mn-imp-go') {

@@ -777,6 +777,13 @@ reminder question and the tour. Keep answers in memory until the finish.
 - **App lock and Android's recent apps:** `lockShield()` tells the shell (`DaylogBiometric.shield({on})`) whether the lock is on; then the list of recent apps shows no picture of the diary. In the F-Droid edition and Play build 137 on; older builds have no `shield` and are left alone.
 - `?alarm=<text>` shows only names of the person's own reminders and events; `?go=` only own keys of `RENDER`.
 
+## Reading the stores (1 January 2027)
+- `DB.entries()`, `DB.timelog()` and `healthStore()` parse the whole store **on every call**. A screen that only reads takes `DB.entriesRO()`, `DB.timelogRO()`, `healthRO()` (one shared copy, parsed again only when the text changed). **Never write into what an RO call gave you.**
+  The worst was `healthFor(d)` inside a loop over all days. Check after a change: open every screen and compare `_roCache` with the stored text (`try7/ro.mjs` of review 7 did that for all 31 screens).
+- `addDays` looks slow in a profile only because it is called some ten thousand times. A version that counts in UTC was written, measured and thrown away: it was slower.
+- jsPDF is loaded when a report is made (`pdfReady`), not at the start. History rows have `content-visibility: auto`.
+- **Every delete has an Undo** (`deletedToast(ok, msg, before, id, list, save, draw)`) or asks first. A time block that comes back needs a newer `upd` than its record in `dp.timelogDel`, or the other phone deletes it again.
+
 ## Reminders and alarms on Android (1 January 2027)
 - **Only opening the app plans reminders further.** With 7 days ahead, somebody away for a week was not reminded any more. Now up to 30 days, about 90 in all (`scheduleNativeAlarms`).
 - **The alarm screen is in no list of open apps**, so whoever left it with Home could not stop the sound. It stops now when one leaves it, and after 10 minutes, and leaves a quiet notification (F-Droid edition, Play build 137).

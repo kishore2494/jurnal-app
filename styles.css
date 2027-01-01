@@ -289,7 +289,7 @@ textarea { resize: vertical; min-height: 64px; }
 .bar-row .pct { width: 38px; text-align: right; color: var(--text); font-weight: 600; font-family: var(--font-display); font-size: 12px; }
 
 /* History */
-.hist-item { display: flex; align-items: center; gap: 12px; padding: 13px 4px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .15s; }
+.hist-item { display: flex; align-items: center; gap: 12px; padding: 13px 4px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .15s; content-visibility: auto; contain-intrinsic-size: auto 64px; }   /* years of days: rows out of sight are not laid out */
 .hist-item:last-child { border-bottom: none; }
 .card h2.hist-year { margin: 20px 4px 4px; font-size: 13px; font-weight: 700; color: var(--text-dim); }
 .card h2.hist-year:first-child { margin-top: 4px; }
