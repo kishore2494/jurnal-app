@@ -14,6 +14,7 @@ for (const [d, amount, kcal] of [['idli', 'idli', 55], ['chapati', 'chapati', 12
   const f = by(d); ok('in the table ' + d, f); if (!f) continue; const a = amount ? f.a.find(x => x[0] === amount) : f.a[0]; ok('amount of ' + d, a, f.a); const k = T.calc(f, (a || f.a[0])[1], 1).k; ok(d + ' is about ' + kcal, k > kcal * .67 && k < kcal * 1.34, k); }
 ok('two are twice one', T.calc(by('chapati'), 40, 2).k === 240); ok('roti is chapati', T.find('roti')[0].n === 'chapati'); ok('a planned meal by its name', T.match('Aloo paratha & curd').n === 'aloo paratha', T.match('Aloo paratha & curd')); ok('nonsense finds nothing', !T.find('qzx').length);
 const told = /names the dish: (\d+) of them/.exec(R('app.js')); ok('What’s new names the real number of dishes', !told || +told[1] === T.LIST.length, told && told[1]);
-/* the engine in the app is built from the source beside it */
-const src = R('tools/photo-eye/eye.js').split(/\/\*(?:DOT|CORE)\*\//), eng = R('photo-eye.js'); let at = 0; for (const p of src) { const i = eng.indexOf(p, at); ok('photo-eye.js is made from tools/photo-eye/eye.js', i >= 0, p.slice(0, 60)); at = i + p.length; }
+/* the fast steps of both engines are in the app, with and without relaxed SIMD (tools/cores.mjs) */
+for (const [f, want] of [['words.js', 'm2 m4'], ['photo-eye.js', 'add dq look m2 m4 mix norm q8 row']]) for (const k of R(f).match(/^const CORES = \['([^']*)', '([^']*)'\];/m).slice(1)) {
+  let got = ''; try { got = WebAssembly.Module.exports(new WebAssembly.Module(Buffer.from(k, 'base64'))).filter(x => x.kind === 'function').map(x => x.name).sort().join(' '); } catch (e) { got = e.message; } ok(f + ' has its fast steps', got === want, got); }
 console.log(bad.length ? 'FAIL\n' + bad.slice(0, 30).join('\n') : `food: ${n} checks, ${T.LIST.length} dishes`); process.exit(bad.length ? 1 : 0);

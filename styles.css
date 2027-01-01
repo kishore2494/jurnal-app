@@ -1450,7 +1450,7 @@ input[type="range"] { height: 30px; }
 /* [label-squeezed] Two habit columns leave only ~23px of label at 320px, and less once a
    streak badge appears — the name became "R…". Below 380px the grid goes single-column,
    which gives the label ~200px. Wider screens keep two columns. */
-/* Two columns from 340px up (the maker's call: smaller text over a taller list); only
+/* Two columns from 340px up (smaller text rather than a taller list); only
    genuinely tiny screens go single-column, where 2-up left ~23px of label. */
 /* Two columns only from 400px up. Measured: at 360px a 2-up chip leaves too little for
    a real habit name ("No phone in the first hour" cut even with a 2-line clamp), and a
@@ -3191,7 +3191,7 @@ body:has(#now-pill) .toast { bottom: calc(140px + var(--safe-bottom)); }
 
 /* ======================================================================
    POLISH PASS (2026-11-15) — depth, motion and finish.
-   The maker: "not modern… we need to wow the users". Overrides only — nothing above moved.
+   Overrides only — nothing above moved.
    Midnight (the default, light + dark) gets the full card/field treatment; every style
    gets the shared motion (entrance, press, tick, ring, nav pill) and keeps its identity.
    Motion: transform/opacity only; one continuous animation (the Log hero mesh), paused
@@ -4797,7 +4797,7 @@ html:not(.desk) .set-back, html:not(.desk) #custom-back { display: none; }   /* 
 /* ===== end Screen time ===== */
 
 /* ======================================================================
-   v268 — three more UI styles (the maker 2026-11-23): CLAY (warm ivory and
+   v268 — three more UI styles (2026-11-23): CLAY (warm ivory and
    terracotta, serif titles), DOT (pure black, dot-matrix numbers, one red
    light) and GLASS (frosted bars, grouped grey, crisp blue; light or dark).
    Written last on purpose so each style's rules win over the shared ones.

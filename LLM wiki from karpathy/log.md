@@ -12,6 +12,9 @@
 - **A fifth outside read** (the fixes of the third and fourth, then keyboard, screen readers and large text). My own fixes had eight mistakes (a locked small list read as empty, a restore while one waits, a whole day lost to half a word and so on), all
   corrected. New: one wrong character costs at most one day of a diary; the focus stays on its button after a redraw; the welcome keeps keyboard and screen reader inside it; the year in pixels and the bar charts say their numbers;
   activity names take two lines instead of "Get…" ([gotchas.md](gotchas.md) ▸ Pop-ups and the focus). Left for Kishore because they change the look: white on the blue buttons is 3.1:1 (4.5:1 is the rule), and the edges of text fields in light mode are faint.
+- **A sixth outside read** (the public repository, as a stranger sees it) found no secret and no diary text, but four built programs without their source inside `words.js` and `photo-eye.js`. They are written anew in Rust
+  (`engine/cores` of the open repository), bit for bit the same results ([open-source.md](open-source.md) ▸ No program without its source). Comments with quotes, folder names and store notes are cleaned. The privacy page now names
+  every Health Connect kind the app can read (weight, body fat, blood pressure, body temperature and floors were missing), the licences page the parts inside jsPDF.
 - **Android:** an alarm whose tone is gone beeps instead of staying silent.
 - AI on this phone: a download can be stopped.
 - **Android's own backup** left out everything as soon as an AI file was downloaded (over 25 MB). Fixed for Play build 137 and the F-Droid edition; the privacy page says what Android copies.

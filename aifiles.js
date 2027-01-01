@@ -1,5 +1,4 @@
-/* AI on this phone (Settings): the three files Daylog can read with, in one place. The maker, 1 Jan 2027: "in settings itself, can we have a separate
-   page, download the vision model for the meals, the one for the entire data and journal, and voice to text, instead of asking the first time".
+/* AI on this phone (Settings): the three files Daylog can read with, in one place (1 Jan 2027).
      photo   calories from a photo          food.js     about 55 MB
      voice   what you say becomes text      speech.js   about 40 MB, depends on the language
      words   understands what you write     mind.js     about 21 MB

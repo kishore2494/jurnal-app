@@ -1,8 +1,7 @@
 /* ============================================================
    DIAL — test design no. 2 (Settings ▸ Labs ▸ "Try the Dial design"), 2026-12-26
 
-   The maker: "rebuild the UI and UX from scratch ... for testing, like the one testing UI we
-   already have ... a lot of animations". This is a second design next to the story look, behind
+   This is a second design next to the story look, behind
    dp.labsNew = '2' (story = '1', the current app = no key). Never both.
 
    The idea: a day is a dial. Noon is at the top and midnight at the bottom, so the sun travels

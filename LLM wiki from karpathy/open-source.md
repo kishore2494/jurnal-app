@@ -9,8 +9,8 @@ Kishore's yes: 1 January 2027, "release it under GPL-3.0 and prepare the F-Droid
 | Local folder | `~/Documents/p/daylog/daylog-open` | `~/Documents/p/daylog/daily-pulse-app` |
 | Author of commits | `kishore2494 <kishore2494@users.noreply.github.com>` | as before |
 
-- `node tools/open-source.mjs ~/Documents/p/daylog/daylog-open` copies the app's own files into `web/` (the offline list of `sw.js` and what is loaded later); `--check` only compares. Never edit `web/` there.
-- **History:** one commit for each released version, v337 and older, with its real date and a link to the original commit (made once by `docs/release/open/import-history.py`, private folder). F-Droid wants six months of public work and really refuses apps for it; jurnal-app has been public since 14 June 2026.
+- `node tools/open-source.mjs ~/Documents/p/daylog/daylog-open` copies the app's own files into `web/` (the offline list of `sw.js` and what is loaded later); `--check` only compares. Never edit `web/` there. Two things are different in the copy: the feedback mail address is empty (feedback then goes to GitHub issues), and the built engine cores are left out (Gradle puts them in).
+- **History:** one commit for each released version, v337 and older, with its real date and a link to the original commit (made once by `docs/release/open/import-history.py`, private folder; it leaves out the mail address, the name and the built cores). F-Droid wants six months of public work and really refuses apps for it; jurnal-app has been public since 14 June 2026.
 - The Android code in `daily-pulse-native/` is the same as `android/` there, sorted into `src/main`, `src/foss` and `src/play`. **From the next Play build on, build from the open repository** (flavour `play`), so there are not two copies to keep equal.
 
 ## Two editions from one source
@@ -36,6 +36,14 @@ A second reader went through everything before it was made public. Fixed in v338
 - **Android's own backup:** see [gotchas.md](gotchas.md) ▸ Android's own backup.
 - Feedback in the F-Droid edition opens an issue on GitHub instead of a mail, and says that everybody can read it.
 - The guide has lines marked `data-ed="play"`; the build of the F-Droid edition leaves them out.
+
+## No program without its source
+`words.js` and `photo-eye.js` each carry two small WebAssembly programs as text (`const CORES = […]`). Until v337 they came from an AssemblyScript file that was nowhere public: in a GPL app that is a part without its source, and F-Droid refuses it. Since v338:
+- The source is Rust, `engine/cores` in the open repository; `engine/build.sh` makes `engine/out/cores/*.wasm`. Every function gives the same result as the old one, bit for bit, at the same speed (1,320 random runs).
+- Into this repository: `node tools/cores.mjs <that folder>`. In the open one the line stays `['', '']` and `fossPages` in `app/build.gradle` fills it; the build stops if it stays empty.
+- `tests/cores.mjs` there compares them with plain JavaScript in every build.
+- **Rule: nothing compiled, packed or minified goes into the app without its source beside it or a link to it in CREDITS.md.**
+- **Comments are public too.** No quotes of private messages, no folders of our computers, no notes about the store or other apps in code comments; that belongs in this wiki or the private `docs/`.
 
 ## The same file wherever it is built
 F-Droid can publish the app with **our** signature if its own build gives the same file, byte for byte. It has to be decided before the first request; later it cannot be switched on. The workflow "F-Droid" builds in F-Droid's own container and on a plain machine and compares.

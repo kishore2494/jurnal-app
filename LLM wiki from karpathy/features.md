@@ -1051,7 +1051,7 @@ Meals ▸ **Photo to calories**, or **Photo** on the Log's meals card. Photo →
   No goal, no red or green, "Not medical advice".
 - **The table:** 295 dishes, 215 to start with plus 80 the picture sets do not have (parotta, thepla, bisi bele bath…). USDA FNDDS (public domain), or a plain recipe of
   its foods where it has no such dish. Source and maker: `tools/food-table/`; check: `tests/food-test.mjs`. The Indian table INDB has no licence and is not used.
-- **The reader:** SigLIP 2 base patch32-256 (Google, Apache 2.0), picture half only, 4 bits, 54.7 MB, in an engine of our own (`tools/photo-eye/`, 21 KB, no library).
+- **The reader:** SigLIP 2 base patch32-256 (Google, Apache 2.0), picture half only, 4 bits, 54.7 MB, in an engine of our own (`photo-eye.js`, no library; its heavy sums in Rust, see [open-source.md](open-source.md) ▸ No program without its source).
   Every dish name is a finished list of 768 numbers inside the file, so a new dish is a new line, not a new training.
 - **How good:** the finished file in the finished engine, 2,123 photos it was not tuned on. Right first / among five:
 

@@ -91,7 +91,7 @@ self.addEventListener('fetch', (e) => {
   });
   /* v286: never a white screen on a weak connection. Network-first alone waited with no limit:
      on a signal that is up but passes no data, index.html or styles.css never came, nothing was
-     painted, and reopening Daylog hit the same wait (the maker, Dec 2026). Now, when the network
+     painted, and reopening Daylog hit the same wait (Dec 2026). Now, when the network
      has not answered in NET_WAIT_MS and a cached copy exists, the copy is served; the network
      answer still goes into the cache when it lands, so the next launch is current. Nothing
      cached: wait for the network as before. A network error falls back to the cache at once. */
