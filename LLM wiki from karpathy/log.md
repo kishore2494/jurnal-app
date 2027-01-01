@@ -1,3 +1,8 @@
+## 2027-01-01 — Built: v339, Compass (AG-798)
+
+- Kishore asked about Telos and for questions that open people's minds. Read: Telos, LifeOS, NetworkChuck's prompt, Fabric. Built: Menu ▸ Compass, ten questions, the climbing line, twelve more questions, a text to copy. Everything, with the research: [compass.md](compass.md).
+- F-Droid: with the first tag their search for updates took the Play edition's number (137) instead of ours (3380) and would never have found a new version. The recipe now names the line (`UpdateCheckData`).
+
 ## 2027-01-01 — LIVE: v338 (open source, safe imports), Play build 137 in review (AG-793)
 
 - Kishore: "yes deploy v338, upload build 137 and create the signing key". Web v338 live since 12:45 (commit `f512bc5`, tag `web-v338`; the public repository has the same state as tag `v338`).
