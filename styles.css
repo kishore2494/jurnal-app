@@ -572,7 +572,7 @@ textarea { resize: vertical; min-height: 64px; }
 /* Speed (v298): a hidden screen keeps its styles and layout instead of display:none, so going
    back to it does not recompute the whole screen (~100 ms less per tab switch on a phone). */
 @supports (content-visibility: hidden) {
-  .screen:not(.on) { display: block !important; content-visibility: hidden; height: 0 !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; border: 0 !important; overflow: hidden; }
+  .screen:not(.on) { display: block !important; content-visibility: hidden; height: 0 !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; border: 0 !important; overflow: hidden; overflow: clip; }   /* clip: with hidden, Tab stopped on the empty Log of every other screen */
 }
 @keyframes fade { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .sync-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 6px; vertical-align: middle; }
@@ -604,7 +604,7 @@ code { background: var(--bg-input); padding: 2px 6px; border-radius: 5px; font-s
 }
 .act-chip:active { transform: scale(.96); }
 .act-chip .emoji { font-size: 17px; }
-.act-chip span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.act-chip span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; text-align: left; }   /* two lines: with large text the names were "Get…", "Trav…" */
 .act-chip.on {
   background: var(--bg-elev);   /* fallback for old WebViews without color-mix() */
   background: color-mix(in srgb, var(--c) 17%, var(--bg-input));
@@ -899,6 +899,7 @@ img, svg, table, pre, .chart { max-width: 100%; }
   --text-faint: #646b79;
 }
 /* light: fix elements that hard-code dark colours */
+:where(:root[data-mode="light"]) ::placeholder { color: var(--text-faint); opacity: 1; }   /* the browser's own grey was 4.2:1 on the field */
 :root[data-mode="light"] body::before { opacity: .5; }
 :root[data-mode="light"] body::after { opacity: .025; }
 :root[data-mode="light"] .topbar { background: linear-gradient(180deg, rgba(244,246,251,.92) 55%, transparent); }

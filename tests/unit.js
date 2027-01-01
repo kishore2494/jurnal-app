@@ -60,6 +60,7 @@
   // ---- barChart ----
   ok('barChart empty → placeholder', /No data|empty/i.test(barChart([{ x: 'a', y: null }], '#000')));
   ok('barChart draws svg', /<svg/.test(barChart([{ x: 'a', y: 5 }], '#000', { max: 10 })));
+  ok('barChart says its numbers to a screen reader', /role="img" aria-label="Bar chart from [^"]+ to [^"]+: lowest 3, highest 8.5, last 4"/.test(barChart([{ x: '2026-01-01', y: 3 }, { x: '2026-01-02', y: 8.5 }, { x: '2026-01-03', y: 4 }], '#000')), barChart([{ x: '2026-01-01', y: 3 }, { x: '2026-01-02', y: 8.5 }, { x: '2026-01-03', y: 4 }], '#000').slice(0, 160));
 
   // ---- coreCfg backfill flags ----
   const cc = coreCfg();
@@ -1487,6 +1488,24 @@
     ok('hnotes: two notes under one stamp pick the same on both phones', mergeHnotes(T1, T2, {}).hnotes.workout === mergeHnotes(T2, T1, {}).hnotes.workout);
   }
 
+  // ---- v338: the focus finds its button again after a redraw (keyboard and screen readers) ----
+  {
+    const h = document.createElement('div'); document.body.appendChild(h);
+    const rects = Element.prototype.getClientRects; Element.prototype.getClientRects = function () { return [1]; };   // jsdom has no layout
+    try {
+      h.innerHTML = '<button data-a="1">one</button><button data-a="2">two</button><button id="fx">three</button>';
+      const f2 = focusAgain(h.children[1], h), f3 = focusAgain(h.children[2], h);
+      h.innerHTML = '<button data-a="2">two</button><button data-a="1">one</button><button id="fx">three</button>';
+      ok('focus: the same button, wherever it stands now', f2(h) === h.children[0] && f3(h) === h.children[2]);
+      h.innerHTML = '<button data-a="7">earlier</button><button data-a="8">later</button>';
+      ok('focus: its new value does not matter (an "Earlier year" button)', f2(h) === h.children[1]);
+      h.innerHTML = '<button data-b="1">x</button><button data-b="2" disabled>y</button><button data-b="3">z</button>';
+      ok('focus: a card that is gone gives it to the control that took its place', f2(h) === h.children[2]);
+      h.innerHTML = '';
+      ok('focus: nothing left, nothing focused', f2(h) === undefined);
+    } finally { Element.prototype.getClientRects = rects; h.remove(); }
+  }
+
   // ---- v281: Year in pixels moves between years ----
   {
     const eSnap = localStorage.getItem('dp.entries');
@@ -1500,6 +1519,7 @@
       ok('yp: this year offers ‹ to 2024', !!back && /in pixels/.test(host.textContent));
       back.click();
       ok('yp: ‹ shows 2024 with its days', /2024 in pixels/.test(host.textContent) && /15 days/.test(host.textContent) && ypYear === 2024, host.textContent.slice(0, 120));
+      ok('yp: a screen reader hears the year in numbers', /role="img" aria-label="2024 in pixels: 15 days with a mood, average 6\.0, Feb 6\.0"/.test(host.innerHTML), (host.querySelector('.yp-grid') || { outerHTML: '' }).outerHTML.slice(0, 140));
       host.remove(); ypYear = null;
     } finally { if (eSnap == null) localStorage.removeItem('dp.entries'); else localStorage.setItem('dp.entries', eSnap); }
   }

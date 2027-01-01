@@ -3399,39 +3399,42 @@ function yearPixelsHTML(year) {
   if (!year && ypYear && !ypYears().includes(ypYear)) ypYear = null;   // audit 4: its moods went (a restore, a wipe): back to this year, not a card with both arrows off
   const y = year || ypYear || ypDefault();
   const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  let logged = 0, sum = 0, rows = ''; const now = todayStr();
+  let logged = 0, sum = 0, rows = '', say = ''; const now = todayStr();
   // 31 columns (days) x 12 rows (months) — reads like a calendar and stays compact.
   // The other way round (12 x 31) is 700px tall on a phone, which swamps the screen.
   for (let mon = 0; mon < 12; mon++) {
-    let cells = '';
+    let cells = '', mn = 0, ms = 0;
     for (let day = 1; day <= 31; day++) {
       const valid = new Date(y, mon, day).getMonth() === mon;
       if (!valid) { cells += '<i class="yp-x"></i>'; continue; }
       const ds = `${y}-${String(mon + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
       const en = e[ds];
       const m = en && en.mood != null && en.mood !== '' ? +en.mood : null;
-      if (m != null) { logged++; sum += m; }
+      if (m != null) { logged++; sum += m; mn++; ms += m; }
       const col = moodColor(m);
       cells += `<i class="yp${m != null ? ' yp-on' : ''}${ds === now ? ' yp-now' : ''}" data-yp="${ds}"
         style="${col ? `background:${col}` : ''}" title="${ds}${m != null ? ' · mood ' + m : ''}"></i>`;
     }
+    if (mn) say += `, ${MON[mon]} ${(ms / mn).toFixed(1)}`;
     rows += `<div class="yp-row"><span class="yp-mon">${MON[mon]}</span><div class="yp-days">${cells}</div></div>`;
   }
   const avgM = logged ? (sum / logged).toFixed(1) : '–';
+  // For a screen reader the squares are one picture with its numbers (a day itself opens from History).
+  const grid = `<div class="yp-grid" role="img" aria-label="${y} in pixels: ${logged ? `${logged} day${logged === 1 ? '' : 's'} with a mood, average ${avgM}${say}` : 'no moods yet'}">${rows}</div>`;
   // One square a day is what the store page and the first minute promise, so the picture is there from the first square
   // (until 28 Dec 2026 it said "Log 9 more days"). No average and no Share button before 10 days.
   if (logged < 10) {
     return `<div class="card yp-card">
       <h2 class="h2-icon">${hicon('calendar')}<span>${y} in pixels</span>${ypNavHTML(y)}</h2>
       <div class="hint yp-sub">${logged ? `${logged} square${logged === 1 ? '' : 's'} so far. One a day, in the colour of your mood.` : 'Give today a mood on the Log, and its square gets a colour.'}</div>
-      <div class="yp-grid">${rows}</div>
+      ${grid}
     </div>`;
   }
   return `<div class="card yp-card">
     ${(() => { const nav = ypNavHTML(y); return nav
       ? `<h2 class="h2-icon">${hicon('calendar')}<span>${y} in pixels</span>${nav}</h2><div class="hint yp-sub">${logged} days · avg ${avgM}</div>`
       : `<h2 class="h2-icon">${hicon('calendar')}<span>${y} in pixels</span><span class="hint" style="margin-left:auto">${logged} days · avg ${avgM}</span></h2>`; })()}
-    <div class="yp-grid">${rows}</div>
+    ${grid}
     <div class="yp-legend"><span class="hint">low</span>
       ${MOOD_SCALE.map(c => `<i style="background:${c}"></i>`).join('')}
       <span class="hint">high</span>
@@ -3942,12 +3945,12 @@ function renderToday() {
       <h2 class="h2-icon">${hicon('check')}<span>Tasks</span> <span class="hint">${tc.done + ' of ' + tc.planned + ' done'}</span></h2>
       <div class="task-summary"><div class="ts-cell"><div class="ts-n">${tc.done}</div><div class="ts-l">done</div></div><div class="ts-cell"><div class="ts-n">${tc.planned}</div><div class="ts-l">planned</div></div></div>
       <div class="task-add">
-        <input type="text" id="log-task-input" placeholder="Add a task…" autocomplete="off">
+        <input type="text" id="log-task-input" aria-label="Add a task" placeholder="Add a task…" autocomplete="off">
         <button class="btn btn-primary btn-sm" id="log-task-add">Add</button>
       </div>
     </div>` : `<div class="card task-slim">
       <label class="tsl-row"><span class="tsl-ico" aria-hidden="true">${icon('plus', 16)}</span>
-        <input type="text" id="log-task-input" placeholder="Add a task" autocomplete="off" enterkeyhint="done"></label>
+        <input type="text" id="log-task-input" aria-label="Add a task" placeholder="Add a task" autocomplete="off" enterkeyhint="done"></label>
       <button class="btn btn-primary btn-sm" id="log-task-add">Add</button>
       <div class="tsl-hint">It goes on your Tasks tab, and today's done / planned count fills itself in.</div>
     </div>`),
@@ -6858,7 +6861,9 @@ function barChart(values, color, opts) {
   const lab = i => { const x = values[i] && values[i].x; if (!x || !/^\d{4}-\d{2}-\d{2}$/.test(x)) return ''; const d = new Date(x + 'T00:00:00'); return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
   const mid = Math.floor((n - 1) / 2);
   const axis = n > 1 ? `<div class="chart-x"><span>${lab(0)}</span>${n > 6 ? `<span>${lab(mid)}</span>` : ''}<span>${lab(n - 1)}</span></div>` : '';
-  return `<svg class="chart chart-bar" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${bars}</svg>${axis}`;
+  const num = v => String(+v.toFixed(1)), last = values[n - 1].y;
+  const say = `Bar chart${lab(0) && n > 1 ? ` from ${lab(0)} to ${lab(n - 1)}` : ''}: lowest ${num(Math.min(...ys))}, highest ${num(Math.max(...ys))}${last != null ? `, last ${num(last)}` : ''}`;
+  return `<svg class="chart chart-bar" role="img" aria-label="${escapeHtml(say)}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${bars}</svg>${axis}`;
 }
 /* Pearson correlation over [x,y] pairs → -1..1, or null if degenerate (no variance). */
 /* ---------- Pattern-mining helpers (pure, unit-tested) ---------- */
@@ -11593,7 +11598,7 @@ function renderWaves() {
       <div class="field"><label>Auto-stop after</label>
         <div class="range-row">${mins.map(m => `<button class="range-btn ${w.minutes===m?'on':''}" data-wave-min="${m}">${m===0?'∞':m+'m'}</button>`).join('')}</div></div>
       <div class="field"><label>Volume</label>
-        <input type="range" min="1" max="50" value="${Math.round(w.vol*100)}" data-wave-vol style="width:100%"></div>
+        <input type="range" min="1" max="50" value="${Math.round(w.vol*100)}" data-wave-vol aria-label="Volume" style="width:100%"></div>
       <div class="hint">Base tone ${w.carrier} Hz. Binaural beats are a relaxation aid — if you feel any discomfort, stop.</div>
     </div>`;
 }
@@ -18115,6 +18120,7 @@ document.addEventListener('click', (ev) => {
 });
 document.addEventListener('keydown', (ev) => {
   if (!_br || _br.phase !== 'play' || !isOn('brain') || ev.target.closest('input, textarea')) return;
+  if (ev.key === 'Enter' && ev.target.closest('button')) return;   // Enter on a key of the pad presses that key
   if (/^\d$/.test(ev.key)) brainKey(ev.key); else if (ev.key === 'Backspace') brainKey('del'); else if (ev.key === 'Enter') brainKey('ok');
 });
 function brainDrawerHTML(cur) {
@@ -29137,6 +29143,36 @@ function popFocusSync() {
   _popWas = cur;
 }
 new MutationObserver(() => { if (!_popT) _popT = setTimeout(popFocusSync, 30); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+/* Keyboard and screen readers (v338): a button that draws its own card again ("Mark done", "Earlier year") dropped the focus to the
+   top of the page. The same button gets it back; if it is gone, the control that took its place; on a new screen, its title.
+   Only for a press without a finger or a mouse, so nothing changes for a tap. */
+let _kfN = 0;
+function focusAgain(el, root) {   // how to find this control after a redraw: () => element or undefined
+  const ok = e => e && !e.disabled && e.getClientRects().length && !e.closest('[hidden], [aria-hidden="true"]');
+  const at = [...el.attributes].find(x => /^data-/.test(x.name)), tag = el.tagName.toLowerCase();
+  const keys = [el.id ? '#' + CSS.escape(el.id) : '', at ? `${tag}[${at.name}="${CSS.escape(at.value)}"]` : '', at ? `${tag}[${at.name}]` : ''].filter(Boolean)
+    .map(k => [k, [...root.querySelectorAll(k)].indexOf(el)]);
+  const i = [...root.querySelectorAll(POP_TAB)].indexOf(el);
+  return now => {
+    for (const [k, n] of keys) { const l = [...now.querySelectorAll(k)], f = ok(l[n]) ? l[n] : l.find(ok); if (f) return f; }
+    const l = [...now.querySelectorAll(POP_TAB)]; return i < 0 ? undefined : l.slice(i).find(ok) || l.slice(0, i).reverse().find(ok);
+  };
+}
+document.addEventListener('click', (ev) => {
+  if (!ev.isTrusted || ev.pointerType || (ev.pointerType === undefined && ev.detail)) return;
+  const el = document.activeElement; if (!el || el === document.body || isTypingField(el)) return;
+  const pop = popHere(), inPop = !!pop && pop.contains(el), scr = el.closest('.screen'), my = ++_kfN;
+  const find = focusAgain(el, inPop ? pop : scr || document.body);
+  const look = () => {
+    const a = document.activeElement; if (my !== _kfN || (a && a !== document.body && a.isConnected)) return;
+    const cur = popHere(); if (inPop ? !cur : cur) return;   // a pop-up that opened or closed has its own rule (popFocusSync)
+    const on = document.querySelector('.screen.on'); let f;
+    if (!inPop && scr && on && on.id !== scr.id) { f = document.getElementById('screen-title'); if (f) { f.setAttribute('tabindex', '-1'); f.classList.add('pop-focus'); } }
+    else f = find(inPop ? cur : scr ? on || document.body : document.body);
+    if (f) try { f.focus({ preventScroll: true }); } catch (e) {}
+  };
+  [0, 120, 400].forEach(t => setTimeout(look, t));
+}, true);
 document.addEventListener('keydown', (ev) => {
   if (ev.key !== 'Tab' || ev.defaultPrevented) return;
   const cur = popHere(); if (!cur) return;
