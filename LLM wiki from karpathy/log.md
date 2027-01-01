@@ -1,3 +1,10 @@
+## 2027-01-01 — LIVE: v338 (open source, safe imports), Play build 137 in review (AG-793)
+
+- Kishore: "yes deploy v338, upload build 137 and create the signing key". Web v338 live since 12:45 (commit `f512bc5`, tag `web-v338`; the public repository has the same state as tag `v338`).
+- Checked on the live address: every main screen, the three AI downloads, calories, the short Log, and the update from v337 to v338 with a diary in it, five times: all green. 20 changed pages sent to IndexNow (taken).
+- Play build 137 (version 97) uploaded to production for everybody, 12:49. Google reviews it. "What's new" items about Android only once it is live.
+- The F-Droid and GitHub edition has its own signing key now (not the Play upload key; its file is never in a repository). Certificate SHA-256 `441835b01b8af654fc6c65380c2322deb632d4eac898a64a36a9d857a16aa6a6`.
+
 ## 2027-01-01 — Built: v338, open source under GPL-3.0, and data from outside made harmless (AG-785)
 
 - Kishore: "yes release it under GPL-3.0 and prepare the F-Droid version". Everything about the public repository and the two editions: [open-source.md](open-source.md).
