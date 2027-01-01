@@ -12822,7 +12822,7 @@ function renderSettings() {
         <div class="hint">
           <p><b>Off unless you connect it.</b> With no link pasted above, nothing is sent to a Sheet.</p>
           <p><b>It goes to your own Google Sheet.</b> Daylog has no server and no account. You deploy a small script into <i>your</i> Google account and paste its link here — so your data goes to your Drive, and the person who built this app cannot see it.</p>
-          <p><b>Sent:</b> your log entries, habits, tasks, notes, plans, projects, time blocks, gym log, journal, goals and awards.</p>
+          <p><b>Sent:</b> your log entries, habits, tasks, notes, plans, projects, time blocks, gym log, journal, goals, awards and your answers in Compass and Your words.</p>
           <p><b>Never sent:</b> anything from Health Connect — steps, sleep, heart rate, distance, calories, workouts. Those readings stay on this phone whether sync is on or off.</p>
           <p><b>To stop:</b> clear the box above. To delete the copy, delete the sheet in your Drive.</p>
           <p><a href="sheets-setup.html">How to set it up (5 minutes)</a></p>
