@@ -2,7 +2,7 @@
    Strategy: NETWORK-FIRST for the app's own files (so you ALWAYS get the latest
    when online), with cache fallback so it still works fully offline, and a time limit
    (NET_WAIT_MS) so a silent network never leaves a white screen. */
-const CACHE = 'daily-pulse-v338';
+const CACHE = 'daily-pulse-v339';
 const ASSETS = [
   './', './index.html', './styles.css', './app.js',
   './workout-anims.js', './workout-plan.js',
@@ -19,6 +19,7 @@ const ASSETS = [
   './rings.js', './rings.css',   // Your days as rings (Labs)
   './food.js', './food-table.js', './food.css', './food-worker.js', './photo-eye.js',   // Photo to calories (Meals); the file it reads with is not here
   './mirror-facts.js', './mirror.js', './mirror.css',   // Your words: how you talk and think (Labs)
+  './compass.js', './compass.css',                      // Compass: where you want to go
   './tell.js', './week-facts.js', './week.js', './week.css',   // Your week, told (Labs); its sentences (week-bank.json) come when it is first opened
   './manifest.webmanifest', './icons/icon-192.png', './icons/icon-180.png', './icons/icon-512.png',
   './fonts/twemoji.woff2',

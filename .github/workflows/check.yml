@@ -16,7 +16,7 @@ jobs:
 
       # This app is vanilla JS with no build step, so a syntax error would ship.
       - name: syntax
-        run: for f in app.js sw.js workout-anims.js workout-plan.js hidden-engine.js hidden-worker.js hidden.js stage.js tell.js week-facts.js week.js rings.js mirror-facts.js mirror.js food-table.js food.js food-worker.js photo-eye.js; do node --check "$f"; done
+        run: for f in app.js sw.js workout-anims.js workout-plan.js hidden-engine.js hidden-worker.js hidden.js stage.js tell.js week-facts.js week.js rings.js mirror-facts.js mirror.js compass.js food-table.js food.js food-worker.js photo-eye.js; do node --check "$f"; done
 
       # tests/unit.js holds 439 assertions against the real app functions and was browser-only, so
       # nothing ran it — this workflow used to say the app had "no unit tests", which was written in
@@ -42,6 +42,9 @@ jobs:
 
       - name: Your words counts what it says it counts
         run: node tests/words-test.mjs
+
+      - name: Compass counts days and writes its text right
+        run: node tests/compass-test.mjs
 
       - name: the table of dishes holds sane numbers
         run: node tests/food-test.mjs

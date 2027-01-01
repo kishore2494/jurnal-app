@@ -87,7 +87,7 @@ const GROUPS = [
   ['timelog', 'timeacts', 'actcfg', 'actnames', 'timebox', 'pomo', 'pomohist', 'pomomin', 'focusspace', 'autosrc', 'autocfg', 'autono', 'waves'],
   ['finaccts', 'fintx', 'finmarks', 'finbudget', 'fincats', 'finset'],
   ['gym', 'exercises', 'gymcfg', 'gymgroups', 'daycfg', 'trips', 'health', 'apps', 'appmeta', 'appcat', 'brain'],
-  ['meals', 'meallib', 'mealshop', 'mealcfg', 'goals', 'awards', 'milestones', 'letters', 'thoughts', 'mirror', 'voice'],
+  ['meals', 'meallib', 'mealshop', 'mealcfg', 'goals', 'awards', 'milestones', 'letters', 'thoughts', 'mirror', 'compass', 'voice'],
 ];
 const inGroups = new Set(GROUPS.flat()); GROUPS.push(Object.keys(healthy).filter(k => !inGroups.has(k) && k !== '_media'));
 function poisoned(form, keys) {
@@ -152,6 +152,8 @@ const WALK = async ({ deep, extras }) => {
   });
   Object.keys(DB.gym()).sort().slice(-2).forEach(d => items.push(['gym day', () => { navigateTo('gym'); gymDate = d; renderGym(); }]));
   for (const [n, f] of items) await step('open ' + n, f);
+  await step('compass', async () => { navigateTo('compass'); for (let i = 0; i < 40 && !(window.Compass && Compass.render); i++) await tick(50); navigateTo('compass'); }, 60);   // loaded when first opened
+  for (const q of ['edit', 'q', 'life']) await step('compass ' + q, () => { navigateTo('compass'); const b = document.querySelector('#s-compass [data-cp="' + q + '"]'); if (b) b.click(); });
   await step('search', () => { navigateTo('search'); searchQ = 'onerror'; renderSearch(); });
   await step('search 2', () => { navigateTo('search'); searchQ = 'hit'; renderSearch(); });
   await step('search 3', () => { navigateTo('search'); searchQ = 'a'; renderSearch(); });

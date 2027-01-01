@@ -100,7 +100,7 @@
     const vis = cfg.filter(n => !n.hidden && n.k !== 'settings');
     return { pin: vis.filter(n => n.primary), rest: vis.filter(n => !n.primary), extra: extra || [], hidden: cfg.filter(n => n.hidden).length };
   }
-  const EXTRA = [['recordings', 'mic', 'Recordings'], ['letters', 'message', 'Letters'], ['trips', 'route', 'Trips'], ['brain', 'zap', 'Brain gym'], ['screen', 'phone', 'Screen time'], ['lift', 'heart', 'Lift']];
+  const EXTRA = [['recordings', 'mic', 'Recordings'], ['compass', 'compass', 'Compass'], ['letters', 'message', 'Letters'], ['trips', 'route', 'Trips'], ['brain', 'zap', 'Brain gym'], ['screen', 'phone', 'Screen time'], ['lift', 'heart', 'Lift']];
   // same rules as the side menu: no Trips or Screen time where they can hold nothing
   const extraOn = k => k === 'trips' ? !(tripMode() === 'update' && !tripsAll().length) : k === 'screen' ? !(stMode() === 'web' && !stHasData()) : true;
   let sig = '';

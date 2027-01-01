@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v338';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v339';   // shown in More ▸ About so you can confirm the build on each device
 /* The edition from F-Droid: its pages are inside the app and nothing of Google's is in it, so nothing here may offer it (Google Play, Drive,
    Sheet). The build of that edition puts the flag into its index.html and leaves drive.js and drive-media.js out. Everywhere else: false. */
 const FOSS = window.DAYLOG_EDITION === 'foss', HOME_URL = 'https://kishore2494.github.io/daily-pulse/landing.html';
@@ -462,7 +462,8 @@ function savedToast(ok, msg) {
 const LIST_SYNC = ['tasks', 'notes', 'plans', 'projects', 'reminders', 'exercises', 'timeacts', 'events', 'docs', 'timebox', 'goals', 'finaccts', 'fintx', 'finmarks', 'chapters',
   'meals', 'meallib', 'mealshop',   // Meals: the plan, your meals, the shopping list (see the Meals block)
   'thoughts',                       // Recurring thoughts: Fits / Not me, and what helped (see rtMarks)
-  'mirror'];                        // Your words: answers, thoughts talked through, exercises (mirror.js)
+  'mirror',                         // Your words: answers, thoughts talked through, exercises (mirror.js)
+  'compass'];                       // Compass: directions, how life is, questions about yourself (compass.js)
 const LIST_DEL_KEEP = 90 * 864e5;   // long enough to reach every phone that syncs at all
 // The feedback box keeps its draft: Back or a tab switch used to wipe a long message.
 document.addEventListener('input', (ev) => { if (ev.target.id === 'fb-text') { try { localStorage.setItem('dp.fbDraft', ev.target.value.slice(0, 5000)); } catch (e) {} } });
@@ -1751,7 +1752,7 @@ function syncState(touched) {
     projectnames: safeParse(localStorage.getItem('dp.pjnames'), {}),
     finaccts: finAccts(), fintx: finTx(), finmarks: finMarks(),
     finbudget: finBudgets(), fincats: safeParse(localStorage.getItem('dp.fincats'), []), finset: finSet(),
-    meals: mealPlan(), meallib: mealLib(), mealshop: mealShop(), thoughts: rtList(), mirror: mirrorList(),
+    meals: mealPlan(), meallib: mealLib(), mealshop: mealShop(), thoughts: rtList(), mirror: mirrorList(), compass: compassList(),
     intentcfg: safeParse(localStorage.getItem('dp.intentcfg'), null) || undefined,   // absent until set here: a phone that never chose has no say
     mealcfg: safeParse(localStorage.getItem('dp.mealcfg'), null) || undefined,   // the same
     autocfg: safeParse(localStorage.getItem('dp.autocfg'), null) || undefined,   // the same: absent until something was set here
@@ -2598,8 +2599,9 @@ function renderDeepSections() {
    Testers get silent web updates; this makes improvements visible so they keep
    giving feedback. Bump WHATS_NEW.v to re-show with new items. */
 const WHATS_NEW = {
-  v: 'w76',
+  v: 'w77',
   items: [
+    '🧭 <b>Compass</b> — new in the ☰ menu. Ten short questions about where you want to go: what bothers you, how it would be if it were good, why that matters, what gets in the way and what you do then. Say the answers or write them. After that a line from your own days climbs only on the days it happened.',
     '🔓 <b>Daylog is open source</b> — the whole app can be read by anyone, so you do not have to take our word for what happens to your diary. The code is at github.com/kishore2494/daylog, and every borrowed part is named in Settings ▸ Licences.',
     '🛡️ <b>Safer restore</b> — a backup file can only bring back your days now. If it also holds a link to a Sheet, Daylog shows you the address and asks first, and hidden code in a file from someone else cannot run. And should the saved data itself ever be damaged, Daylog brings back every day it can still read and keeps the original.',
     '↩️ <b>Deleted by mistake?</b> Tap Undo — it now also brings back a time block, a calendar event, a reminder, a money record and a paragraph. And with years of days in it, Daylog opens History, Stats, Habits and the Log two to four times faster.',
@@ -15518,6 +15520,7 @@ const BACKUP_KEYS = ['entries', 'tasks', 'notes', 'plans', 'projects', 'pjnames'
   'meals', 'meallib', 'mealshop', 'mealcfg',   // Meals: the plan, your meals, the shopping list, the daily number
   'thoughts',                       // Recurring thoughts: Fits / Not me, and what helped
   'mirror',                         // Your words: the twenty answers, thoughts talked through, exercises
+  'compass',                        // Compass: directions, how life is, questions about yourself
   'letters',                        // v270: sealed letters to future you (their photos/voice ride the media section)
   'brain',                          // Brain gym: best score per game per day
   'intentcfg',                      // the morning intention: on/off, and that its offer was answered
@@ -15842,7 +15845,7 @@ function backupClean(d) {
    could have put its own HTML on a screen (1 Jan 2027, 47 kinds of fields). So here, on the way in, those three become look-alikes in everything except the fields
    people write in. Nothing Daylog wrote itself is changed. A new field that people write in belongs into WRITTEN, or a " in it comes back as ”. */
 const WRITTEN = new Set(('name label text title note notes say place people person outcome caption quote unit options option tags tag ing cue blurb sets reps target muscles tip hint desc why body sub transcript'
-  + ' weekWins weekFocus log').split(' ')), WRITTEN_IN = { fintx: ['n'], mirror: ['a', 's', 'w'], thoughts: ['t', 'key'], appmeta: ['l'], pjnames: ['*'], actnames: ['*'], errlog: ['*'], timelog: ['t'] };
+  + ' weekWins weekFocus log').split(' ')), WRITTEN_IN = { fintx: ['n'], mirror: ['a', 's', 'w'], compass: ['bother', 'ideal', 'why', 'goal', 'block', 'plan', 'step', 's'], thoughts: ['t', 'key'], appmeta: ['l'], pjnames: ['*'], actnames: ['*'], errlog: ['*'], timelog: ['t'] };
 function tameIn(d) {
   if (!isPlain(d)) return d;
   const soft = t => /[<>"]/.test(t) ? t.replace(/[<>"]/g, c => c === '<' ? '‹' : c === '>' ? '›' : '”') : t;
@@ -17953,6 +17956,7 @@ const DISC_LIST = [
   { s: 'notes', e: '📝', t: 'Notes', l: 'Quick notes and lists, searchable with everything else you write.' },
   { s: 'memories', e: '📸', t: 'Memories', l: 'Keep the moments worth remembering, with photos, and see them again on this day next year.' },
   { s: 'brain', e: '🧠', t: 'Brain gym', l: 'Short games for your mind: speed maths, number memory and colour clash. Your scores show up next to your sleep.' },
+  { s: 'compass', e: '🧭', t: 'Compass', l: 'Ten short questions about where you want to go. After that your own days show if you are on the way.' },
   { s: 'letters', e: '✉️', t: 'Letters to the future', l: 'Write a letter to yourself that stays sealed until the day you choose.' },
   { s: 'dash', e: '✨', t: 'Stats ▸ Lens', l: 'New charts that show what gives you a good day, your week cell by cell and every number you track.' },
 ];
@@ -18781,6 +18785,26 @@ function wordsOpen(tab) {
   const add = (tag, o) => new Promise((ok, no) => { const el = Object.assign(document.createElement(tag), o); el.onload = ok; el.onerror = () => { el.remove(); no(new Error('words')); }; document.head.appendChild(el); });
   if (!window.Words && !_wordP) _wordP = Promise.all([add('link', { rel: 'stylesheet', href: 'mirror.css' + q }), add('script', { src: 'mirror-facts.js' + q })]).then(() => add('script', { src: 'mirror.js' + q }));
   return (_wordP || Promise.resolve()).then(() => Words.open(tab), () => { _wordP = null; toast('Could not load it. Connect to the internet once and try again.', 'err'); });
+}
+/* Compass (compass.js, compass.css): where you want to go, and what your days say about it. Its own row in the menu; loaded when opened.
+   dp.compass is a flat list that syncs item by item: w: a direction, r: how life is, q: a question about yourself. */
+function compassList() { const v = safeParse(localStorage.getItem('dp.compass'), []); return Array.isArray(v) ? v.filter(x => x && typeof x.id === 'string') : []; }
+function compassSave(list) { const ok = listSave('dp.compass', list); pushState(); return ok; }
+let _cpP = null;
+function renderCompass() {
+  const sc = document.getElementById('s-compass'); if (!sc) return;
+  document.getElementById('screen-title').textContent = 'Compass'; document.getElementById('screen-sub').textContent = 'Where you want to go';
+  if (window.Compass && Compass.render) { Compass.render(sc); return; }
+  sc.innerHTML = '<p class="hint" style="padding:24px 4px">Opening…</p>'; const q = '?v=' + APP_VERSION.slice(1);
+  const add = (tag, o) => new Promise((ok, no) => { const el = Object.assign(document.createElement(tag), o); el.onload = ok; el.onerror = () => { el.remove(); no(new Error('compass')); }; document.head.appendChild(el); });
+  if (!_cpP) _cpP = Promise.all([add('link', { rel: 'stylesheet', href: 'compass.css' + q }), add('script', { src: 'compass.js' + q })]);
+  _cpP.then(() => { if (isOn('compass')) Compass.render(sc); }, () => { _cpP = null; sc.innerHTML = '<p class="hint" style="padding:24px 4px">Could not load it. Connect to the internet once and open it again.</p>'; });
+}
+function compassDrawerHTML(cur) {
+  const n = compassList().filter(x => x.id.slice(0, 2) === 'w:' && x.i == null && !x.st), first = n[0] && (n[0].goal || n[0].ideal || '');
+  return `<button class="drawer-row${cur === 'compass' ? ' on' : ''}" data-screen="compass">
+      <span class="drawer-ico">${icon('compass', 21)}</span>
+      <span class="drawer-lbl"><span>Compass</span><span class="drawer-peek">${first ? escapeHtml(first.length > 60 ? first.slice(0, 58).trim() + '…' : first) : 'Where do you want to go?'}</span></span></button>`;
 }
 function hidOpen() { return hidLoad().then(() => HP.open(), () => toast('Could not load it. Connect to the internet once and try again.', 'err')); }
 function hidRowHTML() {
@@ -28710,7 +28734,7 @@ function renderDrawer() {
       }).join('')}</div>` : ''}
     </div>` : '';
   document.getElementById('drawer-list').innerHTML =
-    `<h3 class="drawer-sec">Your tabs</h3>${items.map(row).join('')}${recDrawerHTML(cur)}${letterDrawerHTML(cur)}${tripDrawerHTML(cur)}${brainDrawerHTML(cur)}${stDrawerHTML(cur)}` + liftDrawerHTML(cur) + more;
+    `<h3 class="drawer-sec">Your tabs</h3>${items.map(row).join('')}${recDrawerHTML(cur)}${compassDrawerHTML(cur)}${letterDrawerHTML(cur)}${tripDrawerHTML(cur)}${brainDrawerHTML(cur)}${stDrawerHTML(cur)}` + liftDrawerHTML(cur) + more;
   const st = navCfg().find(n => n.k === 'settings');
   document.getElementById('drawer-foot').innerHTML =
     `<button class="drawer-row ${cur === 'settings' || cur === 'custom' ? 'on' : ''}" data-screen="settings">
@@ -28818,6 +28842,7 @@ function handleBack() {
   if (ssh && ssh.classList.contains('on')) { shareSheetClose(); return; }
   if (window.Rings && Rings.back()) return;   // Your days as rings covers the whole screen
   if (window.Words && Words.back()) return;   // Your words covers the whole screen
+  if (window.Compass && Compass.back && Compass.back()) return;   // a question of Compass: one question back, then closed
   if (window.WK && WK.back()) return;   // Your week, told covers the whole screen
   if (window.HP && HP.back()) return;   // Hidden patterns covers the whole screen
   const svh = document.getElementById('savesheet');
@@ -29095,6 +29120,7 @@ function renderMore() {
 const RENDER = { awards: renderAwards, projects: renderProjects, money: renderMoney, ask: renderAsk, today: openToday, time: openTime, tasks: renderTasks, notes: renderNotes, plans: renderPlans, focus: renderFocus, waves: renderWaves, gym: openGym, habits: renderHabits, dash: renderDash, cal: renderCal, write: renderWrite, memories: renderMemories, lift: renderLift, recordings: renderRecordings, letters: renderLetters, history: renderHistory, settings: renderSettings, custom: renderCustom, more: renderMore, search: renderSearch };
 RENDER.meals = renderMeals;   // Meals (see the Meals block)
 RENDER.brain = renderBrain;   // Brain gym (see the Brain gym block)
+RENDER.compass = renderCompass;   // Compass (compass.js)
 RENDER.trips = renderTrips;   // Trips (see the Trips block)
 RENDER.screen = renderScreen; // Screen time by app (see the Screen time block)
 RENDER.home = () => window.Home ? Home.render() : show('today');   // the home page (home.js)
@@ -29229,6 +29255,7 @@ function show(name) {
   if (name !== 'recordings') _recFor = null;          // "save it on that day" only from the Log that opened Recordings
   if (name !== 'letters' && (_lt || _ltDelArm)) letterLeave();   // a draft is saved, an empty one dropped
   if (name !== 'brain' && _br) brainLeave();   // a game in progress ends when you leave, its score stays
+  if (window.Compass && Compass.leave) Compass.leave();   // an open question closes, what was written is kept
   const leaving = (document.querySelector('.screen.on') || {}).id !== 's-' + name;
   if (leaving) { const was = (document.querySelector('.screen.on') || {}).id;
     try { if (was === 's-memories' && curMem) docDiscardIfEmpty(curMem); if (was === 's-write' && curDoc) docDiscardIfEmpty(curDoc); } catch (e) {} }
@@ -29391,6 +29418,7 @@ const ICONS = {
   pause:'<rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/>',
   playFill:'<path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5Z" fill="currentColor"/>',
   x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  compass:'<circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1 5.1-2.1Z"/>',
   mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>',
   chevL:'<path d="m15 18-6-6 6-6"/>',
   chevR:'<path d="m9 18 6-6-6-6"/>',

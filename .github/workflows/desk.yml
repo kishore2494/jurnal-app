@@ -27,6 +27,7 @@ jobs:
       - run: node tests/week-flow.mjs ${{ matrix.engine }}
       - run: node tests/rings-flow.mjs ${{ matrix.engine }}
       - run: node tests/words-flow.mjs ${{ matrix.engine }}
+      - run: node tests/compass-flow.mjs ${{ matrix.engine }}
       - run: node tests/food-flow.mjs ${{ matrix.engine }}
       - run: node tests/calories-flow.mjs ${{ matrix.engine }}
       - run: node tests/auto-flow.mjs ${{ matrix.engine }}
