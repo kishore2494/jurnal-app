@@ -3,7 +3,7 @@
 .cp { --way: #35c3a4; --way-dim: rgba(53, 195, 164, .2); max-width: 640px; margin: 0 auto; }
 :root[data-mode='light'] .cp, :root[data-mode='light'] .cp-sheet { --way: #0d8069; --way-dim: rgba(13, 128, 105, .2); }
 .cp .card { padding: 20px 18px; } .cp h2, .cp h3, .cp p, .cp figure, .cp dl, .cp dd { margin: 0; }
-.cp .cp-start h2 { font-size: 27px; line-height: 1.18; letter-spacing: -.02em; text-wrap: balance; } .cp h3 { font-size: 18px; line-height: 1.3; }
+#s-compass .cp-start h2 { font-size: 26px; line-height: 1.18; letter-spacing: -.02em; text-wrap: balance; } .cp h3 { font-size: 18px; line-height: 1.3; }
 .cp p { line-height: 1.5; text-wrap: pretty; } .cp .card > p { margin-top: 10px; } .cp .hint { font-size: 14px; }
 .cp-start.first svg { display: block; width: 100%; height: auto; margin-bottom: 18px; overflow: visible; } .cp-start .was { fill: none; stroke: var(--way); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 8; }
 .cp-start .to { fill: none; stroke: var(--way); stroke-width: 3; } .cp-start .you { fill: var(--way); }
@@ -21,7 +21,7 @@
 .cp .cp-add { display: block; width: 100%; min-height: 50px; margin: 0 0 14px; }
 .cp-life > p:not(.hint) { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .cp-five { display: inline-flex; gap: 7px; flex: none; } .cp-five i { width: 13px; height: 13px; border-radius: 50%; background: var(--way-dim); } .cp-five i.on { background: var(--way); } .cp-five i.old { box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 3.5px var(--text-dim); }
 .cp-q { display: block; width: 100%; text-align: left; padding: 13px 0; min-height: 48px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--text); font: inherit; cursor: pointer; } .cp-more .hint { margin-bottom: 12px; } .cp-q b { display: block; font-size: 16px; font-weight: 600; line-height: 1.4; } .cp-q span { display: block; margin-top: 4px; font-size: 17px; line-height: 1.4; color: var(--text-dim); }
-.cp-past p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; } .cp-past p > span { flex: 1 1 200px; font-size: 18px; } .cp-past .btn { min-height: 44px; width: auto; } .cp .cp-credit { padding: 4px 4px 12px; color: var(--text-dim); } .cp-credit a { color: var(--accent-ink); display: inline-block; min-width: 44px; text-align: center; padding: 12px 0; margin: -12px 0; }
+.cp-past p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; } .cp-past p > span { flex: 1 1 200px; font-size: 18px; } .cp-past .btn { min-height: 44px; width: auto; } .cp .cp-credit { padding: 4px 4px 12px; color: var(--text-dim); } .cp-credit a { color: var(--accent-ink); display: inline-block; padding: 12px 0; margin: -12px 0; }
 
 /* one question on a page */
 .cp-sheet { --way: #35c3a4; --way-dim: rgba(53, 195, 164, .22); position: fixed; inset: 0; z-index: 82; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); color: var(--text); opacity: 0; transition: opacity .18s; } .cp-sheet.on { opacity: 1; } html.cp-open { overflow: hidden; } html.cp-open .toast.has-undo { visibility: hidden; }
