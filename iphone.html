@@ -21,8 +21,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Daylog">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script>if (navigator.standalone === true) location.replace('index.html');   // opened from the icon: go to the app itself</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is Daylog in the App Store?","acceptedAnswer":{"@type":"Answer","text":"Not yet. On an iPhone, Daylog is a web app: you add it to the Home Screen from Safari. It then opens full screen from its own icon and works offline."}},{"@type":"Question","name":"Does it cost anything?","acceptedAnswer":{"@type":"Answer","text":"No. Every feature is free, there are no ads and there is no account."}},{"@type":"Question","name":"Where is my diary kept on an iPhone?","acceptedAnswer":{"@type":"Answer","text":"On the iPhone, inside the app on the Home Screen. Removing the icon deletes the diary with it, so save a backup file first (Settings, Backup & restore)."}}]}</script>
+<script>if (navigator.standalone === true) location.replace('index.html');   // opened from the icon: go to the app itself
+  if (!/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) document.documentElement.className = 'far';   // not an iPhone: every version of the steps is shown, so keep room for them
+</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is Daylog in the App Store?","acceptedAnswer":{"@type":"Answer","text":"Not yet: a store app needs a paid Apple account and its own iPhone version. Until then Daylog is a web app on an iPhone: you add it to the Home Screen from Safari, and it opens full screen from its own icon and works offline."}},{"@type":"Question","name":"Does it cost anything?","acceptedAnswer":{"@type":"Answer","text":"No. Every feature is free, there are no ads and there is no account."}},{"@type":"Question","name":"Where is my diary kept on an iPhone?","acceptedAnswer":{"@type":"Answer","text":"On the iPhone, inside the app on the Home Screen. Removing the icon deletes the diary with it, so save a backup file first (Settings, Backup & restore)."}}]}</script>
+<link rel="preload" href="addhome.js" as="script">
 <link rel="preload" href="fonts/self/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/self/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -62,6 +65,7 @@
   .faq summary::after { content: '+'; position: absolute; right: 20px; color: var(--amber); font: 600 24px/1 'DM Sans', sans-serif; } .faq details[open] summary::after { content: '\2013'; } .faq p { padding: 0 20px 18px; color: var(--dim); font-size: 15.5px; } .faq a, .card a, .lead a { color: var(--amber); text-decoration: underline; text-underline-offset: 3px; }
   footer { border-top: 1px solid var(--line); padding: 26px 0 0; margin-top: 60px; color: var(--faint); font-size: 14px; } .foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 22px; } .foot a { display: inline-flex; align-items: center; min-height: 44px; }
   [hidden] { display: none !important; }
+  @media (max-width: 820px) { .far #guide { min-height: 832px; } }
   @media (max-width: 820px) { .main { grid-template-columns: 1fr; gap: 20px; } .two { grid-template-columns: 1fr; } .panel { padding: 22px 18px; border-radius: 22px; } }
   @media (max-width: 520px) { .links a:not(:last-child) { display: none; } h1 { margin-top: 26px; } section { padding-top: 46px; } }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
@@ -93,6 +97,30 @@
       <div class="card" id="droid" hidden><h3>On Android?</h3><p>There Daylog is a real app, with automatic screen time, sleep and steps.</p><p style="margin-top:12px"><a class="btn btn-ghost" style="text-decoration:none;color:inherit" href="https://play.google.com/store/apps/details?id=io.github.kishore2494.dailypulse&amp;referrer=utm_source%3Dseo%26utm_medium%3Dweb%26utm_campaign%3Diphone">Get it on Google Play</a></p></div>
     </div>
   </div>
+
+  <!-- here and not at the end: the steps are on the page before the rest of it, so nothing jumps -->
+<script src="addhome.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, A = window.AddHome, i = A.now(), id = A.planId(i), url = 'https://kishore2494.github.io/daily-pulse/iphone.html';
+  A.style();
+  var KINDS = [['s27', 'iPhone, iOS 27'], ['s26', 'iPhone, iOS 26'], ['s18', 'iPhone, iOS 18 or older'], ['pad', 'iPad'], ['chrome', 'Chrome on iPhone']], cur = '';
+  function pick(k) {
+    cur = k; $('guide').innerHTML = A.stepsHTML(k);
+    $('pick').innerHTML = KINDS.map(function (x) { return '<button type="button" data-k="' + x[0] + '" aria-pressed="' + (x[0] === k) + '">' + x[1] + '</button>'; }).join('');
+  }
+  $('pick').addEventListener('click', function (e) { var b = e.target.closest('[data-k]'); if (!b) return; A.unpoint(); pick(b.dataset.k); $('show').hidden = true; var n = $('pick').querySelector('[data-k="' + b.dataset.k + '"]'); if (n) n.focus(); });
+  $('other-b').addEventListener('click', function () { $('pick').hidden = false; $('other').hidden = true; pick(cur || 's26'); $('steps').scrollIntoView(); });
+  if (i.ios) {
+    if (i.pad) $('dev').textContent = 'iPad';
+    if (id === 'app' || id === 'out') { $('steps-s').hidden = true; $('steps-h').textContent = 'One step before'; $('guide').innerHTML = A.guideHTML(i, url); }
+    else { pick(id); $('show').hidden = false; $('other').hidden = false; setTimeout(function () { if (window.scrollY < 40 && !document.querySelector('.ah-point')) A.point(); }, 1600); }   // once by itself: the button in Safari's bar is on screen now, after scrolling it is not
+  } else {   // a computer or an Android phone: show the way to the iPhone, and every version of the steps
+    $('scan').hidden = /Android/.test(navigator.userAgent); $('droid').hidden = false; $('pick').hidden = false; pick('s26'); document.documentElement.className = '';
+    var s = document.createElement('script'); s.src = 'libs/qrcode.js'; s.onload = function () { try { var q = window.qrcode(0, 'M'); q.addData(url); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 14, scalable: true }); var v = $('qr').querySelector('svg'); if (v) { v.setAttribute('role', 'img'); v.setAttribute('aria-label', 'QR code that opens this page'); } } catch (e) { $('scan').hidden = true; } }; s.onerror = function () { $('scan').hidden = true; }; document.head.appendChild(s);
+  }
+})();
+</script>
 
   <section id="works">
     <h2>What works on an iPhone, and what does not</h2>
@@ -130,8 +158,9 @@
   <section>
     <h2>Questions</h2>
     <div class="faq">
-      <details><summary>Is Daylog in the App Store?</summary><p>Not yet. A store app needs a paid Apple account and its own iPhone version. How many people use this page decides whether it gets built.</p></details>
+      <details><summary>Is Daylog in the App Store?</summary><p>Not yet: a store app needs a paid Apple account and its own iPhone version. Until then Daylog is a web app on an iPhone: you add it to the Home Screen from Safari, and it opens full screen from its own icon and works offline.</p></details>
       <details><summary>Why can the button not simply install it?</summary><p>Because Apple does not allow it. On Android and on computers a website may offer to install itself. Safari has no such offer, so every web app on an iPhone is added by hand from the Share menu.</p></details>
+      <details><summary>Where is my diary kept on an iPhone?</summary><p>On the iPhone, inside the app on the Home Screen. Removing the icon deletes the diary with it, so save a backup file first (Settings, Backup & restore).</p></details>
       <details><summary>Does it cost anything?</summary><p>No. Every feature is free, there are no ads and there is no account.</p></details>
       <details><summary>How does it get updates?</summary><p>By itself. When you open Daylog with an internet connection it fetches the newest version. Your entries stay.</p></details>
       <details><summary>Can I just try it first?</summary><p>Yes: <a href="index.html">open Daylog in this browser</a>. If you like it, add it to the Home Screen before you write much, or take your entries with you as a backup file.</p></details>
@@ -141,27 +170,5 @@
 
 <footer><div class="wrap foot"><span style="display:inline-flex;align-items:center;min-height:44px">© 2026 Daylog. iPhone, iPad and Safari are trademarks of Apple Inc.</span><nav aria-label="More pages"><a href="landing.html">About Daylog</a> &nbsp; <a href="privacy.html">Privacy</a> &nbsp; <a href="index.html">Open Daylog</a></nav></div></footer>
 
-<script src="addhome.js"></script>
-<script>
-(function () {
-  var $ = function (id) { return document.getElementById(id); }, A = window.AddHome, i = A.now(), id = A.planId(i), url = 'https://kishore2494.github.io/daily-pulse/iphone.html';
-  A.style();
-  var KINDS = [['s27', 'iPhone, iOS 27'], ['s26', 'iPhone, iOS 26'], ['s18', 'iPhone, iOS 18 or older'], ['pad', 'iPad'], ['chrome', 'Chrome on iPhone']], cur = '';
-  function pick(k) {
-    cur = k; $('guide').innerHTML = A.stepsHTML(k);
-    $('pick').innerHTML = KINDS.map(function (x) { return '<button type="button" data-k="' + x[0] + '" aria-pressed="' + (x[0] === k) + '">' + x[1] + '</button>'; }).join('');
-  }
-  $('pick').addEventListener('click', function (e) { var b = e.target.closest('[data-k]'); if (!b) return; A.unpoint(); pick(b.dataset.k); $('show').hidden = true; var n = $('pick').querySelector('[data-k="' + b.dataset.k + '"]'); if (n) n.focus(); });
-  $('other-b').addEventListener('click', function () { $('pick').hidden = false; $('other').hidden = true; pick(cur || 's26'); $('steps').scrollIntoView(); });
-  if (i.ios) {
-    if (i.pad) $('dev').textContent = 'iPad';
-    if (id === 'app' || id === 'out') { $('steps-s').hidden = true; $('steps-h').textContent = 'One step before'; $('guide').innerHTML = A.guideHTML(i, url); }
-    else { pick(id); $('show').hidden = false; $('other').hidden = false; setTimeout(function () { if (window.scrollY < 40 && !document.querySelector('.ah-point')) A.point(); }, 1600); }   // once by itself: the button in Safari's bar is on screen now, after scrolling it is not
-  } else {   // a computer or an Android phone: show the way to the iPhone, and every version of the steps
-    $('scan').hidden = /Android/.test(navigator.userAgent); $('droid').hidden = false; $('pick').hidden = false; pick('s26');
-    var s = document.createElement('script'); s.src = 'libs/qrcode.js'; s.onload = function () { try { var q = window.qrcode(0, 'M'); q.addData(url); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 14, scalable: true }); var v = $('qr').querySelector('svg'); if (v) { v.setAttribute('role', 'img'); v.setAttribute('aria-label', 'QR code that opens this page'); } } catch (e) { $('scan').hidden = true; } }; s.onerror = function () { $('scan').hidden = true; }; document.head.appendChild(s);
-  }
-})();
-</script>
 </body>
 </html>

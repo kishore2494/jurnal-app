@@ -9,6 +9,8 @@ Kishore's yes: 1 January 2027, "release it under GPL-3.0 and prepare the F-Droid
 | Local folder | `~/Documents/p/daylog/daylog-open` | `~/Documents/p/daylog/daily-pulse-app` |
 | Author of commits | `kishore2494 <kishore2494@users.noreply.github.com>` | as before |
 
+- **Public since 1 January 2027, 07:05.** Every push to `main` there starts its own "build" (11 jobs: engine, three apps, phones and alarms on Android 11, 14 and 15). Things that may go wrong are tried first on a branch of the private `kishore2494/daylog-try` (remote `try`).
+- **A version gets its tag there (`v338`) only after the website has the same version:** the tag starts the F-Droid build, and F-Droid takes tags.
 - `node tools/open-source.mjs ~/Documents/p/daylog/daylog-open` copies the app's own files into `web/` (the offline list of `sw.js` and what is loaded later); `--check` only compares. Never edit `web/` there. Two things are different in the copy: the feedback mail address is empty (feedback then goes to GitHub issues), and the built engine cores are left out (Gradle puts them in).
 - **History:** one commit for each released version, v337 and older, with its real date and a link to the original commit (made once by `docs/release/open/import-history.py`, private folder; it leaves out the mail address, the name and the built cores). F-Droid wants six months of public work and really refuses apps for it; jurnal-app has been public since 14 June 2026.
 - The Android code in `daily-pulse-native/` is the same as `android/` there, sorted into `src/main`, `src/foss` and `src/play`. **From the next Play build on, build from the open repository** (flavour `play`), so there are not two copies to keep equal.

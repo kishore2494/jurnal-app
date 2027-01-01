@@ -1,7 +1,7 @@
 /**
  * Daily Pulse → Google Sheet sync backend
  * --------------------------------------------------------------
- * SETUP (one time, ~3 minutes):
+ * SETUP (one time, ~5 minutes):
  *  1. Open your Google Sheet (or make a new one).
  *  2. Extensions ▸ Apps Script.
  *  3. Delete anything there, paste THIS whole file, click Save.

@@ -77,7 +77,9 @@ fi
 # Private notes never go to the public site (Kishore, 2026-12-08). origin (private mirror) gets
 # HEAD as it is; prod (public, GitHub Pages) gets HEAD's tree MINUS these top-level entries, as a
 # new commit on top of prod/main. Names are separated by |.
-PRIVATE_TOP="LLM wiki from karpathy"
+# The second line: old copies of the app (they would open on the same address and write into the same
+# diary), test reports and notes. Nothing on the website uses them.
+PRIVATE_TOP="LLM wiki from karpathy|.backups|DAYLOG-DEVICE-TEST-2026-08-27.md|DAYLOG-DEVICE-TEST-REPORT.md|DAYLOG-STRAVA-RESEARCH.md|DAYLOG-TEST-PLAN.md|RECORDER-SPEC.md|REPORT.md|tablet-frame.html"
 gitp fetch -q prod main || { echo "!! could not fetch prod"; exit 1; }
 PROD_BASE=$(git rev-parse FETCH_HEAD)
 PTREE=$(git ls-tree -z HEAD | PRIV="$PRIVATE_TOP" perl -0 -ne 'chomp; my ($m, $n) = split /\t/, $_, 2; print "$_\0" unless grep { $_ eq $n } split /\|/, $ENV{PRIV}' | git mktree -z)

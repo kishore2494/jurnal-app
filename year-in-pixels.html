@@ -107,6 +107,7 @@
   #grid.stuck .mh { background: var(--ink); }
   .mh b { font-weight: 600; } .mh .rest { display: none; }
 
+  #grid[data-view=cols]:empty { min-height: 866px; }   /* the room of the grid, until the script below has drawn it */
   #grid[data-view=rows] { display: grid; gap: 18px; }
   #grid[data-view=rows] .row { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; }
   #grid[data-view=rows] .hd { grid-column: 1 / -1; justify-content: start; font: 700 16px/1.2 var(--display); color: var(--cream); }
@@ -185,6 +186,7 @@
   section { padding: 46px 0; }
   .kicker { font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--amber); margin-bottom: 12px; }
   h2 { font: 800 clamp(28px, 4vw, 42px)/1.05 var(--display); letter-spacing: -1.2px; margin-bottom: 14px; }
+  .what { color: var(--dim); font-size: 15.5px; line-height: 1.4; margin: -4px 0 14px; max-width: 640px; }
   .lead { font-size: 18px; color: var(--dim); max-width: 620px; }
   .out { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 26px; align-items: stretch; }
   .card { border: 1px solid var(--line); border-radius: 22px; padding: 22px; background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); }
@@ -267,6 +269,7 @@
       <button type="button" class="ib" id="undo" aria-label="Undo" title="Undo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5L3.5 9.5 8 14M4 9.5h10a6 6 0 0 1 0 12h-3"/></svg></button>
       <a class="ib wide" id="to-print" href="#keep" aria-label="Empty sheet to print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3h10v5M7 17H3V8h18v9h-4M7 13.5h10V21H7z"/></svg><span class="plab">Empty sheet to print</span></a>
     </div>
+    <p class="what">Colour one square for each day. It stays in this browser; save or print it any time.</p>
 
     <div class="cols" id="cols" data-view="cols">
       <div id="grid" role="grid" data-view="cols"></div>
@@ -335,7 +338,7 @@
       <h2>What is a year in pixels?</h2>
       <p class="lead">One page with a small square for every day. Each evening you give the day a colour that stands for something: your mood, your sleep, whether you practised. After a few weeks you see stretches and turns that a list never shows. This is an example of a full year.</p>
     </div>
-    <img src="site/img/year-in-pixels.png" width="1200" height="630" loading="lazy" decoding="async" alt="An example: a year in pixels for 2027 with every day coloured by mood">
+    <img src="site/img/year-in-pixels-760.webp" width="760" height="399" loading="lazy" decoding="async" alt="An example: a year in pixels for 2027 with every day coloured by mood">
   </div></section>
 
   <section id="legend"><div class="wrap read">

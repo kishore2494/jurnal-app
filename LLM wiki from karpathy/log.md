@@ -18,6 +18,10 @@
 - **A seventh outside read** (the whole of `app.js` and the other programs, New Year in three time zones, speed with 1,500 days on a slow phone; `docs/release/open/review7-report.md`). New Year and the leap day are right everywhere. Fixed: five deletes had no way back (time block,
   event, reminder, money record, paragraph: now `deletedToast`), the year in review was hidden behind the film of December for the whole first week of January, a week with only sleep logged was told as "nothing was written" (`e.sleep` is not a field, `sleepHours` is),
   Rings named a day of last year without its year, and picking only the bed time blanked hours that were typed or came from a band.
+- **An eighth outside read** (every page of the website; `docs/release/open/review8-report.md`, private folder). No broken link, no wrong number about the app, no page that scrolls sideways. Fixed: pages that jumped while loading
+  (year in pixels 0.58 to 0, the privacy table 0.27 to 0, the iPhone page on other devices 0.32 to 0.05), the guide from 945 KB to about 480 (pictures as WebP, loaded when reached), contrast on two pages, each comparison page says in two
+  sentences who should take which app, Google Forms and Google Sheets by their names, questions for search engines are now also on the page. **The website no longer carries the five old copies of the app** (`.backups/`: one of them, opened,
+  would have written into the same diary), nor test reports and work notes: `PRIVATE_TOP` in `tools/deploy.sh`. Left as they are: the star ratings (read on 31 December, they change daily) and "Your 2026" (the year just over).
 - **Speed with years of days:** History 2.7 s → 0.6 s, Stats 3.0 → 1.0, Habits 1.4 → 0.4, Log 1.0 → 0.4 (Chrome slowed down six times). See [gotchas.md](gotchas.md) ▸ Reading the stores.
 - **Android:** an alarm whose tone is gone beeps instead of staying silent; after a restart the PIN pad no longer covers its Dismiss button; no emoji font is asked of Google Play services any more ([gotchas.md](gotchas.md) ▸ Reminders and alarms).
 - AI on this phone: a download can be stopped.
