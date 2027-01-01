@@ -700,6 +700,13 @@ reminder question and the tour. Keep answers in memory until the finish.
 - Elements in a hidden `.screen` are `content-visibility: hidden` with `overflow: hidden`: axe reports them as "scrollable region without keyboard access".
   Run axe with `exclude: [['.screen:not(.on)']]`.
 - A text-overlap check must measure the words (a Range), not the element: with `white-space: nowrap` and `min-width: 0` the box stays put and the text spills over.
+- **A button that draws its own card again loses the focus** (v338): the element is gone, the focus falls to `<body>`, and the next Tab starts at the top of the page. One click listener next to `popFocusSync`
+  gives it back (`focusAgain`): the same id or `data-*` value, else the same `data-*` name at the same place, else the control that took its place; on a new screen the title. It runs only for presses without a
+  finger or a mouse (`pointerType` empty), so a tap behaves as before. A new control needs an id or a `data-*` attribute, which the app's handlers need anyway.
+- **The welcome** makes the page behind it `inert` and puts the focus on the heading of each of its pages (`welcomeSync`). A new element at the end of `<body>` is made inert too, unless it is one of `POP_ROOT`.
+- **`overflow: hidden` makes a Tab stop in Chrome** (a scroll container without focusable content): the empty Log was one on every screen. Hidden screens use `overflow: clip`. Not `visibility: hidden`: it is inherited, so every switch would compute the whole screen again.
+- **A key listener on `document` also sees Enter on a focused button.** In the brain game Enter on "7" meant "done" first; the pad was drawn again and the press never came.
+- Pictures made of `<i>` or `<rect>` need `role="img"` and an `aria-label` with their numbers (`barChart`, Year in pixels); a `title` on an `<i>` is not read out.
 
 ## Speed on a weak phone: traps (speed pass, 2026-12-28)
 
@@ -773,6 +780,8 @@ reminder question and the tour. Keep answers in memory until the finish.
 ## Reminders and alarms on Android (1 January 2027)
 - **Only opening the app plans reminders further.** With 7 days ahead, somebody away for a week was not reminded any more. Now up to 30 days, about 90 in all (`scheduleNativeAlarms`).
 - **The alarm screen is in no list of open apps**, so whoever left it with Home could not stop the sound. It stops now when one leaves it, and after 10 minutes, and leaves a quiet notification (F-Droid edition, Play build 137).
+- **A tone can be gone** (deleted, on a card that was taken out, a picked one before the first unlock): `MediaPlayer` then throws, and the alarm only shook. Now it tries the phone's alarm, its ringtone, and last a beep made by us that needs no file
+  (`AlarmActivity.beep`). Found by the emulator, whose own tone was not there yet in the first minutes.
 - **After a restart, `BOOT_COMPLETED` comes only when the PIN was typed.** The times of the alarms are therefore also in the storage that is readable before that (`FullScreenAlarmPlugin.mirror`), without what they say. That copy is written at every plan, every restart and every update.
 - **A Handler's time stands still while the phone sleeps**: a limit of hours belongs on `AlarmManager` with `ELAPSED_REALTIME_WAKEUP` (the 12 hours of a trip).
 

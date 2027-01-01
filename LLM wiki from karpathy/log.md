@@ -9,6 +9,10 @@
 - **A third and a fourth outside read** (the new code; the Android code). The third: one stray quote in a damaged diary cost all later days, and a diary over 2.6 MB had no room for its copy. The fourth: an alarm left with Home
   rang on with no way to stop it, a restart at night lost the morning's alarm, reminders ended after 7 days away. All fixed, with tests ([gotchas.md](gotchas.md) ▸ A damaged store; Reminders and alarms). The numbers of the app
   (streaks, averages, sleep over midnight and summer time) were counted again by other code on 60 made-up histories: no difference.
+- **A fifth outside read** (the fixes of the third and fourth, then keyboard, screen readers and large text). My own fixes had eight mistakes (a locked small list read as empty, a restore while one waits, a whole day lost to half a word and so on), all
+  corrected. New: one wrong character costs at most one day of a diary; the focus stays on its button after a redraw; the welcome keeps keyboard and screen reader inside it; the year in pixels and the bar charts say their numbers;
+  activity names take two lines instead of "Get…" ([gotchas.md](gotchas.md) ▸ Pop-ups and the focus). Left for Kishore because they change the look: white on the blue buttons is 3.1:1 (4.5:1 is the rule), and the edges of text fields in light mode are faint.
+- **Android:** an alarm whose tone is gone beeps instead of staying silent.
 - AI on this phone: a download can be stopped.
 - **Android's own backup** left out everything as soon as an AI file was downloaded (over 25 MB). Fixed for Play build 137 and the F-Droid edition; the privacy page says what Android copies.
 - Stats kept the title of the screen before in the top bar. Settings ▸ Backup & restore ended with "undefined" for a moment on this branch only (`website pages` found it).
