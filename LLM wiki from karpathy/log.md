@@ -4,6 +4,10 @@
 - Before it went out: F-Droid's container and a plain machine gave the same file; installed on the Android 14 emulator; welcome, a mood, closed, opened again without a network: the day was there. Over a copy signed with another key Android refuses it, as it should.
 - The recipe now has `Binaries` and `AllowedAPKSigningKeys`, so F-Droid would hand out our file with our signature.
 
+## 2027-01-01 — Play build 137 is live; F-Droid request sent
+- Google approved 137 (version 97) the same day; the public store page shows it. What's-new items about Android (alarms, app lock, backup) may go into the next web version.
+- F-Droid: merge request https://gitlab.com/fdroid/fdroiddata/-/merge_requests/65428 (recipe for v339). GitLab does not run their CI for our account without an identity check; by F-Droid's own rule nothing was given and a note asks them to start it.
+
 ## 2027-01-01 — LIVE: v339, Compass (AG-801)
 
 - Kishore: "yes deploy v339 and publish the release". Web v339 live since 13:37 (commit `df5016f`, tag `web-v339`).
