@@ -2727,7 +2727,7 @@ const WHATS_NEW = {
     '📅 <b>Weekly streaks</b> — a week counts once you log any 3 of its days, and the today-ring card tells you the moment this week is banked. A daily streak makes one bad day a failure; a weekly one absorbs real life. There are tiered awards for 2, 4, 8, 12, 26 and 52 weeks in a row.',
     '📍 <b>Plan a when &amp; where</b> — give any habit a cue like “after my morning coffee, at my desk”. It shows on that habit\'s chip until you tick it off. This is the best-evidenced habit trick there is: naming <i>when</i> and <i>where</i> beats naming the habit. Set one in Customize ▸ Checklist habits, or tap 📍 on the Habits screen.',
     '📈 <b>You vs you</b> — Stats ▸ Overview now compares your last week, last 4 weeks, or the same 4 weeks a year ago against your own past. No leaderboards and no other people: the only person on the other side is you. When there isn\'t enough history it tells you the date it unlocks instead of guessing.',
-    '🏆 <b>Trophy case</b> — Stats ▸ Awards. 60 awards across 9 families, tiered so a big goal pays out along the way. Worked out from your own log, so nothing can be faked and nothing is ever taken away. “Next up” shows how close you are.',
+    '🏆 <b>Trophy case</b> — ☰ Menu ▸ Awards. 60 awards across 9 families, tiered so a big goal pays out along the way. Worked out from your own log, so nothing can be faked and nothing is ever taken away. “Next up” shows how close you are.',
     '🖼️ <b>Share cards</b> — turn a streak, your year in pixels, your habits, an insight or an award into a picture. Drawn on your phone from your own data; only the image is ever shared.',
     '❤️ <b>Real auto-tracking</b> — steps, distance, calories, sleep, workouts and heart rate now come from <b>Health Connect</b>, alongside the automatic screen time. Settings ▸ Auto-tracking ▸ Connect Health Connect. Every metric is a separate switch, and anything you don\'t allow simply stays blank.',
     '🔔 <b>Pick your own alarm sound</b> — Customize ▸ Alarm sound. Choose any alarm tone on your phone (or your own audio file), preview it, and turn vibration on or off. Needs the Play Store update.',
@@ -9740,7 +9740,7 @@ const CUSTOM_PAGES = [
   { id: 'acts',   ico: '⏱️', label: 'Time activities',    sub: 'one-tap stopwatch activities' },
   { id: 'deep',   ico: '🧠', label: 'Deep log',           sub: 'show it on the Log · sections & fields' },
   { id: 'gym',    ico: '💪', label: 'Gym & workouts',     sub: 'exercises, split, groups' },
-  { id: 'theme',  ico: '🎨', label: 'Style & dark mode',  sub: 'Midnight, Paper, Luxe, Aurora, Bloom · light or dark' },
+  { id: 'theme',  ico: '🎨', label: 'Style & dark mode',  sub: 'eight looks · light or dark' },
 ];
 function cfgSectionHTML(page) {
   if (page === 'theme') {
