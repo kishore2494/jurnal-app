@@ -1492,6 +1492,7 @@
   {
     const h = document.createElement('div'); document.body.appendChild(h);
     const rects = Element.prototype.getClientRects; Element.prototype.getClientRects = function () { return [1]; };   // jsdom has no layout
+    const noCSS = typeof CSS === 'undefined'; if (noCSS) window.CSS = { escape: s => String(s) };   // nor CSS.escape
     try {
       h.innerHTML = '<button data-a="1">one</button><button data-a="2">two</button><button id="fx">three</button>';
       const f2 = focusAgain(h.children[1], h), f3 = focusAgain(h.children[2], h);
@@ -1503,7 +1504,7 @@
       ok('focus: a card that is gone gives it to the control that took its place', f2(h) === h.children[2]);
       h.innerHTML = '';
       ok('focus: nothing left, nothing focused', f2(h) === undefined);
-    } finally { Element.prototype.getClientRects = rects; h.remove(); }
+    } finally { Element.prototype.getClientRects = rects; h.remove(); if (noCSS) delete window.CSS; }
   }
 
   // ---- v281: Year in pixels moves between years ----
@@ -3651,6 +3652,7 @@
 
       // dropping a habit re-renders, and must not reset the reminder the person just set
       rt.value = '20:30';
+      ok('the welcome: its habits can be ticked with the keyboard and say so', chips[0].getAttribute('role') === 'checkbox' && chips[0].tabIndex === 0 && chips[0].getAttribute('aria-checked') === 'true');
       const dropKey = chips[0].dataset.obHabit;
       chips[0].click();
       ok('tapping a habit drops it', obHideH.has(dropKey) && !ob.querySelector(`[data-ob-habit="${dropKey}"]`).classList.contains('on'));

@@ -4806,7 +4806,7 @@ const EDIT_ATTRS = 'role="button" tabindex="0" title="Tap to edit"';
 document.addEventListener('keydown', (ev) => {
   if ((ev.key !== 'Enter' && ev.key !== ' ') || ev.repeat || ev.isComposing || !ev.target.matches || !ev.target.matches('div[role="checkbox"][tabindex]')) return;
   ev.preventDefault();
-  const t = ev.target, a = ['data-habit', 'data-check', 'data-toggle', 'data-planitem-toggle', 'data-ex-toggle'].find(x => t.hasAttribute(x)), v = a && t.getAttribute(a), o = t.getAttribute('data-opt');
+  const t = ev.target, a = ['data-habit', 'data-ob-habit', 'data-check', 'data-toggle', 'data-planitem-toggle', 'data-ex-toggle'].find(x => t.hasAttribute(x)), v = a && t.getAttribute(a), o = t.getAttribute('data-opt');
   t.click();
   if (!t.isConnected && a) { const n = [...document.querySelectorAll(`[${a}]`)].find(e => e.getAttribute(a) === v && e.getAttribute('data-opt') === o && e.getClientRects().length); if (n) n.focus({ preventScroll: true }); }
 });
@@ -29119,8 +29119,23 @@ const POP_TAB = 'button:not([disabled]), [href], input:not([disabled]):not([type
 function isTypingField(e) { return e.matches ? e.matches('textarea, select, [contenteditable]:not([contenteditable="false"]), input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="range"]):not([type="file"])') : false; }
 function popTabbables(root) { return [...root.querySelectorAll(POP_TAB)].filter(e => e.getClientRects().length && !e.closest('[hidden], [aria-hidden="true"]') && getComputedStyle(e).visibility !== 'hidden'); }
 function popHere() { try { const p = lockIsOpen() ? null : popOpenEl(); return p && !p.matches('.onboard') ? p : null; } catch (e) { return null; } }
+/* The welcome of the first start covers everything (v338): the page behind it is out of reach while it is open, and the focus goes to
+   the heading of each of its pages. Before, the first Tab went to the Log behind it and a screen reader read that one out. */
+let _welOn = false;
+function welcomeSync() {
+  const w = document.getElementById('onboard'), on = !!w && w.classList.contains('on');
+  if (!on && !_welOn) return;
+  const title = h => { if (!h) return; h.setAttribute('tabindex', '-1'); h.classList.add('pop-focus'); try { h.focus({ preventScroll: true }); } catch (e) {} };
+  for (const n of document.body.children) {
+    if (on ? !n._wel && !n.matches('script, style, link, #onboard, #toast, .lock, ' + POP_ROOT) : n._wel) { n._wel = on; n.inert = on; }
+  }
+  if (on !== _welOn) { _welOn = on;
+    if (on) { w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Welcome to Daylog'); } else if (!popHere()) title(document.getElementById('screen-title')); }
+  const a = document.activeElement;
+  if (on && (!a || a === document.body || !a.isConnected)) title(w.querySelector('h1, h2'));
+}
 function popFocusSync() {
-  _popT = 0;
+  _popT = 0; welcomeSync();
   const cur = popHere(), a = document.activeElement, lost = !a || a === document.body;
   if (cur === _popWas && !(cur && lost)) return;   // the same pop-up, unless it was drawn again under the focus
   if (cur) {
@@ -29160,7 +29175,7 @@ function focusAgain(el, root) {   // how to find this control after a redraw: ()
 }
 document.addEventListener('click', (ev) => {
   if (!ev.isTrusted || ev.pointerType || (ev.pointerType === undefined && ev.detail)) return;
-  const el = document.activeElement; if (!el || el === document.body || isTypingField(el)) return;
+  const el = document.activeElement; if (!el || el === document.body || isTypingField(el) || (el.closest('#onboard') && !el.matches('[data-ob-habit], input'))) return;   // a new page of the welcome starts at its heading (welcomeSync)
   const pop = popHere(), inPop = !!pop && pop.contains(el), scr = el.closest('.screen'), my = ++_kfN;
   const find = focusAgain(el, inPop ? pop : scr || document.body);
   const look = () => {
@@ -29558,7 +29573,7 @@ function renderOnboard() {
     <p class="ob-lead">${APPLE ? 'Your checklist is set, a reminder is one tap away. Change both any time.' : 'Your checklist is ready. Change it any time.'}</p>
     <div class="ob-sec">Your daily checklist <span>tap to drop any</span></div>
     <div class="habits ob-grid">${habitCfg().map(h => `
-      <div class="habit ${obHideH.has(h.key) ? '' : 'on'}" data-ob-habit="${h.key}">
+      <div class="habit ${obHideH.has(h.key) ? '' : 'on'}" data-ob-habit="${h.key}" role="checkbox" tabindex="0" aria-checked="${!obHideH.has(h.key)}">
         <span class="check">✓</span><span class="emoji">${h.emoji}</span><span>${escapeHtml(h.label)}</span>
       </div>`).join('')}</div>
     <p class="ob-note ob-note-tight">Add your own on the Log, or later in <b>Settings ▸ Customize</b>.</p>
