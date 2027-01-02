@@ -49,6 +49,9 @@ jobs:
       - name: the table of dishes holds sane numbers
         run: node tests/food-test.mjs
 
+      - name: "Write it in: the translator's files, rules and texts"
+        run: node tests/english-test.mjs
+
       # Structural checks for the bugs that have actually bitten this app: sw.js cache-name
       # drift (offline users stranded on v214 for 13 releases), a missing precache entry
       # (cache.addAll is atomic, so one 404 kills offline mode silently), and a third-party

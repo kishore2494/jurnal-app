@@ -98,6 +98,31 @@ language file fetched and handed over in 71 seconds, 0.9 times as fast as talkin
 An 11-second recording was in the journal after 23 seconds, most of it loading. 140 seconds of talk took 178 seconds with Daylog closed
 (only the process `:speech` left); the text was in the journal, every sentence once, six seconds after opening Daylog.
 
+## Write it in: Tamil letters, Tanglish or English (v340, AG-818)
+
+Kishore, 2 January 2027: Tamil speech came out right, but he wants it as Tanglish, or in English, chosen in the settings. Choice beside the
+language (Recordings ▸ Change, Talk, Settings ▸ AI on this phone): `dp.speech.as` = none, `latin` or `en`.
+
+| File | Job |
+|---|---|
+| `write-in.js` | the choice, one text into another form and back, the older texts; global `WriteIn` |
+| `latin.js`, `data/latin/*.txt` | Indian scripts in English letters: rules, and lists of words people spell another way; built by `tools/latin-words.mjs` |
+| `english.js`, `english-worker.js`, `english-engine.js`, `spoken.js` | the translator: files, worker, Mozilla's glue (unchanged, MPL 2.0), talk into written Tamil first |
+| `tools/english-packs.mjs`, `.json` | fetch, check and cut the files for the daylog-models page (`english.json`) |
+| `tests/write-flow.mjs`, `latin.js`, `english-test.mjs`, `english-real.mjs` | the path in three browsers; letters; rules; the real files in Chromium (by hand) |
+
+- **What was said is never lost:** the recording keeps `orig` = `{ t, out, as }`; in Google Drive it is the field `og` (`latin:…` or `en:…`).
+  Every change starts from `t`, never from the changed text.
+- **An edited text is left alone:** only a paragraph that still stands word for word in the journal is changed (`inJournal`).
+- **"Your words" reads `orig.t`:** a translation is not somebody's way of talking.
+- **English, measured 2 January 2027** on 60 new made-up spoken sentences, rules written before the one measured run: Tamil 46 of 60 usable
+  (37 without `spoken.js`), in 6 the person or a "not" was turned around. Goal 48 and 3, so it is marked "testing" and says that one sentence in four is
+  wrong. Hindi 46 and 7, Telugu 12 of 30, Kannada 13, Malayalam 16: not offered. Files 27.8 MB for Tamil, up to 395 MB of memory, 300 words
+  in 10 to 13 s on a busy laptop, about a minute on a processor four times slower.
+- **A larger model does not solve it:** NLLB-200 600M (2.4 GB) makes the same kind of mistakes in spoken Tamil ("her clothes looked great" for a vadai).
+- Not in the F-Droid edition: the engine is a ready-made program from Mozilla; it would have to be built from source there.
+- English shows only when `english.json` is on the daylog-models page; `ENGLISH_OFF` in the packs tool pauses it.
+
 ## A sound that is kept nowhere (v333)
 
 `Speech.once(blob, ms, onProgress)` gives `{ text, how: [words, talking s, pauses s], lang }` for one sound and leaves no trace: no recording, no journal text,

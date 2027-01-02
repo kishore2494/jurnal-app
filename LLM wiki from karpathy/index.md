@@ -19,7 +19,7 @@ One-line catalog of every page. Start here.
 - **[on-device-ai-plan.md](on-device-ai-plan.md)** — the first plan (26 Dec). Step 1 is replaced by the three pages above; step 2, a small writer, became "Your week, told" ([hidden-patterns.md](hidden-patterns.md)).
 - **[hidden-patterns.md](hidden-patterns.md)** — "What your days know" and "Your week, told" (Labs, v326): how patterns are found and kept honest, the numbers, how a week becomes a text.
 - **[auto-time.md](auto-time.md)** — the Time screen that fills itself in (v327): the three layers, who gets the time, what stays on the phone, how to add a source, what Android build 135 adds.
-- **[speech-to-text.md](speech-to-text.md)** — "Write down what I say": recordings become journal text on the device; the recognizer, the files, the queue, what Hidden patterns gets.
+- **[speech-to-text.md](speech-to-text.md)** — "Write down what I say": recordings become journal text on the device; the recognizer, the files, the queue, Tanglish and English, what Hidden patterns gets.
 - [your-words.md](your-words.md) — "Your words" (v333): how you talk, how you think: what the science allows, what was measured, what is built
 - [compass.md](compass.md) — Compass (v339): ten questions after Telos, what research says about goals, the line from the days
 - **[open-source.md](open-source.md)** — the public repository kishore2494/daylog (GPL-3.0), the edition for F-Droid, how both are built and released, what may go in.
