@@ -137,8 +137,11 @@
       const v = p.w.get(w); if (v !== undefined) return v;
       const base = 0x900 + (BLOCK.indexOf(lang) << 7);
       for (const e of p.end) {   // an English word with an ending: ஆபீஸுக்கு → office + kku
-        if (e.length >= w.length || w.slice(-e.length) !== e) continue; let stem = w.slice(0, -e.length); const o = e.codePointAt(0) - base; if (o >= 0x3E && o <= 0x4C) stem += String.fromCodePoint(base + VIR);
-        if (!p.en.has(stem)) continue; const a = rules(w, lang), b = rules(stem, lang); let t = a.indexOf(b) === 0 ? a.slice(b.length) : rules(e, lang);
+        if (e.length >= w.length || w.slice(-e.length) !== e) continue; const raw = w.slice(0, -e.length), o = e.codePointAt(0) - base, V = String.fromCodePoint(base + VIR), k = raw.length;
+        const twice = k > 3 && raw[k - 2] === V && raw[k - 1] === raw[k - 3];   // ஜிம்ம + ுக்கு: ஜிம், the m written twice
+        const stem = [raw, o >= 0x3E && o <= 0x4C ? raw + V : '', twice ? raw.slice(0, -1) : ''].find(x => x && p.en.has(x));   // ஆபீஸ + ுக்கு: the word is ஆபீஸ்
+        if (!stem) continue; const a = rules(w, lang), b = rules(stem, lang); let t = a.indexOf(b) === 0 ? a.slice(b.length) : rules(e, lang);
+        if (twice && stem.length < k && t[0] === b[b.length - 1]) t = t.slice(1);
         if (lang !== 'hi' && lang !== 'bn' && lang !== 'gu' && lang !== 'pa' && o === 0x41 && t[0] === 'u') t = t.slice(1);   // ஆபீஸுக்கு: officekku, not officeukku
         return p.w.get(stem) + t;
       }
