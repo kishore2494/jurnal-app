@@ -1,3 +1,12 @@
+## 2027-01-03 — Release 341 of the open edition, answer to the F-Droid tester (AG-827, AG-829)
+
+- **Published:** GitHub release `v341` of `kishore2494/daylog` (signed file SHA-256 `fca84041…d245`), first as pre-release, made "latest" after the real file passed. The recipe in F-Droid merge request 65428 points to 341, and the reply Kishore had read was posted there. F-Droid's own build of 341 is the same as ours, byte for byte (workflow "F-Droid": lint, build, ours, same).
+- **New workflow "Released file"** (`released.yml`, `tests/released.py` in the open repo; inputs old, new, sha256): takes the two signed files from the Releases page, installs the old one, finishes the welcome with a mood, installs the new one over it. Green on Android 9, 11 and 14. Run it after every release, before marking it "latest".
+- It found one more fault of 339 that 341 had repaired already: on Android 11 as sold (WebView 83) the welcome lay behind the Log, where nobody could tap it. People who have any day logged never see the welcome again (`needsOnboarding` looks at the data too).
+- The live site was also opened on a real phone (realme, Chrome 159): v341, no errors, second load from the offline store, `old.js` not asked for.
+- Known and left: on a WebView before Chrome 111 there is no `color-mix()`, so tints are missing (the mood squares have no colour). Everything works.
+- The Android emulator on inbook has no graphics card: Daylog answered after 14 s there and Android closed it ("not responding", 90 % kernel time). Not a fault of the app. Use the emulators on GitHub.
+
 ## 2027-01-02 — LIVE: v341, old Android phones (AG-827, AG-829)
 - F-Droid tester (Android 9, WebView 66 as sold): header, then an empty screen, in version 339. Reproduced on an Android 9 emulator with the released file; cause and rules: gotchas.md,
   "Old phones".

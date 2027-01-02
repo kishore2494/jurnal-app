@@ -58,7 +58,7 @@ F-Droid can publish the app with **our** signature if its own build gives the sa
 1. The web version is live (deploy as always). Copy with `tools/open-source.mjs`, set `versionCode`/`versionName` of `defaultConfig`, add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (500 characters at most).
 2. Commit, push, wait for "build" (unit tests, device tests, every screen, the three AI files downloaded for real, the release opened without a connection).
 3. Tag `v<version>`; "F-Droid" runs lint, scanner, build and the comparison. F-Droid finds new tags by itself.
-4. **Every tag needs its release, or F-Droid cannot compare and publishes nothing:** `bash docs/release/open/key.sh sign <run id of "F-Droid" on the tag> <version>` (private folder, on the Mac), install it once on an emulator, then `gh release create v<version> --verify-tag` with `Daylog-<version>.apk`. The notes of 339 are the pattern (`docs/release/open/release-339.md`). Publishing needs Kishore's yes.
+4. **Every tag needs its release, or F-Droid cannot compare and publishes nothing:** `bash docs/release/open/key.sh sign <run id of "F-Droid" on the tag> <version>` (private folder, on the Mac), then `gh release create v<version> Daylog-<version>.apk --verify-tag --prerelease`, run the workflow "Released file" (old, new, sha256 of the new file), and when it is green `gh release edit v<version> --prerelease=false --latest`. The notes of 339 are the pattern (`docs/release/open/release-339.md`). Publishing needs Kishore's yes.
    After a fresh install the mood from the welcome is saved with "Start logging" on its second page, not before.
 
 ## Licences
