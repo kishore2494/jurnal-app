@@ -2599,8 +2599,10 @@ function renderDeepSections() {
    Testers get silent web updates; this makes improvements visible so they keep
    giving feedback. Bump WHATS_NEW.v to re-show with new items. */
 const WHATS_NEW = {
-  v: 'w77',
+  v: 'w78',
   items: [
+    '🗣️ <b>Speak Tamil, read Tanglish</b> — your recordings can now be written in English letters: நான் ஆபீஸ் போனேன் becomes naan office ponen. Also for Hindi, Telugu, Kannada, Malayalam and four more. Pick it under Settings ▸ AI on this phone ▸ <b>Write it in</b>. What you said in your own letters stays with the recording, one tap away, and older texts can be changed too.',
+    '⏰ <b>Alarms you can rely on</b> — in the Android app: an alarm stops when you leave it, still rings in the morning if the phone restarted at night, and beeps if its sound is missing. With App lock on, the list of recent apps no longer shows your diary. Needs the latest update from Google Play.',
     '🧭 <b>Compass</b> — new in the ☰ menu. Ten short questions about where you want to go: what bothers you, how it would be if it were good, why that matters, what gets in the way and what you do then. Say the answers or write them. After that a line from your own days climbs only on the days it happened.',
     '🔓 <b>Daylog is open source</b> — the whole app can be read by anyone, so you do not have to take our word for what happens to your diary. The code is at github.com/kishore2494/daylog, and every borrowed part is named in Settings ▸ Licences.',
     '🛡️ <b>Safer restore</b> — a backup file can only bring back your days now. If it also holds a link to a Sheet, Daylog shows you the address and asks first, and hidden code in a file from someone else cannot run. And should the saved data itself ever be damaged, Daylog brings back every day it can still read and keeps the original.',
