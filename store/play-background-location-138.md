@@ -1,6 +1,6 @@
-# Play Console: Location permissions, background location (needed for build 138)
+# Play Console: Location permissions, background location (needed for build 140)
 
-Build 138 = build 137 + **Record my travel by itself**: when the phone notices that the person walks, rides or drives, it
+Build 140 (138 was never uploaded) = build 139 + **Record my travel by itself**: when the phone notices that the person walks, rides or drives, it
 records distance, time and route, also while Daylog is closed. Android calls that background location
 (`ACCESS_BACKGROUND_LOCATION`). Google reviews every app that asks for it, by hand, with a video. Until the form is approved
 no build with this permission goes to production.
@@ -10,7 +10,7 @@ no build with this permission goes to production.
 ## Where
 
 Play Console ▸ Daylog ▸ App content ▸ Sensitive app permissions ▸ **Location permissions**. It appears once a build with the
-permission was uploaded to any track, so the first upload goes to internal testing.
+permission was uploaded to any track. Kishore, 3 January 2027: not internal testing, straight to production. So: a production release with the 140 file in the Play Console website, then the form, then "Send for review".
 
 ## What to fill in
 
@@ -47,4 +47,4 @@ permission was uploaded to any track, so the first upload goes to internal testi
 
 ## If Google says no
 
-The feature is its own switch and its own permission. Build 139 = 138 without the permission line: everything else stays, and the switch does not show (`autoOn` answers that it is not allowed, so leave the methods out too).
+The feature is its own switch and its own permission. The next build = 140 without the permission line: everything else stays, and the switch does not show (`autoOn` answers that it is not allowed, so leave the methods out too).

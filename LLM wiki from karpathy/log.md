@@ -1,3 +1,12 @@
+## 2027-01-03 — LIVE: v342, travel that records itself (AG-831, AG-838); camera repair in build 139 (AG-837)
+
+- v342 (`4f31fc1`): the web part of "Record my travel by itself" (auto-time.md) and the privacy page's point "Location in the background". The switch stays hidden until the Android app can do it (build 140).
+  Also: mood squares have their colour on a WebView before Chrome 111. All five check groups green; the 11 main files on the site are the same as in the commit.
+- **Kishore: "Camera" for a meal photo opened the photo picker.** True for everybody on build 137 (version 97): a line missing in `file_paths.xml` (gotchas.md, "Android build"). Seen on the realme with a
+  second app: before, camera opens the picker; with the repair, the camera. Nothing to do in the web part.
+- Build numbers: 138 was never uploaded. **139 = 137 + the camera repair** (version 99). **140 = 139 + travel** (version 100). The open edition has the same repair in its source; its version 341 still has the fault.
+- Kishore, about travel: "you don't need to do it in the internal testing, do it in the production itself".
+
 ## 2027-01-03 — Release 341 of the open edition, answer to the F-Droid tester (AG-827, AG-829)
 
 - **Published:** GitHub release `v341` of `kishore2494/daylog` (signed file SHA-256 `fca84041…d245`), first as pre-release, made "latest" after the real file passed. The recipe in F-Droid merge request 65428 points to 341, and the reply Kishore had read was posted there. F-Droid's own build of 341 is the same as ours, byte for byte (workflow "F-Droid": lint, build, ours, same).

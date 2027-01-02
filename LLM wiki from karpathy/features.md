@@ -224,7 +224,7 @@ disk-backed handles, so this is cheap. After that, rendering is synchronous.
   - CAMERA is not declared, so Capacitor's file chooser takes the image-capture intent path.
   - RECORD_AUDIO and MODIFY_AUDIO_SETTINGS were already declared, so getUserMedia gets a
     runtime prompt.
-  - The FileProvider `external-path "."` covers the capture file.
+  - The camera needs the line `<external-files-path name="camera" path="Pictures/" />` in `file_paths.xml`: that is where Capacitor puts the capture file. Without it Android silently opens the photo picker (build 137; see gotchas.md, "Android build").
 - **Open items:** roadmap.md ▸ Photos & voice.
 
 

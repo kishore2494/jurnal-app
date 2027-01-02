@@ -33,6 +33,11 @@ Two traps in such a test: cards below the fold hold a guessed height (`content-v
 - Bubblewrap's `@capacitor/assets` icon generator emitted an adaptive-icon XML referencing a missing `mipmap/ic_launcher_background`; fix by pointing `<background>` at `@color/ic_launcher_background`.
 - The signing keystore + password live in `daily-pulse-android/` (`android.keystore`, `keystore-password.txt`); the back-up to-do is in backups.md. SHA-256 is in the site's `.well-known/assetlinks.json` (TWA leftover; Capacitor does not use it).
 - **`USE_FULL_SCREEN_INTENT`** (full-screen alarm) is a Play-restricted permission on Android 14+ → at submission you must tick the declaration that it's an alarm/reminder app.
+- **A `file_paths.xml` line that no Java file of ours uses can still be needed (build 137, 3 Jan 2027).** `external-path` was removed as unused; Capacitor's `BridgeWebChromeClient.createImageFileUri`
+  needs it for the camera. The exception is caught inside Capacitor, which falls back to the file picker, so "Camera" opened the photo gallery for everybody and no test noticed. Video has no such file and
+  kept working. Before removing something from the native shell, search `node_modules/@capacitor/*` too, and this wiki (features.md said what the line was for). `Build139Test` holds it in place.
+- The camera's own full-size file stayed in `Android/data/<app>/files/Pictures` forever, and Android's backup took it along. Build 139 removes files older than an hour when Daylog opens (`CameraFiles`) and
+  leaves the folder out of the backup.
 
 ## Emulator testing
 - The emulator `Medium_Phone_API_36.1` is **SHARED with the user's FieldOps session** — screenshots may show the wrong app; collisions happen. Use `adb -s emulator-5554`.
