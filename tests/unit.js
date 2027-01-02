@@ -8404,6 +8404,7 @@
       ok('trips: Chennai → Bengaluru ≈ 290 km as the crow flies', Math.abs(tripHav(lat0, lon0, 12.9716, 77.5946) - 290000) < 5000, tripHav(lat0, lon0, 12.9716, 77.5946));
       ok('trips: 100 m east at 13° N measures 100 m', Math.abs(tripHav(lat0, lon0, at(100, 0, 0).lat, at(100, 0, 0).lon) - 100) < 0.05);
       // -- a journey noticed by itself: cut into walks and rides --
+      {
       const way = [], sp = []; let wx = 0, wt = 0; const go = (kind, secs, mps, said) => { const a = wt; for (let u = 0; u < secs; u += 3) { wt += 3; wx += mps * 3; way.push(at(wx, 0, wt)); } if (said) sp.push([said, 1765180800000 + a * 1000 + (kind === 'vehicle' ? 60000 : 0), 1765180800000 + wt * 1000]); };
       go('walk', 300, 1.3, 'walk'); go('vehicle', 1200, 12, 'vehicle'); go('walk', 360, 1.3, 'walk');
       const lg = tripLegs(tripFilter(way, 'auto'), sp), ld = lg.map(l => Math.round(tripStats(l.pts).dist));
@@ -8422,6 +8423,7 @@
       ok('travel: a bicycle at 18 km/h stays a bicycle', tripLegs(tripFilter(sc, 'auto'), [['cycle', 1765180800000, 1765180800000 + 900000]]).map(l => l.kind).join() === 'cycle');
       const oldT = { ...au[1], day: '2025-01-01' }, th = tripThin([oldT, au[1], { ...oldT, auto: 0 }], '2025-12-08');
       ok('travel: an old journey keeps its numbers and a simpler line; a new one and your own stay as they are', th[0].thin === 1 && th[0].dist === oldT.dist && tripDecode(th[0].pts, th[0].start).length <= 30 && th[1] === au[1] && !th[2].thin, th[0].pts.length);
+      }
       // -- fixes from either engine --
       const fn = tripFix([1000, 13.1, 80.2, -1, 12.5, -1]);
       ok('trips: a native row reads; -1 accuracy and speed mean unknown', fn.t === 1000 && fn.lat === 13.1 && fn.acc === null && fn.alt === 12.5 && fn.spd === null, fn);
