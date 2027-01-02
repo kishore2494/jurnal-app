@@ -1,4 +1,4 @@
-## 2027-01-02 — v341 built, not deployed: old Android phones (AG-827)
+## 2027-01-02 — LIVE: v341, old Android phones (AG-827, AG-829)
 - F-Droid tester (Android 9, WebView 66 as sold): header, then an empty screen, in version 339. Reproduced on an Android 9 emulator with the released file; cause and rules: gotchas.md,
   "Old phones".
 - v341 there: welcome page, all screens, entries kept, the small language model downloads; voice to text and the photo reader are not offered (WebView too old for them).

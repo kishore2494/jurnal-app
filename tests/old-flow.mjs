@@ -1,11 +1,11 @@
 // The app in real old browsers (an old Android System WebView is the same engine): opens, shows every main screen, takes an entry, keeps it.
 //   npm i --no-save puppeteer@1.6.2 (Chromium 69, Android 9) | 2.1.1 (Chromium 80) | 5.5.0 (Chromium 88) | 1.0.0 (Chromium 65)
-//   node tests/old-flow.mjs [told]      told: this browser is so old that the app must say so. SHOTS=dir for pictures. BEFORE=1: nothing fails, only looks.
+//   node tests/old-flow.mjs [told]      told: this browser is so old that the app must say so. SHOTS=dir for pictures. BEFORE=1: nothing fails, only looks. SITE=address: that page instead of this folder.
 import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const pp = createRequire(process.cwd() + '/x.js')('puppeteer'), ROOT = process.env.ROOT || path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), OUT = process.env.SHOTS, told = process.argv[2] === 'told';
 const T = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', svg: 'image/svg+xml', json: 'application/json', webmanifest: 'application/manifest+json' };
 const srv = http.createServer(async (q, r) => { let u = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (u === '/') u = '/index.html'; try { const b = await readFile(path.join(ROOT, u)); r.writeHead(200, { 'Content-Type': T[u.split('.').pop()] || 'application/octet-stream' }); r.end(b); } catch (e) { r.writeHead(404); r.end(); } });
-await new Promise(r => srv.listen(0, '127.0.0.1', r)); const U = `http://127.0.0.1:${srv.address().port}/index.html`; if (OUT) await mkdir(OUT, { recursive: true });
+await new Promise(r => srv.listen(0, '127.0.0.1', r)); const U = process.env.SITE || `http://127.0.0.1:${srv.address().port}/index.html`; if (OUT) await mkdir(OUT, { recursive: true });
 const b = await pp.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] }), ver = (await b.version()).replace(/^\D*(\d+).*/, '$1'), p = await b.newPage(), errs = [], R = []; p.on('pageerror', e => errs.push(String(e.message || e).slice(0, 300)));
 const ok = (n, v, x) => { R.push(!!v); console.log((v ? 'ok   ' : 'FAIL ') + n + (v || x === undefined ? '' : ' → ' + JSON.stringify(x))); }, w = ms => new Promise(r => setTimeout(r, ms)), shot = async n => { if (OUT) await p.screenshot({ path: `${OUT}/${ver}-${n}.png` }); };
 await p.setViewport({ width: 390, height: 780, deviceScaleFactor: 1 }); await p.setUserAgent(`Mozilla/5.0 (Linux; Android 9; Test; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/${ver}.0.0.0 Mobile Safari/537.36`);
