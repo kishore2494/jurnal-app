@@ -92,7 +92,7 @@
       const before = s.slice(Math.max(0, at - 30), at), en = /[A-Za-z]\s+$/.test(before);
       if (en && TA_AFTER.has(w)) return TA_AFTER.get(w);
       const out = taWord(w); return out == null ? w : out;
-    }).replace(/([A-Za-z])\s+(போ|வந்|வர)/g, '$1 க்குப் $2');   // gym போனேன்: went to the gym
+    });
   }
 
   /* Hindi: पे → पर, the few English words it misreads in Devanagari (जिम "Jim"), and talk cut at commas into sentences */
@@ -113,10 +113,11 @@
     return out.map((o, i) => {
       const [p, first] = src[i]; if (first) who = 'I';
       if (byOther(p)) who = 'other'; else if (MINE.test(p)) who = 'I';
+      // है / हैं: present tense of somebody else (mine would be हूँ), as in नानी अस्पताल में हैं; not "डर लग रहा है", a feeling of mine
       const lead = /^(\s*(?:(?:Then|And|So|But|Later),?\s+)?)(He|She|he|she)('s)?\b/;
-      if (who !== 'I') return o;
+      if (who !== 'I' || !lead.test(o) || (/(^|\s)(है|हैं)(\s|$)/.test(p) && !/(^|\s)लग/.test(p))) return o;
       o = o.replace(lead, (m, a, b, c) => a + (c ? "I'm" : 'I')).replace(/\bI (has|is|does)\b/, (m, v) => 'I ' + ({ has: 'have', is: 'am', does: 'do' })[v]);
-      return THEIRS.test(p) ? o : o.replace(/\b(his|her)\b/g, 'my');   // "his son's school": nobody else is named, so it is mine
+      return THEIRS.test(p) ? o : o.replace(/\b(his|her)\b/g, 'my');   // "He went to his brother's": the same person, so mine
     }).join('');
   }
 
