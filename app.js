@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v341';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v342';   // shown in More ▸ About so you can confirm the build on each device
 /* Emoji in front of a name. Made here and not written as /…/u where they are used: before Chrome 71 (Android 9 as it was sold) the word Extended_Pictographic is unknown,
    and a function that holds it cannot run at all. There the usual emoji ranges do. */
 const EMO = (() => {
