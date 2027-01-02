@@ -15588,6 +15588,7 @@ const BACKUP_EXCLUDED = [
   'devapps', 'appsShare', 'appcatAt', // app time of your other devices (read again from your Drive), this device's yes to sharing its own, when a category last changed here
   'drive', 'driveTok', 'driveClient', 'labsDrive', 'driveWas', 'copies', 'sheetHas', 'linkWas',   // Google Drive sync: this device's connection and its one-hour pass (never in a file)
   'food',                              // Photo to calories (food.js): which file this device has
+  'english',                           // Write it in English (english.js): which files this device has
   'speech',                            // Write down what I say (speech.js): the switch, languages, queue and which files this device has
   'mind',                              // Understand meaning: which model file this device has (never in a file: the numbers are rebuilt here)
   'hidden',                            // Hidden patterns (Labs): on/off, what was shown and guessed on this device; the findings are worked out again from the entries

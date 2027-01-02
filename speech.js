@@ -255,7 +255,7 @@
     }, light ? 250 : 0);
   }
   const redraw = () => { const c = document.getElementById('rec-words'); if (c) c.innerHTML = cardHTML(); };
-  async function forget() { end(); clearTimeout(again); note = why = ''; try { (await db()).close(); } catch (e) {} dbP = null; try { indexedDB.deleteDatabase(DBN); } catch (e) {} try { await caches.delete(CACHE); } catch (e) {} if (nat) { nat.files = {}; try { await NP().set({ on: false }); } catch (e) {} } return true; }
+  async function forget() { end(); if (window.DaylogEnglish) DaylogEnglish.forget(); clearTimeout(again); note = why = ''; try { (await db()).close(); } catch (e) {} dbP = null; try { indexedDB.deleteDatabase(DBN); } catch (e) {} try { await caches.delete(CACHE); } catch (e) {} if (nat) { nat.files = {}; try { await NP().set({ on: false }); } catch (e) {} } return true; }
   async function set(v) {
     gen++;
     panel = false; if (v) safeSet('dp.talk', 'write'); else if (localStorage.getItem('dp.talk') === 'write') localStorage.removeItem('dp.talk');

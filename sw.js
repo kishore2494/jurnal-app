@@ -15,6 +15,7 @@ const ASSETS = [
   './devices.js', './drive.js', './drive-media.js',   // Google Drive sync (Labs)
   './mind.js', './words.js', './words-worker.js',   // Understands what you write; the model file itself is not here
   './speech.js', './speech-audio.js', './speech-worker.js', './write-in.js', './latin.js',   // Write down what I say; speech.js keeps the engine and the language file itself
+  './english.js', './english-worker.js', './english-engine.js', './spoken.js',   // Write it in English: the translator; its files are not here
   './hidden.js', './hidden.css', './hidden-engine.js', './hidden-worker.js', './stage.js',   // Hidden patterns (Labs)
   './rings.js', './rings.css',   // Your days as rings (Labs)
   './food.js', './food-table.js', './food.css', './food-worker.js', './photo-eye.js',   // Photo to calories (Meals); the file it reads with is not here
@@ -44,13 +45,14 @@ self.addEventListener('install', (e) => {
 const MEDIA_CACHE = 'daylog-focus-media-2';
 const MODEL_CACHE = 'daylog-model-1';   // the language model (mind.js fetches, checks and deletes it; a release keeps it)
 const SPEECH_CACHE = 'daylog-speech-1';   // the same for speech to text (speech.js)
+const ENGLISH_CACHE = 'daylog-english-1';   // the same for the translator (english.js)
 const FOOD_CACHE = 'daylog-food-1';   // the same for Photo to calories (food.js)
 const NET_WAIT_MS = 3500;   // how long a launch waits on a silent network before using the cached copy
 const NET_WAIT_SLOW_MS = 300;   // …and, once one request went silent, how long the next ones wait (30 s)
 let netSlowUntil = 0;
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== MEDIA_CACHE && k !== MODEL_CACHE && k !== SPEECH_CACHE && k !== FOOD_CACHE).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== MEDIA_CACHE && k !== MODEL_CACHE && k !== SPEECH_CACHE && k !== ENGLISH_CACHE && k !== FOOD_CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 // Tapping a scheduled reminder notification focuses (or opens) the app.

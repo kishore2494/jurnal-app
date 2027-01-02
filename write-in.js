@@ -16,7 +16,7 @@
   const English = window.DaylogEnglish || null;
   const latin = l => NAME[l] !== undefined, en = l => !!English && English.can(l), forms = l => [''].concat(latin(l) ? 'latin' : [], en(l) ? 'en' : []);   // '' = its own letters
   const mine = () => Speech._.langs().filter(l => forms(l).length > 1), as = () => { const a = S().as; return a && mine().some(l => forms(l).includes(a)) ? a : ''; };
-  const own = l => (L()[l] ? L()[l][0].replace(/ \+ English$/, '') : 'its own') + ' letters', label = (f, l) => f === 'latin' ? 'English letters' + (l && NAME[l] ? ` (${NAME[l]})` : '') : f === 'en' ? 'English, translated' : l ? own(l) : 'Their own letters';
+  const own = l => (L()[l] ? L()[l][0].replace(/ \+ English$/, '') : 'its own') + ' letters', label = (f, l) => f === 'latin' ? 'English letters' + (l && NAME[l] ? ` (${NAME[l]})` : '') : f === 'en' ? 'English, translated (testing)' : l ? own(l) : 'Their own letters';
 
   /* ---------- one text into another form ---------- */
   const got = {};
