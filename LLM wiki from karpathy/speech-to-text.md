@@ -98,7 +98,7 @@ language file fetched and handed over in 71 seconds, 0.9 times as fast as talkin
 An 11-second recording was in the journal after 23 seconds, most of it loading. 140 seconds of talk took 178 seconds with Daylog closed
 (only the process `:speech` left); the text was in the journal, every sentence once, six seconds after opening Daylog.
 
-## Write it in: Tamil letters, Tanglish or English (v340, AG-818)
+## Write it in: Tamil letters, Tanglish or English (v340, AG-818, live 2 January 2027)
 
 Kishore, 2 January 2027: Tamil speech came out right, but he wants it as Tanglish, or in English, chosen in the settings. Choice beside the
 language (Recordings ▸ Change, Talk, Settings ▸ AI on this phone): `dp.speech.as` = none, `latin` or `en`.
@@ -127,7 +127,7 @@ language (Recordings ▸ Change, Talk, Settings ▸ AI on this phone): `dp.speec
   in 10 to 13 s on a busy laptop, about a minute on a processor four times slower.
 - **A larger model does not solve it:** NLLB-200 600M (2.4 GB) makes the same kind of mistakes in spoken Tamil ("her clothes looked great" for a vadai).
 - Not in the F-Droid edition: the engine is a ready-made program from Mozilla; it would have to be built from source there.
-- English shows only when `english.json` is on the daylog-models page; `ENGLISH_OFF` in the packs tool pauses it.
+- English shows only while `english.json` is on the daylog-models page (there since 2 January 2027); `ENGLISH_OFF` in its pages.yml pauses it.
 
 ## A sound that is kept nowhere (v333)
 

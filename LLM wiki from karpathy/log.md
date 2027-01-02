@@ -1,6 +1,11 @@
-## 2027-01-02 — v340 built, not deployed: Write it in (AG-818)
-Spoken Tamil can be written in Tamil letters, in English letters (Tanglish) or in English. Tanglish is ready (speech-to-text.md, "Write it in"). English missed its bar
-(46 of 60 sentences, goal 48), so it is Tamil only, marked "testing", and hidden until its files are on the daylog-models page; that needs Kishore's yes.
+## 2027-01-02 — LIVE: v340, Write it in (AG-818, AG-825)
+- Spoken Tamil in Tamil letters, in English letters (Tanglish) or in English; Kishore: "niceee yess deplyoee" (v340 and the translation file). Details and numbers:
+  speech-to-text.md, "Write it in". Other Indian languages get English letters too, English only for Tamil.
+- daylog-models `9e860cb`: `english.json` and 28 MB in `english/`, built by its pages.yml with our `tools/english-packs.mjs`; `ENGLISH_OFF: 'yes'` there pauses it.
+- On the live address, in Chromium on inbook: a made-up recording to Tanglish, to English (14 s with the download) and back to the same Tamil; nothing asked of another site.
+- English missed its bar (46 of 60, goal 48; 6 turned around, goal 3) and says "testing". Not seen on a real phone yet.
+- Update v339 to v340 replayed five times: fine, nothing lost. On a busy laptop (97 %) the new version takes 6 to 7 s to arrive, as it did before; the replay now looks for 15 s, not 7.
+- week-flow failed once because the suggestion pop-up came up at the moment of a tap: the test now switches it off like the others.
 
 ## 2027-01-01 — Released: Daylog 339 as an app file on GitHub (AG-804)
 
