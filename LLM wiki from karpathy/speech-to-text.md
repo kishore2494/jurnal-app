@@ -115,6 +115,12 @@ language (Recordings ▸ Change, Talk, Settings ▸ AI on this phone): `dp.speec
   Every change starts from `t`, never from the changed text.
 - **An edited text is left alone:** only a paragraph that still stands word for word in the journal is changed (`inJournal`).
 - **"Your words" reads `orig.t`:** a translation is not somebody's way of talking.
+- **Tanglish, measured 2 January 2027** on 80 made-up diary sentences with the accepted spellings written before the first run (`tests/latin-spoken.json`):
+  340 of 352 words, 139 of 143 English words (afterwards ten missed everyday words were added by hand). One way everywhere: officekku, latea, supera, trafficla,
+  amma, irundhuchu. Weak: English words outside the list come out by sound; வெயிட் alone is always weight, கேட் is always gate.
+  Other languages (share of everyday words spelled as people do): Hindi 87, Kannada 88, Telugu 81, Punjabi 77, Malayalam 76, Gujarati 75, Bengali 59.
+- The lists are mined (Aksharantar, Dakshina, FrequencyWords; CC BY-SA 4.0), 64 KB for Tamil and about 125 KB for each other language, fetched when first needed. New
+  English words: the hand list in `tools/latin-words.mjs`, then `node tools/latin-words.mjs refine`.
 - **English, measured 2 January 2027** on 60 new made-up spoken sentences, rules written before the one measured run: Tamil 46 of 60 usable
   (37 without `spoken.js`), in 6 the person or a "not" was turned around. Goal 48 and 3, so it is marked "testing" and says that one sentence in four is
   wrong. Hindi 46 and 7, Telugu 12 of 30, Kannada 13, Malayalam 16: not offered. Files 27.8 MB for Tamil, up to 395 MB of memory, 300 words

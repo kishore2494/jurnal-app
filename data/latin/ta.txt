@@ -35,8 +35,12 @@
 ஃபாட்டில் =bottle
 ஃபாத்ரூம் =bathroom
 ஃபாப்கார்ன் =popcorn
+ஃபாயிண்ட் =point
+ஃபாயின்ட் =point
 ஃபாய்ஃப்ரெண்ட் =boyfriend
 ஃபாய்ஃப்ரென்ட் =boyfriend
+ஃபாய்ண்ட் =point
+ஃபாய்ன்ட் =point
 ஃபாய்ப்ரெண்ட் =boyfriend
 ஃபாய்ப்ரென்ட் =boyfriend
 ஃபார் bar
@@ -674,6 +678,7 @@
 ஆக்ஸ் =aux
 ஆக்ஸ்போர்டு =oxford
 ஆங் ong
+ஆங்கர் =anger
 ஆங்கஸ் =angus
 ஆங்கிலோ anglo
 ஆங்க்ரி =angry
@@ -3086,6 +3091,7 @@
 செட்டி setty
 செட்டிங்ஸ் =settings
 செட்டில்மெண்ட் =settlement
+செண்டர் =center
 செண்டிமெண்ட் =sentiment
 செண்ட்ரல் =central
 செண்ட்ரி =centre
@@ -3095,7 +3101,7 @@
 செனான் xenon
 செனீரோ seneiro
 சென்சஸ் =senses
-சென்டரில் centeril
+சென்டர் =center
 சென்டர்ஸ் =centers
 சென்டிகிரேட் =centigrade
 சென்டிமீட்டர் =centimeter
@@ -3193,9 +3199,10 @@
 சேல்ஸ் =sales
 சேவிங்ஸ் =savings
 சைக்கிளிங் =cycling
+சைக்கிள் =cycle
 சைக்லேஸ் =shackles
 சைக்ளோ =cycle
-சைட் =said
+சைட் =site
 சைன் =sign
 சைன்ஸ் =science
 சைப்பிரஸ் =cyprus
@@ -3208,6 +3215,7 @@
 சைலன்ஸ் =silence
 சைலஸ் =silas
 சைல்ட் =salt
+சைஸ் =size
 சொஃபா =sofa
 சொசைட்டி =society
 சொசைட்டியின் societyin
@@ -4047,6 +4055,7 @@
 டைசன் =tyson
 டைடல் =tidal
 டைடஸ் =titus
+டைட் =tight
 டைட்டன்ஸ் =titans
 டைட்டஸ் =titus
 டைட்டானிக் tittanic
@@ -4742,13 +4751,16 @@
 பாப்புலர் poplar
 பாப்ஸ் =pops
 பாம்பஸ் =bombs
+பாயிண்ட் =point
 பாயிண்ட்ஸ் =points
+பாயின்ட் =point
 பாய்ஃப்ரெண்ட் =boyfriend
 பாய்ஃப்ரென்ட் =boyfriend
 பாய்கின்றன paaikinrana
 பாய்ச்சும் paayshum
 பாய்ட் =boyd
-பாய்ண்ட் =paint
+பாய்ண்ட் =point
+பாய்ன்ட் =point
 பாய்ப்ரெண்ட் =boyfriend
 பாய்ப்ரென்ட் =boyfriend
 பாய்ஸான் =poison
@@ -6583,7 +6595,7 @@
 ரைட்டிங்ஸ் =ratings
 ரைட்ஸ் =rides
 ரைன்ஹோல்ட் =reinhold
-ரைஸ் =raise
+ரைஸ் =rice
 ரொடு =road
 ரொட் =road
 ரொட்டின் =routine
@@ -7518,6 +7530,7 @@
 ஸ்நாப் =snap
 ஸ்நெல் =snell
 ஸ்நொவ் =snow
+ஸ்னாக்ஸ் =snacks
 ஸ்னாப் =snap
 ஸ்னூக்கர் =snooker
 ஸ்னேக் =sneak
