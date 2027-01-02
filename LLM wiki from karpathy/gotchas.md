@@ -1,6 +1,17 @@
 # Gotchas — hard-won lessons
 
 
+
+## Old phones: one `?.` or `??` empties the whole app (v341, AG-827)
+- 1 January 2027: a tester at F-Droid (Android 9, WebView 69) saw the header and nothing below. `app.js` held `??` at 10 places and `?.` at one; before Chrome 80 that makes
+  the whole file unreadable. No error shows in the app, only an empty screen.
+- **Scripts stay at ES2019** (Chrome 66): `tools/check-old.mjs` reads every script with the parser inside node and stops a deploy. `english-engine.js` (Mozilla's, in a worker) is the exception.
+- `index.html` has one test before `styles.css`; only a browser before Chrome 87 loads `old.js` (missing functions, and "This phone needs one update first" when app.js could not be
+  read), `old.css` (inset) and `old-gap.css` (gap in flex boxes, before Chrome 84). A current phone never runs them. The two style files are made by `node tools/old-css.mjs`: run it after
+  a change to our styles (check-old says so).
+- Tried in real old Chromiums by the workflow "old browsers" (`tests/old-flow.mjs`, old puppeteer versions bring them): 69, 80, 88, 100 work, 65 is told to update.
+- A WebView calls itself `Version/4.0 Chrome/69`: read the Chrome number first.
+
 ## Two features, one class name: text on top of text (v256 → v313)
 `styles.css` is one file. Settings ▸ Storage, the Stats tiles, the style picker and Screen time all used `st-…`. The picker's `.st-l { height: 5px }` (a drawn line) also hit Storage's labels, so
 their text ran over the next row. Kishore saw it on his phone on 2026-12-27; no check did. Rules: a new block gets its own prefix (`grep` it first), and after CSS work run
