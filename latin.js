@@ -55,7 +55,7 @@
     }
     return out;
   }
-  const vowel = (v, o, lang) => v === 0x06 ? o.aa : v === 0x08 ? o.ee : v === 0x0A ? o.oo : v === 0x0F ? o.E : v === 0x13 ? o.O : v === 0x10 && o.ai ? o.ai : v === 0x14 && o.au ? o.au : v === 0x0B || v === 0x60 ? o.ri || 'ru' : V[v] || '';
+  const vowel = (v, o, lang) => v === 0x0D && lang !== 'ta' ? 'a' : v === 0x06 ? o.aa : v === 0x08 ? o.ee : v === 0x0A ? o.oo : v === 0x0F ? o.E : v === 0x13 ? o.O : v === 0x10 && o.ai ? o.ai : v === 0x14 && o.au ? o.au : v === 0x0B || v === 0x60 ? o.ri || 'ru' : V[v] || '';
   const stop = c => c === 0x15 || c === 0x1A || c === 0x1F || c === 0x24 || c === 0x2A || c === 0x31;
   const live = u => !!u && (u.c === 0 ? u.v > 0 : u.v !== DEAD);
 
@@ -64,7 +64,7 @@
     let s = '';
     for (let i = 0; i < us.length; i++) {
       const u = us[i], p = us[i - 1], n = us[i + 1], deadP = p && p.c && p.v === DEAD ? p.c : 0, mid = live(p);
-      if (!u.c) { if (u.m === 0x03 && n && n.c === 0x2A) { s += 'f'; i++; if (us[i].v !== DEAD) s += vowel(us[i].v || 0x05, o); continue; } s += u.v > 0 ? vowel(u.v, o) : u.m === 0x03 ? 'h' : ''; continue; }
+      if (!u.c) { if (u.m === 0x03 && n && n.c === 0x2A) { s += 'f'; i++; if (us[i].v !== DEAD) s += vowel(us[i].v || 0x05, o); continue; } s += u.v > 0 ? vowel(u.v, o, 'ta') : u.m === 0x03 ? 'h' : ''; continue; }
       let c = u.c, l;
       if (c === 0x15) l = deadP === 0x19 ? 'g' : deadP && !stop(deadP) && deadP !== 0x15 ? o.kg : mid ? o.kg : 'k';
       else if (c === 0x1A) l = deadP === 0x1A ? 'ch' : deadP === 0x1E ? 'j' : deadP === 0x1F || deadP === 0x31 ? 'ch' : u.v === DEAD && !n ? 'ch' : !p ? o.sch : 's';
@@ -113,8 +113,8 @@
           else if (lang === 'ml' && u.c === 0x31 && n.c === 0x31) l = 't';
         }
         s += l;
-        if (u.v === INH) { if (!d[i]) s += inh; } else if (u.v > 0) s += vowel(u.v, o); else if (u.v === DEAD && !n && o.end && !u.chillu) s += o.end;
-      } else if (u.v > 0) s += vowel(u.v, o);
+        if (u.v === INH) { if (!d[i]) s += inh; } else if (u.v > 0) s += vowel(u.v, o, lang); else if (u.v === DEAD && !n && o.end && !u.chillu) s += o.end;
+      } else if (u.v > 0) s += vowel(u.v, o, lang);
       if (u.m === 0x02) { const nx = n && n.c, lab = nx === 0x2A || nx === 0x2B || nx === 0x2C || nx === 0x2D || nx === 0x2E || (lang === 'te' || lang === 'kn') && nx >= 0x2F && nx !== 0x31 && nx !== 0x34;
         s += lang === 'bn' ? 'ng' : lang === 'ml' ? 'm' : lab ? 'm' : !n && (lang === 'te' || lang === 'kn' || lang === 'or') ? 'm' : 'n'; }
       else if (u.m === 0x01) s += o.cb === undefined ? 'n' : o.cb; else if (u.m === 0x03) s += 'h';
@@ -139,7 +139,8 @@
       for (const e of p.end) {   // an English word with an ending: ஆபீஸுக்கு → office + kku
         if (e.length >= w.length || w.slice(-e.length) !== e) continue; let stem = w.slice(0, -e.length); const o = e.codePointAt(0) - base; if (o >= 0x3E && o <= 0x4C) stem += String.fromCodePoint(base + VIR);
         if (!p.en.has(stem)) continue; const a = rules(w, lang), b = rules(stem, lang); let t = a.indexOf(b) === 0 ? a.slice(b.length) : rules(e, lang);
-        if ((lang === 'ta' || lang === 'ml') && o === 0x41 && t[0] === 'u') t = t.slice(1); return p.w.get(stem) + t;
+        if (lang !== 'hi' && lang !== 'bn' && lang !== 'gu' && lang !== 'pa' && o === 0x41 && t[0] === 'u') t = t.slice(1);   // ஆபீஸுக்கு: officekku, not officeukku
+        return p.w.get(stem) + t;
       }
     }
     return rules(w, lang);
