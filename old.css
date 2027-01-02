@@ -1,8 +1,9 @@
-/* Made by tools/old-css.mjs out of our style files, do not change by hand. Only for browsers before Chrome 87: inset. */
+/* Made by tools/old-css.mjs out of our style files, do not change by hand. Only for browsers before Chrome 87: inset, env(), min(), max(), clamp(). */
 #splash{top:0;right:0;bottom:0;left:0}
 #splash .sp-bar i{top:0;right:0;bottom:0;left:0}
 body::before{top:0;right:0;bottom:0;left:0}
 body::after{top:0;right:0;bottom:0;left:0}
+[data-txt="journal"],#dd-journal{max-height:110px}
 .gy-date input{top:0;right:0;bottom:0;left:0}
 .gy-mini canvas{top:0;right:0;bottom:0;left:0}
 .bm-x::after{top:-12px;right:-10px;bottom:-12px;left:-10px}
@@ -12,16 +13,29 @@ body::after{top:0;right:0;bottom:0;left:0}
 .pomo-time{top:0;right:0;bottom:0;left:0}
 body.reporting #print-report{top:0;right:0;bottom:0;left:0}
 .drawer-scrim{top:0;right:0;bottom:0;left:0}
+.drawer{width:82vw;padding-top:0px}
 .copy-modal{top:0;right:0;bottom:0;left:0}
+.copy-box{width:94vw}
 .milestone{top:0;right:0;bottom:0;left:0}
 .mf-wrap{top:0;right:0;bottom:0;left:0}
+.stat .v{font-size:5.4vw}
+.ts-n{font-size:5.2vw}
 #tour{top:0;right:0;bottom:0;left:0}
 .sharesheet{top:0;right:0;bottom:0;left:0}
+.ss-inner{padding:14px 14px calc(20px + 0px)}
 .mr-dot::after{top:18px;right:18px;bottom:18px;left:18px}
 .ss-veil{top:0;right:0;bottom:0;left:0}
+.pj-hero-n{font-size:6vw}
+.pj-time-n{font-size:5.2vw}
 .aw-ring-n{top:0;right:0;bottom:0;left:0}
+.mn-big{font-size:9vw}
+.mn-n{font-size:4.8vw}
+.tip-card{padding:10px 20px calc(16px + 0px)}
+.drawer{width:86vw}
+.drawer-foot{padding:8px 10px calc(10px + 0px)}
 .mview{top:0;right:0;bottom:0;left:0}
 .mem-cover-blank{top:0;right:0;bottom:0;left:0}
+.toast.has-undo{width:92vw}
 .lrow .check::after,.ex .check::after{top:-11px;right:-11px;bottom:-11px;left:-11px}
 .lrow .del::after,.ex .del::after,[data-rem-del]::after,.exr-chev::after{top:-10px;right:-6px;bottom:-10px;left:-6px}
 .lrow .pal::after{top:-10px;right:-4px;bottom:-10px;left:-4px}
@@ -31,15 +45,23 @@ body.reporting #print-report{top:0;right:0;bottom:0;left:0}
 .gl-date input[type=date]{top:0;right:0;bottom:0;left:0}
 .ring-wrap::before{top:-14px;right:-14px;bottom:-14px;left:-14px}
 .ring-wrap::after{top:-16px;right:-16px;bottom:-16px;left:-16px}
+:root[data-style] .nav{left:12px;right:12px}
 .ov-hero-card::before{top:0;right:0;bottom:0;left:0}
 .lift-hero-art{top:0;right:0;bottom:0;left:0}
 .lift-br-ring{top:0;right:0;bottom:0;left:0}
 .lift-orb::after{top:-12px;right:-12px;bottom:-12px;left:-12px}
+.ml-card{padding:8px 16px calc(18px + 0px)}
 .lh-in::before{top:-30%;right:-20%;bottom:-30%;left:-20%}
 .lh-in::after{top:0;right:0;bottom:0;left:0}
+.otd-c{flex:0 0 74%}
+.ob-inner.ob-last{padding:5vh 20px 32px}
 .day-step-d input[type=date]{top:0;right:0;bottom:0;left:0}
 .day-step-d input[type=date]::-webkit-calendar-picker-indicator{top:0;right:0;bottom:0;left:0}
+.trip-live-st b{font:700 4.6vw/1.15 var(--font-display)}
+.trip-grid .v{font-size:4.6vw}
+.tsh-frame{height:54vh}
 .tsh-load{top:0;right:0;bottom:0;left:0}
+.st-t b{font:700 3.7vw/1.2 var(--font-display)}
 .st-chip::after{top:-5px;right:0;bottom:-5px;left:0}
 :root[data-style="dot"] body::before{top:0;right:0;bottom:0;left:0}
 .lt-anim-back{top:0;right:0;bottom:0;left:0}
@@ -50,15 +72,60 @@ body.reporting #print-report{top:0;right:0;bottom:0;left:0}
 .fs-bg{top:0;right:0;bottom:0;left:0}
 .fs-cv{top:0;right:0;bottom:0;left:0}
 .fs-shade{top:0;right:0;bottom:0;left:0}
+.fs-top,.fs-bar{padding-left:calc(14px + 0px);padding-right:calc(14px + 0px)}
+.fs-time{font-size:24vw}
+.fs-prog{width:62vw}
+.fspace.panel .fs-time{font-size:14vw}
+@media (orientation: landscape) and (max-height: 520px){.fs-time,.fspace.panel .fs-time{font-size:19vh}}
+@media (orientation: landscape) and (max-height: 520px){.fspace.panel .fs-mid{padding-right:calc(48% + 20px)}}
+@media (orientation: landscape) and (max-height: 520px){.fspace.panel .fs-sheet{right:calc(10px + 0px);width:48%}}
+.fspace.docked .fs-spin{right:calc(27px + 0px)}
+@media (orientation: landscape) and (max-height: 520px){.fspace.docked .fs-time{font-size:16vh}}
+@media (orientation: landscape) and (max-height: 520px){.fspace.docked.panel .fs-bar{padding-right:calc(48% + 20px)}}
 .trip-map svg{top:0;right:0;bottom:0;left:0}
 .disc-pop{top:0;right:0;bottom:0;left:0}
+.disc-card{margin-bottom:calc(0px + 8px)}
+.ob-mood i{width:52px}
+.rec-tap{width:88vw}
 .cp-sheet{top:0;right:0;bottom:0;left:0}
+.cp-in{padding:calc(0px + 10px) 20px calc(0px + 18px)}
+.cp-sheet h2{font-size:7vw}
+.fd-pic{width:38vh}
 .hp{top:0;right:0;bottom:0;left:0}
 .hp canvas{top:0;right:0;bottom:0;left:0}
+.hp-x{top:calc(0px + 10px)}
+.hp-txt{top:calc(0px + 18px)}
+.hp-foot{bottom:calc(0px + 18px)}
+.hp h2{font-size:7.6vw}
+.hp h2.q{font-size:6.4vw}
+.hp h2.f{font-size:6vw}
 .hp-hold svg{top:0;right:0;bottom:0;left:0}
+.hp:not([data-at='board']) .hp-mid{bottom:calc(0px + 150px)}
+.hp[data-at='board'] .hp-mid{padding:0 20px calc(0px + 28px)}
+.hp-sheet{padding:24px 22px calc(0px + 20px)}
 .yw{top:0;right:0;bottom:0;left:0}
+.yw-in,.yw-mid{padding:0 20px calc(0px + 40px)}
+.yw-top{padding:calc(0px + 8px) 10px 6px 20px}
+.yw h2{font-size:7vw}
 .yw-sheet{top:0;right:0;bottom:0;left:0}
+.yw-sheet > .yw-x{top:calc(0px + 8px)}
+.yw-mid{padding-top:calc(0px + 22px)}
+.yw-dial{width:52vw}
 .yw-dial b{top:0;right:0;bottom:0;left:0}
+@media (min-width: 900px){.yw-sheet > .yw-x{right:10px}}
 .rg{top:0;right:0;bottom:0;left:0}
+.rg{padding:calc(0px + 16px) 20px calc(0px + 20px)}
+.rg h2{font-size:6.6vw}
+.rg-disc{width:calc(100vw - 20px)}
 .rg-disc canvas{top:0;right:0;bottom:0;left:0}
+.rg-mid b{font-size:6.4vw}
 .rg-pic{top:0;right:0;bottom:0;left:0}
+@media (min-width: 900px) and (min-height: 520px), (min-width: 620px) and (orientation: landscape){.rg{column-gap:3.4vw;padding:16px 3.4vw}}
+@media (min-width: 900px) and (min-height: 520px), (min-width: 620px) and (orientation: landscape){.rg-disc{width:calc(100dvh - 32px)}}
+@media (min-width: 900px) and (min-height: 520px), (min-width: 620px) and (orientation: landscape){.rg-low{margin-top:2.6vh;gap:2.4vh}}
+@media (min-width: 900px) and (min-height: 520px), (min-width: 620px) and (orientation: landscape){.rg-mid b{font-size:5vh}}
+.hp.wk{padding:calc(0px + 10px) 20px calc(0px + 14px)}
+.wk-stage{height:25vh}
+@media (min-width: 900px){.hp.wk{padding:34px 6vw 30px}}
+@media (min-width: 900px){.wk .hp-x{right:3vw}}
+@media (min-width: 900px){.wk-stage{width:760px}}

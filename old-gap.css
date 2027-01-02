@@ -1,5 +1,6 @@
 /* Made by tools/old-css.mjs out of our style files, do not change by hand. Only for browsers before Chrome 84: gap in flex boxes. */
 #splash>*+*{margin-top:14px}
+:root{--safe-bottom:0px!important;--safe-top:0px!important}
 .streak-badge>*+*{margin-left:6px}
 .scale>*+*{margin-left:6px}
 .habit>*+*{margin-left:8px}
