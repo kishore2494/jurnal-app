@@ -3,7 +3,7 @@ name: old browsers
 # An old Android phone draws the app with an old Chrome engine. 1 Jan 2027: a tester at F-Droid saw an empty screen on Android 9.
 on:
   push:
-    branches: [main, v341]
+    branches: [main]
     paths: [app.js, index.html, styles.css, old.js, old.css, tests/old-flow.mjs, .github/workflows/old.yml]
   workflow_dispatch:
 
@@ -27,8 +27,6 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq libnss3 libxss1 libasound2 libatk-bridge2.0-0 libgtk-3-0 libgbm1 libx11-xcb1 libxtst6 fonts-noto-core
       - run: npm i --no-save puppeteer@${{ matrix.pp }}
       - run: SHOTS=shots node tests/old-flow.mjs ${{ matrix.how }}
-      - if: always() && matrix.pp == '1.6.2' && github.ref_name == 'v341'
-        run: git fetch -q --depth 1 origin tag web-v340 && git worktree add -q ../before web-v340 && ROOT=$(realpath ../before) BEFORE=1 SHOTS=shots/before node tests/old-flow.mjs
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "shots-${{ matrix.pp }}", path: shots, if-no-files-found: ignore }
