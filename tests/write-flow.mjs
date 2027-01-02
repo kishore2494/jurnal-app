@@ -43,7 +43,7 @@ await ev(async () => { const s = _recs.get('rB'), T = Date.now() - 6 * 864e5; aw
 ok('a translation is not taken for your own way of talking', await ev(t => { const r = _recs.get('rC'); return (r.orig && r.orig.out === r.transcript ? r.orig.t : r.transcript) === t; }, TA));
 // other languages
 const langTo = async v => { if (!(await p.locator('#rec-words [data-sp-lang="0"]').count())) await p.locator('[data-sp-more]').click(); await p.locator('#rec-words [data-sp-lang="0"]').selectOption(v); await until(() => Speech.ready() && !Speech.state().busy, 8000); await w(300); };
-await langTo('en'); ok('English only: nothing to choose', !(await p.locator('#rec-words [data-sp-as]').count())); await langTo('hi'); ok('Hindi: Hinglish', /Hinglish/.test(await p.locator('#rec-words [data-sp-as]').innerText())); await ev(() => navigateTo('settings')); 
+await langTo('en'); ok('English only: nothing to choose', !(await p.locator('#rec-words [data-sp-as]').count())); await langTo('hi'); ok('Hindi: Hinglish', /Hinglish/.test(await p.locator('#rec-words [data-sp-as]').textContent())); await ev(() => navigateTo('settings')); 
 await ev(() => { const s = Object.assign({}, Speech.state().s, { as: 'latin' }); localStorage.setItem('dp.speech', JSON.stringify(s)); }); ok('the choice stays on this device', await ev(() => !BACKUP_KEYS.includes('speech')));
 ok('nothing was asked of another site', !out.length, out); ok('no errors', !errs.length, errs);
 console.log(R.every(Boolean) ? `write-flow: ${R.length} ok` : `write-flow: ${R.filter(x => !x).length} of ${R.length} FAILED`); await c.close(); srv.close(); process.exit(R.every(Boolean) ? 0 : 1);
