@@ -3368,6 +3368,8 @@ html:not(.lh-top) .log-hero::before { animation-play-state: paused; }
   background: linear-gradient(160deg, color-mix(in srgb, var(--mc) var(--mm-a1), var(--mm-base)), color-mix(in srgb, var(--mc) var(--mm-a2), var(--mm-base))) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--mm-hi)), 0 1px 2px rgba(0, 0, 0, .08);
   transition: transform .3s var(--ease-spring), box-shadow .25s, opacity .25s; }
+/* Before Chrome 111 there is no color-mix(), and the squares had no colour at all */
+@supports not (color: color-mix(in srgb, red, red)) { .mm-cell { background: var(--mc) !important; opacity: .72; } .mm-cell.on { opacity: 1; } }
 .mm-cell:active { transform: scale(.9); }
 .mm-cell.on { z-index: 1; transform: scale(1.12);
   background: linear-gradient(160deg, color-mix(in srgb, var(--mc) 72%, #ffffff), var(--mc)) !important;
