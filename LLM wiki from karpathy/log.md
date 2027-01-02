@@ -1,3 +1,10 @@
+## 2027-01-02 — v341 built, not deployed: old Android phones (AG-827)
+- F-Droid tester (Android 9, WebView 66 as sold): header, then an empty screen, in version 339. Reproduced on an Android 9 emulator with the released file; cause and rules: gotchas.md,
+  "Old phones".
+- v341 there: welcome page, all screens, entries kept, the small language model downloads; voice to text and the photo reader are not offered (WebView too old for them).
+  Android 7 (WebView 52) gets "This phone needs one update first".
+- Current phones: no extra file loaded; 32 screens in three looks compared with v340: same content, same pixels (gym and ask flicker in v340 alone too); update v340 to v341 five times with data.
+
 ## 2027-01-02 — LIVE: v340, Write it in (AG-818, AG-825)
 - Spoken Tamil in Tamil letters, in English letters (Tanglish) or in English; Kishore: "niceee yess deplyoee" (v340 and the translation file). Details and numbers:
   speech-to-text.md, "Write it in". Other Indian languages get English letters too, English only for Tamil.

@@ -3,7 +3,7 @@ name: old browsers
 # An old Android phone draws the app with an old Chrome engine. 1 Jan 2027: a tester at F-Droid saw an empty screen on Android 9.
 on:
   push:
-    branches: [main, v341]
+    branches: [main]
     paths: [app.js, index.html, styles.css, old.js, old.css, tests/old-flow.mjs, .github/workflows/old.yml]
   workflow_dispatch:
 
