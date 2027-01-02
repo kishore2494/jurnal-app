@@ -1,13 +1,12 @@
+## 2027-01-02 — v340 built, not deployed: Write it in (AG-818)
+Spoken Tamil can be written in Tamil letters, in English letters (Tanglish) or in English. Tanglish is ready (speech-to-text.md, "Write it in"). English missed its bar
+(46 of 60 sentences, goal 48), so it is Tamil only, marked "testing", and hidden until its files are on the daylog-models page; that needs Kishore's yes.
+
 ## 2027-01-01 — Released: Daylog 339 as an app file on GitHub (AG-804)
 
 - https://github.com/kishore2494/daylog/releases/tag/v339 : `Daylog-339.apk`, 10.3 MB, the open edition, signed with its own key. SHA-256 `e51097a4…a245db47`.
 - Before it went out: F-Droid's container and a plain machine gave the same file; installed on the Android 14 emulator; welcome, a mood, closed, opened again without a network: the day was there. Over a copy signed with another key Android refuses it, as it should.
 - The recipe now has `Binaries` and `AllowedAPKSigningKeys`, so F-Droid would hand out our file with our signature.
-
-
-## 2027-01-02: v340 built, not deployed: Write it in (AG-818)
-Spoken Tamil can be written in Tamil letters, in English letters (Tanglish) or in English. Tanglish is ready (speech-to-text.md, "Write it in"). English missed its bar
-(46 of 60 sentences, goal 48), so it is Tamil only, marked "testing", and hidden until its files are on the daylog-models page; that needs Kishore's yes.
 
 ## 2027-01-01 — Play build 137 is live; F-Droid request sent
 - Google approved 137 (version 97) the same day; the public store page shows it. What's-new items about Android (alarms, app lock, backup) may go into the next web version.
