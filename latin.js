@@ -19,7 +19,7 @@
   const V = { 0x05: 'a', 0x06: 'aa', 0x07: 'i', 0x08: 'ee', 0x09: 'u', 0x0A: 'oo', 0x0B: 'ru', 0x0C: 'lu', 0x0D: 'e', 0x0E: 'e', 0x0F: 'e', 0x10: 'ai', 0x11: 'o', 0x12: 'o', 0x13: 'o', 0x14: 'au', 0x60: 'ru', 0x61: 'lu' };
   // Per language: long vowels, the vowel in a bare consonant, whether it is dropped the Hindi way, and letters that differ.
   const OPT = {
-    ta: { aa: 'aa', ee: 'ee', oo: 'oo', E: 'e', O: 'o', td: 'd', kg: 'g', vdh: 'th', sch: 's', cch: 0, tth: 2 },
+    ta: { aa: 'aa', ee: 'ee', oo: 'oo', E: 'e', O: 'o', td: 'd', kg: 'g', vdh: 'th', sch: 's', cch: 0, tth: 0, fa: 1 },
     hi: { aa: 'a', ee: 'i', oo: 'u', E: 'e', O: 'o', drop: 1, ph: 'f', chh: 'chh', ri: 'ri' },
     gu: { aa: 'a', ee: 'i', oo: 'u', E: 'e', O: 'o', drop: 1, ph: 'f', chh: 'chh', ri: 'ru' },
     pa: { aa: 'a', ee: 'i', oo: 'u', E: 'e', O: 'o', drop: 1, ph: 'f', chh: 'ch', ri: 'ri' },
@@ -69,15 +69,17 @@
       if (c === 0x15) l = deadP === 0x19 ? 'g' : deadP && !stop(deadP) && deadP !== 0x15 ? o.kg : mid ? o.kg : 'k';
       else if (c === 0x1A) l = deadP === 0x1A ? 'ch' : deadP === 0x1E ? 'j' : deadP === 0x1F || deadP === 0x31 ? 'ch' : u.v === DEAD && !n ? 'ch' : !p ? o.sch : 's';
       else if (c === 0x1F) l = deadP === 0x1F ? 't' : deadP === 0x23 || mid ? 'd' : deadP ? 't' : u.v === DEAD ? 't' : o.td || 't';
-      else if (c === 0x24) l = deadP === 0x24 ? 'th' : deadP === 0x28 || deadP === 0x29 ? 'dh' : mid ? o.vdh : 'th';
+      else if (c === 0x24) l = deadP === 0x24 ? 'th' : deadP === 0x28 || deadP === 0x29 ? 'dh' : i === 1 && !p.c ? 'dh' : mid ? o.vdh : 'th';   // அது adhu, அதிகம் adhigam
       else if (c === 0x2A) l = deadP === 0x2E || deadP === 0x29 || deadP === 0x23 ? 'b' : mid && o.pb ? 'b' : 'p';
       else if (c === 0x31) l = deadP === 0x29 ? 'dr' : 'r';
       else if (c === 0x1E) l = n && n.c === 0x1A && u.v === DEAD ? 'n' : 'nj';
       else if (c === 0x19) l = n && n.c === 0x15 && u.v === DEAD ? 'n' : 'ng';
       else l = C[c];
-      if (u.v === DEAD) l = c === 0x15 ? 'k' : c === 0x1F ? 't' : c === 0x2A ? 'p' : c === 0x1A ? 'ch' : c === 0x24 ? 'th' : c === 0x2F && p ? 'i' : l;   // no vowel after it: never g, d, b; ய் after a vowel is i
+      if (u.v === DEAD) l = c === 0x15 ? 'k' : c === 0x1F ? 't' : c === 0x2A ? 'p' : c === 0x1A ? 'ch' : c === 0x24 ? 'th' : c === 0x2F && p ? (n && n.c === 0x2F ? 'y' : 'i') : l;   // no vowel after it: never g, d, b; ய் after a vowel is i
       if (u.v === DEAD && n && n.c === c) l = c === 0x1A ? ['', 'c', 'ch'][o.cch] : c === 0x24 ? ['', 't', 'th'][o.tth] : c === 0x31 ? 't' : l;   // the first of two: ச்ச ch, த்த tth, ற்ற tr
-      s += l + (u.v === DEAD ? '' : vowel(u.v || 0x05, o));
+      // ா at the end is one a in a word of three syllables or more, and after a double letter (அம்மா amma, சந்தோஷமா sandhoshama); short words keep aa (வா vaa)
+      const fa = o.fa && u.v === 0x06 && !n && (us.filter(live).length > 2 || deadP === c);
+      s += l + (u.v === DEAD ? '' : fa ? 'a' : vowel(u.v || 0x05, o));
     }
     return s;
   }
@@ -138,20 +140,22 @@
       const base = 0x900 + (BLOCK.indexOf(lang) << 7);
       for (const e of p.end) {   // an English word with an ending: ஆபீஸுக்கு → office + kku
         if (e.length >= w.length || w.slice(-e.length) !== e) continue; const raw = w.slice(0, -e.length), o = e.codePointAt(0) - base, V = String.fromCodePoint(base + VIR), k = raw.length;
-        const twice = k > 3 && raw[k - 2] === V && raw[k - 1] === raw[k - 3];   // ஜிம்ம + ுக்கு: ஜிம், the m written twice
+        const twice = k > 3 && raw[k - 2] === V && (raw[k - 1] === raw[k - 3] || lang === 'ta' && raw.slice(-3) === 'ங்க');   // ஜிம்ம + ுக்கு: ஜிம், the m written twice; போரிங்க + ா: போரிங்
         const stem = [raw, o >= 0x3E && o <= 0x4C ? raw + V : '', twice ? raw.slice(0, -1) : ''].find(x => x && p.en.has(x));   // ஆபீஸ + ுக்கு: the word is ஆபீஸ்
         if (!stem) continue; const a = rules(w, lang), b = rules(stem, lang); let t = a.indexOf(b) === 0 ? a.slice(b.length) : rules(e, lang);
-        if (twice && stem.length < k && t[0] === b[b.length - 1]) t = t.slice(1);
-        if (lang !== 'hi' && lang !== 'bn' && lang !== 'gu' && lang !== 'pa' && o === 0x41 && t[0] === 'u') t = t.slice(1);   // ஆபீஸுக்கு: officekku, not officeukku
-        return p.w.get(stem) + t;
+        if (twice && stem.length < k && (t[0] === b[b.length - 1] || t[0] === 'g' || t[0] === 'k')) t = t.slice(1);
+        const en = p.w.get(stem);
+        if (lang !== 'hi' && lang !== 'bn' && lang !== 'gu' && lang !== 'pa' && o === 0x41 && t[0] === 'u' && (lang !== 'ta' || /^u(kk|l)/.test(t))) t = t.slice(1);   // ஆபீஸுக்கு: officekku, not officeukku
+        if (lang === 'ta') { if (en[en.length - 1] === 'y' && t[0] === 'y' || en[en.length - 1] === 'w' && t[0] === 'v') t = t.slice(1); t = t.replace(/^([yv]?)(aa|ai$)/, '$1a').replace(/^lla/, 'la'); }   // ஸ்லோவா slowa   // one way: latea, supera, laptopa, sundayum
+        return en + t;
       }
     }
     return rules(w, lang);
   }
   function text(s, lists) {
     s = String(s == null ? '' : s); if (!/[ऀ-ൿ]/.test(s)) return s; lists = lists || {};
-    let out = '', w = '', wl = '';
-    const flush = () => { if (w) out += word(w, wl, LIST[wl] ? lists[LIST[wl]] : null); w = ''; wl = ''; };
+    const parts = []; let out = '', w = '', wl = '';
+    const flush = () => { if (w) { parts.push(out, [w.normalize('NFC'), wl]); out = ''; } w = ''; wl = ''; };
     for (const ch of s) {
       const c = ch.codePointAt(0), l = blockOf(c), o = l ? (c - 0x900) & 0x7F : -1;
       if (l && o >= 0x66 && o <= 0x6F) { flush(); out += String(o - 0x66); }
@@ -160,8 +164,18 @@
       else if ((c === 0x200C || c === 0x200D) && w) w += ch;
       else { flush(); out += ch; }
     }
-    flush(); return out;
+    flush(); parts.push(out); out = '';
+    for (let i = 0; i < parts.length; i++) {
+      const x = parts[i]; if (typeof x === 'string') { out += x; continue; }
+      const nx = parts[i + 2], pv = parts[i - 2], tl = x[1] === 'ta' && lists.ta && parse(lists.ta);
+      const verb = x[1] === 'ta' && VERB[x[0]] && (/^\s+$/.test(parts[i + 1]) && nx && /^பண்ண/.test(nx[0]) || AFTER[x[0]] && tl && pv && tl.en.has(pv[0]) && /^\s+$/.test(parts[i - 1]));   // ஆன் பண்ணி: on panni; வீடியோ கால்: video call
+      out += verb ? VERB[x[0]] : word(x[0], x[1], LIST[x[1]] ? lists[LIST[x[1]]] : null);
+    }
+    return out;
   }
+  // Tamil words that are an English verb before பண்ணு (ஆன் பண்ணி on panni), and a Tamil word otherwise (கால் kaal, leg)
+  const AFTER = { 'கால்': 1, 'கால்ல': 1, 'கால்ஸ்': 1 };   // and after an English word
+  const VERB = { 'கால்ல': 'callla', 'கால்ஸ்': 'calls', 'ஆன்': 'on', 'ஆஃப்': 'off', 'ஆப்': 'off', 'கால்': 'call', 'மிஸ்': 'miss', 'செக்': 'check', 'புக்': 'book', 'செட்': 'set', 'சேவ்': 'save', 'போஸ்ட்': 'post', 'டைப்': 'type', 'ஓப்பன்': 'open', 'க்ளோஸ்': 'close', 'ஷேர்': 'share', 'சைன்': 'sign', 'பிக்': 'pick', 'டிராப்': 'drop', 'ட்ராப்': 'drop', 'ஸ்டார்ட்': 'start', 'பிளான்': 'plan', 'ப்ளான்': 'plan', 'வாஷ்': 'wash', 'வெயிட்': 'wait', 'க்ளீன்': 'clean', 'கிளீன்': 'clean', 'பேக்': 'pack', 'பே': 'pay', 'ட்ரை': 'try', 'டிரை': 'try', 'யூஸ்': 'use', 'லாக்': 'lock' };
   function scripts(s) {
     const seen = []; for (const ch of String(s == null ? '' : s)) { const l = LIST[blockOf(ch.codePointAt(0))]; if (l && seen.indexOf(l) < 0) seen.push(l); } return seen;
   }

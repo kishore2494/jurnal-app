@@ -18,8 +18,8 @@ eq('பழம்', 'pazham'); eq('தம்பி', 'thambi'); eq('குடி�
 one('சாப்பிட்டேன்', 'saapitten', 'sapten', 'saptten', 'saappitten');
 /* Tamil: English words in Tamil letters, also with Tamil endings */
 eq('மீட்டிங்', 'meeting'); eq('டாக்டர்', 'doctor'); eq('பஸ்', 'bus'); eq('ப்ராஜெக்ட்', 'project'); eq('வீக்கெண்ட்', 'weekend');
-eq('ஆபீஸுக்கு', 'officekku'); eq('மீட்டிங்ல', 'meetingla'); eq('பஸ்ல', 'busla'); eq('ஜிம்முக்கு போகல', 'gymkku pogala'); eq('டென்ஷனா இருக்கு', 'tensionaa irukku');
-eq('இன்னைக்கு office-ல meeting இருந்தது 3 மணிக்கு!', 'innaikku office-la meeting irunthathu 3 manikku!');
+eq('ஆபீஸுக்கு', 'officekku'); eq('மீட்டிங்ல', 'meetingla'); eq('பஸ்ல', 'busla'); eq('ஜிம்முக்கு போகல', 'gymkku pogala'); eq('டென்ஷனா இருக்கு', 'tensiona irukku');
+eq('இன்னைக்கு office-ல meeting இருந்தது 3 மணிக்கு!', 'innaikku office-la meeting irundhathu 3 manikku!');
 eq('Priya வீட்டுக்கு வந்தா.', 'Priya veettukku vandhaa.');
 /* Hindi (Devanagari) */
 eq('मैं आज ऑफिस गया था', 'main aaj office gaya tha'); one('कमरा', 'kamra', 'kamraa'); one('करना', 'karna', 'karnaa'); eq('लड़का', 'ladka'); one('अच्छा', 'achha', 'accha', 'acha', 'achcha');
@@ -47,4 +47,20 @@ ok('rules: an old chillu (with a joiner) is the same', L.word('അവന്‍',
 ok('a list can be given already read', L.text('பஸ்', { ta: L.parse(lists.ta || '') }) === (lists.ta ? 'bus' : 'pas'));
 ok('a list with a word that is not there changes nothing', L.text('அது', { ta: 'அவன் avan\n' }) === L.text('அது'));
 ok('nothing leaks: no DOM needed', typeof document === 'undefined');
+/* second round: spoken Tamil with English words */
+eq('ஆன் பண்ணி', 'on panni'); eq('லைட் ஆஃப் பண்ணேன்', 'light off pannen'); eq('கால் வலிக்குது', 'kaal valikkuthu'); eq('வீடியோ கால் பேசினேன்', 'video call pesinen');
+eq('ஆபீஸுக்கு லேட்டா போனேன்', 'officekku latea ponen'); eq('சூப்பரா', 'supera'); eq('டிராஃபிக்ல', 'trafficla'); eq('பார்த்தோம்', 'paarthom'); eq('பயமா', 'bayama');
+eq('சந்தோஷமா', 'sandhoshama'); eq('அதிகமா', 'adhigama'); eq('அம்மா அப்பா அண்ணா அக்கா தாத்தா பாட்டி சித்தப்பா', 'amma appa anna akka thatha paati chithappa'); eq('வா', 'vaa');
+eq('லேப்டாப்பை', 'laptopa'); eq('சண்டேயும்', 'sundayum'); eq('ஸ்லோவா', 'slowa'); eq('போரிங்கா', 'boringa'); eq('ப்ரெண்ட்ஸோட', 'friendsoda'); eq('ஃபோனை', 'phonea');
+eq('நடந்துச்சு', 'nadandhuchu'); eq('இருந்தது', 'irundhathu'); eq('குடிச்சேன்', 'kudichen'); eq('செய்ய', 'seyya'); eq('ஆஃபீஸ் ஆபிஸ் ட்ராபிக்', 'office office traffic');
+{ let bad = [], n = 0; const ranges = [[0x900, 0x97F], [0x980, 0x9FF], [0xA00, 0xA7F], [0xA80, 0xAFF], [0xB00, 0xB7F], [0xB80, 0xBFF], [0xC00, 0xC7F], [0xC80, 0xCFF], [0xD00, 0xD7F]];
+  for (const [a, z] of ranges) for (let c = a; c <= z; c++) for (const w of [String.fromCodePoint(c), String.fromCodePoint(a + 0x15, c), String.fromCodePoint(c, a + 0x4D, a + 0x15, c), String.fromCodePoint(a + 0x15, c, a + 0x3F)]) {
+    n++; try { const t = L.text(w + ' x', lists); if (typeof t !== 'string' || !t.endsWith(' x')) bad.push(w); } catch (e) { bad.push(w + ' ' + e.message); } }
+  ok('every letter and vowel sign of the nine scripts goes through text() (' + n + ' words)', !bad.length, bad.slice(0, 5)); }
+{ const j = JSON.parse(fs.readFileSync(new URL('latin-spoken.json', import.meta.url), 'utf8')); let n = 0, hit = 0, en = 0, ehit = 0;
+  for (const [t, g] of j.sentences) { const got = L.text(t, lists).toLowerCase().split(' '); g.split(' ').forEach((x, i) => { const h = x.replace(/\*/g, '').split('|').includes(got[i]); n++; hit += h; if (x[0] === '*') { en++; ehit += h; } }); }
+  ok(`80 spoken sentences: ${hit} of ${n} words, ${ehit} of ${en} English words accepted (at least 95 of 100)`, !lists.ta || hit >= .95 * n && ehit >= .95 * en, [hit, n, ehit, en]); }
+{ const src = fs.readFileSync(new URL('../data/latin/ta.txt', import.meta.url), 'utf8'), words = src.split('\n').filter(x => x && !/^[#~]/.test(x)).map(x => x.split(' ')[0]);
+  const sample = []; for (let i = 0; sample.length < 3000; i += 7) sample.push(words[i % words.length] + (i % 3 ? '' : 'ுக்கு')); const t0 = performance.now();
+  L.text(sample.join(' '), { ta: src + '\n' }); const ms = performance.now() - t0; ok('3,000 Tamil words in ' + ms.toFixed(0) + ' ms, list loading included (under 200)', ms < 200, ms); }
 console.log(`${R.filter(Boolean).length} of ${R.length}`); process.exit(R.every(Boolean) ? 0 : 1);
