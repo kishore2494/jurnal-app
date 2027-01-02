@@ -58,3 +58,31 @@ Gzip about 124 KB per list (limit 130). Words (English) / KB raw: ta 14,434 (3,5
 - Endings are joined the simple way ("officekku", "tensionaa", "lateaa"), and only after English words that are in the list.
 - Hindi and Marathi share one list; Marathi gets only what fits after Hindi.
 - The data was fetched and the lists were built on the laptop inbook, because the Mac had no memory to spare (swap over its limit). Only small files came back to the Mac. Both copies are deleted.
+
+# Second round: spoken Tamil with English words (only Tamil changed)
+
+Everything above is from round one. In round two, the 25 sentences come out in the new way (சந்தோஷமா sandhoshama, லேட்டா latea).
+**Sources:** they were not on inbook (`latin-data` did not exist anywhere in the user folder) and were not downloaded again. So `build`/`eval` could not run, and the Dakshina/Aksharantar numbers above were not measured again. The new rule "among the 3,000 most frequent words, a mined spelling only where Dakshina or at least two Aksharantar sources agree" is written into `build` but has not run. In its place, `node tools/latin-words.mjs refine` reworked the committed ta.txt: it dropped 7,911 mined spellings that differ from the rules only where mined lists are noisy (vowel length, th/dh, k/g, double letters, zh/l: the rules win), made 197 the same way (ந்த ndh, த்த th, ச்ச ch), and added the hand lists and endings.
+
+**What changed:** rules: த்த th, ா at the end is one a in words of 3+ syllables and after a double letter (amma, sandhoshama; vaa stays), த after a first vowel is dh (adhu, adhigama), ய்ய yy. English word + ending, one way: office+kku, latea, supera, laptopa (ை), sundayum, slowa, boringa, friendsoda, trafficla. ஆன்/ஆஃப்/செக்/மிஸ்/புக்/வெயிட்… right before பண்ண… are English (on panni). கால் after an English word is call (video call), otherwise kaal. Hand list: 999 everyday English words in 1,219 Tamil spellings, plus variants made from them (ஃப/ப, ீ/ி, டிர/ட்ர, ண்ட/ன்ட, ோ/ொ): 1,848 entries. Also Tamil words people write their own way (thatha, paati, chithappa, bayam, idli).
+
+**Numbers:**
+- 80 spoken sentences (`tests/latin-spoken.json`, written and committed before anything ran, not changed since). Run 1: 338/352 words (96.0%), 137/143 English words (95.8%). Two of the misses were bugs that round two itself brought in: my new க்ளாஸ் glass entry overwrote class, and வெயிட் came out as weight even before பண்ணேன். I fixed both. Run 2 (now part of `node tests/latin.js`): 340/352 (96.6%), 139/143 (97.2%).
+- My own practice sentences, used for the tuning: 157/159 and 83/85 words.
+- ta.txt: 7,952 words (5,048 English), 269 KB, 64 KB gzip (limit 130). 3,000 words through text(), list loading included: about 8 ms. `node tests/latin.js`: 105 of 105, including every letter and vowel sign of the nine scripts (4,608 words). The `lang` error in tamil() was already gone. Other languages: the code paths outside Tamil are the same as before, and their tests pass.
+
+**Still wrong in the 80:** English words that are not in the list come out by sound (டைட் dait, சைஸ் sais, சென்டர்ல sentarla, சைக்கிள் saikkil). ச at the start is s (sennaikku). Written double letters stay (pannikkittaaru, maattikkitten, saappittom, where people write one). ஆனா aanaa (2 syllables, so aa stays). பழைய pazhaiya. வந்ததால vandhathaala. Also: வெயிட் alone is always weight, ட்ரெயின் always train (drain), and பாய் stays paai (not boy).
+
+**10 examples (practice sentences and the task):**
+```
+இன்னைக்கு ஆபீஸ்ல புது மேனேஜர் ஜாயின் பண்ணாரு → innaikku officela puthu manager join pannaaru
+மீட்டிங் கேன்சல் ஆயிடுச்சு சந்தோஷமா இருந்துச்சு → meeting cancel aayiduchu sandhoshama irundhuchu
+ராத்திரி லேட்டா தூங்கினேன் காலையில அலாரம் கேட்கல → raathiri latea thoonginen kaalaiyila alarm ketkala
+ஏசி ஆஃப் பண்ணிட்டு தூங்கினேன் → ac off pannittu thoonginen
+ஃப்ரெண்ட்ஸோட பீச்சுக்கு போனோம் → friendsoda beachkku ponom
+தாத்தா பாட்டி கிட்ட வீடியோ கால் பேசினேன் → thatha paati kitta video call pesinen
+ஸ்விக்கில பிரியாணி ஆர்டர் பண்ணேன் → swiggyla biryani order pannen
+டீம் மீட்டிங் ரொம்ப போரிங்கா இருந்துச்சு → team meeting romba boringa irundhuchu
+அம்மா சமையல் செம டேஸ்டி, ரொம்ப பயமா இருந்துச்சு → amma samaiyal sema tasty, romba bayama irundhuchu
+இன்னைக்கு office-ல meeting இருந்தது 3 மணிக்கு! → innaikku office-la meeting irundhathu 3 manikku!
+```
