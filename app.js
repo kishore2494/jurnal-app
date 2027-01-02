@@ -2506,7 +2506,7 @@ function scaleField(key, label, required) {
 }
 function numField(f) {
   return `<div class="field"><label>${escapeHtml(f.label)}</label>
-    <input type="number" step="${f.step||1}" inputmode="decimal" data-num="${f.key}" value="${draft[f.key]??''}"></div>`;
+    <input type="number" step="${f.step||1}" inputmode="decimal" data-num="${f.key}" value="${draft[f.key] == null ? '' : draft[f.key]}"></div>`;
 }
 // Sleep: pick bed time + wake time → duration (#log-1)
 let _glanceOpen = null;   // the Sleep / Deep work tile whose editor is open on the Log
@@ -3917,7 +3917,7 @@ function renderToday() {
     return `<div class="field"><label>${escapeHtml(f.label)} ${f.req ? '<span class="req">*</span>' : ''}</label>
       ${f.time
         ? `<input type="time" class="time-pick" data-numtime="${f.key}" value="${hoursToHM(draft[f.key])}"><span class="time-hint">${draft[f.key] !== '' && draft[f.key] != null ? draft[f.key] + ' h' : 'hh : mm'}</span>`
-        : `<input type="number" ${f.step ? `step="${f.step}"` : ''} inputmode="${f.step ? 'decimal' : 'numeric'}" data-num="${f.key}" value="${draft[f.key] ?? ''}">`}</div>`;
+        : `<input type="number" ${f.step ? `step="${f.step}"` : ''} inputmode="${f.step ? 'decimal' : 'numeric'}" data-num="${f.key}" value="${draft[f.key] == null ? '' : draft[f.key]}">`}</div>`;
   };
   // Wide pickers (sleep bed→wake, deep-work duration) get their own full-width row; simple numbers pair up 2-per-row.
   const wideNums = coreNums.filter(f => f.bedwake || f.dur);
@@ -7239,7 +7239,7 @@ function coachReview() {
   const avgOf = (ds, k) => { const v = ds.map(d => e[d] && e[d][k] != null && e[d][k] !== '' ? +e[d][k] : null).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   const lines = [];
   const pmT = pmAvg(thisW), pmL = pmAvg(lastW);
-  let head = `Polymath averaged <b>${pmT ?? '–'}/100</b> this week`;
+  let head = `Polymath averaged <b>${pmT == null ? '–' : pmT}/100</b> this week`;
   // --good/--bad are FILL colours; as small text on a card they fail WCAG (measured 2.77:1
   // for the negative case in light mode). The *-ink tokens exist for exactly this.
   if (pmT != null && pmL != null) { const d = pmT - pmL; head += ` <span style="color:${d>=0?'var(--good-ink)':'var(--bad-ink)'}">${d>=0?'▲ +':'▼ '}${d}</span> vs last week`; }
@@ -16318,10 +16318,10 @@ function pushWidgetData() {
     const T = todayStr(), en = DB.entry(T) || {}; const tc = taskCounts(T); const h = healthFor(T) || {};
     const run = runningSeg(); const act = run ? actById(run.act) : null;
     const p = w.update({
-      streak: loggedStreak(), mood: en.mood ?? null,
+      streak: loggedStreak(), mood: en.mood == null ? null : en.mood,
       logged: typeof loggedByHand === 'function' ? loggedByHand(en) : entryHasContent(en), day: T,
       tasksDone: tc.done, tasksPlanned: tc.planned,
-      steps: h.steps ?? null, sleepMin: h.sleepMin ?? null,
+      steps: h.steps == null ? null : h.steps, sleepMin: h.sleepMin == null ? null : h.sleepMin,
       timing: act ? (act.emoji + ' ' + act.name) : null,
       updated: Date.now(),
     });
@@ -17406,18 +17406,18 @@ async function syncHealth(opts) {
       }
       // when, not only how long: the night and the workouts for the time log (auto.js); sessions with times come from build 135 on
       if (window.Auto) Auto.take(d, { sleep: at.sleep ? t0.sleepSessions : null, idle: at.sleep ? still : null, band: t.sleepMinutes, ex: at.workouts ? t0.exerciseSessions : null });
-      const steps = at.steps ? (t.steps ?? null) : null;
+      const steps = at.steps ? (t.steps == null ? null : t.steps) : null;
       let dist = at.steps && t.distanceMeters != null ? +(t.distanceMeters / 1000).toFixed(2) : null, distEst = false;
       // No app writes distance to Health Connect on many phones: estimate it from steps (0.76 m a step).
       if (dist == null && steps != null && steps > 0) { dist = +(steps * 0.00076).toFixed(2); distEst = true; }
-      let sleepMin = at.sleep ? (t.sleepMinutes ?? null) : null, sleepEst = false;
+      let sleepMin = at.sleep ? (t.sleepMinutes == null ? null : t.sleepMinutes) : null, sleepEst = false;
       // No sleep tracker writing to Health Connect: use the longest overnight stretch the phone sat unused.
       if (at.sleep && sleepMin == null && idle != null) { sleepMin = idle; sleepEst = true; }
       const rec = {
         steps, distanceKm: dist,
         calories: at.calories && t.caloriesKcal != null ? Math.round(t.caloriesKcal) : null,
-        sleepMin, exerciseMin: at.workouts ? (t.exerciseMinutes ?? null) : null,
-        hr: at.hr ? (t.heartRateAvg ?? null) : null,
+        sleepMin, exerciseMin: at.workouts ? (t.exerciseMinutes == null ? null : t.exerciseMinutes) : null,
+        hr: at.hr ? (t.heartRateAvg == null ? null : t.heartRateAvg) : null,
         screenMin: at.screentime ? scr : null,
         at: new Date().toISOString(),
       };
@@ -28689,7 +28689,7 @@ function renderNav() {
     : `<button data-screen="${n.k}" class="${'s-' + n.k === cur ? 'on' : ''}"><span class="ico">${icon(n.ico)}</span>${escapeHtml(n.label)}</button>`);
   if (hm) { primaryKeys.add('home'); primaryKeys.add('today'); }
   // synthetic Menu button — always present, opens the side drawer with everything
-  const menuOn = (!primaryKeys.has(curKey) || document.getElementById('drawer')?.classList.contains('on')) ? 'on' : '';
+  const menuOn = (!primaryKeys.has(curKey) || (document.getElementById('drawer') && document.getElementById('drawer').classList.contains('on'))) ? 'on' : '';
   btns.push(`<button data-screen="__menu" class="${menuOn}"><span class="ico">${icon('menu')}</span>Menu</button>`);
   const navEl = document.getElementById('nav');
   navEl.innerHTML = btns.join('');

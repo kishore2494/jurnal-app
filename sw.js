@@ -8,6 +8,7 @@ const ASSETS = [
   './workout-anims.js', './workout-plan.js',
   './body3d.js',   // the 3D figure of the Gym muscle map: app.js loads it on first use, offline too
   './dial.js', './dial.css', './fonts/self/unbounded.woff2',   // test design no. 2 (Settings ▸ Labs)
+  './old.js', './old.css',   // only run by browsers before Chrome 87
   './desk.js', './desk.css', './deskday.js',   // the computer layout
   './home.js', './aifiles.js',   // the home page (Labs) · Settings ▸ AI on this phone
   './addhome.js',   // iPhone: the install guide and what an iPhone can do

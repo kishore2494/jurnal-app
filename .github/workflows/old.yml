@@ -1,0 +1,32 @@
+name: old browsers
+
+# An old Android phone draws the app with an old Chrome engine. 1 Jan 2027: a tester at F-Droid saw an empty screen on Android 9.
+on:
+  push:
+    branches: [main, v341]
+    paths: [app.js, index.html, styles.css, old.js, old.css, tests/old-flow.mjs, .github/workflows/old.yml]
+  workflow_dispatch:
+
+jobs:
+  old:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { pp: 1.0.0, how: '' }       # Chromium 65
+          - { pp: 1.6.2, how: '' }       # Chromium 69: Android 9 as it left the factory
+          - { pp: 2.1.1, how: '' }       # Chromium 80
+          - { pp: 5.5.0, how: '' }       # Chromium 88
+          - { pp: 13.5.0, how: '' }      # Chromium 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libnss3 libxss1 libasound2 libatk-bridge2.0-0 libgtk-3-0 libgbm1 libx11-xcb1 libxtst6 fonts-noto-core
+      - run: npm i --no-save puppeteer@${{ matrix.pp }}
+      - run: SHOTS=shots node tests/old-flow.mjs ${{ matrix.how }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "shots-${{ matrix.pp }}", path: shots, if-no-files-found: ignore }
