@@ -3,13 +3,15 @@
 
 
 ## Old phones: one `?.` or `??` empties the whole app (v341, AG-827)
-- 1 January 2027: a tester at F-Droid (Android 9, WebView 69) saw the header and nothing below. `app.js` held `??` at 10 places and `?.` at one; before Chrome 80 that makes
+- 1 January 2027: a tester at F-Droid (Android 9, whose own WebView is version 66) saw the header and nothing below. `app.js` held `??` at 10 places and `?.` at one; before Chrome 80 that makes
   the whole file unreadable. No error shows in the app, only an empty screen.
 - **Scripts stay at ES2019** (Chrome 66): `tools/check-old.mjs` reads every script with the parser inside node and stops a deploy. `english-engine.js` (Mozilla's, in a worker) is the exception.
 - `index.html` has one test before `styles.css`; only a browser before Chrome 87 loads `old.js` (missing functions, and "This phone needs one update first" when app.js could not be
   read), `old.css` (inset) and `old-gap.css` (gap in flex boxes, before Chrome 84). A current phone never runs them. The two style files are made by `node tools/old-css.mjs`: run it after
   a change to our styles (check-old says so).
-- Tried in real old Chromiums by the workflow "old browsers" (`tests/old-flow.mjs`, old puppeteer versions bring them): 69, 80, 88, 100 work, 65 is told to update.
+- Tried in real old Chromiums by the workflow "old browsers" (`tests/old-flow.mjs`, old puppeteer versions bring them): 66, 69, 80, 88, 100 work, 65 is told to update. The open edition
+  also runs on emulators with Android 9 (WebView 66) and 7 (WebView 52) as they were sold.
+- `\p{Extended_Pictographic}` in a pattern is unknown before Chrome 71 and breaks the function around it: use `EMO` in app.js.
 - A WebView calls itself `Version/4.0 Chrome/69`: read the Chrome number first.
 
 ## Two features, one class name: text on top of text (v256 → v313)

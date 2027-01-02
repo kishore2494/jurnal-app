@@ -6,6 +6,13 @@
 'use strict';
 
 const APP_VERSION = 'v341';   // shown in More ▸ About so you can confirm the build on each device
+/* Emoji in front of a name. Made here and not written as /…/u where they are used: before Chrome 71 (Android 9 as it was sold) the word Extended_Pictographic is unknown,
+   and a function that holds it cannot run at all. There the usual emoji ranges do. */
+const EMO = (() => {
+  let e = '\\p{Extended_Pictographic}'; try { new RegExp(e, 'u'); } catch (x) { e = '\\u00a9\\u00ae\\u203c\\u2049\\u2122\\u2139\\u2194-\\u21aa\\u231a-\\u23ff\\u24c2\\u25aa-\\u25fe\\u2600-\\u27bf\\u2934\\u2935\\u2b05-\\u2b55\\u3030\\u303d\\u3297\\u3299\\u{1f000}-\\u{1faff}'; }
+  const all = `[${e}][\\ufe0f\\u200d${e}]*`, re = t => new RegExp(t, 'u');
+  return { split: re(`^(${all})\\s*(.*)$`), lead: re(`^(${all})`), node: re(`^\\s*(${all})\\s*`), end: re(`\\s*[${e}]\\ufe0f?\\s*$`), strip: re(`^\\s*[${e}\\u{1f000}-\\u{1ffff}\\u2600-\\u27bf][\\ufe0f\\u200d${e}]*\\s*`) };
+})();
 /* The edition from F-Droid: its pages are inside the app and nothing of Google's is in it, so nothing here may offer it (Google Play, Drive,
    Sheet). The build of that edition puts the flag into its index.html and leaves drive.js and drive-media.js out. Everywhere else: false. */
 const FOSS = window.DAYLOG_EDITION === 'foss', HOME_URL = 'https://kishore2494.github.io/daily-pulse/landing.html';
@@ -8682,7 +8689,7 @@ function historyDayHTML(d) {
   const tilesHTML = tiles.length ? `<div class="hd-tiles${tiles.length === 2 || tiles.length === 4 ? ' c2' : tiles.length === 1 ? ' c1' : ''}">${tiles.join('')}</div>` : '';
 
   // ---- reflection: wins, the improvement, the journal, the Sunday review ----
-  const qa = (lbl, v, cls) => has(v) && String(v).trim() ? `<div class="hd-qa ${cls || ''}"><div class="hd-ql">${escapeHtml(stripLeadEmoji(lbl).replace(/\s*\p{Extended_Pictographic}\uFE0F?\s*$/u, ''))}</div><div class="hd-q">${hdText(v)}</div></div>` : '';
+  const qa = (lbl, v, cls) => has(v) && String(v).trim() ? `<div class="hd-qa ${cls || ''}"><div class="hd-ql">${escapeHtml(stripLeadEmoji(lbl).replace(EMO.end, ''))}</div><div class="hd-q">${hdText(v)}</div></div>` : '';
   let refl = '';
   if (en) {
     coreCfg().filter(f => f.type === 'text').forEach(f => { refl += qa(f.label, en[f.key]); });
@@ -10014,7 +10021,7 @@ document.addEventListener('click', (ev) => {
   if (ev.target.id === 'custom-back') { if (customPage) { customPage = null; renderCustom(); window.scrollTo(0, 0); } else show('settings'); return; }
   if (ev.target.id === 'cfg-add-habit') {
     const inp = document.getElementById('cfg-new-habit'); const raw = inp.value.trim(); if (!raw) return;
-    const m = raw.match(/^(\p{Extended_Pictographic}[️‍\p{Extended_Pictographic}]*)\s*(.*)$/u);
+    const m = raw.match(EMO.split);
     const cfg = habitCfg();
     cfg.push({ key: 'ch' + Date.now(), emoji: (m && m[2]) ? m[1] : '⭐', label: (m && m[2]) ? m[2] : raw, custom: true, added: todayStr() });
     const wrote2 = saveHabitCfg(cfg); renderCustom(); savedToast(wrote2, 'Habit added'); return;
@@ -10062,7 +10069,7 @@ document.addEventListener('click', (ev) => {
     const wrote4 = saveDeepCfg(cfg); renderCustom(); savedToast(wrote4, 'Field added'); return; }
   if (ev.target.id === 'cfg-add-deepsec') {
     const raw = (document.getElementById('cfg-new-deepsec').value || '').trim(); if (!raw) return;
-    const m = raw.match(/^(\p{Extended_Pictographic}[️‍\p{Extended_Pictographic}]*)\s*(.*)$/u);
+    const m = raw.match(EMO.split);
     const title = (m && m[2]) ? (m[1] + ' ' + m[2]) : raw;
     const id = 'cs' + Date.now();
     const cfg = deepCfg();
@@ -10111,7 +10118,7 @@ document.addEventListener('click', (ev) => {
   if (nd) { const s = DB.settings(); s.defaultTab = nd.dataset.navDefault; const wrote7 = DB.saveSettings(s); renderCustom(); savedToast(wrote7, 'Default tab set'); return; }
   if (ev.target.id === 'cfg-add-group') {
     const inp = document.getElementById('cfg-new-group'); const raw = inp.value.trim(); if (!raw) return;
-    const m = raw.match(/^(\p{Extended_Pictographic}[️‍\p{Extended_Pictographic}]*)\s*(.*)$/u);
+    const m = raw.match(EMO.split);
     const gs = gymGroups();
     gs.push({ id: 'cg' + Date.now(), emoji: (m && m[2]) ? m[1] : '🏷️', name: (m && m[2]) ? m[2] : raw,
       color: CUSTOM_ACT_COLORS[gs.length % CUSTOM_ACT_COLORS.length] });
@@ -27291,7 +27298,7 @@ function mealGuess(name) {
   return { emoji: '🍲', diet: '' };
 }
 function mealEmojiOf(raw) {
-  const m = String(raw || '').trim().match(/^(\p{Extended_Pictographic}[\u{fe0f}\u{200d}\p{Extended_Pictographic}]*)/u);
+  const m = String(raw || '').trim().match(EMO.lead);
   return m ? m[1] : '';
 }
 function mealLibFind(name, lib) { const k = mealNorm(name); return (lib || mealLib()).find(m => mealNorm(m.name) === k) || null; }
@@ -29356,7 +29363,7 @@ function refreshStreak() {
   // audit 4: the Log hero's streak and week line follow a save too (refreshTodayRing runs before the 700 ms autosave, so they lagged one edit, and the last edit never showed)
   const foot = document.querySelector('#s-today .lh-foot'); if (foot) foot.innerHTML = logHeroFootHTML();
 }
-function emojiSplit(raw){ raw=(raw||'').trim(); const m=raw.match(/^(\p{Extended_Pictographic}[\u{fe0f}\u{200d}\p{Extended_Pictographic}]*)\s*(.*)$/u); return (m&&m[2])?{emoji:m[1],name:m[2]}:{emoji:'⭐',name:raw}; }
+function emojiSplit(raw){ raw=(raw||'').trim(); const m=raw.match(EMO.split); return (m&&m[2])?{emoji:m[1],name:m[2]}:{emoji:'⭐',name:raw}; }
 function escapeHtml(s) { return (typeof s === 'string' ? s : s ? String(s) : '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 /* Clean line-icon set (Lucide-style) for app CHROME — nav, menu, headers, buttons.
    Inline SVG, stroke=currentColor so it themes automatically. Emoji stays only for
@@ -29439,7 +29446,7 @@ function icon(name, size) { size = size || 20; const p = ICONS[name]; if (!p) re
 // a rich accent-tinted chip around a line icon — the "polished" header treatment
 function hicon(name) { return `<span class="hicon">${icon(name, 18)}</span>`; }
 // strip a leading emoji (+ space) from a stored title so we can show a clean icon instead
-function stripLeadEmoji(s) { return (s || '').replace(/^\s*[\p{Extended_Pictographic}\u{1f000}-\u{1ffff}☀-➿][\u{fe0f}‍\p{Extended_Pictographic}]*\s*/u, ''); }
+function stripLeadEmoji(s) { return (s || '').replace(EMO.strip, ''); }
 /* Global emoji→icon decorator. Runs after each screen renders and swaps a leading emoji
    in any card header (h2) or menu-row icon for a clean line-icon chip — so every screen
    gets the professional treatment without editing dozens of template strings. */
@@ -29458,7 +29465,7 @@ function decorateHeaders(root) {
   if (!root) return;
   root.querySelectorAll('h2:not(.h2-icon)').forEach(h => {
     const t = h.firstChild; if (!t || t.nodeType !== 3) return;
-    const m = t.nodeValue.match(/^\s*(\p{Extended_Pictographic}[\u{fe0f}\u{200d}\p{Extended_Pictographic}]*)\s*/u);
+    const m = t.nodeValue.match(EMO.node);
     if (!m) return; const ic = lookupEmojiIcon(m[1]); if (!ic) return;
     t.nodeValue = t.nodeValue.slice(m[0].length);
     h.classList.add('h2-icon'); h.insertAdjacentHTML('afterbegin', hicon(ic));
