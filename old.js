@@ -4,6 +4,8 @@
    Tried with real old Chromiums: tests/old-flow.mjs. */
 (function () {
   'use strict';
+  /* gap in flex boxes came with Chrome 84, as did appearance without -webkit- */
+  if (!(window.CSS && CSS.supports && CSS.supports('appearance', 'none'))) document.write('<link rel="stylesheet" href="old-gap.css?' + (document.currentScript.src.split('?')[1] || '') + '">');
   if (typeof globalThis === 'undefined') window.globalThis = window;
   function add(o, k, f) { if (o && !o[k]) Object.defineProperty(o, k, { value: f, writable: true, configurable: true, enumerable: false }); }
   var A = Array.prototype, E = window.Element && Element.prototype;

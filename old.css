@@ -1,1 +1,64 @@
-/* Only for browsers before Chrome 87 (index.html asks for it there): what styles.css says in words they do not know. Checked with tests/old-flow.mjs. */
+/* Made by tools/old-css.mjs out of our style files, do not change by hand. Only for browsers before Chrome 87: inset. */
+#splash{top:0;right:0;bottom:0;left:0}
+#splash .sp-bar i{top:0;right:0;bottom:0;left:0}
+body::before{top:0;right:0;bottom:0;left:0}
+body::after{top:0;right:0;bottom:0;left:0}
+.gy-date input{top:0;right:0;bottom:0;left:0}
+.gy-mini canvas{top:0;right:0;bottom:0;left:0}
+.bm-x::after{top:-12px;right:-10px;bottom:-12px;left:-10px}
+.alarm-overlay{top:0;right:0;bottom:0;left:0}
+.tl-seg.au::after{top:0;right:0;bottom:0;left:0}
+.onboard{top:0;right:0;bottom:0;left:0}
+.pomo-time{top:0;right:0;bottom:0;left:0}
+body.reporting #print-report{top:0;right:0;bottom:0;left:0}
+.drawer-scrim{top:0;right:0;bottom:0;left:0}
+.copy-modal{top:0;right:0;bottom:0;left:0}
+.milestone{top:0;right:0;bottom:0;left:0}
+.mf-wrap{top:0;right:0;bottom:0;left:0}
+#tour{top:0;right:0;bottom:0;left:0}
+.sharesheet{top:0;right:0;bottom:0;left:0}
+.mr-dot::after{top:18px;right:18px;bottom:18px;left:18px}
+.ss-veil{top:0;right:0;bottom:0;left:0}
+.aw-ring-n{top:0;right:0;bottom:0;left:0}
+.mview{top:0;right:0;bottom:0;left:0}
+.mem-cover-blank{top:0;right:0;bottom:0;left:0}
+.lrow .check::after,.ex .check::after{top:-11px;right:-11px;bottom:-11px;left:-11px}
+.lrow .del::after,.ex .del::after,[data-rem-del]::after,.exr-chev::after{top:-10px;right:-6px;bottom:-10px;left:-6px}
+.lrow .pal::after{top:-10px;right:-4px;bottom:-10px;left:-4px}
+.drag-handle::after{top:-12px;right:-8px;bottom:-12px;left:-8px}
+:root[data-style="aurora"] body::before{top:-25%;right:-25%;bottom:-25%;left:-25%}
+:root[data-style="aurora"] .onboard::before{top:0;right:0;bottom:0;left:0}
+.gl-date input[type=date]{top:0;right:0;bottom:0;left:0}
+.ring-wrap::before{top:-14px;right:-14px;bottom:-14px;left:-14px}
+.ring-wrap::after{top:-16px;right:-16px;bottom:-16px;left:-16px}
+.ov-hero-card::before{top:0;right:0;bottom:0;left:0}
+.lift-hero-art{top:0;right:0;bottom:0;left:0}
+.lift-br-ring{top:0;right:0;bottom:0;left:0}
+.lift-orb::after{top:-12px;right:-12px;bottom:-12px;left:-12px}
+.lh-in::before{top:-30%;right:-20%;bottom:-30%;left:-20%}
+.lh-in::after{top:0;right:0;bottom:0;left:0}
+.day-step-d input[type=date]{top:0;right:0;bottom:0;left:0}
+.day-step-d input[type=date]::-webkit-calendar-picker-indicator{top:0;right:0;bottom:0;left:0}
+.tsh-load{top:0;right:0;bottom:0;left:0}
+.st-chip::after{top:-5px;right:0;bottom:-5px;left:0}
+:root[data-style="dot"] body::before{top:0;right:0;bottom:0;left:0}
+.lt-anim-back{top:0;right:0;bottom:0;left:0}
+.lt-anim-back::after{top:0;right:0;bottom:0;left:0}
+.film{top:0;right:0;bottom:0;left:0}
+.lock{top:0;right:0;bottom:0;left:0}
+.fspace{top:0;right:0;bottom:0;left:0}
+.fs-bg{top:0;right:0;bottom:0;left:0}
+.fs-cv{top:0;right:0;bottom:0;left:0}
+.fs-shade{top:0;right:0;bottom:0;left:0}
+.trip-map svg{top:0;right:0;bottom:0;left:0}
+.disc-pop{top:0;right:0;bottom:0;left:0}
+.cp-sheet{top:0;right:0;bottom:0;left:0}
+.hp{top:0;right:0;bottom:0;left:0}
+.hp canvas{top:0;right:0;bottom:0;left:0}
+.hp-hold svg{top:0;right:0;bottom:0;left:0}
+.yw{top:0;right:0;bottom:0;left:0}
+.yw-sheet{top:0;right:0;bottom:0;left:0}
+.yw-dial b{top:0;right:0;bottom:0;left:0}
+.rg{top:0;right:0;bottom:0;left:0}
+.rg-disc canvas{top:0;right:0;bottom:0;left:0}
+.rg-pic{top:0;right:0;bottom:0;left:0}

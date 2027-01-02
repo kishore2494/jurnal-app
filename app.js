@@ -29957,7 +29957,7 @@ if (_rescued) setTimeout(() => undoToast('🩹 ' + rescuedToast(_rescued), () =>
 /* Android shows this app with "Android System WebView". Where that never got an update some things look wrong: said once per version. */
 function oldEngineNote() {
   if (!window.CSS || !CSS.supports || CSS.supports('color', 'color-mix(in srgb, red, blue)')) return '';
-  const v = (/(?:Chrome|Firefox|Version)\/(\d+)/.exec(navigator.userAgent) || [])[1] || '?';
+  const ua = navigator.userAgent, v = (/(?:Chrome|Firefox)\/(\d+)/.exec(ua) || /Version\/(\d+)/.exec(ua) || [])[1] || '?';   // a WebView also says "Version/4.0"
   if (localStorage.getItem('dp.oldEngine') === v) return '';
   safeSet('dp.oldEngine', v);
   return nativeShell() ? 'Some things may look wrong here: this phone’s “Android System WebView” is old (version ' + v + '). Please update it' : 'Some things may look wrong here: this browser is old (version ' + v + '). Please update it';

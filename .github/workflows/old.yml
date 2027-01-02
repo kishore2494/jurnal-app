@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { pp: 1.0.0, how: '' }       # Chromium 65
+          - { pp: 1.0.0, how: told }     # Chromium 65: too old, and told so
           - { pp: 1.6.2, how: '' }       # Chromium 69: Android 9 as it left the factory
           - { pp: 2.1.1, how: '' }       # Chromium 80
           - { pp: 5.5.0, how: '' }       # Chromium 88
@@ -27,6 +27,8 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq libnss3 libxss1 libasound2 libatk-bridge2.0-0 libgtk-3-0 libgbm1 libx11-xcb1 libxtst6 fonts-noto-core
       - run: npm i --no-save puppeteer@${{ matrix.pp }}
       - run: SHOTS=shots node tests/old-flow.mjs ${{ matrix.how }}
+      - if: always() && matrix.pp == '1.6.2' && github.ref_name == 'v341'
+        run: git fetch -q --depth 1 origin tag web-v340 && git worktree add -q ../before web-v340 && ROOT=$(realpath ../before) BEFORE=1 SHOTS=shots/before node tests/old-flow.mjs
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "shots-${{ matrix.pp }}", path: shots, if-no-files-found: ignore }

@@ -57,6 +57,7 @@ echo "==> release consistency check"
 if [ "$SKIP" = 1 ]; then echo "   the checks passed for this commit on another machine"; else
 node tools/run-unit-tests.mjs || { echo "!! unit tests failed — refusing to deploy"; exit 1; }
 node tools/check-release.mjs || { echo "!! release check failed — refusing to deploy"; exit 1; }
+node tools/check-old.mjs || { echo "!! an old phone could not read the app — refusing to deploy"; exit 1; }
 node tools/check-backup-keys.mjs || { echo "!! a stored key is neither backed up nor excluded — refusing to deploy"; exit 1; }
 node tools/speech-engine.mjs --check || { echo "!! the speech engine files are not the ones speech.js names — refusing to deploy"; exit 1; }
 node tools/check-readme.mjs || { echo "!! README and tools/ disagree — refusing to deploy"; exit 1; }

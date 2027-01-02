@@ -59,6 +59,9 @@ jobs:
       # drift (offline users stranded on v214 for 13 releases), a missing precache entry
       # (cache.addAll is atomic, so one 404 kills offline mode silently), and a third-party
       # asset creeping back in against the "private & offline" claim.
+      - name: old phones can read every script
+        run: node tools/check-old.mjs
+
       - name: release consistency
         run: node tools/check-release.mjs
 
