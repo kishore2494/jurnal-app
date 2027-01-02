@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = 'v339';   // shown in More ▸ About so you can confirm the build on each device
+const APP_VERSION = 'v340';   // shown in More ▸ About so you can confirm the build on each device
 /* The edition from F-Droid: its pages are inside the app and nothing of Google's is in it, so nothing here may offer it (Google Play, Drive,
    Sheet). The build of that edition puts the flag into its index.html and leaves drive.js and drive-media.js out. Everywhere else: false. */
 const FOSS = window.DAYLOG_EDITION === 'foss', HOME_URL = 'https://kishore2494.github.io/daily-pulse/landing.html';
