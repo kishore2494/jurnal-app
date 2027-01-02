@@ -12,22 +12,22 @@
   const C = { 0x15: 'k', 0x16: 'kh', 0x17: 'g', 0x18: 'gh', 0x19: 'ng', 0x1A: 'ch', 0x1B: 'chh', 0x1C: 'j', 0x1D: 'jh', 0x1E: 'nj', 0x1F: 't', 0x20: 'th', 0x21: 'd', 0x22: 'dh', 0x23: 'n',
     0x24: 't', 0x25: 'th', 0x26: 'd', 0x27: 'dh', 0x28: 'n', 0x29: 'n', 0x2A: 'p', 0x2B: 'ph', 0x2C: 'b', 0x2D: 'bh', 0x2E: 'm', 0x2F: 'y', 0x30: 'r', 0x31: 'r', 0x32: 'l', 0x33: 'l', 0x34: 'zh', 0x35: 'v',
     0x36: 'sh', 0x37: 'sh', 0x38: 's', 0x39: 'h' };
-  const NUKTA = { 0x15: 'q', 0x16: 'kh', 0x17: 'g', 0x1C: 'z', 0x21: 'd', 0x22: 'dh', 0x2B: 'f', 0x2F: 'y', 0x30: 'r' };   // the letter with a dot below
+  const NUKTA = { 0x15: 'q', 0x16: 'kh', 0x17: 'g', 0x1C: 'z', 0x21: 'd', 0x22: 'dh', 0x2B: 'f', 0x2F: 'y', 0x30: 'r', 0x38: 'sh' };   // the letter with a dot below
   const PRE = { hi: { 0x58: [0x15, 1], 0x59: [0x16, 1], 0x5A: [0x17, 1], 0x5B: [0x1C, 1], 0x5C: [0x21, 1], 0x5D: [0x22, 1], 0x5E: [0x2B, 1], 0x5F: [0x2F, 1], 0x29: [0x28, 0], 0x31: [0x30, 0], 0x34: [0x33, 0], 0x72: [0x05, 0] },
     bn: { 0x5C: [0x21, 1], 0x5D: [0x22, 1], 0x5F: [0x2F, 1], 0x4E: [0x24, 2], 0x70: [0x30, 0], 0x71: [0x35, 3] }, pa: { 0x59: [0x16, 1], 0x5A: [0x17, 1], 0x5B: [0x1C, 1], 0x5C: [0x21, 1], 0x5E: [0x2B, 1], 0x33: [0x32, 0], 0x36: [0x36, 0] },
     ml: { 0x7A: [0x23, 2], 0x7B: [0x28, 2], 0x7C: [0x30, 2], 0x7D: [0x32, 2], 0x7E: [0x33, 2], 0x7F: [0x15, 2], 0x4E: [0x30, 2] }, or: { 0x5C: [0x21, 1], 0x5D: [0x22, 1], 0x5F: [0x2F, 1], 0x71: [0x35, 3] } };   // [consonant, 1 nukta / 2 without vowel / 3 w]
   const V = { 0x05: 'a', 0x06: 'aa', 0x07: 'i', 0x08: 'ee', 0x09: 'u', 0x0A: 'oo', 0x0B: 'ru', 0x0C: 'lu', 0x0D: 'e', 0x0E: 'e', 0x0F: 'e', 0x10: 'ai', 0x11: 'o', 0x12: 'o', 0x13: 'o', 0x14: 'au', 0x60: 'ru', 0x61: 'lu' };
   // Per language: long vowels, the vowel in a bare consonant, whether it is dropped the Hindi way, and letters that differ.
   const OPT = {
-    ta: { aa: 'aa', ee: 'ee', oo: 'oo', E: 'e', O: 'o' },
-    hi: { aa: 'a', ee: 'i', oo: 'u', E: 'e', O: 'o', drop: 1, ph: 'ph', chh: 'chh', ri: 'ri' },
+    ta: { aa: 'aa', ee: 'ee', oo: 'oo', E: 'e', O: 'o', td: 'd', kg: 'g', vdh: 'th', sch: 's', cch: 0, tth: 2 },
+    hi: { aa: 'a', ee: 'i', oo: 'u', E: 'e', O: 'o', drop: 1, ph: 'f', chh: 'chh', ri: 'ri' },
     gu: { aa: 'a', ee: 'i', oo: 'u', E: 'e', O: 'o', drop: 1, ph: 'f', chh: 'chh', ri: 'ru' },
-    pa: { aa: 'a', ee: 'i', oo: 'u', E: 'e', O: 'o', drop: 1, ph: 'f', chh: 'chh', ri: 'ri' },
-    bn: { aa: 'a', ee: 'i', oo: 'u', E: 'e', O: 'o', drop: 1, inh: 'o', ai: 'oi', au: 'ou', ph: 'f', chh: 'chh', ri: 'ri', y: 'j', v: 'b' },
+    pa: { aa: 'a', ee: 'i', oo: 'u', E: 'e', O: 'o', drop: 1, ph: 'f', chh: 'ch', ri: 'ri' },
+    bn: { aa: 'a', ee: 'i', oo: 'u', E: 'e', O: 'o', drop: 2, inh: 'o', ai: 'oi', au: 'ou', ph: 'f', chh: 'ch', ri: 'ri', y: 'j', v: 'b' },
     or: { aa: 'a', ee: 'i', oo: 'u', E: 'e', O: 'o', inh: 'a', ph: 'ph', chh: 'chh', ri: 'ru', y: 'j' },
     te: { aa: 'aa', ee: 'ee', oo: 'oo', E: 'e', O: 'o', ph: 'ph', chh: 'chh', ri: 'ru' },
-    kn: { aa: 'aa', ee: 'ee', oo: 'oo', E: 'e', O: 'o', ph: 'ph', chh: 'chh', ri: 'ru' },
-    ml: { aa: 'aa', ee: 'ee', oo: 'oo', E: 'e', O: 'o', ph: 'ph', chh: 'chh', ri: 'ru', end: 'u' }
+    kn: { aa: 'a', ee: 'i', oo: 'u', E: 'e', O: 'o', ph: 'ph', chh: 'ch', ri: 'ru' },
+    ml: { aa: 'aa', ee: 'ee', oo: 'oo', E: 'e', O: 'o', ph: 'f', chh: 'ch', ri: 'ri', end: 'u' }
   };
   const blockOf = c => c >= 0x900 && c < 0xD80 ? BLOCK[(c - 0x900) >> 7] : '';
   const isMark = o => (o >= 0x3E && o <= 0x4D) || o === 0x01 || o === 0x02 || o === 0x03 || o === 0x3C || o === 0x57 || o === 0x62 || o === 0x63 || o === 0x70 || o === 0x71 || o === 0x75;
@@ -66,17 +66,17 @@
       const u = us[i], p = us[i - 1], n = us[i + 1], deadP = p && p.c && p.v === DEAD ? p.c : 0, mid = live(p);
       if (!u.c) { if (u.m === 0x03 && n && n.c === 0x2A) { s += 'f'; i++; if (us[i].v !== DEAD) s += vowel(us[i].v || 0x05, o); continue; } s += u.v > 0 ? vowel(u.v, o) : u.m === 0x03 ? 'h' : ''; continue; }
       let c = u.c, l;
-      if (c === 0x15) l = deadP === 0x19 ? 'g' : deadP && !stop(deadP) && deadP !== 0x15 ? 'g' : mid ? 'g' : 'k';
-      else if (c === 0x1A) l = deadP === 0x1A ? 'ch' : deadP === 0x1E ? 'j' : deadP === 0x1F || deadP === 0x31 ? 'ch' : u.v === DEAD && !n ? 'ch' : 's';
+      if (c === 0x15) l = deadP === 0x19 ? 'g' : deadP && !stop(deadP) && deadP !== 0x15 ? o.kg : mid ? o.kg : 'k';
+      else if (c === 0x1A) l = deadP === 0x1A ? 'ch' : deadP === 0x1E ? 'j' : deadP === 0x1F || deadP === 0x31 ? 'ch' : u.v === DEAD && !n ? 'ch' : !p ? o.sch : 's';
       else if (c === 0x1F) l = deadP === 0x1F ? 't' : deadP === 0x23 || mid ? 'd' : deadP ? 't' : u.v === DEAD ? 't' : o.td || 't';
-      else if (c === 0x24) l = deadP === 0x24 ? 'th' : deadP === 0x28 || deadP === 0x29 || mid ? 'dh' : 'th';
-      else if (c === 0x2A) l = deadP === 0x2E ? 'b' : mid && o.pb ? 'b' : 'p';
+      else if (c === 0x24) l = deadP === 0x24 ? 'th' : deadP === 0x28 || deadP === 0x29 ? 'dh' : mid ? o.vdh : 'th';
+      else if (c === 0x2A) l = deadP === 0x2E || deadP === 0x29 || deadP === 0x23 ? 'b' : mid && o.pb ? 'b' : 'p';
       else if (c === 0x31) l = deadP === 0x29 ? 'dr' : 'r';
       else if (c === 0x1E) l = n && n.c === 0x1A && u.v === DEAD ? 'n' : 'nj';
       else if (c === 0x19) l = n && n.c === 0x15 && u.v === DEAD ? 'n' : 'ng';
       else l = C[c];
-      if (u.v === DEAD) l = c === 0x15 ? 'k' : c === 0x1F ? 't' : c === 0x2A ? 'p' : c === 0x1A ? 'ch' : c === 0x24 ? 't' : l;   // no vowel after it: never g, d, b
-      if (u.v === DEAD && n && n.c === c) l = c === 0x1A ? (o.cch ? 'c' : '') : c === 0x24 ? (o.tth ? 't' : '') : c === 0x31 ? 't' : l;   // the first of two: ச்ச ch, த்த tth, ற்ற tr
+      if (u.v === DEAD) l = c === 0x15 ? 'k' : c === 0x1F ? 't' : c === 0x2A ? 'p' : c === 0x1A ? 'ch' : c === 0x24 ? 'th' : c === 0x2F && p ? 'i' : l;   // no vowel after it: never g, d, b; ய் after a vowel is i
+      if (u.v === DEAD && n && n.c === c) l = c === 0x1A ? ['', 'c', 'ch'][o.cch] : c === 0x24 ? ['', 't', 'th'][o.tth] : c === 0x31 ? 't' : l;   // the first of two: ச்ச ch, த்த tth, ற்ற tr
       s += l + (u.v === DEAD ? '' : vowel(u.v || 0x05, o));
     }
     return s;
@@ -85,7 +85,8 @@
   function drops(us, o) {
     const d = [], L = us.length - 1; if (!o.drop || L < 1) return d;
     const last = us[L], before = us[L - 1];
-    if (last.c && last.v === INH && !last.m && !(before.c && before.v === DEAD && (last.c === 0x2F || last.c === 0x30 || last.c === 0x35))) d[L] = 1;
+    if (o.drop === 2) { if (last.c && last.v === INH && !last.m && !(before.c && before.v === DEAD) && !(last.c === 0x24 && before.v === 0x07)) d[L] = 1; }   // Bengali: not after two consonants or -ito
+    else if (last.c && last.v === INH && !last.m && !(before.c && before.v === DEAD && (last.c === 0x2F || last.c === 0x30 || last.c === 0x35))) d[L] = 1;
     for (let i = L - 1; i >= 1; i--) { const u = us[i], n = us[i + 1]; if (u.c && u.v === INH && !u.m && live(us[i - 1]) && n.c && n.v !== DEAD && !d[i + 1] && !u.twice) d[i] = 1; }
     return d;
   }
@@ -95,22 +96,26 @@
     for (let i = 0; i < us.length; i++) {
       const u = us[i], n = us[i + 1], p = us[i - 1];
       if (u.c) {
-        let l = u.nk && NUKTA[u.c] ? (lang === 'bn' && (u.c === 0x21 || u.c === 0x22) ? (u.c === 0x21 ? 'r' : 'rh') : NUKTA[u.c]) : C[u.c];
+        let l = u.nk && NUKTA[u.c] ? ((lang === 'bn' || lang === 'pa') && (u.c === 0x21 || u.c === 0x22) ? (u.c === 0x21 ? 'r' : 'rh') : NUKTA[u.c]) : C[u.c];
+        if (lang === 'ml') { if (u.c === 0x24) l = 'th'; else if (u.c === 0x1F) l = (u.v !== DEAD || !n) && (live(p) || p && p.c === 0x23 && p.v === DEAD) ? 'd' : 't';
+          else if (u.c === 0x2A && p && p.c === 0x2E && p.v === DEAD) l = 'b'; else if (u.c === 0x15 && p && p.c === 0x19 && p.v === DEAD) l = 'g'; else if (u.c === 0x19 && n && n.c === 0x15 && u.v === DEAD) l = 'n'; }   // Malayalam: ത th, ട between vowels d, മ്പ mb, ങ്ക ng
         if (u.c === 0x2B && !u.nk) l = o.ph; else if (u.c === 0x1B) l = o.chh; else if (u.c === 0x2F && !u.nk && o.y && !(p && p.c && p.v === DEAD)) l = o.y;
+        if (lang === 'bn' && u.c === 0x2C && p && p.c && p.v === DEAD && p.c !== 0x2E) l = 'w';   // ব after a consonant: bishwas
+        if (lang === 'bn' && u.c === 0x2F && p && p.c && p.v === DEAD && u.v === 0x06) l = '';   // ম্যা: ma
         if (u.c === 0x35 || u.w) l = p && p.c && p.v === DEAD && late ? 'w' : o.v || 'v';
         if (u.c === 0x1E && n && n.c === 0x1A) l = 'n'; if (u.c === 0x1C && n && n.c === 0x1E && u.v === DEAD) { s += lang === 'hi' || lang === 'gu' ? 'gy' : 'gn'; i++; u.v = n.v; u.m = n.m; l = ''; }
         if (lang === 'ml' && u.c === 0x31) l = p && p.c === 0x31 && p.v === DEAD || p && p.c === 0x28 && p.v === DEAD ? 't' : 'r';
         if (u.twice) l = l[0] + l;
         if (u.v === DEAD && n && n.c && !u.chillu) {   // a consonant before another: two of the same are written twice, ch + chh once
-          if (n.c === u.c && l.length > 1 && !(lang === 'ml' && (u.c === 0x1E || u.c === 0x19))) l = l[0];
+          if (n.c === u.c && l.length > 1 && !(lang === 'ml' && (u.c === 0x1E || u.c === 0x19 || u.c === 0x1A || u.c === 0x24))) l = l[0];
           else if (n.c === u.c + 1 && PAIR.indexOf(u.c) >= 0) l = u.c === 0x1A ? '' : l[0];
-          else if (lang === 'ml' && (u.c === 0x1E || u.c === 0x19) && n.c === u.c) l = '';
+          else if (lang === 'ml' && (u.c === 0x1E || u.c === 0x19 || u.c === 0x1A || u.c === 0x24) && n.c === u.c) l = '';
           else if (lang === 'ml' && u.c === 0x31 && n.c === 0x31) l = 't';
         }
         s += l;
         if (u.v === INH) { if (!d[i]) s += inh; } else if (u.v > 0) s += vowel(u.v, o); else if (u.v === DEAD && !n && o.end && !u.chillu) s += o.end;
       } else if (u.v > 0) s += vowel(u.v, o);
-      if (u.m === 0x02) { const nx = n && n.c, lab = nx === 0x2A || nx === 0x2B || nx === 0x2C || nx === 0x2D || nx === 0x2E;
+      if (u.m === 0x02) { const nx = n && n.c, lab = nx === 0x2A || nx === 0x2B || nx === 0x2C || nx === 0x2D || nx === 0x2E || (lang === 'te' || lang === 'kn') && nx >= 0x2F && nx !== 0x31 && nx !== 0x34;
         s += lang === 'bn' ? 'ng' : lang === 'ml' ? 'm' : lab ? 'm' : !n && (lang === 'te' || lang === 'kn' || lang === 'or') ? 'm' : 'n'; }
       else if (u.m === 0x01) s += o.cb === undefined ? 'n' : o.cb; else if (u.m === 0x03) s += 'h';
     }
