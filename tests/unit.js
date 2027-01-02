@@ -8403,6 +8403,25 @@
       ok('trips: haversine is symmetric and 0 for the same point', tripHav(lat0, lon0, 12.97, 77.59) === tripHav(12.97, 77.59, lat0, lon0) && tripHav(lat0, lon0, lat0, lon0) === 0);
       ok('trips: Chennai → Bengaluru ≈ 290 km as the crow flies', Math.abs(tripHav(lat0, lon0, 12.9716, 77.5946) - 290000) < 5000, tripHav(lat0, lon0, 12.9716, 77.5946));
       ok('trips: 100 m east at 13° N measures 100 m', Math.abs(tripHav(lat0, lon0, at(100, 0, 0).lat, at(100, 0, 0).lon) - 100) < 0.05);
+      // -- a journey noticed by itself: cut into walks and rides --
+      const way = [], sp = []; let wx = 0, wt = 0; const go = (kind, secs, mps, said) => { const a = wt; for (let u = 0; u < secs; u += 3) { wt += 3; wx += mps * 3; way.push(at(wx, 0, wt)); } if (said) sp.push([said, 1765180800000 + a * 1000 + (kind === 'vehicle' ? 60000 : 0), 1765180800000 + wt * 1000]); };
+      go('walk', 300, 1.3, 'walk'); go('vehicle', 1200, 12, 'vehicle'); go('walk', 360, 1.3, 'walk');
+      const lg = tripLegs(tripFilter(way, 'auto'), sp), ld = lg.map(l => Math.round(tripStats(l.pts).dist));
+      ok('travel: walk, bus, walk are three legs', lg.map(l => l.kind).join() === 'walk,vehicle,walk', lg.map(l => l.kind));
+      ok('travel: …each with its own way', Math.abs(ld[0] - 390) < 120 && Math.abs(ld[1] - 14400) < 400 && Math.abs(ld[2] - 468) < 120, ld);
+      ok('travel: …and no metre is counted twice or lost', Math.abs(ld.reduce((a, b) => a + b, 0) - tripStats(tripFilter(way, 'auto')).dist) < 3, ld);
+      ok('travel: the same without a word from Android, by speed alone', tripLegs(tripFilter(way, 'auto'), []).map(l => l.kind).join() === 'walk,vehicle,walk', tripLegs(tripFilter(way, 'auto'), []).map(l => l.kind));
+      ok('travel: one wrong word for a minute changes nothing', tripLegs(tripFilter(way, 'auto'), sp.concat([['cycle', 1765180800000 + 1600000, 1765180800000 + 1660000]])).map(l => l.kind).join() === 'walk,vehicle,walk');
+      const au = tripAutoMake({ id: 'a1', start: 1765180800000 - 60000, pts: tripFilter(way, 'auto'), spans: sp });
+      ok('travel: three records with their own ids, marked as noticed', au.length === 3 && au.map(r => r.id).join() === 'a1,a1-1,a1-2' && au.every(r => r.auto === 1 && tripOk(r)), au.map(r => r.id));
+      ok('travel: it began when Android said so', au[0].start === 1765180800000 - 60000, au[0].start);
+      ok('travel: the legs follow each other without an overlap', au[1].start >= au[0].end - 1000 && au[2].start >= au[1].end - 1000, au.map(r => [r.start, r.end]));
+      ok('travel: a record is small', au.every(r => r.pts.length < 1400), au.map(r => r.pts.length));
+      ok('travel: 200 m around the house are not a journey', tripAutoMake({ id: 'a2', start: 0, pts: [at(0, 0, 0), at(90, 0, 60), at(0, 0, 130)], spans: [] }).length === 0 && tripAutoMake({ id: 'a3', pts: [], spans: [] }).length === 0);
+      const sc = []; for (let s = 0; s <= 900; s += 3) sc.push(at(s * 5, 40 * Math.sin(s / 60), s));
+      ok('travel: a bicycle at 18 km/h stays a bicycle', tripLegs(tripFilter(sc, 'auto'), [['cycle', 1765180800000, 1765180800000 + 900000]]).map(l => l.kind).join() === 'cycle');
+      const oldT = { ...au[1], day: '2025-01-01' }, th = tripThin([oldT, au[1], { ...oldT, auto: 0 }], '2025-12-08');
+      ok('travel: an old journey keeps its numbers and a simpler line; a new one and your own stay as they are', th[0].thin === 1 && th[0].dist === oldT.dist && tripDecode(th[0].pts, th[0].start).length <= 30 && th[1] === au[1] && !th[2].thin, th[0].pts.length);
       // -- fixes from either engine --
       const fn = tripFix([1000, 13.1, 80.2, -1, 12.5, -1]);
       ok('trips: a native row reads; -1 accuracy and speed mean unknown', fn.t === 1000 && fn.lat === 13.1 && fn.acc === null && fn.alt === 12.5 && fn.spd === null, fn);

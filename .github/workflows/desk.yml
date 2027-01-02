@@ -5,7 +5,7 @@ name: computer layout
 on:
   push:
     branches: [main]
-    paths: [app.js, desk.js, deskday.js, auto.js, devices.js, desk.css, styles.css, dial.js, dial.css, index.html, tests/desk-flow.mjs, tests/day-flow.mjs, tests/overlap-flow.mjs, tests/auto-flow.mjs, tests/talk-flow.mjs, food.js, food.css, food-table.js, food-worker.js, photo-eye.js, tests/food-flow.mjs, tests/calories-flow.mjs, tests/fake-eye.mjs, hidden.js, hidden.css, rings.js, rings.css, tests/rings-flow.mjs, hidden-engine.js, hidden-worker.js, stage.js, tell.js, week-facts.js, week.js, week.css, week-bank.json, tests/hidden-flow.mjs, tests/week-flow.mjs, speech.js, speech-audio.js, speech-worker.js, mind.js, tests/speech-flow.mjs, write-in.js, latin.js, english.js, english-worker.js, spoken.js, tests/write-flow.mjs, .github/workflows/desk.yml]
+    paths: [app.js, desk.js, deskday.js, auto.js, devices.js, desk.css, styles.css, dial.js, dial.css, index.html, tests/desk-flow.mjs, tests/day-flow.mjs, tests/travel-flow.mjs, tests/overlap-flow.mjs, tests/auto-flow.mjs, tests/talk-flow.mjs, food.js, food.css, food-table.js, food-worker.js, photo-eye.js, tests/food-flow.mjs, tests/calories-flow.mjs, tests/fake-eye.mjs, hidden.js, hidden.css, rings.js, rings.css, tests/rings-flow.mjs, hidden-engine.js, hidden-worker.js, stage.js, tell.js, week-facts.js, week.js, week.css, week-bank.json, tests/hidden-flow.mjs, tests/week-flow.mjs, speech.js, speech-audio.js, speech-worker.js, mind.js, tests/speech-flow.mjs, write-in.js, latin.js, english.js, english-worker.js, spoken.js, tests/write-flow.mjs, .github/workflows/desk.yml]
   workflow_dispatch:
 
 jobs:
@@ -31,6 +31,7 @@ jobs:
       - run: node tests/food-flow.mjs ${{ matrix.engine }}
       - run: node tests/calories-flow.mjs ${{ matrix.engine }}
       - run: node tests/auto-flow.mjs ${{ matrix.engine }}
+      - run: node tests/travel-flow.mjs ${{ matrix.engine }}
       - run: node tests/speech-flow.mjs ${{ matrix.engine }}
       - run: node tests/write-flow.mjs ${{ matrix.engine }}
       - if: matrix.engine == 'chromium'

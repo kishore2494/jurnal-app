@@ -6167,7 +6167,7 @@ function autoCardHTML() {
     <button class="at-tog ${v ? 'on' : ''}" ${togAria(v, l)} data-auto="${k}" ${!all && k ? 'disabled' : ''}><span class="at-knob"></span></button></div>`;
   return `<details class="card au-set" ${_autoOpen ? 'open' : ''}><summary><b>Filled in by Daylog</b> <span class="hint">${all ? 'on' : 'off'}</span></summary>
     ${row('', '<b>Fill my day in by itself</b>', 'Only time you left empty. What you log always comes first', all)}
-    ${Auto.KINDS.filter(x => x.k !== 'move' || nativeShell() && (!FOSS || Auto.mover())).map(x => row(x.k, x.l, autoStatus(x.k), x.k === 'move' ? all && !!Auto.mover() && localStorage.getItem('dp.moveOn') === '1' : Auto.on(x.k))).join('')}
+    ${Auto.KINDS.filter(x => x.k !== 'move' || nativeShell() && (!FOSS || Auto.mover())).map(x => row(x.k, x.l, autoStatus(x.k), x.k === 'move' ? all && !!Auto.mover() && localStorage.getItem('dp.moveOn') === '1' : Auto.on(x.k)) + (x.k === 'move' && routePlugin() ? row('route', 'Distance and route too', routeSub(), all && routeOn()) : '')).join('')}
     <div class="hint" style="margin-top:8px">It is worked out on this device from what Daylog already has. Striped blocks are Daylog's; tap one to change it.${FOSS ? '' : ' They are not in your Google Sheet.'}</div></details>`;
 }
 /* Said once, the first time a striped block is there. */
@@ -6176,24 +6176,26 @@ function autoHelloHTML() {
   return `<div class="card au-hello"><h2>Daylog fills this in for you now</h2><div class="hint">Sleep, trips, phone and computer time come from what Daylog already knows. Striped blocks are its own, and only where you left the day empty. Tap one to change it.</div>
     <div class="btn-row"><button class="btn btn-primary btn-sm" id="au-ok">Good</button><button class="btn btn-ghost btn-sm" id="au-off">Switch it off</button></div></div>`;
 }
-/* Play policy (health data in the sense of ACTIVITY_RECOGNITION): what is read and why, and a yes, before Android's own question. */
-function moveDisclosure() {
+/* A question of our own before Android's: what is read and why, and a yes (Google Play's "prominent disclosure"). → true or false */
+function askBox(id, ico, title, body) {
   return new Promise(res => {
-    const old = document.getElementById('move-disc'); if (old) old.remove();
-    const m = document.createElement('div'); m.id = 'move-disc'; m.className = 'copy-modal on';
-    m.innerHTML = `<div class="copy-box"><h2 class="h2-icon">${hicon('route')}<span>Notice travel by itself?</span></h2>
-      <p class="hint" style="line-height:1.6">Daylog reads your <b>physical activity</b>: when you walk, run, cycle or ride in a vehicle, also while Daylog is closed. It uses that to fill in travel on your Time screen, and for nothing else.</p>
-      <div class="wn-item">📍 <b>Never where you are.</b> It works with the phone's motion sensors, without your location.</div>
-      <div class="wn-item">🔒 It is stored <b>only on this phone</b> (and in backup files you make). It is never uploaded, shared or sold.</div>
-      <div class="wn-item">↩️ Switch it off here any time: what the phone noticed and Daylog has not shown yet is deleted.</div>
+    const old = document.getElementById(id); if (old) old.remove();
+    const m = document.createElement('div'); m.id = id; m.className = 'copy-modal on';
+    m.innerHTML = `<div class="copy-box"><h2 class="h2-icon">${hicon(ico)}<span>${title}</span></h2>${body}
       <div class="copy-actions" style="justify-content:flex-end;margin-top:8px"><button class="btn btn-ghost btn-sm" data-md="0">Not now</button><button class="btn btn-primary btn-sm" data-md="1">Continue</button></div></div>`;
     m.addEventListener('click', ev => { const b = ev.target.closest('[data-md]'); if (!b && ev.target !== m) return; m.remove(); res(!!b && b.dataset.md === '1'); });
     document.body.appendChild(m);
   });
 }
+function moveDisclosure() {
+  return askBox('move-disc', 'route', 'Notice travel by itself?', `<p class="hint" style="line-height:1.6">Daylog reads your <b>physical activity</b>: when you walk, run, cycle or ride in a vehicle, also while Daylog is closed. It uses that to fill in travel on your Time screen, and for nothing else.</p>
+      <div class="wn-item">📍 <b>Never where you are.</b> It works with the phone's motion sensors, without your location.</div>
+      <div class="wn-item">🔒 It is stored <b>only on this phone</b> (and in backup files you make). It is never uploaded, shared or sold.</div>
+      <div class="wn-item">↩️ Switch it off here any time: what the phone noticed and Daylog has not shown yet is deleted.</div>`);
+}
 async function moveSwitch() {   // "Travel": Android's own question first, and only after this tap
   const p = window.Auto && Auto.mover(); if (!p) { toast('The next Daylog update from Google Play brings this', true); return; }
-  if (localStorage.getItem('dp.moveOn') === '1') { try { await p.disable(); } catch (e) {} safeSet('dp.moveOn', '0'); renderTime(); toast('Daylog no longer notices travel'); return; }
+  if (localStorage.getItem('dp.moveOn') === '1') { try { await p.disable(); } catch (e) {} safeSet('dp.moveOn', '0'); safeSet('dp.routeOn', '0'); renderTime(); toast('Daylog no longer notices travel'); return; }   // the phone ends the route with it
   if (!await moveDisclosure()) { toast('Travel stays off'); return; }
   let r = null; try { r = await p.enable(); } catch (e) {}
   if (r && r.on) { safeSet('dp.moveOn', '1'); if (!Auto.on('move')) Auto.flip('move'); renderTime(); toast('On. Your next walk or ride appears here by itself'); }
@@ -6596,7 +6598,7 @@ document.addEventListener('click', (ev) => {
   if (ev.target.id === 'seg-close') { ttSelSeg = null; renderTime(); return; }
   if (ev.target.id === 'au-ok' || ev.target.id === 'au-off') { safeSet('dp.autoSeen', '1'); if (ev.target.id === 'au-off') { Auto.flip(''); toast('Off. The switch is at the foot of this page'); } renderTime(); return; }
   const ag = ev.target.closest('[data-auto]');
-  if (ag) { _autoOpen = true; if (ag.dataset.auto === 'move') { moveSwitch(); return; } Auto.flip(ag.dataset.auto); buzz(8); renderTime(); return; }
+  if (ag) { _autoOpen = true; if (ag.dataset.auto === 'move') { moveSwitch(); return; } if (ag.dataset.auto === 'route') { routeSwitch(); return; } Auto.flip(ag.dataset.auto); buzz(8); renderTime(); return; }
   if (['au-keep', 'au-always', 'au-not'].includes(ev.target.id)) {
     const seg = Auto.find(ttSelSeg), act = document.getElementById('au-act').value; if (!seg) { ttSelSeg = null; renderTime(); return; }
     if (ev.target.id === 'au-not') { const ok = Auto.not(seg.id); ttSelSeg = null; renderTime(); savedToast(ok, 'Gone. Daylog will not fill that in again'); return; }
@@ -15591,7 +15593,7 @@ const BACKUP_EXCLUDED = [
   'rescued',                           // sessionStorage: what rescueAside put back just before it loaded the page again
   'oldEngine',                         // which old browser engine the "please update it" note already named here
   'sampleMeta',                        // marks which rows are seeded demo data on this install
-  'autoSeen', 'moveOn',             // the time log's "Daylog fills this in" was read; this phone notices travel (Android's permission is per phone)
+  'autoSeen', 'moveOn', 'routeOn',  // the time log's "Daylog fills this in" was read; this phone notices travel, and records its route (Android's permissions are per phone)
   'devapps', 'appsShare', 'appcatAt', // app time of your other devices (read again from your Drive), this device's yes to sharing its own, when a category last changed here
   'drive', 'driveTok', 'driveClient', 'labsDrive', 'driveWas', 'copies', 'sheetHas', 'linkWas',   // Google Drive sync: this device's connection and its one-hour pass (never in a file)
   'food',                              // Photo to calories (food.js): which file this device has
@@ -19922,6 +19924,13 @@ var TRIP_KINDS = [
   { k: 'scooter', l: 'Scooter', e: '🛵', n: 'scooter ride', cap: 45 },
   { k: 'drive', l: 'Drive', e: '🚗', n: 'drive', cap: 75 },
 ];
+/* Not on the Start card: what a journey Daylog noticed by itself can be (Android build 138). `auto` is one that still goes on. */
+var TRIP_MORE = [
+  { k: 'vehicle', l: 'Car, bus or train', e: '🚍', n: 'journey', cap: 75 },
+  { k: 'auto', l: 'Journey', e: '🧭', n: 'journey', cap: 75 },
+];
+var TRIP_AUTO_PTS = 120;         // points kept of a noticed journey: there are several a day, so they are kept smaller
+var TRIP_OLD_DAYS = 60, TRIP_OLD_PTS = 30;   // … and smaller still when they are old
 var TRIP_ACC_MAX = 30;           // m: a fix less sure of itself than this is dropped
 var TRIP_STEP_MIN = 3;           // m: the smallest step that can count as moving
 var TRIP_STEP_MAX = 20;          // m: the most the accuracy rule may ask for
@@ -19945,7 +19954,7 @@ var _tripTick = null, _tripBusy = false, _tripBootP = null, _tripHooked = false,
 var _tripSettling = new Set(), _tripWiped = false;   // _tripWiped: Delete everything ran; nothing is saved until the reload
 
 /* ---------- pure parts (tests/unit.js) ---------- */
-function tripKind(k) { return TRIP_KINDS.find(x => x.k === k) || TRIP_KINDS[0]; }
+function tripKind(k) { return TRIP_KINDS.find(x => x.k === k) || TRIP_MORE.find(x => x.k === k) || TRIP_KINDS[0]; }
 /* Great-circle distance in metres (mean Earth radius). */
 function tripHav(lat1, lon1, lat2, lon2) {
   const r = Math.PI / 180, dLat = (lat2 - lat1) * r, dLon = (lon2 - lon1) * r;
@@ -20125,8 +20134,45 @@ function tripMake(o) {
     id: String(o.id), kind, start, end: start + st.dur, day: todayStr(new Date(start)),
     dist: Math.round(st.dist), moving: Math.round(st.moving), maxSpd: Math.round(st.maxSpd * 100) / 100,
     gain: Math.round(st.gain), loss: Math.round(st.loss), alt: st.hasAlt,
-    n: +o.n || (Array.isArray(o.fixes) ? o.fixes.length : pts.length), pts: tripEncode(tripSimplify(pts, TRIP_MAXPTS), start), src: o.src === 'web' ? 'web' : 'native',
+    n: +o.n || (Array.isArray(o.fixes) ? o.fixes.length : pts.length), pts: tripEncode(tripSimplify(pts, o.auto ? TRIP_AUTO_PTS : TRIP_MAXPTS), start), src: o.src === 'web' ? 'web' : 'native',
+    ...(o.auto ? { auto: 1 } : {}),
   };
+}
+/* One journey that was noticed by itself → its walks and rides. `pts`: the kept fixes; `spans`: what Android's activity
+   recognition said, [[walk | run | cycle | vehicle, from, to]]. Android says it a minute late and is sometimes wrong for a
+   moment, so speed corrects it (nobody walks at 30 km/h), and a piece shorter than 3 minutes or 150 m belongs to its neighbour. */
+function tripLegs(pts, spans) {
+  pts = pts || []; const n = pts.length; if (n < 2) return [];
+  const cum = [0]; for (let i = 1; i < n; i++) cum.push(cum[i - 1] + tripHav(pts[i - 1].lat, pts[i - 1].lon, pts[i].lat, pts[i].lon));
+  const RANK = ['vehicle', 'cycle', 'run', 'walk'], S = (spans || []).filter(s => s && RANK.includes(s[0])).sort((a, b) => RANK.indexOf(a[0]) - RANK.indexOf(b[0]));
+  const kinds = []; let lo = 0, hi = 0;
+  for (let i = 1; i < n; i++) {
+    const m = (pts[i - 1].t + pts[i].t) / 2; while (pts[lo].t < m - 45000 && lo < i - 1) lo++; while (hi < n - 1 && pts[hi].t < m + 45000) hi++;
+    const a = Math.min(lo, i - 1), b = Math.max(hi, i), dt = (pts[b].t - pts[a].t) / 1000, v = dt > 0 ? (cum[b] - cum[a]) / dt : 0, s = S.find(x => m >= x[1] && m <= x[2]);
+    kinds.push(v >= (s && s[0] === 'cycle' ? 13 : 7.5) ? 'vehicle' : s ? s[0] : v > 0 && v < 2.2 ? 'walk' : '');
+  }
+  let R = []; kinds.forEach((k, i) => { const q = R[R.length - 1]; if (q && q.k === k) q.b = i + 1; else R.push({ k, a: i, b: i + 1 }); });
+  const dur = x => pts[x.b].t - pts[x.a].t, len = x => cum[x.b] - cum[x.a], small = x => !x.k || dur(x) < 180000 || len(x) < 150;
+  while (R.length > 1) {
+    const L = R.filter(small); if (!L.length) break;
+    const x = L.sort((p, q) => dur(p) - dur(q))[0], i = R.indexOf(x), A = R[i - 1], B = R[i + 1], to = !A ? B : !B ? A : !A.k ? B : !B.k ? A : dur(A) >= dur(B) ? A : B;
+    if (!to.k && x.k) to.k = x.k;
+    to.a = Math.min(to.a, x.a); to.b = Math.max(to.b, x.b); R.splice(i, 1);
+    R = R.reduce((o, y) => { const q = o[o.length - 1]; if (q && q.k === y.k) q.b = y.b; else o.push(y); return o; }, []);
+  }
+  return R.map(x => { const v = dur(x) > 0 ? len(x) / (dur(x) / 1000) : 0; return { kind: x.k || (v >= 4 ? 'vehicle' : 'walk'), pts: pts.slice(x.a, x.b + 1) }; });
+}
+/* The records of one noticed journey. It ends where you arrived: the recording itself goes on a few minutes longer, to be sure. */
+function tripAutoMake(o) {
+  const L = tripLegs(o.pts, o.spans), first = o.pts && o.pts[0]; if (!L.length) return [];
+  const start = o.start && first && first.t - o.start < 600000 ? Math.min(o.start, first.t) : first.t;   // Android said when it began; the first fix came later
+  const l = L.map((x, i) => tripMake({ id: o.id + (i ? '-' + i : ''), kind: x.kind, start: i ? x.pts[0].t : start, end: x.pts[x.pts.length - 1].t, accepted: x.pts, n: x.pts.length, src: 'native', auto: 1 })).filter(Boolean);
+  return l.reduce((s, r) => s + r.dist, 0) >= 250 ? l : [];
+}
+/* Noticed journeys come every day, and the phone's room for Daylog is small: an old one keeps its numbers and a simpler line. */
+function tripThin(list, today) {
+  const min = addDays(today || todayStr(), -TRIP_OLD_DAYS);
+  return list.map(t => { if (!t.auto || t.thin || t.day >= min) return t; const p = tripSimplify(tripDecode(t.pts, t.start), TRIP_OLD_PTS); return { ...t, thin: 1, pts: tripEncode(t.alt ? p : p.map(q => ({ ...q, alt: null })), t.start) }; });
 }
 function tripDist(m) { m = +m || 0; return m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(m < 100000 ? 2 : 1) + ' km'; }
 function tripSpd(v) { return (Math.max(0, +v || 0) * 3.6).toFixed(1) + ' km/h'; }
@@ -20145,7 +20191,8 @@ function tripTitle(t) {
 function tripOk(r) { return !!(r && typeof r === 'object' && typeof r.id === 'string' && r.id && +r.start > 0 && typeof r.pts === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.day)); }
 function tripsAll() { const v = safeParse(localStorage.getItem('dp.trips'), []); return Array.isArray(v) ? v.filter(tripOk) : []; }
 function tripsSave(list) { return safeSet('dp.trips', JSON.stringify(list.slice().sort((a, b) => b.start - a.start))); }
-function tripAdd(rec) { return tripsSave(tripsAll().filter(t => t.id !== rec.id).concat([rec])); }
+function tripAdd(rec) { const l = [].concat(rec), ids = new Set(l.map(t => t.id)); return tripsSave(tripThin(tripsAll().filter(t => !ids.has(t.id)).concat(l))); }
+function tripLastKind() { const t = tripsAll().find(x => TRIP_KINDS.some(k => k.k === x.kind) && !x.auto); return t ? t.kind : 'walk'; }   // what Start offers
 function tripsOn(d) { return tripsAll().filter(t => t.day === d).sort((a, b) => a.start - b.start); }
 function tripById(id) { return tripsAll().find(t => t.id === id) || null; }
 
@@ -20278,6 +20325,7 @@ async function tripSettle(p) {
     if (tripById(id)) { try { await P.discard({ id }); } catch (e) {} return; }   // saved before; the delete was cut off
     const tr = _trip && _trip.id === id ? _trip : tripLiveNew('native', id, p.kind, p.startedAt);
     await tripPull(tr);
+    if (tr.kind === 'auto') { await tripSettleAuto(p, tr); return; }
     const rec = tripMake({ id, kind: tr.kind, start: tr.start, end: +p.endedAt || Date.now(), accepted: tripTail(tr), n: tr.n, src: 'native' });
     if (!rec) {
       try { await P.discard({ id }); } catch (e) {}
@@ -20290,6 +20338,18 @@ async function tripSettle(p) {
     }
     if (_trip === tr) { _trip = null; tripTickStop(); }
   } finally { _tripSettling.delete(id); }
+}
+async function tripSettleAuto(p, tr) {
+  const id = String(p.id), P = tripNative(), M = window.Auto && Auto.mover(); let spans = [];
+  try { const r = M && await M.spans({ from: tr.start - 3600000 }); if (r && Array.isArray(r.spans)) spans = r.spans; } catch (e) {}
+  const l = tripAutoMake({ id, start: tr.start, pts: tripTail(tr), spans }), d = l.reduce((s, t) => s + t.dist, 0);
+  if (l.length && !tripAdd(l)) toast('Phone storage is full: a journey is kept and saved when there is room', true);
+  else {
+    try { await P.discard({ id }); } catch (e) {}
+    if (l.length) { toast(`Noticed by itself: ${tripDist(d)} in ${fmtDur(l[l.length - 1].end - l[0].start, true)}`); if (isOn('time')) renderTime(); }
+    else if (p.reason === 'user' || p.reason === 'notification') toast('Nothing to save: this journey was too short');
+  }
+  if (_trip === tr) { _trip = null; tripTickStop(); }
 }
 function tripSavedMsg(rec, reason) {
   const what = tripTitle(rec) + ' · ' + tripDist(rec.dist);
@@ -20406,6 +20466,7 @@ function tripBoot() {
   _tripBootP = (async () => {
     try { tripWebRecover(); } catch (e) {}
     try { await tripAttach(); } catch (e) {}
+    routeCheck();
   })();
   return _tripBootP;
 }
@@ -20570,10 +20631,11 @@ function tripTopHTML() {
   const tr = _trip, mode = tripMode();
   if (tr) {
     const k = tripKind(tr.kind);
-    const note = tr.src === 'native' ? 'It keeps recording with the screen off. Stop it here or from the notification.'
+    const note = tr.kind === 'auto' ? 'Daylog noticed that you are on the way. It ends by itself when you have arrived. After Stop, Daylog waits 30 minutes before it looks again.'
+      : tr.src === 'native' ? 'It keeps recording with the screen off. Stop it here or from the notification.'
       : 'It keeps recording only while this page is open. The screen stays on.';
     return `<div class="card trip-live">
-      <div class="trip-live-h"><span class="rec-dot-s on" aria-hidden="true"></span>${tr.stopping ? 'Saving…' : 'Recording'} · ${k.e} ${escapeHtml(k.l)}</div>
+      <div class="trip-live-h"><span class="rec-dot-s on" aria-hidden="true"></span>${tr.stopping ? 'Saving…' : tr.kind === 'auto' ? 'Noticed by itself' : 'Recording'} · ${k.e} ${escapeHtml(k.l)}</div>
       <div class="trip-live-t" data-trip-el="time">${fmtRecLen(Date.now() - tr.start)}</div>
       <div class="trip-live-st">
         <div><b data-trip-el="dist">${tripDist(tr.dist)}</b><span>distance</span></div>
@@ -20586,7 +20648,7 @@ function tripTopHTML() {
       <div class="hint trip-note">${note}</div>
     </div>`;
   }
-  const kind = _tripKind || (tripsAll()[0] || {}).kind || 'walk';
+  const kind = _tripKind || tripLastKind();
   const kinds = `<div class="trip-kinds" role="group" aria-label="What kind of trip">${TRIP_KINDS.map(x => `<button type="button" class="trip-kind${x.k === kind ? ' on' : ''}" data-trip-kind="${x.k}" aria-pressed="${x.k === kind}"><span class="trip-ke" aria-hidden="true">${x.e}</span><span>${escapeHtml(x.l)}</span></button>`).join('')}</div>`;
   const privacy = 'Your route is drawn on this phone, without maps. Nothing is sent anywhere.';
   const body = mode === 'native' ? `${kinds}<button class="btn btn-primary trip-go" data-trip-start ${_tripBusy ? 'disabled' : ''}>${_tripBusy ? 'Starting…' : 'Start ' + escapeHtml(tripKind(kind).l.toLowerCase())}</button>
@@ -20595,8 +20657,46 @@ function tripTopHTML() {
       <div class="hint trip-note"><b>Keeps recording only while this page is open${APPLE ? ' and the screen is on' : ''}.</b> ${APPLE ? '' : 'For trips with the screen off, use the Daylog app from Google Play. '}${privacy}</div>`
     : mode === 'update' ? `<div class="trip-issue"><b>Trips need the next Daylog update.</b><span>Update Daylog from Google Play to record walks, runs and rides with GPS.</span></div>`
     : `<div class="trip-issue"><b>This browser cannot read your location.</b><span>${APPLE ? 'Allow it in Settings ▸ Privacy &amp; Security ▸ Location Services ▸ Safari Websites.' : 'Open Daylog in Chrome, or install the Daylog app from Google Play.'}</span></div>`;
-  return `<div class="card trip-start"><h2 class="h2-icon">${hicon('route')}<span>Record a trip</span></h2>${body}${tripIssueHTML()}</div>`;
+  return `<div class="card trip-start"><h2 class="h2-icon">${hicon('route')}<span>Record a trip</span></h2>${body}${tripIssueHTML()}</div>${routeCardHTML()}`;
 }
+/* ---------- distance and route of travel that is noticed by itself (Android build 138) ----------
+   Two switches on purpose: Travel (when and how, motion sensors only) and this one (where, GPS). Android's "Allow all the
+   time" is asked for only here, after the explanation Google Play asks for. The phone's answer is the truth; dp.routeOn
+   remembers it for the first paint. */
+function routePlugin() { const P = tripNative(); return P && typeof P.autoOn === 'function' && window.Auto && Auto.mover() ? P : null; }
+function routeOn() { return !!routePlugin() && localStorage.getItem('dp.routeOn') === '1'; }
+function routeSub() { return routeOn() ? 'How far, how long and the route, without Start. Kept on this phone' : 'How far, how long and the route, without tapping Start. Needs your location "all the time"'; }
+function routeCardHTML() {
+  if (!routePlugin()) return '';
+  return `<div class="card trip-auto"><div class="at-row"><div class="at-txt"><div class="at-lbl">Record my travel by itself</div><div class="at-sub">${escapeHtml(routeSub())}</div></div>
+    <button class="at-tog ${routeOn() ? 'on' : ''}" ${togAria(routeOn(), 'Record my travel by itself')} data-route><span class="at-knob"></span></button></div></div>`;
+}
+function routePaint() { if (isOn('trips')) renderTrips(); else if (isOn('time')) renderTime(); }
+async function routeCheck() {   // taken back in Android's settings?
+  const P = routePlugin(); if (!P || localStorage.getItem('dp.routeOn') !== '1') return;
+  try { const s = await P.auto(); if (s && s.on === false) { safeSet('dp.routeOn', '0'); routePaint(); } } catch (e) {}
+}
+function routeDisclosure() {
+  return askBox('route-disc', 'route', 'Record distance and route by itself?', `<p class="hint" style="line-height:1.6">Daylog collects <b>location data</b> to record the distance, time and route of your travel, <b>even when the app is closed or not in use</b>. The GPS runs only while you are on the way, and Android shows a notification the whole time.</p>
+      <div class="wn-item">🔒 It is stored <b>only on this phone</b> (and in backup files you make). It is never uploaded, shared or sold.</div>
+      <div class="wn-item">📍 Android asks next. Pick <b>"Allow all the time"</b>: with "only while using the app" a journey cannot begin while Daylog is closed.</div>
+      <div class="wn-item">🔋 GPS uses battery on the way. Short walks, under 250 metres, are thrown away.</div>
+      <div class="wn-item">↩️ Switch it off here any time.</div>`);
+}
+async function routeSwitch() {
+  const P = routePlugin(); if (!P) { toast('The next Daylog update from Google Play brings this', true); return; }
+  if (routeOn()) { try { await P.autoOff(); } catch (e) {} safeSet('dp.routeOn', '0'); routePaint(); tripAttach(); toast('Off. Daylog no longer records your travel by itself'); return; }
+  if (!await routeDisclosure()) { toast('It stays off'); return; }
+  if (localStorage.getItem('dp.moveOn') !== '1') {   // what notices the journey
+    let m = null; try { m = await Auto.mover().enable(); } catch (e) {}
+    if (!m || !m.on) { toast(m && m.supported === false ? 'This phone has no Google Play services, so it cannot notice travel' : 'Android did not allow "Physical activity". Without it Daylog cannot notice that you are on the way', true); return; }
+    safeSet('dp.moveOn', '1'); if (!Auto.on('move')) Auto.flip('move');
+  }
+  let s = null; try { s = await P.autoOn(); } catch (e) {}
+  if (s && s.on) { safeSet('dp.routeOn', '1'); if (!Auto.on('trip')) Auto.flip('trip'); routePaint(); toast(s.gps === false ? 'On. Location is switched off on this phone: turn it on' : 'On. Your next journey is recorded by itself'); return; }
+  routePaint(); toast(s && !s.precise ? 'Daylog needs your precise location for this' : 'Android did not allow location "all the time". You can change it in the app\'s settings ▸ Permissions ▸ Location', true);
+}
+document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('[data-route]')) routeSwitch(); });
 function tripRowHTML(t, fromDay) {
   const k = tripKind(t.kind), dur = Math.max(0, t.end - t.start);
   return `<button class="trip-row" data-trip-open="${escapeHtml(t.id)}"${fromDay ? ` data-trip-from-day="${escapeHtml(t.day)}"` : ''}>
@@ -20672,6 +20772,7 @@ function tripDetailHTML(t) {
     </div>
     ${tripAltSVG(t, pts)}
     <div class="card trip-acts">
+      ${t.auto ? `<label class="trip-rekind"><span>Daylog noticed this by itself. It was a</span><select data-trip-rekind="${escapeHtml(t.id)}">${TRIP_KINDS.concat(TRIP_MORE[0]).map(x => `<option value="${x.k}"${x.k === t.kind ? ' selected' : ''}>${x.e} ${escapeHtml(x.l)}</option>`).join('')}</select></label>` : ''}
       <button class="rec-act" data-trip-day="${escapeHtml(t.day)}">${icon('calendar', 16)} Open the day</button>
       <button class="rec-act danger" data-trip-del="${escapeHtml(t.id)}">${icon('trash', 16)} Delete trip</button>
     </div>`;
@@ -20721,6 +20822,8 @@ async function tripWipe() {
   const tr = _trip; _trip = null; _tripOpen = null; _tripFromDay = null; tripTickStop();
   if (tr && tr.src === 'web') tripWebEnd(tr);
   const P = tripNative();
+  try { if (routePlugin()) await P.autoOff(); } catch (e) {}   // nothing is noticed or recorded after this
+  try { const M = window.Auto && Auto.mover(); if (M && M.disable) await M.disable(); } catch (e) {}
   if (P) {
     if (tr && tr.src === 'native') { try { await P.stop(); } catch (e) {} }
     try { const st = await P.status(); for (const p of (st && Array.isArray(st.pending) ? st.pending : [])) { try { await P.discard({ id: p.id }); } catch (e) {} } } catch (e) {}
@@ -20744,6 +20847,10 @@ function tripDelete(id) {
   if (d) { histDay = d; histTab = 'days'; show('history'); } else renderTrips();
   undoToast('Trip deleted', () => { if (!tripById(t.id)) tripAdd(t); if (isOn('trips')) renderTrips(); else if (isOn('history')) renderHistory(); });
 }
+document.addEventListener('change', ev => {
+  const s = ev.target.closest && ev.target.closest('[data-trip-rekind]'), t = s && tripById(s.dataset.tripRekind); if (!t) return;
+  if (!tripAdd({ ...t, kind: tripKind(s.value).k })) { toast('Could not save: phone storage is full', true); return; } renderTrips(); savedToast(true, 'Changed');
+});
 document.addEventListener('click', (ev) => {
   if (!ev.target.closest) return;
   const el = ev.target.closest('[data-trip-kind],[data-trip-start],[data-trip-stop],[data-trip-open],[data-trip-back],[data-trip-del],[data-trip-day],[data-trip-settings],[data-trip-locset],[data-trip-go],[data-trip-map]');
@@ -20751,7 +20858,7 @@ document.addEventListener('click', (ev) => {
   const ds = el.dataset;
   if ('tripMap' in ds) { if (tripMapOn()) localStorage.removeItem('dp.tripMap'); else if (!safeSet('dp.tripMap', '1')) { toast('Could not save: phone storage is full', true); return; } renderTrips(); return; }
   if (ds.tripKind) { if (!_trip) { _tripKind = ds.tripKind; _tripIssue = null; renderTrips(); } return; }
-  if ('tripStart' in ds) { tripStart(_tripKind || (tripsAll()[0] || {}).kind || 'walk'); return; }
+  if ('tripStart' in ds) { tripStart(_tripKind || tripLastKind()); return; }
   if ('tripStop' in ds) { tripStop(); return; }
   if (ds.tripOpen) { _tripOpen = ds.tripOpen; _tripFromDay = ds.tripFromDay || null; if (isOn('trips')) renderTrips(); else show('trips'); window.scrollTo(0, 0); return; }
   if ('tripBack' in ds) { tripBack(); return; }

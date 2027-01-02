@@ -124,7 +124,7 @@
     const out = [], add = (k, a, b, o) => { if (b > a) out.push(Object.assign({ k, a, b }, o)); }, days = [addDays(d, -1), d, addDays(d, 1)];
     const u = used(d, now);
     if (on('sleep')) [d, days[2]].forEach(x => nights(x).forEach(n => { const s = n.q === 'i' ? still(n, x, x === d ? used(days[0], now).H.concat(u.H) : u.H.concat(used(x, now).H)) : n; if (s) add('sleep', s.a, s.b, { key: 'sleep', act: 'sleep', est: n.q === 'i', src: n.q }); }));
-    if (on('trip')) trips().filter(t => days.includes(t.day)).forEach(t => add('trip', t.start, t.end, { key: t.kind, act: DEF[t.kind] || 'travel', t: TITLES[t.kind], id: t.id }));
+    if (on('trip')) trips().filter(t => days.includes(t.day)).forEach(t => add('trip', t.start, t.end, { key: t.kind, act: DEF[t.kind] || 'travel', t: `${TITLES[t.kind] || 'Trip'} · ${tripDist(t.dist)}`, id: t.id, src: t.auto ? 'a' : '' }));
     days.slice(0, 2).forEach(x => { const z = dayStartMs(x), r = objOf(store()[x]), abs = v => [z + v[1] * M, z + v[2] * M];
       if (on('move')) ways(r.mv || []).forEach(v => { const [a, b] = abs(v); add('move', a, b, { key: v[0], act: DEF[v[0]], t: TITLES[v[0]] }); });
       if (on('ex')) (r.ex || []).forEach(v => { const [a, b] = abs(v), k = EX[v[0]]; add('ex', a, b, { key: k || 'ex:' + v[0], act: k ? DEF[k] : 'gymt', t: k ? TITLES[k] : nice(v[0]) }); }); });
@@ -182,10 +182,10 @@
   const flip = k => setCfg(c => { if (!k) { if (c.off) delete c.off; else c.off = 1; } else if (c[k] === 0) delete c[k]; else c[k] = 0; });
 
   /* In words: where a block comes from. */
-  const WHERE = { sleep: s => s.src === 't' ? 'From the bed and wake times you typed' : s.src === 'b' ? 'From your band or watch' : 'Your phone lay still. Times are a guess', trip: () => 'A trip you recorded', move: () => 'Your phone noticed it', ex: () => 'From your band, watch or fitness app' };
+  const WHERE = { sleep: s => s.src === 't' ? 'From the bed and wake times you typed' : s.src === 'b' ? 'From your band or watch' : 'Your phone lay still. Times are a guess', trip: s => s.src === 'a' ? 'Your phone noticed it and measured the way' : 'A trip you recorded', move: () => 'Your phone noticed it', ex: () => 'From your band, watch or fitness app' };
   function why(s) { if (WHERE[s.auto]) return WHERE[s.auto](s); return `${s.dev}: ${s.used >= 60 ? Math.floor(s.used / 60) + 'h ' + String(s.used % 60).padStart(2, '0') + 'm' : s.used + ' min'} in use${s.t ? ', mostly ' + s.t : ''}${s.est ? '. Start and end are a guess' : ''}`; }
   /* What the key of a block is called when you say "always". */
-  function keyName(s) { const c = s.cat ? stCatDef(s.cat).l.toLowerCase() : 'mixed'; return s.auto === 'ph' ? `${c} apps on the phone` : s.auto === 'pc' ? `${c} apps on the computer` : s.auto === 'sleep' ? 'sleep' : (s.t || 'this').toLowerCase(); }
+  function keyName(s) { const c = s.cat ? stCatDef(s.cat).l.toLowerCase() : 'mixed'; return s.auto === 'ph' ? `${c} apps on the phone` : s.auto === 'pc' ? `${c} apps on the computer` : s.auto === 'sleep' ? 'sleep' : (s.t || 'this').split(' · ')[0].toLowerCase(); }
 
   /* ---------- a phone that notices travel (Android build 135) ---------- */
   const mover = () => { const p = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.DaylogMove; return p && typeof p.spans === 'function' ? p : null; };
