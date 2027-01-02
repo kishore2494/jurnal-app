@@ -4506,6 +4506,10 @@ html:not(.lh-top) .lh-in::before { animation-play-state: paused; }
 .sp-bar { display: block; flex: 1 1 90px; height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; } .sp-bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width .3s linear; } #sp-prog .sp-bar { margin-top: 12px; }
 .sp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px 2px 0; font-size: 13px; color: var(--text-dim); font-variant-numeric: tabular-nums; } .sp-did { flex-wrap: nowrap; } .sp-did .ic { flex: none; color: var(--good-ink, var(--good)); } .v-tr { margin-bottom: 8px; }
 .rec-idle-t span, .es > span, .sp-off p, .sp-did span, .talk-opt i { text-wrap: pretty; } .rec-idle-t span, .es > span:not(.es-ic) { text-wrap: balance; }
+/* Write it in (write-in.js): the choice beside the language, and the forms of one text under a recording */
+.sp-langs .sp-as { flex-basis: 100%; } .sp-langs .sp-ashint { flex: 1 1 100%; margin: -2px 0 0; font-size: 13px; line-height: 1.45; color: var(--text-dim); }
+.wi-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; } .wi-row button { min-height: 44px; padding: 0 14px; border: 1px solid var(--border-hi); border-radius: 22px; background: none; color: var(--text); font: 600 13.5px/1 var(--font-ui); cursor: pointer; }
+.wi-row button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 /* Talk, on the Log: one button; while it records, the same place shows the time, the sound, Pause and Done */
 .talk-box { margin-top: 10px; }
 .talk { display: flex; align-items: stretch; gap: 8px; }

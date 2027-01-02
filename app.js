@@ -14110,7 +14110,7 @@ function voiceRowHTML(r, canDelete) {
       <div class="vmid"><div class="vbar"><span></span></div>
         <div class="vmeta"><span class="vtime">${fmtClipLen(r.dur)}</span><span>${escapeHtml(mediaWhen(r.ts))}</span></div></div>
       ${canDelete ? `<button class="vdel" data-mdel="${r.id}" aria-label="Delete voice note">${icon('trash', 17)}</button>` : ''}
-    </div>${window.Speech ? Speech.rowHTML(r) : ''}${r.transcript ? `<div class="rec-tr v-tr"><span>${escapeHtml(r.transcript)}</span></div>` : ''}`;
+    </div>${window.Speech ? Speech.rowHTML(r) : ''}${r.transcript ? `<div class="rec-tr v-tr"><span>${escapeHtml(r.transcript)}</span></div>${window.WriteIn ? WriteIn.formHTML(r, true) : ''}` : ''}`;
 }
 function refreshMediaSlots() {
   histDayRefresh();
@@ -15387,7 +15387,7 @@ function recItemHTML(r) {
           <button class="rec-act danger" data-rec-del="${r.id}">${icon('trash', 16)} Delete</button>
         </div>` : ''}
       ${window.Speech ? Speech.rowHTML(r) : ''}
-      ${trEd || (r.transcript ? `<div class="rec-tr"><span>${escapeHtml(r.transcript)}</span></div>` : '')}
+      ${trEd || (r.transcript ? `<div class="rec-tr"><span>${escapeHtml(r.transcript)}</span></div>${open && window.WriteIn ? WriteIn.formHTML(r) : ''}` : '')}
     </div>`;
 }
 function recListHTML() {

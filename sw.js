@@ -14,7 +14,7 @@ const ASSETS = [
   './auto.js',   // the day that fills itself in
   './devices.js', './drive.js', './drive-media.js',   // Google Drive sync (Labs)
   './mind.js', './words.js', './words-worker.js',   // Understands what you write; the model file itself is not here
-  './speech.js', './speech-audio.js', './speech-worker.js',   // Write down what I say; speech.js keeps the engine and the language file itself
+  './speech.js', './speech-audio.js', './speech-worker.js', './write-in.js', './latin.js',   // Write down what I say; speech.js keeps the engine and the language file itself
   './hidden.js', './hidden.css', './hidden-engine.js', './hidden-worker.js', './stage.js',   // Hidden patterns (Labs)
   './rings.js', './rings.css',   // Your days as rings (Labs)
   './food.js', './food-table.js', './food.css', './food-worker.js', './photo-eye.js',   // Photo to calories (Meals); the file it reads with is not here

@@ -139,10 +139,12 @@
   }
   /* a recording, or a voice note (Photos & voice on the Log, notes, memories); a sealed letter is left alone */
   const vnote = id => { const r = _media.get(id); return r && r.kind === 'voice' && String(r.ctx).indexOf('letter:') !== 0 ? r : null; }, item = id => _recs.get(id) || vnote(id);
+  const vblock = (m, text) => recTrBlock({ title: 'Voice note · ' + recClock(m.ts) }, text);
+  const inJournal = r => { const has = (d, b) => !!b && String((DB.entry(d) || {}).journal || '').includes(b); return _recs.has(r.id) ? has(r.day, r.trDay === r.day && r.trBlock) : r.ctx !== 'log' || has(r.day, vblock(r, r.transcript)); };   // its paragraph is there, word for word
   async function mark(id, o) { const r = _recs.get(id); if (r) { await recPut(Object.assign({}, r, o)); return; } const m = vnote(id); if (m) { Object.assign(m, o); await mediaResave(m); refreshMediaSlots(); } }
-  async function store(id, text) {   // false: no room
+  async function store(id, text, was) {   // false: no room; was: the text there now, when it is only written another way (write-in.js)
     if (_recs.has(id)) { const d = _recs.get(id).day, ok = await recSaveTranscript(id, text, true); if (ok) last = d; return ok; } const m = vnote(id); if (!m) return true;
-    if (m.ctx === 'log' && recJournalSet(m.day, '', recTrBlock({ title: 'Voice note · ' + recClock(m.ts) }, text)) === false) return false; if (m.ctx === 'log') last = m.day; await mark(id, { transcript: text }); return true;
+    if (m.ctx === 'log' && recJournalSet(m.day, was ? vblock(m, was) : '', vblock(m, text)) === false) return false; if (m.ctx === 'log') last = m.day; await mark(id, { transcript: text }); return true;
   }
   /* S().x: how many times faster than talking this device is. A phone of 2021 with 2 GB needs 1.6 minutes for a minute of English and 4 for Tamil, a computer a few seconds. */
   const speed = () => +S().x || 0, piece = () => Math.round(Math.min(300, Math.max(20, (speed() || 1) * 45)));
@@ -163,8 +165,8 @@
     } }
     while (typing()) await nap(2000);   // the Log is drawn anew when its journal changes: never under somebody's fingers
     const f = item(id); if (!on() || !f || f.del || f.transcript) { await clean(id); return true; }
-    const text = join(words), count = words.filter(w => /[\p{L}\p{N}]/u.test(w[0])).length; if (text && await store(id, text) === false) return false;
-    await mark(id, { said: { n: count, l: lang } }).catch(() => {}); if (count) { const v = voice(), d = f.day; (v[d] = v[d] || {})[id] = how(words).concat(lang); safeSet('dp.voice', JSON.stringify(v)); }
+    const plain = join(words), wi = window.WriteIn ? await WriteIn.first(plain, lang) : { text: plain }, text = wi.text, count = words.filter(w => /[\p{L}\p{N}]/u.test(w[0])).length; if (text && await store(id, text) === false) return false;
+    await mark(id, { said: { n: count, l: lang }, orig: wi.orig }).catch(() => {}); if (wi.wait) WriteIn.wait(id); if (count) { const v = voice(), d = f.day; (v[d] = v[d] || {})[id] = how(words).concat(lang); safeSet('dp.voice', JSON.stringify(v)); }
     await clean(id); recRefresh();
     if (!document.hidden && !(text && last === logDate && isOn('today'))) toast(!text ? 'No words found in that recording' : f.kind && f.ctx !== 'log' ? 'Your voice note is written down, under it' : `Your ${f.kind ? 'voice note' : 'recording'} is written down, in ${f.day === todayStr() ? 'today’s journal' : 'the journal of ' + prettyDate(f.day)}`);
     return true;
@@ -214,7 +216,7 @@
   const WAVE = [8, 15, 24, 12, 28, 18, 9, 21, 30, 14, 23, 11, 17, 7].map(h => `<i style="height:${h}px"></i>`).join('');
   function langsHTML() {
     const a = langs(), opt = (c, s) => `<option value="${c}"${c === s ? ' selected' : ''}>${E(L[c][0])}</option>`, all = s => Object.keys(L).sort((x, y) => L[x][0] < L[y][0] ? -1 : 1).map(c => opt(c, s)).join('');
-    return `<div class="sp-langs"><label>I speak<select data-sp-lang="0">${all(a[0])}</select></label><label>and also<select data-sp-lang="1"><option value="">nothing else</option>${all(a[1])}</select></label></div>`;
+    return `<div class="sp-langs"><label>I speak<select data-sp-lang="0">${all(a[0])}</select></label><label>and also<select data-sp-lang="1"><option value="">nothing else</option>${all(a[1])}</select></label>${window.WriteIn ? WriteIn.pickHTML() : ''}</div>`;
   }
   function cardHTML() {
     if (!can()) return ''; if (!on()) look(); if (!open()) return ''; const rd = ready(), sel = langsHTML(), old = on() && _recReady ? older().length : 0; shown = [on(), rd, !!S().off].join();
@@ -226,7 +228,7 @@
       <div id="sp-prog">${prog && !rd ? bar(prog) : ''}</div>
       ${panel || !rd ? `<div class="sp-panel">${sel}<p>${tip()}</p><button type="button" class="btn btn-ghost btn-sm" id="sp-set" ${togAria(true, 'Write down what I say')}>Turn off</button></div>` : ''}
       ${rd && hidOn() && Object.keys(voice()).length ? '<button type="button" class="btn btn-ghost btn-sm sp-old" data-words-open>See how you talk</button>' : ''}
-      ${old ? `<button type="button" class="btn btn-ghost btn-sm sp-old" data-sp-old>Write down ${old === 1 ? 'the older recording' : 'the ' + old + ' older recordings'} too</button>` : ''}</div>`;
+      ${window.WriteIn ? WriteIn.olderHTML() : ''}${old ? `<button type="button" class="btn btn-ghost btn-sm sp-old" data-sp-old>Write down ${old === 1 ? 'the older recording' : 'the ' + old + ' older recordings'} too</button>` : ''}</div>`;
   }
   /* under one recording */
   function rowHTML(r) {
@@ -258,7 +260,7 @@
     gen++;
     panel = false; if (v) safeSet('dp.talk', 'write'); else if (localStorage.getItem('dp.talk') === 'write') localStorage.removeItem('dp.talk');
     if (v) { put({ on: 1, langs: langs() }); redraw(); recRefresh(); toast('On. It fetches the language file once.'); try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {} await check(true); }
-    else { const { langs: l, open: o, looked, x } = S(); localStorage.removeItem('dp.speech'); put({ langs: l, open: o || 1, looked, x }); await forget(); toast('Off. The language file is deleted. What is written down stays.'); }
+    else { const { langs: l, open: o, looked, x, as } = S(); localStorage.removeItem('dp.speech'); put({ langs: l, open: o || 1, looked, x, as }); await forget(); toast('Off. The language file is deleted. What is written down stays.'); }
     redraw(); recRefresh();
   }
   document.addEventListener('click', ev => {
@@ -274,5 +276,5 @@
     const p = NP(); if (p) try { const s = await p.status(); if (s.engine && s.api === API) { nat = { files: s.files || {} }; redraw(); } } catch (e) {}
     if (on()) setTimeout(async () => { await toPhone(); check(); run(); }, 5000);
   }
-  window.Speech = { on, ready, once, can, set, start, added, moved, check, run, forget, offer, langsHTML, cardHTML, rowHTML, dayHTML, actHTML, days, state: () => ({ note, why, now, busy, s: S() }), _: { join, how, names, langs, older, sub, tip, L, typing, piece, natReady } };
+  window.Speech = { on, ready, once, can, set, start, added, moved, check, run, forget, offer, langsHTML, cardHTML, rowHTML, dayHTML, actHTML, days, state: () => ({ note, why, now, busy, s: S() }), _: { join, how, names, langs, older, sub, tip, L, typing, piece, natReady, S, put, item, store, mark, inJournal, redraw } };
 })();

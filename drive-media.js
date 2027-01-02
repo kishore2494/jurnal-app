@@ -24,9 +24,10 @@
   const bad = (why, more) => Object.assign(new Error('drive media: ' + why + (more ? ' ' + more : '')), { why });
 
   /* m, what an item is: k photo|video|voice|rec, d day, ts, mi mime, sz bytes, w, h, du ms, en encoder, th tiny still (video) …
-     and what the person can change: c where it belongs, cp caption, ti title, tr transcript, tb + td its paragraph in a journal */
-  const EDIT = ['d', 'c', 'cp', 'ti', 'tr', 'tb', 'td'];
-  const sig = m => m ? JSON.stringify(EDIT.map(k => m[k] || '')) : '';
+     and what the person can change: c where it belongs, cp caption, ti title, tr transcript, tb + td its paragraph in a journal,
+     og what was said, when the text is written in another form: 'latin:…' or 'en:…' (write-in.js) */
+  const EDIT = ['d', 'c', 'cp', 'ti', 'tr', 'tb', 'td', 'og'];
+  const sig = m => m ? JSON.stringify(EDIT.slice(0, m.og ? 8 : 7).map(k => m[k] || '')) : '';   // without og as it always was: an item from before v340 is not taken for a changed one
   const edited = (m, from) => { const o = Object.assign({}, m); EDIT.forEach(k => { if (from[k]) o[k] = from[k]; else delete o[k]; }); return o; };
   /* Two different versions with the same stamp (the same millisecond, or both "oldest", see scan): every device must pick the same one, and a delete wins.
      The words first, then everything else by name: the order of the fields differs between the device that made the item and one that read it. */
@@ -59,7 +60,7 @@
     if (m.k === 'rec' ? m.c : !/^(log|(note|doc):[\w-]{1,40})$/.test(m.c)) return null;
     if (!/^(image|video|audio)\/[\w.+-]+(;[\w=.,+ -]*)?$/.test(m.mi) || !/^[\w-]{1,120}$/.test(e.f)) return null;
     const o = { k: m.k, d: m.d, mi: m.mi };
-    ['c', 'cp', 'ti', 'tr', 'tb', 'td'].forEach(k => { if (m[k] && typeof m[k] === 'string') o[k] = m[k].slice(0, 200000); });
+    ['c', 'cp', 'ti', 'tr', 'tb', 'td', 'og'].forEach(k => { if (m[k] && typeof m[k] === 'string') o[k] = m[k].slice(0, 200000); });
     ['ts', 'sz', 'w', 'h', 'du', 'en'].forEach(k => { if (+m[k] > 0) o[k] = +m[k]; });
     if (typeof m.th === 'string' && /^data:image\/(webp|jpeg|png);base64,[\w+/=]+$/.test(m.th) && m.th.length < 9000) o.th = m.th;
     return { id: e.id, at: +e.at, m: o, f: e.f, fa: +e.fa || 0, w: e.w === e.f ? e.f : '' };
@@ -339,10 +340,11 @@
   const recGoes = r => !!r && r.state === 'done' && !r.missing && !r.cloud && !!(r.src === 'native' ? r.uri : r.blob);
   const slim = o => { Object.keys(o).forEach(k => { if (!o[k]) delete o[k]; }); return o; };
   const mOf = r => slim({ k: r.kind, d: r.day, c: r.ctx, ts: r.ts, mi: r.mime || r.blob.type, sz: r.blob.size, w: r.w, h: r.h, du: r.dur, cp: r.caption, en: r.enc });
-  const mOfRec = r => slim({ k: 'rec', d: r.day, ts: r.ts, mi: r.mime || (r.blob && r.blob.type) || 'audio/webm', sz: r.blob ? r.blob.size : r.size, du: r.dur, ti: r.title, tr: r.transcript, tb: r.trBlock, td: r.trDay });
-  const onRec = (r, m) => { [['day', 'd'], ['title', 'ti'], ['transcript', 'tr'], ['trBlock', 'tb'], ['trDay', 'td']].forEach(([a, b]) => { if (m[b]) r[a] = m[b]; else delete r[a]; }); return r; };
+  const og = r => r.orig && r.transcript && r.orig.out === r.transcript ? r.orig.as + ':' + r.orig.t : undefined;
+  const mOfRec = r => slim({ k: 'rec', d: r.day, ts: r.ts, mi: r.mime || (r.blob && r.blob.type) || 'audio/webm', sz: r.blob ? r.blob.size : r.size, du: r.dur, ti: r.title, tr: r.transcript, tb: r.trBlock, td: r.trDay, og: og(r) });
+  const onRec = (r, m) => { [['day', 'd'], ['title', 'ti'], ['transcript', 'tr'], ['trBlock', 'tb'], ['trDay', 'td']].forEach(([a, b]) => { if (m[b]) r[a] = m[b]; else delete r[a]; }); const o = /^(latin|en):([\s\S]+)$/.exec(m.og || ''); if (o && m.tr) r.orig = { t: o[2], out: m.tr, as: o[1] }; else delete r.orig; return r; };
   const onMedia = (r, m) => { r.day = m.d; r.ctx = m.c; if (m.cp) r.caption = m.cp; else delete r.caption; return r; };
-  const words = (r, rec) => rec ? { d: r.day, ti: r.title, tr: r.transcript, tb: r.trBlock, td: r.trDay } : { d: r.day, c: r.ctx, cp: r.caption };   // the fields of EDIT in a stored item
+  const words = (r, rec) => rec ? { d: r.day, ti: r.title, tr: r.transcript, tb: r.trBlock, td: r.trDay, og: og(r) } : { d: r.day, c: r.ctx, cp: r.caption };   // the fields of EDIT in a stored item
   const isRec = id => { const r = C && C.rows.get(id); return r && r.m ? r.m.k === 'rec' : _recs.has(id); };
   async function getOne(id, rec) {
     const db = await (rec ? recDbOpen() : mediaOpen()), st = rec ? 'recs' : 'media';

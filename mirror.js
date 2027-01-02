@@ -15,7 +15,7 @@ window.Words = (() => {
 
   /* ---------- what there is to read ---------- */
   function recs() {   // every recording and voice note that was written down by the device, with how it was spoken
-    const v = safeParse(localStorage.getItem('dp.voice'), {}) || {}, out = []; Object.keys(v).forEach(d => Object.keys(v[d] || {}).forEach(id => { const x = v[d][id], r = _recs.get(id) || _media.get(id); if (!Array.isArray(x) || !r || r.del || !r.transcript || String(r.ctx || '').indexOf('letter:') === 0) return; out.push({ id, d, ts: +r.ts || 0, text: r.transcript, n: +x[0] || 0, talk: +x[1] || 0, rest: +x[2] || 0, lang: x[3], dur: r.dur }); })); return out;
+    const v = safeParse(localStorage.getItem('dp.voice'), {}) || {}, out = []; Object.keys(v).forEach(d => Object.keys(v[d] || {}).forEach(id => { const x = v[d][id], r = _recs.get(id) || _media.get(id); if (!Array.isArray(x) || !r || r.del || !r.transcript || String(r.ctx || '').indexOf('letter:') === 0) return; out.push({ id, d, ts: +r.ts || 0, text: r.orig && r.orig.out === r.transcript ? r.orig.t : r.transcript, n: +x[0] || 0, talk: +x[1] || 0, rest: +x[2] || 0, lang: x[3], dur: r.dur }); })); return out;
   }
   function rows() {   // your sentences per day, without the ones with crisis words (Mind.pieces leaves them out)
     const e = DB.entriesRO(), by = {}; Mind.mine().forEach(x => { if (x.d && x.src !== 'note') (by[x.d] = by[x.d] || []).push(...x.s); }); const t = todayStr(); return Object.keys(by).filter(d => d <= t).map(d => ({ d, s: by[d], mood: +(e[d] || {}).mood || null }));
